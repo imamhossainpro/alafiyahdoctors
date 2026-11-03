@@ -104,9 +104,21 @@ async function safeSendMessage(jid, payload, label = 'WhatsApp') {
   if (!isWhatsAppReady()) {
     throw new Error(`${label} not ready (isConnected=${isConnected}, sock=${!!sock})`);
   }
-  
-  // ✅ প্রতিটি মেসেজ পাঠানোর আগে ৩ সেকেন্ড অপেক্ষা করা (Waiting for this message ঠিক করতে)
-  await new Promise(resolve => setTimeout(resolve, 4000));
+
+  // ✅ ১. sender-key-memory রিসেট করুন (Waiting for this message সমস্যা কমাতে)
+  if (sock && sock.authState && sock.authState.keys) {
+    try {
+      await sock.authState.keys.set({ 
+        'sender-key-memory': { [jid]: null } 
+      });
+      console.log(`🔄 Sender-key-memory reset for ${jid}`);
+    } catch (keyErr) {
+      console.warn('⚠️ Failed to reset sender-key-memory:', keyErr.message);
+    }
+  }
+
+  // ✅ ২. ৩ সেকেন্ড ডিলে (WhatsApp সার্ভারের সাথে সিঙ্ক হতে সময় দেওয়া)
+  await new Promise(resolve => setTimeout(resolve, 3000));
 
   const promise = sock.sendMessage(jid, payload);
   const timeout = new Promise((_, reject) =>
@@ -227,11 +239,10 @@ async function connectToWhatsApp() {
       auth: state, 
       logger: pino({ level: 'silent' }), 
       connectTimeoutMs: 60000, 
-      keepAliveIntervalMs: 10000,
-      // ✅ মেসেজ রিট্রাই হ্যান্ডেল করার জন্য getMessage ফাংশন
+      keepAliveIntervalMs: 30000, // ✅ ৩০ সেকেন্ড (নেটওয়ার্ক স্টেবিলিটির জন্য)
+      markOnlineOnConnect: false, // ✅ ফোনের অনলাইন স্ট্যাটাস নষ্ট না করার জন্য
       getMessage: async (key) => {
-        // এখানে আপনার মেসেজ স্টোর থেকে মেসেজটি রিটার্ন করতে হবে। 
-        // যেহেতু আমাদের আলাদা মেসেজ স্টোর নেই, তাই আপাতত undefined রিটার্ন করছি।
+        // ✅ মেসেজ রিট্রাই হ্যান্ডেল করার জন্য
         return undefined;
       }
     });
@@ -239,7 +250,19 @@ async function connectToWhatsApp() {
     sock.ev.on('messages.upsert', () => { lastActivity = Date.now(); });
 
     sock.ev.on('creds.update', saveCreds);
-    
+
+    // ✅ ২৪ ঘণ্টা পর ৪২৮ এরর এড়াতে প্রেজেন্স আপডেট (হার্টবিট)
+    const presenceInterval = setInterval(async () => {
+      if (isWhatsAppReady()) {
+        try {
+          await sock.sendPresenceUpdate('unavailable');
+          console.log('💓 Presence keep-alive sent');
+        } catch (err) {
+          console.warn('⚠️ Presence keep-alive failed:', err.message);
+        }
+      }
+    }, 5 * 60 * 1000); // প্রতি ৫ মিনিটে
+
     sock.ev.on('connection.update', (update) => {
       const { connection, lastDisconnect, qr } = update;
       
@@ -247,12 +270,28 @@ async function connectToWhatsApp() {
         console.log('\n====================');
         console.log('📱 WhatsApp QR Scan করুন:');
         qrcode.generate(qr, { small: true });
+        console.log('\n🔗 QR Code String:', qr);
+        console.log('\n💡 এই স্ট্রিংটি কপি করে https://www.qr-code-generator.com/ এ গিয়ে স্ক্যান করুন।\n');
+        
+        // ✅ QR কোডটি ফাইলে সেভ করুন
+        try {
+          const QRCode = require('qrcode');
+          QRCode.toFile('/var/www/alafiyah-backend/server/qr.png', qr, (err) => {
+            if (err) console.error('❌ QR Save Error:', err);
+            else console.log('✅ QR Code saved to: /var/www/alafiyah-backend/server/qr.png');
+          });
+        } catch (e) {
+          console.warn('⚠️ Could not save QR to file:', e.message);
+        }
+        
         console.log('\n====================\n');
       }
       
       if (connection === 'close') {
         isConnected = false;
         sessionStartTime = null;
+        clearInterval(presenceInterval); // ✅ হার্টবিট বন্ধ করুন
+        
         const statusCode = lastDisconnect?.error?.output?.statusCode;
         const shouldReconnect = statusCode !== DisconnectReason.loggedOut;
         
@@ -266,7 +305,9 @@ async function connectToWhatsApp() {
       } else if (connection === 'open') {
         if (sock?.user) {
           isConnected = true;
-          sessionStartTime = Date.now();
+          if (!sessionStartTime) {
+            sessionStartTime = Date.now();
+          }
           reconnectAttempts = 0;
           lastActivity = Date.now();
           console.log('\n✅ WhatsApp connected!');
@@ -337,6 +378,7 @@ async function sendPatientConfirmation(data, appointmentId) {
   const serial = data.serialNo || '';
   const arrivalTime = data.doctorTime || 'As scheduled';
 
+  // ✅ unifiedMessage ভেরিয়েবলটি এখানে ডিফাইন করুন
   const unifiedMessage = `Assalamu Alaikum. Your appointment with ${englishDoctorName} at Al-Afiyah Hospital is confirmed.
 
 Patient: ${englishPatientName}
@@ -351,6 +393,13 @@ Please arrive on time. Contact: ${HOSPITAL_CONTACT}`;
     formattedMobile = formattedMobile.replace(/[^0-9]/g, '');
     if (formattedMobile.startsWith('0')) formattedMobile = '88' + formattedMobile.substring(1);
     else if (!formattedMobile.startsWith('88')) formattedMobile = '88' + formattedMobile;
+  }
+
+  // ✅ চেক করুন রোগীর নম্বরটি সার্ভারের নম্বর কিনা (নিজের নম্বরে মেসেজ বন্ধ করতে)
+  const BOT_NUMBER = '8801898792301'; 
+  if (formattedMobile === BOT_NUMBER) {
+    console.log('⚠️ [PATIENT-WA] Skipped: Patient mobile is the same as Bot number');
+    return; 
   }
 
   if (isWhatsAppReady() && formattedMobile) {
@@ -623,7 +672,7 @@ app.post('/api/queue/next', async (req, res) => {
 });
 
 // ==================================================
-// ✅ Confirm Appointment API (FIXED)
+// ✅ Confirm Appointment API
 // ==================================================
 app.post('/api/appointment/confirm-with-message', async (req, res) => {
   try {
@@ -697,10 +746,10 @@ app.get('/', (req, res) => {
 });
 
 // ==================================================
-// 🔥 Firestore Listener (FIXED - PREVENT DUPLICATES)
+// 🔥 Firestore Listener (FIXED)
 // ==================================================
 const previousStatuses = new Map();
-const processedBookings = new Set(); // ✅ একই বুকিং একবারই প্রসেস হবে
+const processedBookings = new Set();
 
 setInterval(() => {
   if (previousStatuses.size > 1000) {
@@ -716,16 +765,12 @@ db.collection(`hospitals/${HOSPITAL_ID}/appointments`).onSnapshot(
       const data = change.doc.data();
       const currentStatus = data.status;
 
-      // ✅ নতুন বুকিং (pending) হলে
       if (change.type === 'added') {
         previousStatuses.set(docId, currentStatus);
-        
-        // ✅ যদি আগে প্রসেস না হয়ে থাকে
         if (data.status === 'pending' && !processedBookings.has(docId)) {
           processedBookings.add(docId);
           console.log(`🔔 [FIRESTORE] New booking detected: ${docId}`);
           
-          // ✅ ৩ সেকেন্ড দেরি করে নোটিফিকেশন পাঠানো
           setTimeout(async () => {
             if (isWhatsAppReady()) {
               await sendHospitalNotification(data, docId);
@@ -734,7 +779,6 @@ db.collection(`hospitals/${HOSPITAL_ID}/appointments`).onSnapshot(
         }
       }
 
-      // ✅ কনফার্মেশন হলে
       if (change.type === 'modified') {
         const prev = previousStatuses.get(docId);
         if (prev === 'pending' && currentStatus === 'confirmed' && data.confirmedBy !== 'admin') {
