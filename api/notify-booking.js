@@ -3,12 +3,15 @@
 // 🔔 Trigger Admin Mobile Push on New Booking (Vercel Serverless)
 // ==================================================
 // ✅ POST /api/notify-booking
-// ✅ Verifies the appointment actually exists in Firestore before pushing
+//    - Normal mode: { hospitalId, appointmentId } → verifies booking exists & pushes to admins
+//    - Test mode (Staff Auth required): { testMode: true, token? } → sends test push to caller's device
 // ==================================================
 import {
   DEFAULT_HOSPITAL_ID,
   ensureFirebaseAdmin,
   sendAdminNewBookingPush,
+  sendToDevice,
+  verifyStaffRequest,
 } from './_lib/adminHelper.js';
 
 export default async function handler(req, res) {
@@ -17,7 +20,64 @@ export default async function handler(req, res) {
   }
 
   try {
-    const { hospitalId = DEFAULT_HOSPITAL_ID, appointmentId } = req.body || {};
+    const { hospitalId = DEFAULT_HOSPITAL_ID, appointmentId, testMode, token } = req.body || {};
+
+    // ✅ Test Push Mode (Staff authenticated — verifies Vercel env + FCM + mobile shade)
+    if (testMode === true) {
+      const authCheck = await verifyStaffRequest(req, { hospitalId });
+      if (!authCheck.ok) {
+        return res.status(authCheck.status).json({ success: false, error: authCheck.error });
+      }
+
+      const tokens = new Set();
+      if (typeof token === 'string' && token.trim()) {
+        tokens.add(token.trim());
+      } else {
+        const u = authCheck.user;
+        if (Array.isArray(u.fcmTokens)) {
+          u.fcmTokens.forEach((t) => {
+            const val = typeof t === 'string' ? t : t?.token;
+            if (val) tokens.add(val);
+          });
+        }
+        if (typeof u.fcmToken === 'string' && u.fcmToken) tokens.add(u.fcmToken);
+      }
+
+      if (tokens.size === 0) {
+        return res.status(400).json({
+          success: false,
+          error: 'এই ডিভাইসের Push Token পাওয়া যায়নি। প্রথমে নোটিফিকেশন Allow করুন।',
+        });
+      }
+
+      const results = await Promise.all(
+        [...tokens].map((tk) =>
+          sendToDevice(
+            tk,
+            {
+              title: '🆕 টেস্ট সিরিয়াল নোটিফিকেশন!',
+              body: 'অভিনন্দন! এখন থেকে নতুন বুকিং এলে এভাবেই আপনার মোবাইলের নোটিফিকেশন বারে অ্যালার্ট আসবে।',
+            },
+            {
+              type: 'NEW_BOOKING',
+              appointmentId: `test-${Date.now()}`,
+              url: '/dashboard',
+            }
+          )
+        )
+      );
+
+      const sent = results.filter((r) => r.success).length;
+      const firstError = results.find((r) => !r.success)?.error || null;
+
+      return res.status(200).json({
+        success: sent > 0,
+        sent,
+        total: results.length,
+        error: sent > 0 ? null : firstError || 'Push send failed',
+      });
+    }
+
     if (!appointmentId) {
       return res.status(400).json({ success: false, error: 'appointmentId is required' });
     }

@@ -31,6 +31,7 @@ import { useHospital } from '../context/HospitalContext';
 import { usePermission } from '../context/PermissionContext';
 import { db } from '../firebase';
 import AuthPage from './AuthPage';
+import NotificationBell from './NotificationBell';
 
 import DoctorSummaryCards from './doctor/DoctorSummaryCards';
 import DoctorPatientList from './doctor/DoctorPatientList';
@@ -760,6 +761,10 @@ export default function DoctorDashboard() {
               <div className="dd-brand-title">{branding.name}</div>
               <div className="dd-brand-sub">{branding.subtitle}</div>
             </div>
+          </div>
+
+          <div style={{ marginLeft: 'auto' }}>
+            <NotificationBell user={user} />
           </div>
         </header>
 

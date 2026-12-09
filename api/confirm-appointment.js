@@ -9,11 +9,8 @@ import {
   HOSPITAL_CONTACT,
   ensureFirebaseAdmin,
   formatDateShort,
-  saveInAppNotification,
   sendSMS,
-  sendToDevice,
   verifyStaffRequest,
-  FieldValue,
 } from './_lib/adminHelper.js';
 
 export default async function handler(req, res) {
@@ -71,7 +68,7 @@ export default async function handler(req, res) {
     const serial = customSerial || data.serialNo || '';
     const arrivalTime = customDoctorTime || data.doctorTime || 'As scheduled';
 
-    // ✅ 1. Send SMS via Automas
+    // ✅ 1. Send SMS via Automas (রোগীকে কোনো অ্যাপ/পুশ বুকিং নোটিফিকেশন পাঠানো হবে না)
     let smsResult = { sent: false, reason: 'No mobile' };
     if (data.mobile) {
       const smsText = `Assalamu Alaikum. Your appointment with ${englishDoctorName} at Al-Afiyah Hospital is confirmed.
@@ -81,52 +78,6 @@ Date: ${formattedDate}
 Time: ${arrivalTime}
 Contact: ${HOSPITAL_CONTACT}`;
       smsResult = await sendSMS(data.mobile, smsText);
-    }
-
-    // ✅ 2. In-app + FCM Push notification for patient (if logged-in user)
-    if (data.userId) {
-      await saveInAppNotification(
-        data.userId,
-        {
-          title: 'বুকিং কনফার্ম হয়েছে ✅',
-          body: `সিরিয়াল #${serial} · ${englishDoctorName} · ${formattedDate} (${arrivalTime})`,
-          type: 'booking_confirmed',
-        },
-        { appointmentId, serialNo: String(serial) },
-        hospitalId
-      );
-
-      try {
-        const userRef = db.collection('hospitals').doc(hospitalId).collection('users').doc(data.userId);
-        const userSnap = await userRef.get();
-        if (userSnap.exists) {
-          const u = userSnap.data();
-          const tokens = Array.isArray(u.fcmTokens)
-            ? u.fcmTokens.map((t) => (typeof t === 'string' ? t : t?.token)).filter(Boolean)
-            : u.fcmToken
-            ? [u.fcmToken]
-            : [];
-
-          await Promise.allSettled(
-            tokens.map((token) =>
-              sendToDevice(
-                token,
-                {
-                  title: 'আপনার সিরিয়াল কনফার্ম হয়েছে ✅',
-                  body: `সিরিয়াল #${serial} · ${englishDoctorName} · ${arrivalTime}`,
-                },
-                { type: 'BOOKING_CONFIRMED', appointmentId, url: '/my-bookings' }
-              ).then(async (r) => {
-                if (r.invalidToken) {
-                  await userRef.update({ fcmTokens: FieldValue.arrayRemove(token) }).catch(() => {});
-                }
-              })
-            )
-          );
-        }
-      } catch {
-        // non-critical
-      }
     }
 
     return res.status(200).json({

@@ -12,6 +12,7 @@ import { useNavigate } from 'react-router-dom';
 import { Bell, BellRing, Check, Stethoscope, Smartphone, BellOff } from 'lucide-react';
 import { db, collection, onSnapshot, query, where, limit, doc, updateDoc } from '../firebase';
 import { useAuth } from '../context/AuthContext';
+import { getAuthHeaders } from '../utils/authHeader';
 import {
   getNotificationPermission,
   isNotificationSupported,
@@ -213,6 +214,30 @@ const parseDate = (ts) => {
   return isNaN(d.getTime()) ? new Date() : d;
 };
 
+const getDoctorSeenKey = (doctorId) => `alafiyah_doctor_seen_${doctorId}`;
+
+const loadDoctorSeenIds = (doctorId) => {
+  if (!doctorId) return new Set();
+  try {
+    const raw = localStorage.getItem(getDoctorSeenKey(doctorId));
+    const arr = raw ? JSON.parse(raw) : [];
+    return new Set(Array.isArray(arr) ? arr : []);
+  } catch {
+    return new Set();
+  }
+};
+
+const saveDoctorSeenIds = (doctorId, seenSet) => {
+  if (!doctorId) return;
+  try {
+    // Keep latest 200 seen IDs to avoid unbounded storage
+    const arr = [...seenSet].slice(-200);
+    localStorage.setItem(getDoctorSeenKey(doctorId), JSON.stringify(arr));
+  } catch {
+    // ignore storage errors
+  }
+};
+
 export default function NotificationBell({ user: propUser, onOpenDashboard }) {
   const { user: authUser } = useAuth();
   const navigate = useNavigate();
@@ -223,12 +248,26 @@ export default function NotificationBell({ user: propUser, onOpenDashboard }) {
     user.approved !== false &&
     STAFF_ROLES.includes(user.role)
   );
+  const isDoctor = Boolean(
+    !isStaff &&
+    user?.uid &&
+    user.approved !== false &&
+    user.designation === 'Doctor' &&
+    user.doctorId
+  );
+  const canSeeBell = isStaff || isDoctor;
 
   const [unreadNotifications, setUnreadNotifications] = useState([]);
+  const [doctorSeenIds, setDoctorSeenIds] = useState(() =>
+    isDoctor ? loadDoctorSeenIds(user?.doctorId) : new Set()
+  );
   const [showDropdown, setShowDropdown] = useState(false);
   const [loading, setLoading] = useState(true);
   const [pushPermission, setPushPermission] = useState(() => getNotificationPermission());
   const [enablingPush, setEnablingPush] = useState(false);
+  const [testingPush, setTestingPush] = useState(false);
+  const [pushFeedback, setPushFeedback] = useState('');
+  const fcmTokenRef = useRef(null);
 
   const wrapperRef = useRef(null);
   const prevIdsRef = useRef(new Set());
@@ -255,14 +294,20 @@ export default function NotificationBell({ user: propUser, onOpenDashboard }) {
     syncPushRoleMode(isStaff);
     if (!isStaff || !user?.uid) return;
     if (getNotificationPermission() === 'granted') {
-      registerAdminWebPush(user, { requestPermission: false, hospitalId: HOSPITAL_ID }).catch(() => {});
+      registerAdminWebPush(user, { requestPermission: false, hospitalId: HOSPITAL_ID })
+        .then((res) => {
+          if (res?.token) fcmTokenRef.current = res.token;
+        })
+        .catch(() => {});
     }
   }, [isStaff, user]);
 
-  // ✅ ৩. রিয়েল-টাইম আনরিড নোটিফিকেশন লিসেনার (limit(50) — মোবাইলে দ্রুত লোড)
-  // Staff/Admin: শুধুমাত্র নতুন বুকিং (কোনো প্রোমো বা অন্য নোটিফিকেশন নয়)
+  // ✅ ৩. রিয়েল-টাইম আনরিড বুকিং লিসেনার
+  // - Admin / Sub-Admin / Moderator / Editor: সব নতুন বুকিং + মোবাইল Push
+  // - Doctor: শুধুমাত্র নিজের (doctorId) নতুন বুকিং প্রোফাইলে (কোনো মোবাইল Push নয়)
+  // - Patient / Viewer: কোনো নোটিফিকেশন নেই
   useEffect(() => {
-    if (!user?.uid) return;
+    if (!canSeeBell) return;
 
     isInitialLoadRef.current = true;
     prevIdsRef.current = new Set();
@@ -274,9 +319,9 @@ export default function NotificationBell({ user: propUser, onOpenDashboard }) {
           limit(50)
         )
       : query(
-          collection(db, HOSPITAL_PATH, 'users', user.uid, 'notifications'),
-          where('isRead', '==', false),
-          limit(30)
+          collection(db, HOSPITAL_PATH, 'appointments'),
+          where('doctorId', '==', user.doctorId),
+          limit(50)
         );
 
     const unsubscribe = onSnapshot(
@@ -287,42 +332,44 @@ export default function NotificationBell({ user: propUser, onOpenDashboard }) {
 
         snapshot.forEach((docSnap) => {
           const data = docSnap.data();
+          // ক্যান্সেল বা আর্কাইভড বুকিং বাদ দিন
+          if (data.status === 'cancelled' || data.archived === true) return;
+
           if (isStaff) {
-            // ✅ ক্যান্সেল বা আর্কাইভড বুকিং বাদ দিন — শুধু অ্যাক্টিভ বুকিং নোটিফিকেশন
-            if (data.status === 'cancelled' || data.archived === true) return;
             items.push({
               id: docSnap.id,
               kind: 'appointment',
               title: data.name || 'অজানা রোগী',
               subtitle: `ডাক্তার: ${data.doctorName || 'অজানা ডাক্তার'}${data.serialNo ? ` · সিরিয়াল #${data.serialNo}` : ''}`,
               time: parseDate(data.timestamp || data.createdAt),
-              serialNo: data.serialNo || '',
-              doctorName: data.doctorName || '',
             });
-          } else {
+            currentIds.add(docSnap.id);
+          } else if (isDoctor) {
+            // ডাক্তারের জন্য শুধু pending/confirmed বুকিং (আগে দেখা না হয়ে থাকলে)
+            if (data.status !== 'pending' && data.status !== 'confirmed') return;
             items.push({
               id: docSnap.id,
-              kind: 'user_notif',
-              title: data.title || 'নোটিফিকেশন',
-              subtitle: data.body || '',
-              time: parseDate(data.createdAt),
+              kind: 'doctor_booking',
+              title: data.name || 'নতুন রোগী',
+              subtitle: `${data.bookingDate || ''}${data.serialNo ? ` · সিরিয়াল #${data.serialNo}` : ''}`,
+              time: parseDate(data.timestamp || data.createdAt),
             });
+            currentIds.add(docSnap.id);
           }
-          currentIds.add(docSnap.id);
         });
 
         items.sort((a, b) => b.time - a.time);
         setUnreadNotifications(items);
         setLoading(false);
 
-        // ✅ প্রথম লোডের পর নতুন সিরিয়াল/নোটিফিকেশন এলে মোবাইলে OS নোটিফিকেশন দেখান
-        if (!isInitialLoadRef.current) {
+        // ✅ শুধু Admin / Sub-Admin / Moderator / Editor-এর মোবাইলে OS নোটিফিকেশন যাবে
+        if (isStaff && !isInitialLoadRef.current) {
           const newItems = items.filter((item) => !prevIdsRef.current.has(item.id));
           newItems.forEach((item) => {
             showMobileNotification({
-              title: isStaff ? '🆕 নতুন সিরিয়াল বুকিং!' : item.title,
-              body: isStaff ? `${item.title} — ${item.subtitle}` : item.subtitle,
-              url: isStaff ? '/dashboard' : '/my-bookings',
+              title: '🆕 নতুন সিরিয়াল বুকিং!',
+              body: `${item.title} — ${item.subtitle}`,
+              url: '/dashboard',
               tag: `alafiyah-${item.id}`,
             });
           });
@@ -338,28 +385,96 @@ export default function NotificationBell({ user: propUser, onOpenDashboard }) {
     );
 
     return () => unsubscribe();
-  }, [user?.uid, isStaff]);
+  }, [canSeeBell, isStaff, isDoctor, user?.doctorId]);
 
   const handleEnableMobilePush = async () => {
     if (!user?.uid || enablingPush) return;
     setEnablingPush(true);
+    setPushFeedback('');
     try {
-      await registerAdminWebPush(user, {
+      const res = await registerAdminWebPush(user, {
         requestPermission: true,
         hospitalId: HOSPITAL_ID,
       });
       setPushPermission(getNotificationPermission());
+      if (res?.token) {
+        fcmTokenRef.current = res.token;
+        setPushFeedback('✅ ব্যাকগ্রাউন্ড মোবাইল পুশ রেজিস্টার হয়েছে!');
+      } else if (res?.warning) {
+        setPushFeedback(`⚠️ ${res.warning}`);
+      }
     } finally {
       setEnablingPush(false);
     }
   };
 
+  const handleTestMobilePush = async () => {
+    if (!user?.uid || testingPush) return;
+    setTestingPush(true);
+    setPushFeedback('');
+    try {
+      let token = fcmTokenRef.current;
+      if (!token) {
+        const reg = await registerAdminWebPush(user, {
+          requestPermission: true,
+          hospitalId: HOSPITAL_ID,
+        });
+        setPushPermission(getNotificationPermission());
+        if (reg?.token) {
+          token = reg.token;
+          fcmTokenRef.current = token;
+        }
+      }
+
+      if (token) {
+        const headers = await getAuthHeaders({ 'Content-Type': 'application/json' });
+        const resp = await fetch('/api/notify-booking', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ hospitalId: HOSPITAL_ID, testMode: true, token }),
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (resp.ok && data.success) {
+          setPushFeedback('✅ টেস্ট পুশ পাঠানো হয়েছে! উপরের নোটিফিকেশন বার চেক করুন।');
+          return;
+        }
+        setPushFeedback(`⚠️ সার্ভার পুশ ত্রুটি: ${data.error || resp.status}`);
+        return;
+      }
+
+      // Fallback local notification test if FCM token unavailable
+      const ok = await showMobileNotification({
+        title: '🆕 লোকাল টেস্ট নোটিফিকেশন',
+        body: 'বুকিং এলে এভাবেই আপনার মোবাইলের নোটিফিকেশন বারে দেখাবে।',
+        url: '/dashboard',
+        tag: `local-test-${Date.now()}`,
+      });
+      setPushFeedback(
+        ok
+          ? '⚠️ শুধু অ্যাপ খোলা অবস্থায় কাজ করছে (FCM টোকেন পাওয়া যায়নি)'
+          : '❌ ফোনের নোটিফিকেশন পারমিশন Allow করা নেই'
+      );
+    } catch (err) {
+      setPushFeedback(`❌ ত্রুটি: ${err.message}`);
+    } finally {
+      setTestingPush(false);
+    }
+  };
+
+  const visibleNotifications = isDoctor
+    ? unreadNotifications.filter((item) => !doctorSeenIds.has(item.id))
+    : unreadNotifications;
+
   const handleMarkAsRead = async (item) => {
     try {
-      const ref =
-        item.kind === 'appointment'
-          ? doc(db, HOSPITAL_PATH, 'appointments', item.id)
-          : doc(db, HOSPITAL_PATH, 'users', user.uid, 'notifications', item.id);
+      if (item.kind === 'doctor_booking') {
+        const nextSeen = new Set(doctorSeenIds);
+        nextSeen.add(item.id);
+        setDoctorSeenIds(nextSeen);
+        saveDoctorSeenIds(user?.doctorId, nextSeen);
+        return;
+      }
+      const ref = doc(db, HOSPITAL_PATH, 'appointments', item.id);
       await updateDoc(ref, { isRead: true });
     } catch (error) {
       console.error('Error marking as read:', error);
@@ -372,22 +487,30 @@ export default function NotificationBell({ user: propUser, onOpenDashboard }) {
     if (isStaff) {
       if (onOpenDashboard) onOpenDashboard();
       else navigate('/dashboard');
-    } else {
-      navigate('/my-bookings');
+    } else if (isDoctor) {
+      navigate('/doctor/patients');
     }
   };
 
   const handleMarkAllRead = async () => {
     try {
-      await Promise.all(unreadNotifications.map((item) => handleMarkAsRead(item)));
+      if (isDoctor) {
+        const nextSeen = new Set(doctorSeenIds);
+        visibleNotifications.forEach((item) => nextSeen.add(item.id));
+        setDoctorSeenIds(nextSeen);
+        saveDoctorSeenIds(user?.doctorId, nextSeen);
+        return;
+      }
+      await Promise.all(visibleNotifications.map((item) => handleMarkAsRead(item)));
     } catch (error) {
       console.error('Error marking all as read:', error);
     }
   };
 
-  if (!user?.uid) return null;
+  // ✅ রোগী / সাধারণ ইউজার / গেস্টদের জন্য কোনো নোটিফিকেশন বেল দেখাবে না
+  if (!canSeeBell) return null;
 
-  const unreadCount = unreadNotifications.length;
+  const unreadCount = visibleNotifications.length;
   const badgeLabel = unreadCount > 99 ? '99+' : String(unreadCount);
 
   return (
@@ -408,7 +531,7 @@ export default function NotificationBell({ user: propUser, onOpenDashboard }) {
       {showDropdown && (
         <div className="notification-dropdown">
           <div className="notification-header">
-            <h4>{isStaff ? `নতুন সিরিয়াল (${unreadCount})` : `নোটিফিকেশন (${unreadCount})`}</h4>
+            <h4>{isDoctor ? `আমার নতুন বুকিং (${unreadCount})` : `নতুন সিরিয়াল (${unreadCount})`}</h4>
             {unreadCount > 0 && (
               <button type="button" onClick={handleMarkAllRead}>
                 <Check size={14} /> সব পড়া হয়েছে
@@ -435,9 +558,44 @@ export default function NotificationBell({ user: propUser, onOpenDashboard }) {
           )}
 
           {isStaff && pushPermission === 'granted' && (
-            <div className="push-status-bar enabled">
-              <Smartphone size={14} />
-              <span>মোবাইল নোটিফিকেশন চালু আছে</span>
+            <div className="push-status-bar enabled" style={{ justifyContent: 'space-between' }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                <Smartphone size={14} />
+                <span>মোবাইল নোটিফিকেশন চালু আছে</span>
+              </span>
+              <button
+                type="button"
+                onClick={handleTestMobilePush}
+                disabled={testingPush}
+                style={{
+                  background: '#166534',
+                  color: '#fff',
+                  border: 'none',
+                  borderRadius: '6px',
+                  padding: '4px 8px',
+                  fontSize: '11.5px',
+                  fontWeight: 700,
+                  cursor: testingPush ? 'not-allowed' : 'pointer',
+                  fontFamily: 'inherit',
+                }}
+              >
+                {testingPush ? 'পাঠানো হচ্ছে...' : 'টেস্ট পাঠান'}
+              </button>
+            </div>
+          )}
+
+          {isStaff && pushFeedback && (
+            <div
+              style={{
+                padding: '8px 14px',
+                fontSize: '12px',
+                background: pushFeedback.startsWith('✅') ? '#ecfdf5' : '#fff7ed',
+                color: pushFeedback.startsWith('✅') ? '#065f46' : '#9a3412',
+                borderBottom: '1px solid #f1f5f9',
+                lineHeight: 1.4,
+              }}
+            >
+              {pushFeedback}
             </div>
           )}
 
@@ -451,10 +609,10 @@ export default function NotificationBell({ user: propUser, onOpenDashboard }) {
           <div className="notification-list">
             {loading ? (
               <div className="empty-notification">লোড হচ্ছে...</div>
-            ) : unreadNotifications.length === 0 ? (
-              <div className="empty-notification">কোনো নতুন নোটিফিকেশন নেই</div>
+            ) : visibleNotifications.length === 0 ? (
+              <div className="empty-notification">কোনো নতুন বুকিং নোটিফিকেশন নেই</div>
             ) : (
-              unreadNotifications.map((notif) => (
+              visibleNotifications.map((notif) => (
                 <div key={notif.id} className="notification-item unread">
                   <div className="notification-icon">
                     <Stethoscope size={18} />

@@ -15,6 +15,7 @@ import { getAuth } from 'firebase-admin/auth';
 export const DEFAULT_HOSPITAL_ID = process.env.HOSPITAL_ID || 'alafiyah_main';
 export const HOSPITAL_NAME_EN = 'Al-Afiyah Hospital';
 export const HOSPITAL_CONTACT = '01886-776512';
+export const APP_PUBLIC_URL = (process.env.APP_PUBLIC_URL || 'https://doctors.alafiyahhospital.com').replace(/\/$/, '');
 export const STAFF_ROLES = ['admin', 'sub-admin', 'editor', 'moderator', 'super-admin', 'super_admin'];
 export const ADMIN_ROLES = ['admin', 'sub-admin', 'super-admin', 'super_admin'];
 
@@ -106,7 +107,11 @@ export async function sendToDevice(fcmToken, notification, data = {}) {
   if (!fcmToken) return { success: false, error: 'No token' };
   try {
     const { messaging } = ensureFirebaseAdmin();
-    const linkUrl = data.url || '/dashboard';
+    const rawPath = data.url || '/dashboard';
+    const fullHttpsUrl = rawPath.startsWith('https://')
+      ? rawPath
+      : `${APP_PUBLIC_URL}${rawPath.startsWith('/') ? rawPath : `/${rawPath}`}`;
+    const fullIconUrl = `${APP_PUBLIC_URL}/pwa-192x192.png`;
 
     const message = {
       token: fcmToken,
@@ -116,7 +121,7 @@ export async function sendToDevice(fcmToken, notification, data = {}) {
       },
       data: {
         ...Object.fromEntries(Object.entries(data).map(([k, v]) => [k, String(v)])),
-        url: linkUrl,
+        url: rawPath,
         clickAction: data.clickAction || 'OPEN_APP',
       },
       webpush: {
@@ -124,11 +129,12 @@ export async function sendToDevice(fcmToken, notification, data = {}) {
         notification: {
           title: notification.title || HOSPITAL_NAME_EN,
           body: notification.body || '',
-          icon: '/pwa-192x192.png',
-          badge: '/pwa-192x192.png',
+          icon: fullIconUrl,
+          badge: fullIconUrl,
+          vibrate: [200, 100, 200],
           requireInteraction: true,
         },
-        fcmOptions: { link: linkUrl },
+        fcmOptions: { link: fullHttpsUrl },
       },
       android: {
         priority: 'high',

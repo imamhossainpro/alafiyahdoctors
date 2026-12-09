@@ -230,13 +230,19 @@ async function saveInAppNotification(userId, notification, data = {}) {
 async function sendToDevice(fcmToken, notification, data = {}) {
   if (!fcmToken) return { success: false, error: 'No token' };
   try {
-    const linkUrl = data.url || '/dashboard';
+    const appOrigin = (process.env.APP_PUBLIC_URL || 'https://doctors.alafiyahhospital.com').replace(/\/$/, '');
+    const rawPath = data.url || '/dashboard';
+    const fullHttpsUrl = rawPath.startsWith('https://')
+      ? rawPath
+      : `${appOrigin}${rawPath.startsWith('/') ? rawPath : `/${rawPath}`}`;
+    const fullIconUrl = `${appOrigin}/pwa-192x192.png`;
+
     const message = {
       token: fcmToken,
       notification: { title: notification.title || HOSPITAL_NAME_EN, body: notification.body || '' },
       data: {
         ...Object.fromEntries(Object.entries(data).map(([k, v]) => [k, String(v)])),
-        url: linkUrl,
+        url: rawPath,
         clickAction: data.clickAction || 'OPEN_APP',
       },
       webpush: {
@@ -244,11 +250,12 @@ async function sendToDevice(fcmToken, notification, data = {}) {
         notification: {
           title: notification.title || HOSPITAL_NAME_EN,
           body: notification.body || '',
-          icon: '/pwa-192x192.png',
-          badge: '/pwa-192x192.png',
+          icon: fullIconUrl,
+          badge: fullIconUrl,
+          vibrate: [200, 100, 200],
           requireInteraction: true,
         },
-        fcmOptions: { link: linkUrl },
+        fcmOptions: { link: fullHttpsUrl },
       },
       android: {
         priority: 'high',
@@ -523,7 +530,7 @@ Booking ID: ${bookingId}`;
 // ==================================================
 // 🆕 TRIGGER 2: Patient Notification
 // ==================================================
-async function sendPatientConfirmation(data, appointmentId) {
+async function sendPatientConfirmation(data) {
   const englishPatientName = data.nameEn || data.name || 'Patient';
   const englishDoctorName = data.doctorNameEn || data.doctorName || 'Doctor';
   const formattedDate = formatDateShort(data.bookingDate);
@@ -574,10 +581,6 @@ Date: ${formattedDate}
 Time: ${arrivalTime}
 Contact: ${HOSPITAL_CONTACT}`;
     await sendSMS(formattedMobile, smsText);
-  }
-
-  if (data.userId) {
-    await saveInAppNotification(data.userId, { title: 'Booking Confirmed', body: `Serial #${serial} · ${englishDoctorName}`, type: 'booking_confirmed' }, { appointmentId });
   }
 }
 
