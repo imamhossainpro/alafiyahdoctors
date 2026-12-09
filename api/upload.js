@@ -5,6 +5,7 @@
 import { put } from '@vercel/blob';
 import { IncomingForm } from 'formidable';
 import fs from 'fs';
+import { verifyStaffRequest } from './_lib/adminHelper.js';
 
 const ALLOWED_IMAGE_TYPES = new Set([
   'image/jpeg',
@@ -21,6 +22,13 @@ export const config = {
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
+  }
+
+  if (process.env.FIREBASE_SERVICE_ACCOUNT) {
+    const authCheck = await verifyStaffRequest(req);
+    if (!authCheck.ok) {
+      return res.status(authCheck.status).json({ error: authCheck.error });
+    }
   }
 
   let tempFilePath = null;

@@ -1,6 +1,6 @@
 // src/components/QueueDisplay.jsx
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { db, collection, onSnapshot, query, where, doc, getDoc, getDocs, setDoc } from '../firebase';
+import { db, collection, onSnapshot, query, where, doc, getDoc, getDocs } from '../firebase';
 import { QueueDisplaySkeleton } from './ui/SkeletonScreens';
 
 const HOSPITAL_PATH = 'hospitals/alafiyah_main';
@@ -584,13 +584,6 @@ useEffect(() => {
             startTime: data.startTime || '08:00',
             endTime: data.endTime || '22:00'
           });
-        } else {
-          await setDoc(docRef, {
-            isActive: true,
-            useTimeRange: false,
-            startTime: '08:00',
-            endTime: '22:00'
-          });
         }
       } catch (err) {
         console.error('Display settings load error:', err);
@@ -603,14 +596,20 @@ useEffect(() => {
   }, []);
 
   // ==========================================
-  // ✅ 3. Real-time Doctors (departments → doctors[])
+  // ✅ 3 & 4. Doctors + Panels (one-time load + 10-min refresh to cut TV Firestore reads)
   // ==========================================
   useEffect(() => {
-    const unsub = onSnapshot(
-      collection(db, HOSPITAL_PATH, 'departments'),
-      (snap) => {
+    let mounted = true;
+    const loadDoctorsAndPanels = async () => {
+      try {
+        const [deptSnap, panelSnap] = await Promise.all([
+          getDocs(collection(db, HOSPITAL_PATH, 'departments')),
+          getDocs(collection(db, HOSPITAL_PATH, 'panels')),
+        ]);
+        if (!mounted) return;
+
         const docs = [];
-        snap.forEach((deptDoc) => {
+        deptSnap.forEach((deptDoc) => {
           const data = deptDoc.data();
           if (Array.isArray(data.doctors)) {
             data.doctors.forEach((d) => {
@@ -628,21 +627,9 @@ useEffect(() => {
           }
         });
         setDoctors(docs);
-      },
-      (err) => console.error('Doctors listener error:', err)
-    );
-    return () => unsub();
-  }, []);
 
-  // ==========================================
-  // ✅ 4. Real-time Panels (today's activeDoctorIds)
-  // ==========================================
-  useEffect(() => {
-    const unsub = onSnapshot(
-      collection(db, HOSPITAL_PATH, 'panels'),
-      (snap) => {
         let ids = [];
-        snap.forEach((panelDoc) => {
+        panelSnap.forEach((panelDoc) => {
           const data = panelDoc.data();
           const nameMatch =
             data.name === dayInfo.bn ||
@@ -654,10 +641,17 @@ useEffect(() => {
           }
         });
         setActiveDoctorIds(ids);
-      },
-      (err) => console.error('Panels listener error:', err)
-    );
-    return () => unsub();
+      } catch (err) {
+        console.error('QueueDisplay doctors/panels load error:', err);
+      }
+    };
+
+    loadDoctorsAndPanels();
+    const refreshTimer = setInterval(loadDoctorsAndPanels, 10 * 60 * 1000);
+    return () => {
+      mounted = false;
+      clearInterval(refreshTimer);
+    };
   }, [dayInfo]);
 
   // ==========================================

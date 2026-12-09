@@ -1,4 +1,4 @@
-// src/components/doctor/DoctorDailyReport.jsx
+import { getBDTodayString, getBDOffsetDateString } from '../../utils/bdDate';
 // ==================================================
 // 📄 Doctor Daily Report
 // ==================================================
@@ -197,29 +197,22 @@ function getTodayStr() {
 }
 
 function getDateRange(mode) {
-  const now = new Date();
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-
   if (mode === 'daily') {
-    const d = getTodayStr();
+    const d = getBDTodayString();
     return { start: d, end: d };
   }
 
   if (mode === 'weekly') {
-    const start = new Date(today);
-    start.setDate(start.getDate() - 6);
     return {
-      start: start.toISOString().split('T')[0],
-      end: today.toISOString().split('T')[0],
+      start: getBDOffsetDateString(-6),
+      end: getBDTodayString(),
     };
   }
 
   if (mode === 'monthly') {
-    const start = new Date(today);
-    start.setMonth(start.getMonth() - 1);
     return {
-      start: start.toISOString().split('T')[0],
-      end: today.toISOString().split('T')[0],
+      start: getBDOffsetDateString(-30),
+      end: getBDTodayString(),
     };
   }
 

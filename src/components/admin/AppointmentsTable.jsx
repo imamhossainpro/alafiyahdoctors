@@ -37,6 +37,7 @@ import {
   Ban,
 } from 'lucide-react';
 import { db, doc, getDoc, updateDoc } from '../../firebase';
+import { getBDTodayString } from '../../utils/bdDate';
 import { useHospital } from '../../context/HospitalContext';
 import { usePermission } from '../../context/PermissionContext';
 import {
@@ -548,7 +549,7 @@ export default function AppointmentsTable({
   const hospitalId = currentHospital?.id;
   const { can } = usePermission();
 
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = getBDTodayString();
   const [offDoctorIdsToday, setOffDoctorIdsToday] = useState(new Set());
 
   useEffect(() => {

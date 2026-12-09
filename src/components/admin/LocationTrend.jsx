@@ -3,6 +3,7 @@ import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContai
 import { db, collection, getDocs, query, where } from '../../firebase';
 import { getAllLocations } from '../../services/locationService';
 import { useHospital } from '../../context/HospitalContext';
+import { getBDOffsetDateString } from '../../utils/bdDate';
 
 export default function LocationTrend() {
   const { currentHospital } = useHospital();
@@ -25,17 +26,19 @@ export default function LocationTrend() {
         const locs = await getAllLocations(hospitalId);
         setLocations(locs);
 
-        // ২. গত ৩০ দিনের ডেটা
+        // ২. গত ৩০ দিনের ডেটা (BD Timezone)
         const days = 30;
         const dates = [];
         for (let i = days - 1; i >= 0; i--) {
-          const d = new Date();
-          d.setDate(d.getDate() - i);
-          dates.push(d.toISOString().split('T')[0]);
+          dates.push(getBDOffsetDateString(-i));
         }
 
-        // ৩. অ্যাপয়েন্টমেন্ট লোড (হাসপাতাল-নির্দিষ্ট)
-        const apptSnapshot = await getDocs(collection(db, 'hospitals', hospitalId, 'appointments'));
+        // ৩. শুধুমাত্র গত ৩০ দিনের অ্যাপয়েন্টমেন্ট লোড (অপ্রয়োজনীয় Firestore Read বন্ধ)
+        const apptQuery = query(
+          collection(db, 'hospitals', hospitalId, 'appointments'),
+          where('bookingDate', '>=', dates[0])
+        );
+        const apptSnapshot = await getDocs(apptQuery);
         const appointments = [];
         apptSnapshot.forEach(doc => appointments.push({ id: doc.id, ...doc.data() }));
 

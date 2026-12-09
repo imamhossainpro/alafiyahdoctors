@@ -20,6 +20,7 @@ import NotificationBell from './components/NotificationBell';
 import { useHospital } from './context/HospitalContext';
 import { useAuth } from './context/AuthContext';
 import { usePermission } from './context/PermissionContext';
+import { getAuthHeaders } from './utils/authHeader';
 // ✅ Lazy load — heavy views & modals (reduces homepage bundle dramatically)
 const BookingSystem = lazy(() => import('./BookingSystem'));
 const AdminDashboard = lazy(() => import('./components/AdminDashboard'));
@@ -823,7 +824,8 @@ function DoctorModal({ initial, onSave, onClose }) {
         setImageError('');
         const formData = new FormData();
         formData.append('file', imageFile);
-        const res = await fetch('/api/upload', { method: 'POST', body: formData });
+        const headers = await getAuthHeaders();
+        const res = await fetch('/api/upload', { method: 'POST', headers, body: formData });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Upload failed');
         finalImageUrl = data.url;

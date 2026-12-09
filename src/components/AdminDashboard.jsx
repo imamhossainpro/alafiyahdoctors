@@ -20,6 +20,7 @@ import {
   LOG_ACTIONS,
 } from '../services/activityLogService';
 import LogEntry from './admin/LogEntry';
+import { formatBDDateString, getBDTodayString, getBDOffsetDateString } from '../utils/bdDate';
 
 // ==================================================
 // ✅ Lazy Load Components
@@ -553,8 +554,7 @@ export default function AdminDashboard({ user: propUser }) {
 
   const applyPreset = (preset) => {
     setFilterPreset(preset);
-    const now = new Date();
-    const todayStr = now.toISOString().split('T')[0];
+    const todayStr = getBDTodayString();
     switch (preset) {
       case 'all':
         setStartDate('2020-01-01');
@@ -564,27 +564,18 @@ export default function AdminDashboard({ user: propUser }) {
         setStartDate(todayStr);
         setEndDate(todayStr);
         break;
-      case 'week': {
-        const d = new Date(now);
-        d.setDate(now.getDate() - 7);
-        setStartDate(d.toISOString().split('T')[0]);
+      case 'week':
+        setStartDate(getBDOffsetDateString(-7));
         setEndDate(todayStr);
         break;
-      }
-      case 'month': {
-        const d = new Date(now);
-        d.setMonth(now.getMonth() - 1);
-        setStartDate(d.toISOString().split('T')[0]);
+      case 'month':
+        setStartDate(getBDOffsetDateString(-30));
         setEndDate(todayStr);
         break;
-      }
-      case 'year': {
-        const d = new Date(now);
-        d.setFullYear(now.getFullYear() - 1);
-        setStartDate(d.toISOString().split('T')[0]);
+      case 'year':
+        setStartDate(getBDOffsetDateString(-365));
         setEndDate(todayStr);
         break;
-      }
       case 'custom':
         return;
       default:
@@ -646,7 +637,7 @@ export default function AdminDashboard({ user: propUser }) {
         else if (typeof item.timestamp === 'string') logDate = new Date(item.timestamp);
         else logDate = new Date(item.timestamp);
         if (!isNaN(logDate.getTime())) {
-          const logDateStr = logDate.toISOString().split('T')[0];
+          const logDateStr = formatBDDateString(logDate);
           if (logDateStr < startDate || logDateStr > endDate) return false;
         }
       }

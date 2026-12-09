@@ -22,6 +22,7 @@ import BangladeshMobileInput, {
   toDisplayFormat,
 } from './components/BangladeshMobileInput';
 import { trackMetaEvent } from './utils/metaPixel';
+import { getBDOffsetDateString } from './utils/bdDate';
 import {
   getOverridesForDate,
   getOneTimeDoctorsForDate,
@@ -99,9 +100,7 @@ function CustomCalendar({ selectedDate, onDateChange, allowedDays }) {
   const today = new Date();
   const todayStr = getTodayString();
 
-  const maxDate = new Date(today);
-  maxDate.setDate(maxDate.getDate() + MAX_DAYS_AHEAD);
-  const maxDateStr = maxDate.toISOString().split('T')[0];
+  const maxDateStr = getBDOffsetDateString(MAX_DAYS_AHEAD);
 
   const [viewDate, setViewDate] = useState(() => {
     if (selectedDate) {

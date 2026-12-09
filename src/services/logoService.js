@@ -17,6 +17,7 @@ import {
   setDoc,
   onSnapshot,
 } from '../firebase';
+import { getAuthHeaders } from '../utils/authHeader';
 
 const DEFAULT_HOSPITAL_ID = 'alafiyah_main';
 
@@ -94,9 +95,11 @@ export const uploadLogo = async (
     const formData = new FormData();
     formData.append('file', file);
 
-    // ✅ Vercel Blob-এ upload (logos/ folder)
+    // ✅ Vercel Blob-এ upload (logos/ folder — with Staff Auth token)
+    const headers = await getAuthHeaders();
     const res = await fetch(UPLOAD_API, {
       method: 'POST',
+      headers,
       body: formData,
     });
 
@@ -177,9 +180,10 @@ export const deleteLogo = async (hospitalId = DEFAULT_HOSPITAL_ID) => {
     // ---------- ২. Vercel Blob থেকে ফাইল ডিলিট ----------
     if (currentUrl) {
       try {
+        const headers = await getAuthHeaders({ 'Content-Type': 'application/json' });
         const res = await fetch(DELETE_API, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers,
           body: JSON.stringify({ url: currentUrl }),
         });
 

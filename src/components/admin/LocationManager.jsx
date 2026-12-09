@@ -37,6 +37,11 @@ const LocationManager = ({ appointments, user, onAppointmentsChange }) => {
   const [refreshKey, setRefreshKey] = useState(0);
   const [message, setMessage] = useState({ type: '', text: '' });
 
+  const showMessage = (type, text) => {
+    setMessage({ type, text });
+    setTimeout(() => setMessage({ type: '', text: '' }), 5000);
+  };
+
   // ==================================================
   // ✅ Permission shortcuts
   // ==================================================
@@ -328,11 +333,6 @@ const LocationManager = ({ appointments, user, onAppointmentsChange }) => {
     setShowDuplicates(false);
     setDuplicates([]);
     if (onAppointmentsChange) await onAppointmentsChange();
-  };
-
-  const showMessage = (type, text) => {
-    setMessage({ type, text });
-    setTimeout(() => setMessage({ type: '', text: '' }), 5000);
   };
 
   const filteredLocations = (locations || []).filter(

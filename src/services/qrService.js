@@ -9,6 +9,7 @@
 // ==================================================
 import QRCode from 'qrcode';
 import { db, doc, getDoc, updateDoc } from '../firebase';
+import { getBDTodayString } from '../utils/bdDate';
 
 const HOSPITAL_PATH = 'hospitals/alafiyah_main';
 
@@ -77,7 +78,7 @@ export const verifyQRCode = async (qrData) => {
       throw new Error('Already checked in');
     }
 
-    const today = new Date().toISOString().split('T')[0];
+    const today = getBDTodayString();
     if (data.bookingDate !== today) {
       throw new Error('Appointment is not for today');
     }

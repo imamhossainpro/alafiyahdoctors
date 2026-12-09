@@ -130,6 +130,14 @@ service cloud.firestore {
               .affectedKeys()
               .hasOnly(['status', 'statusNote', 'updatedAt', 'checkedInAt', 'checkedInVia']);
 
+        // ✅ QR self check-in (strictly pending/confirmed -> checked-in, limited fields only)
+        allow update: if resource.data.status in ['pending', 'confirmed']
+          && request.resource.data.status == 'checked-in'
+          && request.resource.data.checkedInVia == 'qr'
+          && request.resource.data.diff(resource.data)
+              .affectedKeys()
+              .hasOnly(['status', 'checkedInAt', 'checkedInVia', 'checkInLocation']);
+
         allow delete: if isStaff(hospitalId);
       }
 

@@ -13,7 +13,8 @@ import {
   CheckCircle2,
   ArrowRight,
 } from 'lucide-react';
-import { db, doc, getDoc, setDoc, updateDoc } from '../firebase';
+import { db, doc, getDoc, updateDoc, runTransaction } from '../firebase';
+import { getBDOffsetDateString } from '../utils/bdDate';
 import { useHospital } from '../context/HospitalContext';
 
 const BANGLA_DAYS = [
@@ -60,11 +61,7 @@ export default function EditBookingModal({
   const [serialPreview, setSerialPreview] = useState(null);
 
   const todayStr = getTodayString();
-  const maxDate = useMemo(() => {
-    const d = new Date();
-    d.setDate(d.getDate() + MAX_DAYS_AHEAD);
-    return d.toISOString().split('T')[0];
-  }, []);
+  const maxDate = useMemo(() => getBDOffsetDateString(MAX_DAYS_AHEAD), []);
 
   useEffect(() => {
     if (!panels || panels.length === 0) {
@@ -108,17 +105,18 @@ export default function EditBookingModal({
 
     setAvailableDoctors(docs);
 
-    if (newDoctor && !docs.some((d) => d.id === newDoctor.id)) {
-      setNewDoctor(null);
-    }
+    setNewDoctor((prev) => {
+      if (prev && !docs.some((d) => d.id === prev.id)) return null;
+      return prev;
+    });
   }, [newDate, panels, departments]);
 
   useEffect(() => {
-    if (!appointment || newDoctor) return;
-    const match = availableDoctors.find((d) => d.id === appointment.doctorId);
-    if (match) {
-      setNewDoctor(match);
-    }
+    if (!appointment) return;
+    setNewDoctor((prev) => {
+      if (prev) return prev;
+      return availableDoctors.find((d) => d.id === appointment.doctorId) || null;
+    });
   }, [availableDoctors, appointment]);
 
   useEffect(() => {
@@ -194,46 +192,38 @@ export default function EditBookingModal({
     setError('');
 
     try {
-      // Step 1: নতুন serial number নিন
-      let newSerial;
+      // Step 1: Atomic serial number via runTransaction (prevents duplicate serials)
+      // Note: পুরোনো কাউন্টার আর decrement করা হয় না যাতে পুরোনো ডাক্তারে সিরিয়াল রিপিট না হয়
       const newCounterKey = `${newDoctor.id}_${newDate}`;
       const newCounterRef = doc(db, 'hospitals', hospitalId, 'counters', newCounterKey);
 
-      const newCounterSnap = await getDoc(newCounterRef);
-      if (newCounterSnap.exists()) {
-        newSerial = (newCounterSnap.data().count || 0) + 1;
-        await setDoc(newCounterRef, {
-          count: newSerial,
-          doctorId: newDoctor.id,
-          doctorName: newDoctor.name,
-          date: newDate,
-          updatedAt: new Date().toISOString(),
-        }, { merge: true });
-      } else {
-        newSerial = 1;
-        await setDoc(newCounterRef, {
-          count: newSerial,
-          doctorId: newDoctor.id,
-          doctorName: newDoctor.name,
-          date: newDate,
-          createdAt: new Date().toISOString(),
-        });
-      }
-
-      // Step 2: Old counter থেকে serial decrement
-      const oldCounterKey = `${appointment.doctorId}_${appointment.bookingDate}`;
-      const oldCounterRef = doc(db, 'hospitals', hospitalId, 'counters', oldCounterKey);
-      const oldCounterSnap = await getDoc(oldCounterRef);
-
-      if (oldCounterSnap.exists()) {
-        const oldCount = oldCounterSnap.data().count || 0;
-        if (oldCount > 0) {
-          await updateDoc(oldCounterRef, {
-            count: oldCount - 1,
-            updatedAt: new Date().toISOString(),
-          });
+      const newSerial = await runTransaction(db, async (tx) => {
+        const snap = await tx.get(newCounterRef);
+        const nowIso = new Date().toISOString();
+        if (snap.exists()) {
+          const next = (snap.data().count || 0) + 1;
+          tx.set(
+            newCounterRef,
+            {
+              count: next,
+              doctorId: newDoctor.id,
+              doctorName: newDoctor.name,
+              date: newDate,
+              updatedAt: nowIso,
+            },
+            { merge: true }
+          );
+          return next;
         }
-      }
+        tx.set(newCounterRef, {
+          count: 1,
+          doctorId: newDoctor.id,
+          doctorName: newDoctor.name,
+          date: newDate,
+          createdAt: nowIso,
+        });
+        return 1;
+      });
 
       // Step 3: Appointment update
       const doctorTime =

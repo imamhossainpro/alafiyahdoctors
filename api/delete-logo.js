@@ -6,10 +6,18 @@
 // ✅ Body: { url: "https://...public.blob.vercel-storage.com/..." }
 // ==================================================
 import { del } from '@vercel/blob';
+import { verifyStaffRequest } from './_lib/adminHelper.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST' && req.method !== 'DELETE') {
     return res.status(405).json({ error: 'Method not allowed' });
+  }
+
+  if (process.env.FIREBASE_SERVICE_ACCOUNT) {
+    const authCheck = await verifyStaffRequest(req);
+    if (!authCheck.ok) {
+      return res.status(authCheck.status).json({ error: authCheck.error });
+    }
   }
 
   try {

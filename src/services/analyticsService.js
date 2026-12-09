@@ -19,6 +19,9 @@ import {
 
 // ✅ Backend URL — same as other admin services
 import { getAuthHeaders } from '../utils/authHeader';
+import { getBDTodayString, getBDOffsetDateString } from '../utils/bdDate';
+
+export { getBDTodayString };
 
 const API_BASE_URL =
   (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_BASE_URL) ||
@@ -28,16 +31,6 @@ const API_BASE_URL =
 // ✅ Timezone helpers (Asia/Dhaka = UTC+6)
 // ==================================================
 const BD_TIMEZONE_OFFSET_MIN = 6 * 60;
-
-/**
- * Get today's date in Bangladesh timezone as YYYY-MM-DD
- */
-export function getBDTodayString() {
-  const now = new Date();
-  const utc = now.getTime() + now.getTimezoneOffset() * 60000;
-  const bdDate = new Date(utc + BD_TIMEZONE_OFFSET_MIN * 60000);
-  return bdDate.toISOString().split('T')[0];
-}
 
 /**
  * Normalize any date value to YYYY-MM-DD in Bangladesh timezone
@@ -83,30 +76,20 @@ function normalizeToBDDate(bookingDate) {
  * @returns {{ start: string, end: string }}
  */
 export function getDateRangeFromPreset(preset) {
-  const today = new Date();
-  const todayStr = today.toISOString().split('T')[0];
+  const todayStr = getBDTodayString();
 
   switch (preset) {
     case 'today':
       return { start: todayStr, end: todayStr };
 
-    case 'week': {
-      const d = new Date(today);
-      d.setDate(today.getDate() - 6);
-      return { start: d.toISOString().split('T')[0], end: todayStr };
-    }
+    case 'week':
+      return { start: getBDOffsetDateString(-6), end: todayStr };
 
-    case 'month': {
-      const d = new Date(today);
-      d.setMonth(today.getMonth() - 1);
-      return { start: d.toISOString().split('T')[0], end: todayStr };
-    }
+    case 'month':
+      return { start: getBDOffsetDateString(-30), end: todayStr };
 
-    case 'year': {
-      const d = new Date(today);
-      d.setFullYear(today.getFullYear() - 1);
-      return { start: d.toISOString().split('T')[0], end: todayStr };
-    }
+    case 'year':
+      return { start: getBDOffsetDateString(-365), end: todayStr };
 
     case 'all':
     default:
