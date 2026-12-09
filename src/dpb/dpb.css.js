@@ -258,17 +258,28 @@ export const DPB_CSS = `
 }
 
 /* ==================================================
-   ✅ POSTER FOOTER
+   ✅ POSTER FOOTER (Modern, Clickable, Mobile-first)
    ================================================== */
-.dpb .poster-footer{display:flex;align-items:center;justify-content:space-between;background:#eef4fb;padding:16px 22px;flex-wrap:wrap;gap:14px;border-top:3px solid #1c5fa8;}
-.dpb .footer-col{display:flex;flex-direction:column;gap:5px;font-size:11.5px;color:#333;}
-.dpb .footer-line{display:flex;align-items:center;gap:6px;white-space:pre-line;font-size:16px;}
-.dpb .footer-center{align-items:center;text-align:center;}
+.dpb .poster-footer{display:flex;flex-direction:column;align-items:center;gap:16px;background:linear-gradient(180deg,#f0f6fc 0%,#e7f1fb 100%);padding:22px 18px 16px;border-top:3px solid #1c5fa8;text-align:center;}
+.dpb .footer-section{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%;max-width:560px;}
+.dpb .footer-line{display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:pre-line;font-size:15px;color:#1e293b;font-weight:500;text-decoration:none;}
+.dpb .footer-website-link{color:#1c5fa8;font-weight:600;}
+.dpb .footer-website-link:hover{text-decoration:underline;}
+.dpb .footer-map-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 20px;border-radius:10px;background:#1c5fa8;color:#ffffff;font-size:14.5px;font-weight:700;text-decoration:none;box-shadow:0 4px 12px rgba(28,95,168,0.22);transition:transform 0.15s,background 0.15s;}
+.dpb .footer-map-btn:hover{background:#164d8a;transform:translateY(-1px);}
+.dpb .footer-contact-box{padding-top:12px;border-top:1px solid #cbd5e1;}
+.dpb .footer-contact-label{font-weight:700;color:#1c5fa8;font-size:15.5px;}
+.dpb .footer-phone-list{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;width:100%;}
+.dpb .footer-phone-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 18px;border-radius:10px;background:#0d9488;color:#ffffff;font-weight:700;font-size:16px;text-decoration:none;box-shadow:0 4px 12px rgba(13,148,136,0.22);transition:transform 0.15s,background 0.15s;}
+.dpb .footer-phone-btn:hover{background:#0f766e;transform:translateY(-1px);}
+.dpb .footer-social-box{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:10px;padding-top:12px;border-top:1px solid #cbd5e1;}
+.dpb .footer-social-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 16px;border-radius:10px;color:#ffffff;font-size:14px;font-weight:700;text-decoration:none;transition:transform 0.15s,opacity 0.15s;}
+.dpb .footer-social-btn:hover{opacity:0.92;transform:translateY(-1px);}
+.dpb .footer-social-btn.btn-facebook{background:#1877f2;box-shadow:0 4px 12px rgba(24,119,242,0.24);}
+.dpb .footer-social-btn.btn-youtube{background:#ff0000;box-shadow:0 4px 12px rgba(255,0,0,0.22);}
+.dpb .footer-copyright{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:100%;padding-top:12px;border-top:1px solid #cbd5e1;font-size:12.5px;font-weight:600;color:#475569;}
 .dpb .hospital-name{font-size:19px;font-weight:800;color:#1c5fa8;letter-spacing:0.5px;}
 .dpb .hospital-subtitle{font-size:20.5px;color:#555;font-weight:600;letter-spacing:0.5px;}
-.dpb .footer-right{align-items:flex-end;text-align:right;}
-.dpb .footer-contact-label{font-weight:700;color:#1c5fa8;font-size:16px;}
-.dpb .footer-phone{display:flex;align-items:center;gap:6px;font-weight:700;font-size:20px;}
 
 .dpb .doctor-entry,.dpb .doctor-row,.dpb .doctor-name,.dpb .doctor-quals,.dpb .doctor-specialty,.dpb .doctor-workplace,.dpb .doctor-time-slots,.dpb .doctor-row-name,.dpb .doctor-row-specialty{text-align:left !important;}
 

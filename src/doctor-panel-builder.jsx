@@ -1542,25 +1542,88 @@ function PreviewPanel({ panel, departments, checkedIds, footer, onBack, user }) 
         )}
 
         <div className="poster-footer">
-          <div className="footer-col footer-left">
-            <div className="footer-line">
-              <MapPin size={20} /> <span>{footer.address}</span>
-            </div>
-            <div className="footer-line">
-              <Globe size={20} /> <span>{footer.website}</span>
-            </div>
-          </div>
-          <div className="footer-col footer-center">
-            <img src={footer.logo} alt="Logo" style={{ height: '170px', width: 'auto', objectFit: 'contain' }} />
-            <div className="hospital-subtitle">{footer.hospitalSubtitle}</div>
-          </div>
-          <div className="footer-col footer-right">
-            <div className="footer-contact-label">{footer.contactLabel}</div>
-            {footer.phones.map((p, i) => (
-              <div className="footer-phone" key={i}>
-                <Phone size={22} /> {p}
+          {/* ১. ঠিকানা + ওয়েবসাইট + গুগল ম্যাপ লোকেশন বাটন (লোগো বাদ দেওয়া হয়েছে) */}
+          <div className="footer-section footer-location-box">
+            {footer.address && (
+              <div className="footer-line">
+                <MapPin size={18} color="#1c5fa8" style={{ flexShrink: 0 }} />
+                <span>{footer.address}</span>
               </div>
-            ))}
+            )}
+            {footer.website && (
+              <a
+                className="footer-line footer-website-link"
+                href={footer.website.startsWith('http') ? footer.website : `https://${footer.website}`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <Globe size={17} color="#1c5fa8" style={{ flexShrink: 0 }} />
+                <span>{footer.website}</span>
+              </a>
+            )}
+            <a
+              className="footer-map-btn"
+              href="https://www.google.com/maps/search/?api=1&query=22.3508119,91.8475064"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <MapPin size={17} />
+              <span>হসপিটালের লোকেশন দেখুন</span>
+            </a>
+          </div>
+
+          {/* ২. সিরিয়ালের এবং তথ্যের জন্য যোগাযোগ — ক্লিকএবল ফোন বাটন */}
+          <div className="footer-section footer-contact-box">
+            <div className="footer-contact-label">
+              {footer.contactLabel || 'সিরিয়ালের এবং তথ্যের জন্য যোগাযোগ'}
+            </div>
+            <div className="footer-phone-list">
+              {(footer.phones || []).filter((p) => String(p || '').trim()).map((p, i) => {
+                const dialNumber = String(p).replace(/[^0-9+]/g, '');
+                return (
+                  <a className="footer-phone-btn" href={`tel:${dialNumber}`} key={i}>
+                    <Phone size={17} />
+                    <span>{p}</span>
+                  </a>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* ৩. ফেসবুক পেইজ ও ইউটিউব চ্যানেল বাটন (আইকনসহ) */}
+          <div className="footer-section footer-social-box">
+            <a
+              className="footer-social-btn btn-facebook"
+              href="https://www.facebook.com/profile.php?id=61575751396330"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M22 12.06C22 6.5 17.52 2 12 2S2 6.5 2 12.06c0 5.02 3.66 9.18 8.44 9.94v-7.03H7.9v-2.91h2.54V9.84c0-2.52 1.49-3.91 3.78-3.91 1.1 0 2.24.2 2.24.2v2.47h-1.26c-1.24 0-1.63.78-1.63 1.57v1.89h2.78l-.44 2.91h-2.34V22c4.78-.76 8.43-4.92 8.43-9.94z" />
+              </svg>
+              <span>আমাদের ফেসবুক পেইজ</span>
+            </a>
+
+            <a
+              className="footer-social-btn btn-youtube"
+              href="https://www.youtube.com/@AL-AFIYAH-HOSPITAL"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M23.5 6.2a3.01 3.01 0 0 0-2.12-2.13C19.5 3.55 12 3.55 12 3.55s-7.5 0-9.38.52A3.01 3.01 0 0 0 .5 6.2 31.3 31.3 0 0 0 0 12a31.3 31.3 0 0 0 .5 5.8 3.01 3.01 0 0 0 2.12 2.13c1.88.52 9.38.52 9.38.52s7.5 0 9.38-.52a3.01 3.01 0 0 0 2.12-2.13A31.3 31.3 0 0 0 24 12a31.3 31.3 0 0 0-.5-5.8zM9.6 15.62V8.38L15.88 12 9.6 15.62z" />
+              </svg>
+              <span>ইউটিউব চ্যানেল</span>
+            </a>
+          </div>
+
+          {/* ৪. কপিরাইট (আইকনসহ) */}
+          <div className="footer-copyright">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" />
+              <path d="M14.83 14.83a4 4 0 1 1 0-5.66" />
+            </svg>
+            <span>Copyright AlafiyahHospital. All rights reserved.</span>
           </div>
         </div>
       </div>
