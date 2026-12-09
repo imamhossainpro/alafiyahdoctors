@@ -8,10 +8,8 @@ import React, { useState } from 'react';
 import { Send, Loader2, CheckCircle, AlertCircle } from 'lucide-react';
 import { getAuthHeaders } from '../../utils/authHeader';
 
-// ✅ Nur Host — Production API
-const API_BASE_URL =
-  (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_BASE_URL) ||
-  'https://api.alafiyahhospital.com';
+// ✅ Vercel Serverless API (same-origin — no external VPS needed)
+const SEND_PROMO_API_URL = '/api/send-promo';
 
 export default function PromoManager() {
   const [title, setTitle] = useState('');
@@ -32,7 +30,7 @@ export default function PromoManager() {
 
     try {
       const headers = await getAuthHeaders({ 'Content-Type': 'application/json' });
-      const response = await fetch(`${API_BASE_URL}/api/notification/send-promo`, {
+      const response = await fetch(SEND_PROMO_API_URL, {
         method: 'POST',
         headers,
         body: JSON.stringify({ title: title.trim(), body: body.trim() }),

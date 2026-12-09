@@ -887,6 +887,14 @@ export default function BookingSystem({
         appointmentData
       );
 
+      // ✅ Trigger Vercel Serverless Admin Mobile Push (non-blocking, keepalive)
+      fetch('/api/notify-booking', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ hospitalId, appointmentId: docRef.id }),
+        keepalive: true,
+      }).catch(() => {});
+
       // 5) Add location record if manual address
       if (formData.address && formData.address.trim()) {
         try {

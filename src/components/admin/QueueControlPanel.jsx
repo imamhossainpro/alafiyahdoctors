@@ -24,9 +24,8 @@ import { Bell, RefreshCw, Pause, Play, Users, Clock } from 'lucide-react';
 // ✅ Nur Host — Production API
 import { getAuthHeaders } from '../../utils/authHeader';
 
-const API_BASE_URL =
-  (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_BASE_URL) ||
-  'https://api.alafiyahhospital.com';
+// ✅ Vercel Serverless API (same-origin — no external VPS needed)
+const QUEUE_NEXT_API_URL = '/api/queue-next';
 
 const getTodayString = () => {
   const d = new Date();
@@ -124,7 +123,7 @@ export default function QueueControlPanel({ user }) {
       if (result.success && result.currentSerial) {
         try {
           const headers = await getAuthHeaders({ 'Content-Type': 'application/json' });
-          const response = await fetch(`${API_BASE_URL}/api/queue/next`, {
+          const response = await fetch(QUEUE_NEXT_API_URL, {
             method: 'POST',
             headers,
             body: JSON.stringify({

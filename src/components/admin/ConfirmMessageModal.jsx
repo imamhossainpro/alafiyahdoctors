@@ -7,10 +7,10 @@ import { X, Send, Loader2, Edit3, AlertCircle, Clock } from 'lucide-react';
 import { db, doc, getDoc } from '../../firebase'; // ✅ ফায়ারবেস ইমপোর্ট
 import { getAuthHeaders } from '../../utils/authHeader';
 
-// ✅ Nur Host — Production API
-const API_BASE_URL =
-  (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_BASE_URL) ||
-  'https://api.alafiyahhospital.com';
+// ✅ Vercel Serverless API (same-origin — no external VPS needed)
+const CONFIRM_API_URL =
+  (typeof import.meta !== 'undefined' && import.meta.env?.VITE_CONFIRM_API_URL) ||
+  '/api/confirm-appointment';
 
 // ==================================================
 // ✅ Quick Time Preset Options
@@ -150,12 +150,10 @@ Please arrive on time. Contact: 01886-776512`;
 
     try {
       const headers = await getAuthHeaders({ 'Content-Type': 'application/json' });
-      const response = await fetch(
-        `${API_BASE_URL}/api/appointment/confirm-with-message`,
-        {
-          method: 'POST',
-          headers,
-          body: JSON.stringify({
+      const response = await fetch(CONFIRM_API_URL, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
             hospitalId,
             appointmentId: latestAppointment.id, // ✅ এখানে সর্বশেষ আইডি
             customSerial: serialNo,
