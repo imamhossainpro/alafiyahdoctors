@@ -1849,14 +1849,40 @@ export default function DoctorPanelBuilder() {
 
         applyTargetPanel(panelList);
 
-        // ✅ পরের ভিজিটের জন্য ক্যাশ আপডেট
+        // ✅ পরের ভিজিটের জন্য হালকা ক্যাশ আপডেট (base64 ছবি বাদ দিয়ে সর্বোচ্চ 300KB)
         try {
-          localStorage.setItem(
-            CACHE_KEY,
-            JSON.stringify({ depts, panels: panelList, footer: footerData, ts: Date.now() })
-          );
+          const stripDataUri = (url) =>
+            typeof url === 'string' && url.startsWith('data:') ? '' : url;
+          const lightDepts = depts.map((dept) => ({
+            ...dept,
+            doctors: Array.isArray(dept.doctors)
+              ? dept.doctors.map((d) => ({
+                  ...d,
+                  imageUrl: stripDataUri(d.imageUrl),
+                  photo: stripDataUri(d.photo),
+                }))
+              : [],
+          }));
+          const lightFooter = footerData
+            ? { ...footerData, logo: stripDataUri(footerData.logo) }
+            : null;
+          const payload = JSON.stringify({
+            depts: lightDepts,
+            panels: panelList,
+            footer: lightFooter,
+            ts: Date.now(),
+          });
+          if (payload.length <= 300000) {
+            localStorage.setItem(CACHE_KEY, payload);
+          } else {
+            localStorage.removeItem(CACHE_KEY);
+          }
         } catch {
-          // ignore quota error
+          try {
+            localStorage.removeItem(CACHE_KEY);
+          } catch {
+            // ignore
+          }
         }
       } catch (error) {
         console.error('❌ ডেটা লোড ত্রুটি:', error);

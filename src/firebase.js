@@ -14,9 +14,6 @@ import { initializeApp } from 'firebase/app';
 // ---------- Firestore ----------
 import {
   getFirestore,
-  initializeFirestore,
-  persistentLocalCache,
-  persistentMultipleTabManager,
   collection,
   doc,
   getDoc,
@@ -96,18 +93,27 @@ const firebaseConfig = {
 // ==================================================
 export const app = initializeApp(firebaseConfig);
 
-// ✅ Firestore Offline Persistence (IndexedDB + multi-tab) with safe fallback
-let firestoreInstance;
-try {
-  firestoreInstance = initializeFirestore(app, {
-    localCache: persistentLocalCache({
-      tabManager: persistentMultipleTabManager(),
-    }),
-  });
-} catch {
-  firestoreInstance = getFirestore(app);
+// ✅ Auto-clean any oversized localStorage entries from previous versions
+// (prevents QuotaExceededError / Firestore b815 crash on existing browsers)
+if (typeof window !== 'undefined') {
+  try {
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const k = localStorage.key(i);
+      if (!k) continue;
+      if (k.startsWith('firestore_') || k.startsWith('alafiyah_panel_cache_')) {
+        const val = localStorage.getItem(k) || '';
+        if (k.startsWith('firestore_') || val.length > 300000) {
+          localStorage.removeItem(k);
+        }
+      }
+    }
+  } catch {
+    // ignore storage access errors
+  }
 }
-export const db = firestoreInstance;
+
+// ✅ Use standard Firestore (no localStorage tab-manager quota crash risk)
+export const db = getFirestore(app);
 export const storage = getStorage(app);
 
 const auth = getAuth(app);
