@@ -2,7 +2,7 @@
 import { lazy, Suspense } from 'react';
 import { Routes, Route } from 'react-router-dom';
 import AnalyticsTracker from './components/AnalyticsTracker';
-import ChatbotWidget from './components/ChatbotWidget'; // ✅ চ্যাটবট ইমপোর্ট
+// import ChatbotWidget from './components/ChatbotWidget'; // ⏸️ আপাতত হাইড করা আছে
 import PWAInstallBanner from './components/PWAInstallBanner';
 import ProtectedRoute from './components/ProtectedRoute';
 
@@ -38,8 +38,8 @@ function App() {
       <AnalyticsTracker />
       <PWAInstallBanner />
       
-      {/* ✅ ChatbotWidget এখন Routes-এর বাইরে, তাই সব পেজে ফিক্সড থাকবে */}
-      <ChatbotWidget />
+      {/* ⏸️ ChatbotWidget আপাতত হাইড করা আছে — পুনরায় চালু করতে আনকমেন্ট করুন */}
+      {/* <ChatbotWidget /> */}
 
       <Suspense fallback={<Loader />}>
         <Routes>
