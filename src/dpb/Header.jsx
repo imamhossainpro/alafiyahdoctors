@@ -263,7 +263,7 @@ export default function Header({
           ✅ MOBILE BUTTON BAR (Reference Design)
           Only visible on mobile (< 767px)
           ================================================== */}
-      <div className="mobile-button-bar">
+      <div className="mobile-button-bar no-print">
         {/* Row 1: Booking + Preview */}
         <div className="mobile-button-row">
           <button

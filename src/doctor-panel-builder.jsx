@@ -1577,6 +1577,9 @@ function PreviewPanel({ panel, departments, checkedIds, footer, onBack, user }) 
           </div>
         )}
 
+        {/* ✅ প্রিন্ট, PNG ও PDF-এর নিচে পরিচ্ছন্ন এন্ডিং দাগ */}
+        <div className="poster-end-line" aria-hidden="true" />
+
         <div className="poster-footer" data-html2canvas-ignore="true">
           {/* ১. হসপিটালের গুগল আর্থ স্যাটেলাইট ম্যাপ (পেইজ লোডের পর লেজি লোড হয়) */}
           <div className="footer-section footer-map-section">
