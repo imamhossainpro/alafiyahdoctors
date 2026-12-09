@@ -272,6 +272,7 @@ export default function NotificationBell({ user: propUser, onOpenDashboard }) {
   const wrapperRef = useRef(null);
   const prevIdsRef = useRef(new Set());
   const isInitialLoadRef = useRef(true);
+  const syncedPushUidRef = useRef(null);
 
   // ✅ ১. বাইরে ক্লিক করলে ড্রপডাউন বন্ধ (মোবাইল টাচ-ফ্রেন্ডলি)
   useEffect(() => {
@@ -289,18 +290,22 @@ export default function NotificationBell({ user: propUser, onOpenDashboard }) {
     };
   }, [showDropdown]);
 
-  // ✅ ২. অ্যাডমিন/স্টাফ মোড Service Worker-এ সিঙ্ক + পারমিশন থাকলে FCM টোকেন সিঙ্ক
+  // ✅ ২. অ্যাডমিন/স্টাফ মোড Service Worker-এ সিঙ্ক + প্রতি সেশনে সর্বোচ্চ ১ বার FCM টোকেন সিঙ্ক
+  const userUid = user?.uid || null;
   useEffect(() => {
     syncPushRoleMode(isStaff);
-    if (!isStaff || !user?.uid) return;
+    if (!isStaff || !userUid) return;
+    if (syncedPushUidRef.current === userUid) return;
     if (getNotificationPermission() === 'granted') {
+      syncedPushUidRef.current = userUid;
       registerAdminWebPush(user, { requestPermission: false, hospitalId: HOSPITAL_ID })
         .then((res) => {
           if (res?.token) fcmTokenRef.current = res.token;
         })
         .catch(() => {});
     }
-  }, [isStaff, user]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isStaff, userUid]);
 
   // ✅ ৩. রিয়েল-টাইম আনরিড বুকিং লিসেনার
   // - Admin / Sub-Admin / Moderator / Editor: সব নতুন বুকিং + মোবাইল Push

@@ -20,6 +20,8 @@ const ROLE_CACHE_NAME = 'alafiyah-push-prefs-v1';
 const ROLE_CACHE_URL = '/__alafiyah_push_role__';
 
 let foregroundUnsubscribe = null;
+const registeredTokensInSession = new Map();
+let inFlightRegistration = null;
 
 // ==================================================
 // 🛡️ Sync current user's Admin/Staff mode to Service Worker Cache
@@ -144,70 +146,104 @@ export async function registerAdminWebPush(user, { requestPermission = false, ho
     return { status: 'unsupported' };
   }
 
-  let permission = Notification.permission;
+  // ✅ একই সেশনে এই ইউজারের টোকেন ইতিমধ্যে সিঙ্ক হয়ে থাকলে আর Firestore write নয়
+  const cachedToken = registeredTokensInSession.get(user.uid);
+  if (cachedToken && !requestPermission) {
+    return { status: 'registered', token: cachedToken, cached: true };
+  }
 
-  if (permission === 'default' && requestPermission) {
-    try {
-      permission = await Notification.requestPermission();
-    } catch {
-      return { status: 'error', reason: 'Permission request failed' };
+  // ✅ একই সময়ে একাধিক কল হলে ১টাই রান হবে
+  if (inFlightRegistration) {
+    return inFlightRegistration;
+  }
+
+  inFlightRegistration = (async () => {
+    let permission = Notification.permission;
+
+    if (permission === 'default' && requestPermission) {
+      try {
+        permission = await Notification.requestPermission();
+      } catch {
+        return { status: 'error', reason: 'Permission request failed' };
+      }
     }
-  }
 
-  if (permission !== 'granted') {
-    return { status: permission }; // 'denied' or 'default'
-  }
+    if (permission !== 'granted') {
+      return { status: permission }; // 'denied' or 'default'
+    }
 
-  // যদি VAPID key না থাকে, ফোরগ্রাউন্ড/অ্যাক্টিভ মোবাইল নোটিফিকেশন ঠিকই কাজ করবে
-  if (!isVapidConfigured()) {
-    return { status: 'granted_local_only' };
-  }
-
-  try {
-    const messagingMod = await import('firebase/messaging');
-    const supported = await messagingMod.isSupported();
-    if (!supported) {
+    if (!isVapidConfigured()) {
       return { status: 'granted_local_only' };
     }
 
-    const registration =
-      'serviceWorker' in navigator ? await navigator.serviceWorker.ready : undefined;
-
-    const messaging = messagingMod.getMessaging(app);
-    const token = await messagingMod.getToken(messaging, {
-      vapidKey: VAPID_KEY.trim(),
-      serviceWorkerRegistration: registration,
-    });
-
-    if (token) {
-      const userRef = doc(db, 'hospitals', hospitalId, 'users', user.uid);
-      await updateDoc(userRef, {
-        fcmTokens: arrayUnion(token),
-        webPushEnabled: true,
-        webPushUpdatedAt: new Date().toISOString(),
-      });
-
-      // ✅ Admin role mode সিঙ্ক করুন যাতে ব্যাকগ্রাউন্ডে প্রোমো নোটিফিকেশন ব্লক থাকে
-      await syncPushRoleMode(true);
-
-      // Foreground FCM messages — admins only receive NEW_BOOKING (handled by NotificationBell)
-      if (!foregroundUnsubscribe) {
-        foregroundUnsubscribe = messagingMod.onMessage(messaging, (payload) => {
-          const data = payload?.data || {};
-          const msgType = String(data.type || '').toUpperCase();
-          // অ্যাডমিনদের জন্য প্রোমো বা অপ্রয়োজনীয় ফোরগ্রাউন্ড পুশ ব্লক, আর NEW_BOOKING NotificationBell দেখায়
-          if (msgType === 'NEW_BOOKING' || msgType === 'PROMO' || data.isPromo === 'true') {
-            return;
-          }
-        });
+    try {
+      const messagingMod = await import('firebase/messaging');
+      const supported = await messagingMod.isSupported();
+      if (!supported) {
+        return { status: 'granted_local_only' };
       }
 
-      return { status: 'registered', token };
-    }
+      const registration =
+        'serviceWorker' in navigator ? await navigator.serviceWorker.ready : undefined;
 
-    return { status: 'granted_local_only' };
-  } catch (err) {
-    console.warn('⚠️ FCM Web Push registration warning:', err.message);
-    return { status: 'granted_local_only', warning: err.message };
+      const messaging = messagingMod.getMessaging(app);
+      const token = await messagingMod.getToken(messaging, {
+        vapidKey: VAPID_KEY.trim(),
+        serviceWorkerRegistration: registration,
+      });
+
+      if (token) {
+        registeredTokensInSession.set(user.uid, token);
+        await syncPushRoleMode(true);
+
+        // ✅ টোকেনটি যদি ইতিমধ্যেই Firestore-এ থাকে তবে আর updateDoc() কল করবেন না (0 writes!)
+        const existingTokens = Array.isArray(user.fcmTokens)
+          ? user.fcmTokens.map((t) => (typeof t === 'string' ? t : t?.token))
+          : [];
+        const sessionKey = `alafiyah_fcm_saved_${user.uid}`;
+        let alreadySavedLocally = false;
+        try {
+          alreadySavedLocally = localStorage.getItem(sessionKey) === token;
+        } catch {
+          // ignore
+        }
+
+        if (!existingTokens.includes(token) && !alreadySavedLocally) {
+          const userRef = doc(db, 'hospitals', hospitalId, 'users', user.uid);
+          await updateDoc(userRef, {
+            fcmTokens: arrayUnion(token),
+            webPushEnabled: true,
+          });
+          try {
+            localStorage.setItem(sessionKey, token);
+          } catch {
+            // ignore
+          }
+        }
+
+        if (!foregroundUnsubscribe) {
+          foregroundUnsubscribe = messagingMod.onMessage(messaging, (payload) => {
+            const data = payload?.data || {};
+            const msgType = String(data.type || '').toUpperCase();
+            if (msgType === 'NEW_BOOKING' || msgType === 'PROMO' || data.isPromo === 'true') {
+              return;
+            }
+          });
+        }
+
+        return { status: 'registered', token };
+      }
+
+      return { status: 'granted_local_only' };
+    } catch (err) {
+      console.warn('⚠️ FCM Web Push registration warning:', err.message);
+      return { status: 'granted_local_only', warning: err.message };
+    }
+  })();
+
+  try {
+    return await inFlightRegistration;
+  } finally {
+    inFlightRegistration = null;
   }
 }
