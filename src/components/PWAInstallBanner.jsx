@@ -47,23 +47,45 @@ export default function PWAInstallBanner() {
   );
   const [justReconnected, setJustReconnected] = useState(false);
 
-  // ✅ ১. Service Worker রেজিস্ট্রেশন ও অটো-আপডেট চেক
+  // ✅ ১. Service Worker রেজিস্ট্রেশন ও অটো-আপডেট (নতুন ডিপ্লয় হলে সাথে সাথে আপডেট হবে)
   useEffect(() => {
+    let reloading = false;
+    const hadController = Boolean(navigator.serviceWorker?.controller);
+
+    const handleControllerChange = () => {
+      // প্রথমবার ইনস্টলে রিলোড হবে না; কেবল নতুন আপডেট এলেই একবার রিলোড হবে
+      if (!hadController || reloading) return;
+      reloading = true;
+      window.location.reload();
+    };
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.addEventListener('controllerchange', handleControllerChange);
+    }
+
+    let updateInterval = null;
     const updateSW = registerSW({
       immediate: true,
       onRegisteredSW(_swUrl, registration) {
         if (!registration) return;
-        // প্রতি ১ ঘণ্টা পরপর ব্যাকগ্রাউন্ডে নতুন আপডেট চেক
-        setInterval(() => {
+        // পেজ লোডে সাথে সাথে নতুন ভার্সন চেক করুন
+        registration.update().catch(() => {});
+        // প্রতি ৩০ মিনিটে ব্যাকগ্রাউন্ডে নতুন আপডেট চেক
+        updateInterval = setInterval(() => {
           registration.update().catch(() => {});
-        }, 60 * 60 * 1000);
+        }, 30 * 60 * 1000);
       },
       onRegisterError(error) {
         console.warn('⚠️ PWA Service Worker registration error:', error);
       },
     });
+
     return () => {
       void updateSW;
+      if (updateInterval) clearInterval(updateInterval);
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.removeEventListener('controllerchange', handleControllerChange);
+      }
     };
   }, []);
 
@@ -193,9 +215,11 @@ export default function PWAInstallBanner() {
           style={{
             position: 'fixed',
             bottom: '16px',
-            left: '16px',
+            left: '12px',
+            right: '12px',
+            margin: '0 auto',
             zIndex: 9990,
-            width: 'min(340px, calc(100vw - 92px))',
+            maxWidth: '400px',
             background: '#ffffff',
             border: '1px solid #cbd5e1',
             borderRadius: '14px',
