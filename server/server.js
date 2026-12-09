@@ -866,10 +866,14 @@ app.post('/api/notification/send-promo', verifyStaffIfProvided, async (req, res)
     const { title, body } = req.body;
     if (!title || !body) return res.status(400).json({ success: false, error: 'Missing data' });
 
+    const staffRoles = ['admin', 'sub-admin', 'editor', 'moderator', 'super-admin', 'super_admin'];
     const usersSnap = await db.collection('hospitals').doc(HOSPITAL_ID).collection('users').where('approved', '==', true).get();
     let count = 0;
-    for (const doc of usersSnap.docs) {
-      await saveInAppNotification(doc.id, { title, body, type: 'promo' }, { isPromo: true });
+    for (const userDoc of usersSnap.docs) {
+      const u = userDoc.data();
+      // ✅ অ্যাডমিন/স্টাফদের প্রোমোশনাল নোটিফিকেশন পাঠানো হবে না
+      if (u.isActive === false || staffRoles.includes(u.role)) continue;
+      await saveInAppNotification(userDoc.id, { title, body, type: 'promo' }, { isPromo: true });
       count++;
     }
     res.json({ success: true, sent: count });

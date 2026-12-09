@@ -16,7 +16,29 @@ const VAPID_KEY =
   (typeof import.meta !== 'undefined' && import.meta.env?.VITE_FIREBASE_VAPID_KEY) ||
   DEFAULT_VAPID_PUBLIC_KEY;
 
+const ROLE_CACHE_NAME = 'alafiyah-push-prefs-v1';
+const ROLE_CACHE_URL = '/__alafiyah_push_role__';
+
 let foregroundUnsubscribe = null;
+
+// ==================================================
+// 🛡️ Sync current user's Admin/Staff mode to Service Worker Cache
+// (so background SW blocks promo/non-booking pushes for admins)
+// ==================================================
+export async function syncPushRoleMode(isStaff) {
+  try {
+    if (typeof caches === 'undefined') return;
+    const cache = await caches.open(ROLE_CACHE_NAME);
+    await cache.put(
+      ROLE_CACHE_URL,
+      new Response(JSON.stringify({ isStaff: Boolean(isStaff), updatedAt: Date.now() }), {
+        headers: { 'Content-Type': 'application/json' },
+      })
+    );
+  } catch {
+    // ignore cache error
+  }
+}
 
 export function isNotificationSupported() {
   return typeof window !== 'undefined' && 'Notification' in window;
@@ -165,19 +187,18 @@ export async function registerAdminWebPush(user, { requestPermission = false, ho
         webPushUpdatedAt: new Date().toISOString(),
       });
 
-      // Foreground FCM messages (in case SW push doesn't trigger while tab focused)
+      // ✅ Admin role mode সিঙ্ক করুন যাতে ব্যাকগ্রাউন্ডে প্রোমো নোটিফিকেশন ব্লক থাকে
+      await syncPushRoleMode(true);
+
+      // Foreground FCM messages — admins only receive NEW_BOOKING (handled by NotificationBell)
       if (!foregroundUnsubscribe) {
         foregroundUnsubscribe = messagingMod.onMessage(messaging, (payload) => {
-          const notif = payload?.notification || {};
           const data = payload?.data || {};
-          // Avoid duplicating if local Firestore listener already showed it
-          if (data.type === 'NEW_BOOKING') return;
-          showMobileNotification({
-            title: notif.title || 'আল-আফিয়াহ হসপিটাল',
-            body: notif.body || '',
-            url: data.url || '/dashboard',
-            tag: data.appointmentId ? `booking-${data.appointmentId}` : 'alafiyah-push',
-          });
+          const msgType = String(data.type || '').toUpperCase();
+          // অ্যাডমিনদের জন্য প্রোমো বা অপ্রয়োজনীয় ফোরগ্রাউন্ড পুশ ব্লক, আর NEW_BOOKING NotificationBell দেখায়
+          if (msgType === 'NEW_BOOKING' || msgType === 'PROMO' || data.isPromo === 'true') {
+            return;
+          }
         });
       }
 

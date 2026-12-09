@@ -1692,22 +1692,71 @@ export default function DoctorPanelBuilder() {
   };
 
   // ==================================================
-  // ✅ Load data
+  // ✅ Fast Parallel Data Load + Instant Local Cache (Stale-While-Revalidate)
   // ==================================================
   useEffect(() => {
+    let cancelled = false;
+    const hid = hospitalId || 'alafiyah_main';
+    const CACHE_KEY = `alafiyah_panel_cache_${hid}`;
+
+    const applyTargetPanel = (panelList) => {
+      const params = new URLSearchParams(window.location.search);
+      let targetDay = params.get('day');
+      if (!targetDay) {
+        const weekDays = ['রবিবার', 'সোমবার', 'মঙ্গলবার', 'বুধবার', 'বৃহস্পতিবার', 'শুক্রবার', 'শনিবার'];
+        const now = new Date();
+        const bd = new Date(now.getTime() + (now.getTimezoneOffset() + 360) * 60000);
+        targetDay = weekDays[bd.getDay()];
+      }
+      const activePanel = panelList.find((p) => p.name === targetDay) || panelList[0];
+      if (activePanel) {
+        setActivePanelId(activePanel.id);
+        setCheckedIds(new Set(activePanel.activeDoctorIds || []));
+      }
+    };
+
+    // ✅ ১. ক্যাশ থাকলে সাথে সাথে UI দেখান (মোবাইলে <100ms লোড!)
+    let hydratedFromCache = false;
+    try {
+      const raw = localStorage.getItem(CACHE_KEY);
+      if (raw) {
+        const cached = JSON.parse(raw);
+        if (Array.isArray(cached.depts) && Array.isArray(cached.panels) && cached.panels.length > 0) {
+          setDepartments(cached.depts);
+          setPanels(cached.panels);
+          if (cached.footer) {
+            setFooter(cached.footer);
+            setBranding({
+              name: cached.footer.hospitalName || 'আল আফিয়াহ হাসপাতাল',
+              logo: cached.footer.logo || '/logo.png',
+            });
+          }
+          applyTargetPanel(cached.panels);
+          setLoading(false);
+          hydratedFromCache = true;
+        }
+      }
+    } catch {
+      // ignore cache parse errors
+    }
+
     const loadData = async () => {
-      const hid = hospitalId || 'alafiyah_main';
-      setLoading(true);
+      if (!hydratedFromCache) setLoading(true);
       try {
-        const deptSnapshot = await getDocs(collection(db, 'hospitals', hid, 'departments'));
+        // ✅ ২. তিনটি Firestore রিকোয়েস্ট একসাথে প্যারালালে লোড (৩ গুণ দ্রুত!)
+        const [deptSnapshot, panelSnapshot, footerSnap] = await Promise.all([
+          getDocs(collection(db, 'hospitals', hid, 'departments')),
+          getDocs(collection(db, 'hospitals', hid, 'panels')),
+          getDoc(doc(db, 'hospitals', hid, 'footer', 'data')),
+        ]);
+        if (cancelled) return;
+
         const depts = deptSnapshot.docs
-          .map((doc) => ({ id: doc.id, ...doc.data() }))
+          .map((d) => ({ id: d.id, ...d.data() }))
           .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
         setDepartments(depts);
 
-        const panelSnapshot = await getDocs(collection(db, 'hospitals', hid, 'panels'));
-        let panelList = panelSnapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
-
+        let panelList = panelSnapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
         panelList.sort((a, b) => {
           const ai = DAY_NAMES.indexOf(a.name);
           const bi = DAY_NAMES.indexOf(b.name);
@@ -1715,23 +1764,6 @@ export default function DoctorPanelBuilder() {
         });
 
         const defaultDeptOrder = depts.map((d) => d.id);
-
-        const panelsNeedingMigration = panelList.filter(
-          (p) => !p.departmentOrder || p.departmentOrder.length === 0
-        );
-
-        if (panelsNeedingMigration.length > 0) {
-          await Promise.all(
-            panelsNeedingMigration.map((p) =>
-              setDoc(
-                doc(db, 'hospitals', hid, 'panels', p.id),
-                { ...p, departmentOrder: defaultDeptOrder },
-                { merge: true }
-              ).catch((err) => console.warn('Migration failed for panel', p.id, err))
-            )
-          );
-        }
-
         panelList = panelList.map((p) => ({
           ...p,
           departmentOrder:
@@ -1740,74 +1772,40 @@ export default function DoctorPanelBuilder() {
               : defaultDeptOrder,
         }));
 
-        if (panelList.length === 0) {
-          const defaultPanel = {
-            id: 'শনিবার',
-            name: 'শনিবার',
-            title: 'শনিবারের ডক্টরস প্যানেল',
-            activeDoctorIds: [],
-            departmentOrder: defaultDeptOrder,
-          };
-          await setDoc(doc(db, 'hospitals', hid, 'panels', 'শনিবার'), defaultPanel);
-          panelList = [defaultPanel];
-        }
-
         setPanels(panelList);
 
-        const footerRef = doc(db, 'hospitals', hid, 'footer', 'data');
-        const footerSnap = await getDoc(footerRef);
-        if (footerSnap.exists()) setFooter(footerSnap.data());
-
-        const params = new URLSearchParams(window.location.search);
-        let targetDay = params.get('day');
-        if (!targetDay) {
-          const weekDays = ['রবিবার', 'সোমবার', 'মঙ্গলবার', 'বুধবার', 'বৃহস্পতিবার', 'শুক্রবার', 'শনিবার'];
-          targetDay = weekDays[new Date().getDay()];
+        let footerData = null;
+        if (footerSnap.exists()) {
+          footerData = footerSnap.data();
+          setFooter(footerData);
+          setBranding({
+            name: footerData.hospitalName || 'আল আফিয়াহ হাসপাতাল',
+            logo: footerData.logo || '/logo.png',
+          });
         }
 
-        const activePanel = panelList.find((p) => p.name === targetDay) || panelList[0];
-        if (activePanel) {
-          setActivePanelId(activePanel.id);
-          setCheckedIds(new Set(activePanel.activeDoctorIds || []));
+        applyTargetPanel(panelList);
+
+        // ✅ পরের ভিজিটের জন্য ক্যাশ আপডেট
+        try {
+          localStorage.setItem(
+            CACHE_KEY,
+            JSON.stringify({ depts, panels: panelList, footer: footerData, ts: Date.now() })
+          );
+        } catch {
+          // ignore quota error
         }
       } catch (error) {
         console.error('❌ ডেটা লোড ত্রুটি:', error);
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     };
     loadData();
-  }, [hospitalId, reloadKey]);
-
-  // ==================================================
-  // ✅ Load branding
-  // ==================================================
-  useEffect(() => {
-    if (!hospitalId) return;
-    let mounted = true;
-
-    (async () => {
-      try {
-        const ref = doc(db, 'hospitals', hospitalId, 'footer', 'data');
-        const snap = await getDoc(ref);
-        if (!mounted) return;
-
-        if (snap.exists()) {
-          const data = snap.data();
-          setBranding({
-            name: data.hospitalName || 'আল আফিয়াহ হাসপাতাল',
-            logo: data.logo || '/logo.png',
-          });
-        }
-      } catch (err) {
-        console.warn('Hospital branding load failed:', err.message);
-      }
-    })();
-
     return () => {
-      mounted = false;
+      cancelled = true;
     };
-  }, [hospitalId]);
+  }, [hospitalId, reloadKey]);
 
   // ==================================================
   // ✅ Subscribe to today's one-time doctors (for EditPanel)
@@ -1844,19 +1842,19 @@ export default function DoctorPanelBuilder() {
     };
   }, [mobileMenuOpen]);
 
+  // ✅ শুধু '/admin' ট্যাবে গেলেই users লিস্ট লোড হবে (হোমপেজে অপ্রয়োজনীয় রিড বন্ধ)
   useEffect(() => {
-    if (!isAdmin || !hospitalId) {
-      setAllUsers([]);
+    if (!isAdmin || !hospitalId || activeView !== 'admin') {
       return;
     }
     const loadUsers = async () => {
       try {
         const usersRef = collection(db, 'hospitals', hospitalId, 'users');
         const usersSnapshot = await getDocs(usersRef);
-        const usersList = usersSnapshot.docs.map((doc) => {
-          const data = doc.data();
+        const usersList = usersSnapshot.docs.map((d) => {
+          const data = d.data();
           return {
-            id: doc.id, ...data,
+            id: d.id, ...data,
             name: data.name || data.displayName || 'নাম নেই',
             designation: data.designation || data.role || '',
           };
@@ -1868,7 +1866,7 @@ export default function DoctorPanelBuilder() {
       }
     };
     loadUsers();
-  }, [isAdmin, hospitalId]);
+  }, [isAdmin, hospitalId, activeView]);
 
   const saveDepartments = async (newDepts) => {
     if (!hospitalId) return;
@@ -2273,7 +2271,11 @@ export default function DoctorPanelBuilder() {
     return false;
   };
 
-  if (authLoading) {
+  const isPublicFastRoute =
+    path === '/' || path === '/booking' || path === '/preview' || Boolean(bookingDoctorId);
+
+  // ✅ পাবলিক হোম/বুকিং পেজ authLoading-এর জন্য আটকে থাকবে না (মোবাইলে ইনস্ট্যান্ট ওপেন!)
+  if (authLoading && !isPublicFastRoute) {
     return (<><style>{CSS}</style><AppShellSkeleton /></>);
   }
 

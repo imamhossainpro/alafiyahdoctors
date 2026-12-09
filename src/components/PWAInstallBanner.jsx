@@ -11,7 +11,6 @@ import {
   getNotificationPermission,
   isNotificationSupported,
   registerAdminWebPush,
-  showMobileNotification,
 } from '../services/pushNotificationService';
 
 const DISMISS_KEY = 'alafiyah_pwa_install_dismissed_at';
@@ -81,12 +80,15 @@ export default function PWAInstallBanner() {
     }
 
     let updateInterval = null;
+    let initialCheckTimer = null;
     const updateSW = registerSW({
       immediate: true,
       onRegisteredSW(_swUrl, registration) {
         if (!registration) return;
-        // পেজ লোডে সাথে সাথে নতুন ভার্সন চেক করুন
-        registration.update().catch(() => {});
+        // ✅ পেজ লোড শেষ হওয়ার ৫ সেকেন্ড পর আপডেট চেক (ইনিশিয়াল লোড স্লো হবে না)
+        initialCheckTimer = setTimeout(() => {
+          registration.update().catch(() => {});
+        }, 5000);
         // প্রতি ৩০ মিনিটে ব্যাকগ্রাউন্ডে নতুন আপডেট চেক
         updateInterval = setInterval(() => {
           registration.update().catch(() => {});
@@ -99,6 +101,7 @@ export default function PWAInstallBanner() {
 
     return () => {
       void updateSW;
+      if (initialCheckTimer) clearTimeout(initialCheckTimer);
       if (updateInterval) clearInterval(updateInterval);
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.removeEventListener('controllerchange', handleControllerChange);
@@ -201,12 +204,6 @@ export default function PWAInstallBanner() {
       setPushPermission(getNotificationPermission());
       if (res.status === 'registered' || res.status === 'granted_local_only') {
         setPushDismissed(true);
-        await showMobileNotification({
-          title: '✅ সিরিয়াল নোটিফিকেশন চালু হয়েছে',
-          body: 'নতুন সিরিয়াল এলেই এখন আপনার মোবাইলে অ্যালার্ট আসবে।',
-          url: '/dashboard',
-          tag: 'alafiyah-push-welcome',
-        });
       }
     } finally {
       setEnablingPush(false);

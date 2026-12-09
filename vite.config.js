@@ -69,9 +69,8 @@ export default defineConfig({
         skipWaiting: true,
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//, /^\/__\//],
-        globPatterns: ['**/*.{js,css,html,png,svg,ico,woff2}'],
-        // ✅ অ্যাডমিন-অনলি ভারী PDF/Chart চাঙ্কগুলো প্রি-ক্যাশ না করে অন-ডিমান্ড লোড হবে (3G/4G ডেটা সাশ্রয়)
-        globIgnores: ['**/jspdf*.js', '**/html2canvas*.js', '**/AreaChart*.js'],
+        // ✅ শুধু হালকা App Shell প্রি-ক্যাশ (মোবাইলে 2.6MB ডাউনলোড বন্ধ → <100KB!)
+        globPatterns: ['index.html', 'manifest.webmanifest', 'assets/index-*.css', 'pwa-192x192.png'],
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/api\.alafiyahhospital\.com\/.*/i,
@@ -80,6 +79,20 @@ export default defineConfig({
           {
             urlPattern: /^\/api\/.*/i,
             handler: 'NetworkOnly',
+          },
+          {
+            // ✅ JS/CSS চাঙ্কগুলো ব্যবহারের সময় অন-ডিমান্ড ক্যাশ হবে (২য় বার ইনস্ট্যান্ট লোড)
+            urlPattern: ({ request, sameOrigin }) =>
+              sameOrigin && (request.destination === 'script' || request.destination === 'style'),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'app-static-assets',
+              cacheableResponse: { statuses: [0, 200] },
+              expiration: {
+                maxEntries: 80,
+                maxAgeSeconds: 60 * 60 * 24 * 30,
+              },
+            },
           },
           {
             urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,

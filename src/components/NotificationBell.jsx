@@ -10,13 +10,14 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Bell, BellRing, Check, Stethoscope, Smartphone, BellOff } from 'lucide-react';
-import { db, collection, onSnapshot, query, where, doc, updateDoc } from '../firebase';
+import { db, collection, onSnapshot, query, where, limit, doc, updateDoc } from '../firebase';
 import { useAuth } from '../context/AuthContext';
 import {
   getNotificationPermission,
   isNotificationSupported,
   registerAdminWebPush,
   showMobileNotification,
+  syncPushRoleMode,
 } from '../services/pushNotificationService';
 
 const HOSPITAL_ID = 'alafiyah_main';
@@ -249,15 +250,17 @@ export default function NotificationBell({ user: propUser, onOpenDashboard }) {
     };
   }, [showDropdown]);
 
-  // ✅ ২. অ্যাডমিন/স্টাফ ইতিমধ্যে পারমিশন দিয়ে থাকলে অটোমেটিক FCM Web Push টোকেন সিঙ্ক
+  // ✅ ২. অ্যাডমিন/স্টাফ মোড Service Worker-এ সিঙ্ক + পারমিশন থাকলে FCM টোকেন সিঙ্ক
   useEffect(() => {
+    syncPushRoleMode(isStaff);
     if (!isStaff || !user?.uid) return;
     if (getNotificationPermission() === 'granted') {
       registerAdminWebPush(user, { requestPermission: false, hospitalId: HOSPITAL_ID }).catch(() => {});
     }
   }, [isStaff, user]);
 
-  // ✅ ৩. রিয়েল-টাইম আনরিড নোটিফিকেশন লিসেনার (Staff: নতুন সিরিয়াল | Patient/Doctor: নিজের নোটিফিকেশন)
+  // ✅ ৩. রিয়েল-টাইম আনরিড নোটিফিকেশন লিসেনার (limit(50) — মোবাইলে দ্রুত লোড)
+  // Staff/Admin: শুধুমাত্র নতুন বুকিং (কোনো প্রোমো বা অন্য নোটিফিকেশন নয়)
   useEffect(() => {
     if (!user?.uid) return;
 
@@ -265,10 +268,15 @@ export default function NotificationBell({ user: propUser, onOpenDashboard }) {
     prevIdsRef.current = new Set();
 
     const targetQuery = isStaff
-      ? query(collection(db, HOSPITAL_PATH, 'appointments'), where('isRead', '==', false))
+      ? query(
+          collection(db, HOSPITAL_PATH, 'appointments'),
+          where('isRead', '==', false),
+          limit(50)
+        )
       : query(
           collection(db, HOSPITAL_PATH, 'users', user.uid, 'notifications'),
-          where('isRead', '==', false)
+          where('isRead', '==', false),
+          limit(30)
         );
 
     const unsubscribe = onSnapshot(
@@ -280,6 +288,8 @@ export default function NotificationBell({ user: propUser, onOpenDashboard }) {
         snapshot.forEach((docSnap) => {
           const data = docSnap.data();
           if (isStaff) {
+            // ✅ ক্যান্সেল বা আর্কাইভড বুকিং বাদ দিন — শুধু অ্যাক্টিভ বুকিং নোটিফিকেশন
+            if (data.status === 'cancelled' || data.archived === true) return;
             items.push({
               id: docSnap.id,
               kind: 'appointment',
@@ -334,19 +344,11 @@ export default function NotificationBell({ user: propUser, onOpenDashboard }) {
     if (!user?.uid || enablingPush) return;
     setEnablingPush(true);
     try {
-      const result = await registerAdminWebPush(user, {
+      await registerAdminWebPush(user, {
         requestPermission: true,
         hospitalId: HOSPITAL_ID,
       });
       setPushPermission(getNotificationPermission());
-      if (result.status === 'registered' || result.status === 'granted_local_only') {
-        await showMobileNotification({
-          title: '✅ মোবাইল নোটিফিকেশন চালু হয়েছে',
-          body: 'এখন থেকে নতুন সিরিয়াল এলেই আপনার মোবাইলে নোটিফিকেশন পাবেন।',
-          url: '/dashboard',
-          tag: 'alafiyah-push-enabled',
-        });
-      }
     } finally {
       setEnablingPush(false);
     }

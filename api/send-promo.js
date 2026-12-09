@@ -6,6 +6,7 @@
 // ==================================================
 import {
   ADMIN_ROLES,
+  STAFF_ROLES,
   DEFAULT_HOSPITAL_ID,
   ensureFirebaseAdmin,
   saveInAppNotification,
@@ -48,7 +49,8 @@ export default async function handler(req, res) {
 
     const tasks = usersSnap.docs.map(async (userDoc) => {
       const u = userDoc.data();
-      if (u.isActive === false) return;
+      // ✅ অ্যাডমিন/স্টাফদের প্রোমোশনাল নোটিফিকেশন পাঠানো হবে না (শুধু রোগী/সাধারণ ইউজারদের জন্য)
+      if (u.isActive === false || STAFF_ROLES.includes(u.role)) return;
 
       await saveInAppNotification(
         userDoc.id,
