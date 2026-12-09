@@ -2,15 +2,18 @@
 // ==================================================
 // 🖼️ Logo Upload — Vercel Blob
 // ==================================================
-// ✅ POST /api/upload-logo
-// ✅ Body: multipart/form-data with "file" field
-// ✅ Returns: { url, pathname }
-// ==================================================
 import { put } from '@vercel/blob';
 import { IncomingForm } from 'formidable';
 import fs from 'fs';
 
-// ⚠️ Vercel Functions-এ default body parser বন্ধ করতে হবে
+const ALLOWED_IMAGE_TYPES = new Set([
+  'image/jpeg',
+  'image/jpg',
+  'image/png',
+  'image/webp',
+  'image/gif',
+]);
+
 export const config = {
   api: {
     bodyParser: false,
@@ -22,20 +25,19 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
+  let tempFilePath = null;
   try {
-    // Formidable দিয়ে multipart/form-data parse
     const form = new IncomingForm({
       maxFileSize: 2 * 1024 * 1024, // 2MB
     });
 
-    const [fields, files] = await new Promise((resolve, reject) => {
-      form.parse(req, (err, fields, files) => {
+    const [, files] = await new Promise((resolve, reject) => {
+      form.parse(req, (err, fields, parsedFiles) => {
         if (err) reject(err);
-        else resolve([fields, files]);
+        else resolve([fields, parsedFiles]);
       });
     });
 
-    // formidable version অনুযায়ী file array বা object হতে পারে
     let file = files.file;
     if (Array.isArray(file)) file = file[0];
 
@@ -43,28 +45,25 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'No file provided' });
     }
 
-    // MIME type check
-    if (!file.mimetype || !file.mimetype.startsWith('image/')) {
-      return res.status(400).json({ error: 'Only images allowed' });
+    tempFilePath = file.filepath;
+
+    if (!file.mimetype || !ALLOWED_IMAGE_TYPES.has(file.mimetype.toLowerCase())) {
+      return res.status(400).json({ error: 'Only JPG, PNG, WebP, or GIF images allowed' });
     }
 
-    // File read করে Buffer
     const fileBuffer = fs.readFileSync(file.filepath);
 
     if (fileBuffer.length > 2 * 1024 * 1024) {
       return res.status(400).json({ error: 'Max 2MB allowed for logo' });
     }
 
-    // ✅ Vercel Blob-এ upload
-    const blob = await put(
-      `logos/${Date.now()}-${file.originalFilename || 'logo.png'}`,
-      fileBuffer,
-      {
-        access: 'public',
-        addRandomSuffix: true,
-        contentType: file.mimetype,
-      }
-    );
+    const safeName = (file.originalFilename || 'logo.png').replace(/[^a-zA-Z0-9._-]/g, '_');
+
+    const blob = await put(`logos/${Date.now()}-${safeName}`, fileBuffer, {
+      access: 'public',
+      addRandomSuffix: true,
+      contentType: file.mimetype,
+    });
 
     return res.status(200).json({
       url: blob.url,
@@ -73,5 +72,13 @@ export default async function handler(req, res) {
   } catch (error) {
     console.error('Logo upload error:', error);
     return res.status(500).json({ error: error.message });
+  } finally {
+    if (tempFilePath) {
+      try {
+        fs.unlinkSync(tempFilePath);
+      } catch {
+        // ignore cleanup error
+      }
+    }
   }
 }

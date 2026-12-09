@@ -63,9 +63,13 @@ service cloud.firestore {
         allow read: if isSignedIn() && request.auth.uid == userId;
         allow read: if isStaff(hospitalId);
 
+        // ✅ Prevent self-signup privilege escalation (Doctor / permissionOverrides blocked)
         allow create: if isSignedIn()
           && request.auth.uid == userId
-          && request.resource.data.role in ['viewer', 'patient'];
+          && request.resource.data.role in ['viewer', 'patient']
+          && !('permissionOverrides' in request.resource.data)
+          && !('doctorId' in request.resource.data)
+          && !('designation' in request.resource.data);
         allow create: if isAdmin(hospitalId);
 
         allow update: if isAdmin(hospitalId);
@@ -108,7 +112,15 @@ service cloud.firestore {
         allow read: if isDoctor(hospitalId)
           && resource.data.doctorId == getDoctorId(hospitalId);
         allow read: if isStaff(hospitalId);
-        allow create: if true;
+        allow create: if isStaff(hospitalId);
+        // ✅ Public booking validation — prevents spoofed pre-confirmed bookings
+        allow create: if request.resource.data.name is string
+          && request.resource.data.name.size() > 0
+          && request.resource.data.mobile is string
+          && request.resource.data.mobile.size() >= 10
+          && request.resource.data.doctorId is string
+          && request.resource.data.bookingDate is string
+          && (!('status' in request.resource.data) || request.resource.data.status == 'pending');
         allow update: if isStaff(hospitalId);
 
         // Doctor can update own appointment status (limited fields)
@@ -172,7 +184,24 @@ service cloud.firestore {
       // ==================================================
       match /counters/{counterId} {
         allow read: if true;
-        allow write: if true;
+        allow create, update: if isStaff(hospitalId)
+          || (request.resource.data.count is int && request.resource.data.count >= 1);
+        allow delete: if isAdmin(hospitalId);
+      }
+
+      // ==================================================
+      // 🚫 doctorOverrides (Chamber OFF / One-Time Doctors)
+      // ==================================================
+      match /doctorOverrides/{overrideId} {
+        allow read: if true;
+        allow write: if isStaff(hospitalId);
+      }
+
+      // ==================================================
+      // 🤖 chatbot_knowledge
+      // ==================================================
+      match /chatbot_knowledge/{docId} {
+        allow read, write: if isAdminOrSub(hospitalId);
       }
 
       // ==================================================
@@ -180,7 +209,15 @@ service cloud.firestore {
       // ==================================================
       match /patients/{patientId} {
         allow read: if isStaff(hospitalId);
-        allow create: if true;
+        allow create: if isStaff(hospitalId);
+        // ✅ Public booking validation — prevents spoofed pre-confirmed bookings
+        allow create: if request.resource.data.name is string
+          && request.resource.data.name.size() > 0
+          && request.resource.data.mobile is string
+          && request.resource.data.mobile.size() >= 10
+          && request.resource.data.doctorId is string
+          && request.resource.data.bookingDate is string
+          && (!('status' in request.resource.data) || request.resource.data.status == 'pending');
         allow update: if isStaff(hospitalId);
         allow delete: if isStaff(hospitalId);
 
@@ -192,7 +229,8 @@ service cloud.firestore {
         }
 
         match /notifications/{notifId} {
-          allow read, write: if true;
+          allow read, create, update: if isSignedIn() || isStaff(hospitalId);
+          allow delete: if isStaff(hospitalId);
         }
       }
 
@@ -225,7 +263,7 @@ service cloud.firestore {
       // 📊 reports
       // ==================================================
       match /reports/{reportId} {
-        allow read: if isSignedIn();
+        allow read: if isStaff(hospitalId) || isDoctor(hospitalId);
         allow write: if isStaff(hospitalId);
       }
 

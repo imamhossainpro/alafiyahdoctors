@@ -18,7 +18,11 @@ import {
 } from '../firebase';
 
 // ✅ Backend URL — same as other admin services
-const API_BASE_URL = 'https://api.alafiyahhospital.com';
+import { getAuthHeaders } from '../utils/authHeader';
+
+const API_BASE_URL =
+  (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_BASE_URL) ||
+  'https://api.alafiyahhospital.com';
 
 // ==================================================
 // ✅ Timezone helpers (Asia/Dhaka = UTC+6)
@@ -356,9 +360,10 @@ export async function getGA4Metrics(hospitalId, dateRange) {
     url.searchParams.set('startDate', dateRange.start);
     url.searchParams.set('endDate', dateRange.end);
 
+    const headers = await getAuthHeaders({ 'Content-Type': 'application/json' });
     const response = await fetch(url.toString(), {
       method: 'GET',
-      headers: { 'Content-Type': 'application/json' },
+      headers,
     });
 
     if (!response.ok) {

@@ -7,7 +7,7 @@
 // ✅ Logout function (only manual + user error)
 // ✅ Session persistence without unwanted logout
 // ==================================================
-import React, {
+import {
   createContext,
   useContext,
   useState,
@@ -15,7 +15,7 @@ import React, {
 } from 'react';
 import { auth, db } from '../firebase';
 import { onAuthStateChanged } from 'firebase/auth';
-import { doc, getDoc, onSnapshot } from 'firebase/firestore';
+import { doc, onSnapshot } from 'firebase/firestore';
 
 const AuthContext = createContext();
 const DEFAULT_HOSPITAL_ID = 'alafiyah_main';
@@ -25,50 +25,56 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true);
 
   // ==================================================
-  // ✅ Firebase Auth state listener
+  // ✅ Single Firebase Auth + real-time user doc listener
+  // (eliminates redundant getDoc + duplicate onSnapshot)
   // ==================================================
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
-      if (firebaseUser) {
-        try {
-          console.log('🔐 [AuthContext] User signed in:', firebaseUser.uid);
+    let unsubUserDoc = null;
 
-          const userDoc = await getDoc(
-            doc(
-              db,
-              'hospitals',
-              DEFAULT_HOSPITAL_ID,
-              'users',
-              firebaseUser.uid
-            )
-          );
+    const unsubscribeAuth = onAuthStateChanged(auth, (firebaseUser) => {
+      if (unsubUserDoc) {
+        unsubUserDoc();
+        unsubUserDoc = null;
+      }
 
-          if (userDoc.exists()) {
-            const data = userDoc.data();
+      if (!firebaseUser) {
+        setUser(null);
+        setLoading(false);
+        return;
+      }
+
+      const userRef = doc(
+        db,
+        'hospitals',
+        DEFAULT_HOSPITAL_ID,
+        'users',
+        firebaseUser.uid
+      );
+
+      unsubUserDoc = onSnapshot(
+        userRef,
+        (snap) => {
+          if (snap.exists()) {
+            const data = snap.data();
 
             // ⚠️ Inactive user → signOut (only when explicitly disabled)
             if (data.isActive === false) {
               console.warn('⚠️ [AuthContext] User is inactive — signing out');
-              await auth.signOut();
+              auth.signOut().catch(() => {});
               setUser(null);
               setLoading(false);
               return;
             }
 
-            console.log('📋 [AuthContext] User data loaded:', {
-              role: data.role,
-              approved: data.approved,
-              isActive: data.isActive,
-            });
-
             setUser({
+              id: snap.id,
               uid: firebaseUser.uid,
               email: firebaseUser.email,
               ...data,
             });
           } else {
-            console.warn('⚠️ [AuthContext] User document not found');
             setUser({
+              id: firebaseUser.uid,
               uid: firebaseUser.uid,
               email: firebaseUser.email,
               role: 'viewer',
@@ -76,74 +82,27 @@ export function AuthProvider({ children }) {
               hospitalId: DEFAULT_HOSPITAL_ID,
             });
           }
-        } catch (error) {
-          console.error('❌ [AuthContext] Auth error:', error);
+          setLoading(false);
+        },
+        (error) => {
+          console.error('❌ [AuthContext] User doc listener error:', error);
           setUser({
+            id: firebaseUser.uid,
             uid: firebaseUser.uid,
             email: firebaseUser.email,
             role: 'viewer',
             hospitalId: DEFAULT_HOSPITAL_ID,
           });
+          setLoading(false);
         }
-      } else {
-        console.log('🔐 [AuthContext] User signed out');
-        setUser(null);
-      }
-      setLoading(false);
+      );
     });
 
-    return () => unsubscribe();
+    return () => {
+      if (unsubUserDoc) unsubUserDoc();
+      unsubscribeAuth();
+    };
   }, []);
-
-  // ==================================================
-  // ✅ Real-time listener on own user document
-  // (to reflect permission changes without logout)
-  // ==================================================
-  useEffect(() => {
-    if (!user?.uid) return;
-
-    const userRef = doc(
-      db,
-      'hospitals',
-      DEFAULT_HOSPITAL_ID,
-      'users',
-      user.uid
-    );
-
-    const unsub = onSnapshot(
-      userRef,
-      (snap) => {
-        if (snap.exists()) {
-          const data = snap.data();
-
-          // ⚠️ Only sign out if explicitly disabled by admin
-          if (data.isActive === false) {
-            console.warn('⚠️ [AuthContext] User disabled — signing out');
-            auth.signOut();
-            setUser(null);
-            return;
-          }
-
-          console.log('🔄 [AuthContext] User doc updated:', {
-            role: data.role,
-            overridesCount: Object.keys(data.permissionOverrides || {})
-              .length,
-          });
-
-          setUser((prev) => ({
-            uid: prev?.uid,
-            email: prev?.email,
-            ...data,
-          }));
-        }
-      },
-      (err) => {
-        console.error('❌ [AuthContext] User doc listener error:', err);
-      }
-    );
-
-    return () => unsub();
-  }, [user?.uid]);
 
   // ==================================================
   // ✅ Logout — manual only (or user disabled)

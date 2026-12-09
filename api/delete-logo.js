@@ -1,63 +1,44 @@
-// api/upload-logo.js
-import { put } from '@vercel/blob';
-import { IncomingForm } from 'formidable';
-import fs from 'fs';
-
-export const config = {
-  api: { bodyParser: false },
-};
+// api/delete-logo.js
+// ==================================================
+// 🗑️ Delete Logo — Vercel Blob
+// ==================================================
+// ✅ POST /api/delete-logo
+// ✅ Body: { url: "https://...public.blob.vercel-storage.com/..." }
+// ==================================================
+import { del } from '@vercel/blob';
 
 export default async function handler(req, res) {
-  if (req.method !== 'POST') {
+  if (req.method !== 'POST' && req.method !== 'DELETE') {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
   try {
-    const form = new IncomingForm({
-      maxFileSize: 2 * 1024 * 1024, // 2MB
-    });
+    const { url } = req.body || {};
 
-    const [fields, files] = await new Promise((resolve, reject) => {
-      form.parse(req, (err, fields, files) => {
-        if (err) reject(err);
-        else resolve([fields, files]);
-      });
-    });
-
-    let file = files.file;
-    if (Array.isArray(file)) file = file[0];
-
-    if (!file) {
-      return res.status(400).json({ error: 'No file provided' });
+    if (!url || typeof url !== 'string') {
+      return res.status(400).json({ error: 'Blob URL is required' });
     }
 
-    if (!file.mimetype || !file.mimetype.startsWith('image/')) {
-      return res.status(400).json({ error: 'Only images allowed' });
+    // ✅ Validate URL belongs to Vercel Blob storage
+    let parsedUrl;
+    try {
+      parsedUrl = new URL(url);
+    } catch {
+      return res.status(400).json({ error: 'Invalid URL format' });
     }
 
-    const fileBuffer = fs.readFileSync(file.filepath);
-
-    if (fileBuffer.length > 2 * 1024 * 1024) {
-      return res.status(400).json({ error: 'Max 2MB allowed for logo' });
+    if (!parsedUrl.hostname.endsWith('.blob.vercel-storage.com')) {
+      return res.status(400).json({ error: 'Only Vercel Blob URLs can be deleted' });
     }
 
-    // ✅ logos/ folder-এ আপলোড
-    const blob = await put(
-      `logos/${Date.now()}-${file.originalFilename || 'logo.png'}`,
-      fileBuffer,
-      {
-        access: 'public',
-        addRandomSuffix: true,
-        contentType: file.mimetype,
-      }
-    );
+    await del(url);
 
     return res.status(200).json({
-      url: blob.url,
-      pathname: blob.pathname,
+      success: true,
+      deletedUrl: url,
     });
   } catch (error) {
-    console.error('Logo upload error:', error);
-    return res.status(500).json({ error: error.message });
+    console.error('Logo delete error:', error);
+    return res.status(500).json({ error: error.message || 'Delete failed' });
   }
 }

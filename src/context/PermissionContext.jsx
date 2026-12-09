@@ -2,7 +2,7 @@
 // ==================================================
 // 🔐 Permission Context — Fixed
 // ==================================================
-import React, {
+import {
   createContext,
   useContext,
   useState,
@@ -21,68 +21,72 @@ import {
 const PermissionContext = createContext();
 
 export function PermissionProvider({ children }) {
-  const { user: authUser } = useAuth();
+  const { user: authUser, loading: authLoading } = useAuth();
   const { currentHospital } = useHospital();
   const hospitalId = currentHospital?.id || 'alafiyah_main';
 
-  const [userData, setUserData] = useState(null);
-  const [permissions, setPermissions] = useState({});
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [overrideState, setOverrideState] = useState({
+    hospitalId: null,
+    uid: null,
+    data: null,
+    error: null,
+  });
+  const [refreshTick, setRefreshTick] = useState(0);
 
   // ==================================================
-  // ✅ Real-time listener on user document
+  // ✅ Reuse AuthContext's real-time user doc for default hospital
+  // Only open a separate listener if hospitalId differs
   // ==================================================
+  const needsSeparateListener = Boolean(authUser?.uid && hospitalId !== 'alafiyah_main');
+
   useEffect(() => {
-    if (!authUser?.uid) {
-      setUserData(null);
-      setPermissions({});
-      setLoading(false);
-      setError(null);
-      return;
-    }
-
-    setLoading(true);
-    setError(null);
+    if (!needsSeparateListener) return;
 
     const userRef = doc(db, 'hospitals', hospitalId, 'users', authUser.uid);
-
-    console.log('🔐 [PermissionContext] Subscribing to:', userRef.path);
 
     const unsub = onSnapshot(
       userRef,
       (snap) => {
-        if (snap.exists()) {
-          const data = { id: snap.id, ...snap.data() };
-          setUserData(data);
-
-          // ✅ সরাসরি calculateEffectivePermissions কল করুন
-          const calculated = calculateEffectivePermissions(data);
-          
-          console.log('📋 [PermissionContext] User Data:', {
-            role: data.role,
-            approved: data.approved,
-            isActive: data.isActive,
-            grantedCount: Object.values(calculated).filter(v => v === true).length
-          });
-
-          setPermissions(calculated);
-        } else {
-          console.warn('⚠️ [PermissionContext] User document NOT FOUND:', userRef.path);
-          setUserData(null);
-          setPermissions({});
-        }
-        setLoading(false);
+        setOverrideState({
+          hospitalId,
+          uid: authUser.uid,
+          data: snap.exists() ? { id: snap.id, ...snap.data() } : null,
+          error: null,
+        });
       },
       (err) => {
         console.error('❌ [PermissionContext] Listener error:', err);
-        setError(err.message);
-        setLoading(false);
+        setOverrideState({
+          hospitalId,
+          uid: authUser.uid,
+          data: null,
+          error: err.message,
+        });
       }
     );
 
     return () => unsub();
-  }, [authUser?.uid, hospitalId]);
+  }, [authUser?.uid, hospitalId, needsSeparateListener]);
+
+  const overrideReady =
+    !needsSeparateListener ||
+    (overrideState.hospitalId === hospitalId && overrideState.uid === authUser?.uid);
+
+  const userData = useMemo(() => {
+    if (!authUser?.uid) return null;
+    return needsSeparateListener
+      ? (overrideReady ? overrideState.data : null)
+      : { id: authUser.uid, ...authUser };
+  }, [authUser, needsSeparateListener, overrideReady, overrideState.data]);
+
+  const permissions = useMemo(() => {
+    if (!userData) return {};
+    void refreshTick;
+    return calculateEffectivePermissions(userData);
+  }, [userData, refreshTick]);
+
+  const loading = authLoading || !overrideReady;
+  const error = needsSeparateListener && overrideReady ? overrideState.error : null;
 
   // ==================================================
   // ✅ Permission check helpers
@@ -124,12 +128,10 @@ export function PermissionProvider({ children }) {
       hasAny,
       hasAll,
       refresh: () => {
-        if (userData) {
-          setPermissions(calculateEffectivePermissions(userData));
-        }
+        setRefreshTick((t) => t + 1);
       },
     }),
-    [userData, permissions, loading, error, hasPerm, hasAny, hasAll]
+    [userData, permissions, loading, error, hasPerm, can, hasAny, hasAll]
   );
 
   return (

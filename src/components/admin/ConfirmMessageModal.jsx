@@ -5,9 +5,12 @@
 import React, { useState, useEffect } from 'react';
 import { X, Send, Loader2, Edit3, AlertCircle, Clock } from 'lucide-react';
 import { db, doc, getDoc } from '../../firebase'; // ✅ ফায়ারবেস ইমপোর্ট
+import { getAuthHeaders } from '../../utils/authHeader';
 
 // ✅ Nur Host — Production API
-const API_BASE_URL = 'https://api.alafiyahhospital.com';
+const API_BASE_URL =
+  (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_BASE_URL) ||
+  'https://api.alafiyahhospital.com';
 
 // ==================================================
 // ✅ Quick Time Preset Options
@@ -146,11 +149,12 @@ Please arrive on time. Contact: 01886-776512`;
     setError('');
 
     try {
+      const headers = await getAuthHeaders({ 'Content-Type': 'application/json' });
       const response = await fetch(
         `${API_BASE_URL}/api/appointment/confirm-with-message`,
         {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers,
           body: JSON.stringify({
             hospitalId,
             appointmentId: latestAppointment.id, // ✅ এখানে সর্বশেষ আইডি

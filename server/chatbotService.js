@@ -34,7 +34,7 @@ async function getEmbedding(text) {
     );
     return response.data.embedding.values;
   } catch (error) {
-    throw new Error(JSON.stringify(error.response?.data || error.message));
+    throw new Error(JSON.stringify(error.response?.data || error.message), { cause: error });
   }
 }
 
@@ -79,15 +79,91 @@ async function generateAnswer(prompt) {
   }
 }
 
-// ✅ ৩. কোসাইন সিমিলারিটি
+// ✅ কোসাইন সিমিলারিটি (zero-norm ও length-safe)
 function cosineSimilarity(vecA, vecB) {
+  if (!Array.isArray(vecA) || !Array.isArray(vecB) || vecA.length === 0 || vecA.length !== vecB.length) {
+    return 0;
+  }
   let dot = 0, normA = 0, normB = 0;
   for (let i = 0; i < vecA.length; i++) {
     dot += vecA[i] * vecB[i];
     normA += vecA[i] * vecA[i];
     normB += vecB[i] * vecB[i];
   }
-  return dot / (Math.sqrt(normA) * Math.sqrt(normB));
+  const denom = Math.sqrt(normA) * Math.sqrt(normB);
+  return denom === 0 ? 0 : dot / denom;
+}
+
+// ✅ বাংলাদেশ সময় (UTC+6) হেল্পার
+function getBDDayNameBn() {
+  const daysBn = ['রবিবার', 'সোমবার', 'মঙ্গলবার', 'বুধবার', 'বৃহস্পতিবার', 'শুক্রবার', 'শনিবার'];
+  const now = new Date();
+  const bdTime = new Date(now.getTime() + (now.getTimezoneOffset() + 360) * 60000);
+  return daysBn[bdTime.getDay()];
+}
+
+// ✅ ইন-মেমরি ক্যাশ (৫ মিনিট TTL) — Firestore Read ও ল্যাটেন্সি কমানোর জন্য
+const CACHE_TTL_MS = 5 * 60 * 1000;
+let knowledgeCache = { data: null, expiresAt: 0 };
+let doctorsEmbeddingCache = { data: null, expiresAt: 0 };
+
+function clearChatbotCache() {
+  knowledgeCache = { data: null, expiresAt: 0 };
+  doctorsEmbeddingCache = { data: null, expiresAt: 0 };
+}
+
+async function getCachedKnowledge() {
+  if (knowledgeCache.data && Date.now() < knowledgeCache.expiresAt) {
+    return knowledgeCache.data;
+  }
+  const snap = await db.collection('hospitals').doc(HOSPITAL_ID).collection('chatbot_knowledge').get();
+  const items = snap.docs.map((d) => d.data()).filter((d) => d && d.question && d.answer);
+  knowledgeCache = { data: items, expiresAt: Date.now() + CACHE_TTL_MS };
+  return items;
+}
+
+async function getCachedDoctorsWithEmbeddings() {
+  if (doctorsEmbeddingCache.data && Date.now() < doctorsEmbeddingCache.expiresAt) {
+    return doctorsEmbeddingCache.data;
+  }
+  const deptSnapshot = await db.collection('hospitals').doc(HOSPITAL_ID).collection('departments').get();
+  const fetchTasks = [];
+
+  for (const deptDoc of deptSnapshot.docs) {
+    const deptData = deptDoc.data();
+    const doctorsArray = deptData.doctors || [];
+    doctorsArray.forEach((docItem, originalIndex) => {
+      if (!docItem?.id) return;
+      fetchTasks.push(
+        deptDoc.ref
+          .collection('doctors')
+          .doc(docItem.id)
+          .get()
+          .then((subDocSnap) => {
+            const subData = subDocSnap.exists ? subDocSnap.data() : null;
+            if (subData && Array.isArray(subData.embedding)) {
+              return {
+                id: docItem.id,
+                name: docItem.name || 'Unknown',
+                specialty: docItem.specialty || '',
+                timeSlots: docItem.timeSlots || [],
+                imageUrl: docItem.imageUrl || '',
+                deptName: deptData.name || '',
+                text: subData.text || '',
+                embedding: subData.embedding,
+                originalIndex,
+              };
+            }
+            return null;
+          })
+          .catch(() => null)
+      );
+    });
+  }
+
+  const results = (await Promise.all(fetchTasks)).filter(Boolean);
+  doctorsEmbeddingCache = { data: results, expiresAt: Date.now() + CACHE_TTL_MS };
+  return results;
 }
 
 // ✅ ৪. মূল ফাংশন
@@ -97,19 +173,25 @@ async function getChatbotAnswer(userQuestion) {
     const lowerQuestion = userQuestion.toLowerCase();
 
     // ✅ ১. ফিক্সড উত্তর চেক
-    if (lowerQuestion.includes('ঠিকানা') || lowerQuestion.includes('লোকেশন')) {
+    if (lowerQuestion.includes('ঠিকানা') || lowerQuestion.includes('লোকেশন') || lowerQuestion.includes('address') || lowerQuestion.includes('location')) {
        return { text: FIXED_RESPONSES.address, doctors: [] };
     }
-    if (lowerQuestion.includes('ফোন') || lowerQuestion.includes('মোবাইল')) {
+    if (lowerQuestion.includes('ফোন') || lowerQuestion.includes('মোবাইল') || lowerQuestion.includes('হেল্পলাইন') || lowerQuestion.includes('contact') || lowerQuestion.includes('phone')) {
        return { text: FIXED_RESPONSES.phone, doctors: [] };
+    }
+    if (/টেস্ট|পরীক্ষা|ডায়াগনস্টিক|ডায়াগনস্টিক|প্যাথলজি|এক্স-রে|আল্ট্রা|ইকো|test|pathology|diagnostic/i.test(lowerQuestion)) {
+       return { text: FIXED_RESPONSES.test, doctors: [] };
+    }
+    if ((/সিরিয়াল|সিরিয়াল|বুকিং|appointment|booking/i.test(lowerQuestion)) && (/কিভাবে|কীভাবে|নিয়ম|নিয়ম|how/i.test(lowerQuestion))) {
+       return { text: FIXED_RESPONSES.booking, doctors: [] };
     }
 
     // ✅ ২. ডাক্তার সংক্রান্ত প্রশ্ন কি না চেক
     const isDoctorQuery = /ডাক্তার|ডাঃ|doctor|dr\b|মেডিসিন|গাইনী|সার্জারি|কার্ডিও|শিশু|চর্ম|নাক|কান|গলা|specialist|বিশেষজ্ঞ/i.test(lowerQuestion);
 
         if (!isDoctorQuery) {
-      // ২.১: অ্যাডমিনের শেখানো নলেজ চেক (স্মার্ট কিওয়ার্ড ম্যাচিং)
-      const knowledgeSnap = await db.collection('hospitals').doc(HOSPITAL_ID).collection('chatbot_knowledge').get();
+      // ২.১: অ্যাডমিনের শেখানো নলেজ চেক (ক্যাশড স্মার্ট কিওয়ার্ড ম্যাচিং)
+      const knowledgeItems = await getCachedKnowledge();
       let matchedKnowledge = null;
       let highestMatchScore = 0;
 
@@ -117,20 +199,18 @@ async function getChatbotAnswer(userQuestion) {
       const cleanInput = lowerQuestion.replace(/[^\w\s\u0980-\u09FF]/gi, '').trim();
       const inputWords = cleanInput.split(/\s+/);
 
-      knowledgeSnap.forEach(doc => {
-        const data = doc.data();
-        const cleanQuestion = data.question.replace(/[^\w\s\u0980-\u09FF]/gi, '').trim();
+      knowledgeItems.forEach((data) => {
+        const cleanQuestion = String(data.question).replace(/[^\w\s\u0980-\u09FF]/gi, '').trim();
         const questionWords = cleanQuestion.split(/\s+/);
         
         // কতগুলো শব্দ মিলছে তা গণনা করা
         let matchCount = 0;
         questionWords.forEach(qw => {
-          if (inputWords.includes(qw) || cleanInput.includes(qw)) {
+          if (qw && (inputWords.includes(qw) || cleanInput.includes(qw))) {
             matchCount++;
           }
         });
 
-        // যদি অন্তত ১টি মূল শব্দ মিলে যায় (যেমন: "হ্যালো" এর সাথে "হাই" না মিললেও "সালাম" মিললে)
         if (matchCount > 0) {
           const score = matchCount / Math.max(questionWords.length, 1);
           if (score > highestMatchScore) {
@@ -159,53 +239,39 @@ async function getChatbotAnswer(userQuestion) {
       return { text: aiAnswer, doctors: [] };
     }
 
-    // ✅ ৩. ডাক্তার সার্চ লজিক (এখানে আপনার আসল ডাক্তার খোঁজার কোড বসানো হলো)
+    // ✅ ৩. ডাক্তার সার্চ লজিক (BD timezone + cached embeddings)
     const isAskingForToday = lowerQuestion.includes('আজ') || lowerQuestion.includes('today') || lowerQuestion.includes('আজকের');
     const departmentsList = ['মেডিসিন', 'গাইনী', 'সার্জারি', 'কার্ডিওলজি', 'অর্থোপেডিক', 'শিশু', 'চর্ম', 'নাক-কান-গলা'];
     const matchedDeptKeyword = departmentsList.find(dept => lowerQuestion.includes(dept));
 
-    const daysBn = ['রবিবার', 'সোমবার', 'মঙ্গলবার', 'বুধবার', 'বৃহস্পতিবার', 'শুক্রবার', 'শনিবার'];
-    const today = new Date();
-    const todayBn = daysBn[today.getDay()];
+    const todayBn = getBDDayNameBn();
 
     let activeDoctorIds = [];
     try {
       const panelRef = db.collection('hospitals').doc(HOSPITAL_ID).collection('panels').doc(todayBn);
       const panelSnap = await panelRef.get();
       if (panelSnap.exists) activeDoctorIds = panelSnap.data().activeDoctorIds || [];
-    } catch (err) {}
-
-    const qEmbedding = await getEmbedding(userQuestion);
-    const deptSnapshot = await db.collection('hospitals').doc(HOSPITAL_ID).collection('departments').get();
-    let allDocs = [];
-
-    for (const deptDoc of deptSnapshot.docs) {
-      const deptData = deptDoc.data();
-      const doctorsArray = deptData.doctors || [];
-
-      for (const doc of doctorsArray) {
-        if (!activeDoctorIds.includes(doc.id)) continue;
-
-        if (matchedDeptKeyword) {
-          const isDeptMatch = (deptData.name && deptData.name.includes(matchedDeptKeyword)) || 
-                              (doc.specialty && doc.specialty.includes(matchedDeptKeyword)) ||
-                              (doc.name && doc.name.includes(matchedDeptKeyword));
-          if (!isDeptMatch) continue;
-        }
-
-        const subDocSnap = await deptDoc.ref.collection('doctors').doc(doc.id).get();
-        const subData = subDocSnap.exists ? subDocSnap.data() : null;
-
-        if (subData && subData.embedding) {
-          allDocs.push({ 
-            id: doc.id, name: doc.name || 'Unknown', specialty: doc.specialty || '',
-            timeSlots: doc.timeSlots || [], imageUrl: doc.imageUrl || '',
-            deptName: deptData.name, text: subData.text, embedding: subData.embedding,
-            originalIndex: doctorsArray.findIndex(d => d.id === doc.id) 
-          });
-        }
-      }
+    } catch {
+      // ignore panel lookup error
     }
+
+    const [qEmbedding, cachedDoctors] = await Promise.all([
+      getEmbedding(userQuestion),
+      getCachedDoctorsWithEmbeddings(),
+    ]);
+
+    const activeIdSet = new Set(activeDoctorIds);
+    const allDocs = cachedDoctors.filter((docItem) => {
+      if (!activeIdSet.has(docItem.id)) return false;
+      if (matchedDeptKeyword) {
+        return (
+          (docItem.deptName && docItem.deptName.includes(matchedDeptKeyword)) ||
+          (docItem.specialty && docItem.specialty.includes(matchedDeptKeyword)) ||
+          (docItem.name && docItem.name.includes(matchedDeptKeyword))
+        );
+      }
+      return true;
+    });
 
     let matchedDoctors = [];
     let isSpecificDoctorSearch = false;
@@ -249,8 +315,8 @@ async function getChatbotAnswer(userQuestion) {
 
   } catch (error) {
     console.error('Chatbot Service Error:', error.message);
-    throw new Error(error.message);
+    throw new Error(error.message, { cause: error });
   }
 }
 
-module.exports = { getChatbotAnswer };
+module.exports = { getChatbotAnswer, clearChatbotCache };

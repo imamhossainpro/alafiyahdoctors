@@ -1,5 +1,4 @@
 // src/components/ProtectedRoute.jsx
-import React from 'react';
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
@@ -27,23 +26,23 @@ export function ProtectedRoute({ children, requiredRole }) {
     return <Navigate to="/" replace />;
   }
 
-  // সুপার অ্যাডমিন চেক
-  if (requiredRole === 'super_admin') {
-    if (user.role !== 'super-admin') {
+  // সুপার অ্যাডমিন চেক (super-admin ও super_admin উভয়ই সাপোর্ট)
+  if (requiredRole === 'super_admin' || requiredRole === 'super-admin') {
+    if (!['super-admin', 'super_admin'].includes(user.role) || user.approved === false) {
       return <Navigate to="/" replace />;
     }
   }
 
   // অ্যাডমিন চেক (হসপিটাল অ্যাডমিন বা সুপার অ্যাডমিন)
   if (requiredRole === 'admin') {
-    if (!['admin', 'sub-admin', 'super-admin'].includes(user.role)) {
+    if (!['admin', 'sub-admin', 'super-admin', 'super_admin'].includes(user.role) || user.approved === false) {
       return <Navigate to="/" replace />;
     }
   }
 
   // এডিটর বা ভিউয়ার চেক (যদি প্রয়োজন)
   if (requiredRole === 'editor') {
-    if (!['admin', 'sub-admin', 'editor'].includes(user.role)) {
+    if (!['admin', 'sub-admin', 'editor', 'super-admin', 'super_admin'].includes(user.role) || user.approved === false) {
       return <Navigate to="/" replace />;
     }
   }

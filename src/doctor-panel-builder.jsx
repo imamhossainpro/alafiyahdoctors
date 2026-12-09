@@ -12,23 +12,20 @@ import {
   Droplet, Thermometer, LogOut, CheckCircle, XCircle, RefreshCw, Link as LinkIcon,
   Copy, QrCode, Check, Camera, Upload, Ticket, Ban, CalendarX2,
 } from 'lucide-react';
-import html2canvas from 'html2canvas';
-import jsPDF from 'jspdf';
-import QRCode from 'qrcode';
 import {
   db, doc, getDoc, setDoc, getDocs, collection, deleteDoc, updateDoc,
   query, where, writeBatch, trackEvent,
 } from './firebase';
-import BookingSystem from './BookingSystem';
-import AdminDashboard from './components/AdminDashboard';
 import NotificationBell from './components/NotificationBell';
-import NotFoundPage from './components/NotFoundPage';
 import { useHospital } from './context/HospitalContext';
 import { useAuth } from './context/AuthContext';
-import AuthPage from './components/AuthPage';
-import DoctorOverrideModal from './components/admin/DoctorOverrideModal';
-import { usePermission } from './context/PermissionContext'; // ✅ এই লাইনটি যোগ করুন
-// ✅ Lazy load — heavy components
+import { usePermission } from './context/PermissionContext';
+// ✅ Lazy load — heavy views & modals (reduces homepage bundle dramatically)
+const BookingSystem = lazy(() => import('./BookingSystem'));
+const AdminDashboard = lazy(() => import('./components/AdminDashboard'));
+const AuthPage = lazy(() => import('./components/AuthPage'));
+const DoctorOverrideModal = lazy(() => import('./components/admin/DoctorOverrideModal'));
+const NotFoundPage = lazy(() => import('./components/NotFoundPage'));
 const MoUClientManager = lazy(() => import('./components/admin/MoUClientManager'));
 
 // ✅ DPB modules
@@ -275,9 +272,18 @@ function DoctorLinkModal({ doctor, onClose }) {
 
   useEffect(() => {
     if (!linkUrl) return;
-    QRCode.toDataURL(linkUrl, { width: 300, margin: 2, color: { dark: '#1c5fa8', light: '#ffffff' } })
-      .then((url) => setQrDataUrl(url))
+    let active = true;
+    import('qrcode')
+      .then(({ default: QRCode }) =>
+        QRCode.toDataURL(linkUrl, { width: 300, margin: 2, color: { dark: '#1c5fa8', light: '#ffffff' } })
+      )
+      .then((url) => {
+        if (active) setQrDataUrl(url);
+      })
       .catch((err) => console.error('QR error:', err));
+    return () => {
+      active = false;
+    };
   }, [linkUrl]);
 
   const handleCopy = async () => {
@@ -1368,6 +1374,7 @@ function PreviewPanel({ panel, departments, checkedIds, footer, onBack, user }) 
     if (!element) return;
     try {
       document.body.classList.add('generating-poster');
+      const { default: html2canvas } = await import('html2canvas');
       const canvas = await html2canvas(element, {
         scale: 3, useCORS: true, logging: false,
         backgroundColor: '#ffffff',
@@ -1394,6 +1401,10 @@ function PreviewPanel({ panel, departments, checkedIds, footer, onBack, user }) 
     if (!element) return;
     try {
       document.body.classList.add('generating-poster');
+      const [{ default: html2canvas }, { default: jsPDF }] = await Promise.all([
+        import('html2canvas'),
+        import('jspdf'),
+      ]);
       const canvas = await html2canvas(element, {
         scale: 3, useCORS: true, logging: false,
         backgroundColor: '#ffffff',
@@ -2275,12 +2286,20 @@ export default function DoctorPanelBuilder() {
     return (
       <div className="dpb">
         <style>{CSS}</style>
-        <AuthPage onClose={() => navigate('/')} />
+        <Suspense fallback={<AppShellSkeleton />}>
+          <AuthPage onClose={() => navigate('/')} />
+        </Suspense>
       </div>
     );
   }
 
-  if (!getIsAuthorized()) return <NotFoundPage />;
+  if (!getIsAuthorized()) {
+    return (
+      <Suspense fallback={<AppShellSkeleton />}>
+        <NotFoundPage />
+      </Suspense>
+    );
+  }
 
   const isDirectBookingView = !!bookingDoctorId;
 
@@ -2326,15 +2345,24 @@ export default function DoctorPanelBuilder() {
       )}
 
       {activeView === 'booking' && (
-        <BookingSystem
-          departments={departments}
-          panels={panels}
-          preselectedDoctorId={bookingDoctorId}
-          onBack={() => {
-            if (bookingDoctorId) navigate('/');
-            else setActiveView('preview');
-          }}
-        />
+        <Suspense
+          fallback={
+            <div style={{ padding: '60px 20px', textAlign: 'center', color: '#64748b' }}>
+              <Loader2 size={32} className="spin" />
+              <p style={{ marginTop: 12, fontSize: 14 }}>বুকিং পেজ লোড হচ্ছে...</p>
+            </div>
+          }
+        >
+          <BookingSystem
+            departments={departments}
+            panels={panels}
+            preselectedDoctorId={bookingDoctorId}
+            onBack={() => {
+              if (bookingDoctorId) navigate('/');
+              else setActiveView('preview');
+            }}
+          />
+        </Suspense>
       )}
 
       {activeView === 'preview' && (
@@ -2406,7 +2434,16 @@ export default function DoctorPanelBuilder() {
       )}
 
       {activeView === 'dashboard' && (can('dashboard.view') || can('statistics.view') || can('booking.view')) && (
-        <AdminDashboard user={user} />
+        <Suspense
+          fallback={
+            <div style={{ padding: '60px 20px', textAlign: 'center', color: '#64748b' }}>
+              <Loader2 size={32} className="spin" />
+              <p style={{ marginTop: 12, fontSize: 14 }}>ড্যাশবোর্ড লোড হচ্ছে...</p>
+            </div>
+          }
+        >
+          <AdminDashboard user={user} />
+        </Suspense>
       )}
 
       {activeView === 'mou' && (
@@ -2422,7 +2459,11 @@ export default function DoctorPanelBuilder() {
         </Suspense>
       )}
 
-      {showAuth && <AuthPage onClose={() => setShowAuth(false)} />}
+      {showAuth && (
+        <Suspense fallback={null}>
+          <AuthPage onClose={() => setShowAuth(false)} />
+        </Suspense>
+      )}
 
       {deptModal && (
         <DepartmentModal
@@ -2459,10 +2500,12 @@ export default function DoctorPanelBuilder() {
       )}
 
       {showOverrideModal && (
-        <DoctorOverrideModal
-          departments={departments}
-          onClose={() => setShowOverrideModal(false)}
-        />
+        <Suspense fallback={null}>
+          <DoctorOverrideModal
+            departments={departments}
+            onClose={() => setShowOverrideModal(false)}
+          />
+        </Suspense>
       )}
     </div>
   );

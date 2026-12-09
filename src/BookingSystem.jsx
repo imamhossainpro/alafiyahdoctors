@@ -8,7 +8,7 @@
 // ==================================================
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { db, doc, getDoc, setDoc, addDoc, collection, trackEvent } from './firebase';
+import { db, doc, addDoc, collection, runTransaction, trackEvent } from './firebase';
 import {
   findPatientByMobile,
   createPatient,
@@ -807,36 +807,38 @@ export default function BookingSystem({
         });
       }
 
-      // 2) Serial number counter
+      // 2) Atomic serial number counter (prevents duplicate serials on concurrent bookings)
       const bookingDateStr = selectedDate;
       const counterKey = `${selectedDoctor.id}_${bookingDateStr}`;
       const counterRef = doc(db, 'hospitals', hospitalId, 'counters', counterKey);
 
-      let serialNo = 1;
-      const counterDoc = await getDoc(counterRef);
-
-      if (counterDoc.exists()) {
-        serialNo = (counterDoc.data().count || 0) + 1;
-        await setDoc(
-          counterRef,
-          {
-            count: serialNo,
-            doctorId: selectedDoctor.id,
-            doctorName: selectedDoctor.name,
-            date: bookingDateStr,
-            updatedAt: new Date().toISOString(),
-          },
-          { merge: true }
-        );
-      } else {
-        await setDoc(counterRef, {
-          count: serialNo,
+      const serialNo = await runTransaction(db, async (tx) => {
+        const counterDoc = await tx.get(counterRef);
+        const nowIso = new Date().toISOString();
+        if (counterDoc.exists()) {
+          const nextSerial = (counterDoc.data().count || 0) + 1;
+          tx.set(
+            counterRef,
+            {
+              count: nextSerial,
+              doctorId: selectedDoctor.id,
+              doctorName: selectedDoctor.name,
+              date: bookingDateStr,
+              updatedAt: nowIso,
+            },
+            { merge: true }
+          );
+          return nextSerial;
+        }
+        tx.set(counterRef, {
+          count: 1,
           doctorId: selectedDoctor.id,
           doctorName: selectedDoctor.name,
           date: bookingDateStr,
-          createdAt: new Date().toISOString(),
+          createdAt: nowIso,
         });
-      }
+        return 1;
+      });
 
       // 3) Referral source
       const finalReferralSource =

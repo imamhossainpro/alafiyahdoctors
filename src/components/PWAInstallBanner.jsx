@@ -1,0 +1,311 @@
+// src/components/PWAInstallBanner.jsx
+// ==================================================
+// 📱 PWA Service Worker Registration + Install Prompt + Offline Banner
+// ==================================================
+import { useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
+import { Download, X, WifiOff, Wifi, Share } from 'lucide-react';
+import { registerSW } from 'virtual:pwa-register';
+
+const DISMISS_KEY = 'alafiyah_pwa_install_dismissed_at';
+const DISMISS_DAYS = 7;
+
+function isDismissedRecently() {
+  try {
+    const raw = localStorage.getItem(DISMISS_KEY);
+    if (!raw) return false;
+    const elapsedMs = Date.now() - Number(raw);
+    return elapsedMs < DISMISS_DAYS * 24 * 60 * 60 * 1000;
+  } catch {
+    return false;
+  }
+}
+
+function isStandaloneMode() {
+  if (typeof window === 'undefined') return false;
+  return (
+    window.matchMedia?.('(display-mode: standalone)')?.matches ||
+    window.navigator?.standalone === true
+  );
+}
+
+function isIOSSafari() {
+  if (typeof navigator === 'undefined') return false;
+  const ua = navigator.userAgent;
+  const isIOS = /iPhone|iPad|iPod/i.test(ua);
+  const isSafari = /Safari/i.test(ua) && !/CriOS|FxiOS|OPiOS|EdgiOS/i.test(ua);
+  return isIOS && isSafari;
+}
+
+export default function PWAInstallBanner() {
+  const { pathname } = useLocation();
+  const [deferredPrompt, setDeferredPrompt] = useState(null);
+  const [showIOSHint, setShowIOSHint] = useState(false);
+  const [dismissed, setDismissed] = useState(() => isDismissedRecently());
+  const [isOffline, setIsOffline] = useState(() =>
+    typeof navigator !== 'undefined' ? !navigator.onLine : false
+  );
+  const [justReconnected, setJustReconnected] = useState(false);
+
+  // ✅ ১. Service Worker রেজিস্ট্রেশন ও অটো-আপডেট চেক
+  useEffect(() => {
+    const updateSW = registerSW({
+      immediate: true,
+      onRegisteredSW(_swUrl, registration) {
+        if (!registration) return;
+        // প্রতি ১ ঘণ্টা পরপর ব্যাকগ্রাউন্ডে নতুন আপডেট চেক
+        setInterval(() => {
+          registration.update().catch(() => {});
+        }, 60 * 60 * 1000);
+      },
+      onRegisterError(error) {
+        console.warn('⚠️ PWA Service Worker registration error:', error);
+      },
+    });
+    return () => {
+      void updateSW;
+    };
+  }, []);
+
+  // ✅ ২. অফলাইন / অনলাইন স্টেটাস ট্র্যাকিং
+  useEffect(() => {
+    let reconnectTimer = null;
+
+    const handleOffline = () => {
+      setIsOffline(true);
+      setJustReconnected(false);
+    };
+    const handleOnline = () => {
+      setIsOffline(false);
+      setJustReconnected(true);
+      reconnectTimer = setTimeout(() => setJustReconnected(false), 3500);
+    };
+
+    window.addEventListener('offline', handleOffline);
+    window.addEventListener('online', handleOnline);
+    return () => {
+      window.removeEventListener('offline', handleOffline);
+      window.removeEventListener('online', handleOnline);
+      if (reconnectTimer) clearTimeout(reconnectTimer);
+    };
+  }, []);
+
+  // ✅ ৩. Android / Desktop ইনস্টল প্রম্পট ক্যাপচার
+  useEffect(() => {
+    if (isStandaloneMode() || dismissed) return;
+
+    const handleBeforeInstallPrompt = (e) => {
+      e.preventDefault();
+      setDeferredPrompt(e);
+    };
+
+    const handleAppInstalled = () => {
+      setDeferredPrompt(null);
+      setShowIOSHint(false);
+    };
+
+    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+    window.addEventListener('appinstalled', handleAppInstalled);
+
+    let iosTimer = null;
+    if (isIOSSafari()) {
+      iosTimer = setTimeout(() => setShowIOSHint(true), 4000);
+    }
+
+    return () => {
+      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+      window.removeEventListener('appinstalled', handleAppInstalled);
+      if (iosTimer) clearTimeout(iosTimer);
+    };
+  }, [dismissed]);
+
+  const handleInstall = async () => {
+    if (!deferredPrompt) return;
+    try {
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      if (outcome === 'accepted') {
+        setDeferredPrompt(null);
+      } else {
+        handleDismiss();
+      }
+    } catch {
+      handleDismiss();
+    }
+  };
+
+  const handleDismiss = () => {
+    setDismissed(true);
+    setDeferredPrompt(null);
+    setShowIOSHint(false);
+    try {
+      localStorage.setItem(DISMISS_KEY, String(Date.now()));
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  // টিভি কিউ ডিসপ্লে পেজে ইনস্টল ব্যানার দেখাবেন না
+  const isDisplayRoute = pathname.startsWith('/display');
+  const showInstallUI = !isDisplayRoute && !dismissed && !isStandaloneMode() && (Boolean(deferredPrompt) || showIOSHint);
+
+  return (
+    <>
+      {/* অফলাইন / রিকানেক্ট নোটিফিকেশন পিল */}
+      {(isOffline || justReconnected) && (
+        <div
+          role="status"
+          aria-live="polite"
+          style={{
+            position: 'fixed',
+            top: '12px',
+            left: '50%',
+            transform: 'translateX(-50%)',
+            zIndex: 9998,
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '8px',
+            padding: '8px 16px',
+            borderRadius: '999px',
+            background: isOffline ? '#1e293b' : '#15803d',
+            color: '#ffffff',
+            fontSize: '13px',
+            fontWeight: 600,
+            fontFamily: "'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif",
+            boxShadow: '0 8px 24px rgba(15, 23, 42, 0.2)',
+            maxWidth: 'calc(100vw - 24px)',
+          }}
+        >
+          {isOffline ? <WifiOff size={15} /> : <Wifi size={15} />}
+          <span>
+            {isOffline
+              ? 'অফলাইন মোড — সংরক্ষিত তথ্য দেখাচ্ছে'
+              : 'ইন্টারনেট সংযোগ ফিরে এসেছে'}
+          </span>
+        </div>
+      )}
+
+      {/* হোমস্ক্রিন অ্যাপ ইনস্টল ব্যানার */}
+      {showInstallUI && (
+        <div
+          role="region"
+          aria-label="অ্যাপ ইনস্টল করুন"
+          style={{
+            position: 'fixed',
+            bottom: '16px',
+            left: '16px',
+            zIndex: 9990,
+            width: 'min(340px, calc(100vw - 92px))',
+            background: '#ffffff',
+            border: '1px solid #cbd5e1',
+            borderRadius: '14px',
+            padding: '12px 14px',
+            boxShadow: '0 12px 32px rgba(15, 23, 42, 0.16)',
+            fontFamily: "'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif",
+            display: 'flex',
+            alignItems: 'center',
+            gap: '10px',
+          }}
+        >
+          <img
+            src="/pwa-192x192.png"
+            alt="আল-আফিয়াহ"
+            width={40}
+            height={40}
+            style={{
+              borderRadius: '10px',
+              border: '1px solid #e2e8f0',
+              flexShrink: 0,
+            }}
+          />
+
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontSize: '14px', fontWeight: 700, color: '#0f172a', lineHeight: 1.25 }}>
+              আল-আফিয়াহ অ্যাপ ইনস্টল করুন
+            </div>
+            {deferredPrompt ? (
+              <div style={{ fontSize: '12px', color: '#475569', marginTop: '2px' }}>
+                হোমস্ক্রিনে রাখুন, দ্রুত বুকিং ও অফলাইন সুবিধা
+              </div>
+            ) : (
+              <div
+                style={{
+                  fontSize: '12px',
+                  color: '#475569',
+                  marginTop: '2px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '4px',
+                  flexWrap: 'wrap',
+                }}
+              >
+                <Share size={12} color="#1c5fa8" />
+                <span>Share → Add to Home Screen চাপুন</span>
+              </div>
+            )}
+
+            {deferredPrompt && (
+              <div style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
+                <button
+                  type="button"
+                  onClick={handleInstall}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '5px',
+                    padding: '6px 12px',
+                    background: '#1c5fa8',
+                    color: '#ffffff',
+                    border: 'none',
+                    borderRadius: '8px',
+                    fontSize: '12.5px',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    fontFamily: 'inherit',
+                  }}
+                >
+                  <Download size={14} />
+                  ইনস্টল করুন
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDismiss}
+                  style={{
+                    padding: '6px 10px',
+                    background: '#f1f5f9',
+                    color: '#475569',
+                    border: 'none',
+                    borderRadius: '8px',
+                    fontSize: '12.5px',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    fontFamily: 'inherit',
+                  }}
+                >
+                  পরে
+                </button>
+              </div>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={handleDismiss}
+            aria-label="বন্ধ করুন"
+            style={{
+              background: 'transparent',
+              border: 'none',
+              color: '#64748b',
+              cursor: 'pointer',
+              padding: '4px',
+              alignSelf: 'flex-start',
+              lineHeight: 0,
+            }}
+          >
+            <X size={16} />
+          </button>
+        </div>
+      )}
+    </>
+  );
+}

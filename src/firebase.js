@@ -14,6 +14,9 @@ import { initializeApp } from 'firebase/app';
 // ---------- Firestore ----------
 import {
   getFirestore,
+  initializeFirestore,
+  persistentLocalCache,
+  persistentMultipleTabManager,
   collection,
   doc,
   getDoc,
@@ -79,13 +82,13 @@ import { getAnalytics, logEvent, isSupported } from 'firebase/analytics';
 // ✅ Firebase Config
 // ==================================================
 const firebaseConfig = {
-  apiKey: 'AIzaSyAhAGpQ4ACx-EDePKTxqjKXoS_qN2UoC2M',
-  authDomain: 'alafiyahdoctors.firebaseapp.com',
-  projectId: 'alafiyahdoctors',
-  storageBucket: 'alafiyahdoctors.firebasestorage.app',
-  messagingSenderId: '524797545432',
-  appId: '1:524797545432:web:c07c1cfc4214a05b0380ad',
-  measurementId: 'G-4JVEEPLLS1',
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || 'AIzaSyAhAGpQ4ACx-EDePKTxqjKXoS_qN2UoC2M',
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || 'alafiyahdoctors.firebaseapp.com',
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || 'alafiyahdoctors',
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || 'alafiyahdoctors.firebasestorage.app',
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || '524797545432',
+  appId: import.meta.env.VITE_FIREBASE_APP_ID || '1:524797545432:web:c07c1cfc4214a05b0380ad',
+  measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID || 'G-4JVEEPLLS1',
 };
 
 // ==================================================
@@ -93,7 +96,18 @@ const firebaseConfig = {
 // ==================================================
 const app = initializeApp(firebaseConfig);
 
-export const db = getFirestore(app);
+// ✅ Firestore Offline Persistence (IndexedDB + multi-tab) with safe fallback
+let firestoreInstance;
+try {
+  firestoreInstance = initializeFirestore(app, {
+    localCache: persistentLocalCache({
+      tabManager: persistentMultipleTabManager(),
+    }),
+  });
+} catch {
+  firestoreInstance = getFirestore(app);
+}
+export const db = firestoreInstance;
 export const storage = getStorage(app);
 
 const auth = getAuth(app);

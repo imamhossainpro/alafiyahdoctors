@@ -10,14 +10,15 @@ const {
   DisconnectReason,
   fetchLatestBaileysVersion,
 } = require('@whiskeysockets/baileys');
+const path = require('path');
 const pino = require('pino');
 const qrcode = require('qrcode-terminal');
-const nodemailer = require('nodemailer');
 const axios = require('axios');
 const { BetaAnalyticsDataClient } = require('@google-analytics/data');
 const { initializeApp, cert } = require('firebase-admin/app');
 const { getFirestore } = require('firebase-admin/firestore');
 const { getMessaging } = require('firebase-admin/messaging');
+const { getAuth } = require('firebase-admin/auth');
 
 // ==================================================
 // ✅ Load service account
@@ -33,20 +34,71 @@ try {
     console.log('✅ serviceAccountKey.json loaded');
   }
 } catch (err) {
-  console.error('❌ serviceAccount not found!');
+  console.error('❌ serviceAccount not found!', err.message);
   process.exit(1);
 }
 
 initializeApp({ credential: cert(serviceAccount) });
 const db = getFirestore();
 
-const { getChatbotAnswer } = require('./chatbotService');
+const { getChatbotAnswer, clearChatbotCache } = require('./chatbotService');
 
 const app = express();
 const PORT = process.env.PORT || 3001;
+const ENFORCE_API_AUTH = process.env.ENFORCE_API_AUTH === 'true';
 
 // ==================================================
-// ✅ CORS Middleware
+// ✅ Bangladesh Timezone (UTC+6) Helper
+// ==================================================
+function getBDTodayString() {
+  const now = new Date();
+  const bd = new Date(now.getTime() + (now.getTimezoneOffset() + 360) * 60000);
+  const y = bd.getFullYear();
+  const m = String(bd.getMonth() + 1).padStart(2, '0');
+  const d = String(bd.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+// ==================================================
+// ✅ Firebase Staff Auth Middleware
+// ==================================================
+function createStaffAuthMiddleware({ required = false, roles = ['admin', 'sub-admin', 'editor', 'moderator', 'super-admin', 'super_admin'] } = {}) {
+  return async (req, res, next) => {
+    const authHeader = req.headers.authorization || '';
+    const hasBearer = authHeader.startsWith('Bearer ');
+
+    if (!hasBearer) {
+      if (required || ENFORCE_API_AUTH) {
+        return res.status(401).json({ success: false, error: 'Unauthorized: Authorization token required' });
+      }
+      return next();
+    }
+
+    const idToken = authHeader.slice(7).trim();
+    try {
+      const decoded = await getAuth().verifyIdToken(idToken);
+      const userSnap = await db.collection('hospitals').doc(HOSPITAL_ID).collection('users').doc(decoded.uid).get();
+      if (!userSnap.exists) {
+        return res.status(403).json({ success: false, error: 'Forbidden: User profile not found' });
+      }
+      const userData = userSnap.data();
+      if (userData.isActive === false || userData.approved !== true || !roles.includes(userData.role)) {
+        return res.status(403).json({ success: false, error: 'Forbidden: Insufficient permissions' });
+      }
+      req.user = { uid: decoded.uid, email: decoded.email, ...userData };
+      return next();
+    } catch (err) {
+      console.warn('⚠️ Auth verification failed:', err.message);
+      return res.status(401).json({ success: false, error: 'Unauthorized: Invalid or expired token' });
+    }
+  };
+}
+
+const requireAdminAuth = createStaffAuthMiddleware({ required: true, roles: ['admin', 'sub-admin', 'super-admin', 'super_admin'] });
+const verifyStaffIfProvided = createStaffAuthMiddleware({ required: false });
+
+// ==================================================
+// ✅ CORS Middleware (Spec-compliant)
 // ==================================================
 const ALLOWED_ORIGINS = [
   'https://doctors.alafiyahhospital.com',
@@ -61,12 +113,13 @@ app.use((req, res, next) => {
   const origin = req.headers.origin;
   if (origin && ALLOWED_ORIGINS.includes(origin)) {
     res.setHeader('Access-Control-Allow-Origin', origin);
-  } else {
+    res.setHeader('Access-Control-Allow-Credentials', 'true');
+    res.setHeader('Vary', 'Origin');
+  } else if (!origin) {
     res.setHeader('Access-Control-Allow-Origin', '*');
   }
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With');
-  res.setHeader('Access-Control-Allow-Credentials', 'true');
   res.setHeader('Access-Control-Max-Age', '86400');
 
   if (req.method === 'OPTIONS') {
@@ -93,8 +146,19 @@ const MAX_RECONNECT_ATTEMPTS = 5;
 let sessionStartTime = null;
 let lastMessageSentAt = null;
 let lastMessageError = null;
-let lastMessageTarget = null;
 let lastActivity = Date.now();
+let presenceInterval = null;
+let analyticsDataClient = null;
+
+function getAnalyticsClient() {
+  if (!analyticsDataClient) {
+    analyticsDataClient = new BetaAnalyticsDataClient({
+      credentials: { client_email: serviceAccount.client_email, private_key: serviceAccount.private_key },
+      projectId: serviceAccount.project_id,
+    });
+  }
+  return analyticsDataClient;
+}
 
 function isWhatsAppReady() {
   return isConnected === true && sock !== null && sock.user != null;
@@ -126,11 +190,6 @@ async function safeSendMessage(jid, payload, label = 'WhatsApp') {
   );
   return Promise.race([promise, timeout]);
 }
-
-const transporter = nodemailer.createTransport({
-  service: 'gmail',
-  auth: { user: process.env.EMAIL_USER, pass: process.env.EMAIL_PASS },
-});
 
 function formatDateDDMMYYYY(dateStr) {
   if (!dateStr) return '';
@@ -241,7 +300,7 @@ async function connectToWhatsApp() {
       connectTimeoutMs: 60000, 
       keepAliveIntervalMs: 30000, // ✅ ৩০ সেকেন্ড (নেটওয়ার্ক স্টেবিলিটির জন্য)
       markOnlineOnConnect: false, // ✅ ফোনের অনলাইন স্ট্যাটাস নষ্ট না করার জন্য
-      getMessage: async (key) => {
+      getMessage: async () => {
         // ✅ মেসেজ রিট্রাই হ্যান্ডেল করার জন্য
         return undefined;
       }
@@ -251,8 +310,12 @@ async function connectToWhatsApp() {
 
     sock.ev.on('creds.update', saveCreds);
 
-    // ✅ ২৪ ঘণ্টা পর ৪২৮ এরর এড়াতে প্রেজেন্স আপডেট (হার্টবিট)
-    const presenceInterval = setInterval(async () => {
+    // ✅ ২৪ ঘণ্টা পর ৪২৮ এরর এড়াতে প্রেজেন্স আপডেট (হার্টবিট — আগের interval পরিষ্কার করে)
+    if (presenceInterval) {
+      clearInterval(presenceInterval);
+      presenceInterval = null;
+    }
+    presenceInterval = setInterval(async () => {
       if (isWhatsAppReady()) {
         try {
           await sock.sendPresenceUpdate('unavailable');
@@ -270,18 +333,17 @@ async function connectToWhatsApp() {
         console.log('\n====================');
         console.log('📱 WhatsApp QR Scan করুন:');
         qrcode.generate(qr, { small: true });
-        console.log('\n🔗 QR Code String:', qr);
-        console.log('\n💡 এই স্ট্রিংটি কপি করে https://www.qr-code-generator.com/ এ গিয়ে স্ক্যান করুন।\n');
         
-        // ✅ QR কোডটি ফাইলে সেভ করুন
+        // ✅ QR কোডটি স্থানীয় ডিরেক্টরিতে সেভ করুন (qrcode প্যাকেজ থাকলে)
         try {
           const QRCode = require('qrcode');
-          QRCode.toFile('/var/www/alafiyah-backend/server/qr.png', qr, (err) => {
+          const qrPath = path.join(__dirname, 'qr.png');
+          QRCode.toFile(qrPath, qr, (err) => {
             if (err) console.error('❌ QR Save Error:', err);
-            else console.log('✅ QR Code saved to: /var/www/alafiyah-backend/server/qr.png');
+            else console.log('✅ QR Code saved to:', qrPath);
           });
         } catch (e) {
-          console.warn('⚠️ Could not save QR to file:', e.message);
+          console.warn('⚠️ Optional qrcode package not installed; using terminal QR only:', e.message);
         }
         
         console.log('\n====================\n');
@@ -290,7 +352,10 @@ async function connectToWhatsApp() {
       if (connection === 'close') {
         isConnected = false;
         sessionStartTime = null;
-        clearInterval(presenceInterval); // ✅ হার্টবিট বন্ধ করুন
+        if (presenceInterval) {
+          clearInterval(presenceInterval);
+          presenceInterval = null;
+        }
         
         const statusCode = lastDisconnect?.error?.output?.statusCode;
         const shouldReconnect = statusCode !== DisconnectReason.loggedOut;
@@ -355,14 +420,13 @@ Booking ID: ${bookingId}`;
     await safeSendMessage(jid, { text: msg }, 'HOSPITAL-NOTIFY');
     console.log('✅ [HOSPITAL-NOTIFY] SUCCESS!');
     lastMessageSentAt = new Date().toISOString();
-    lastMessageTarget = jid;
     lastMessageError = null;
   } catch (err) {
     console.error('❌ [HOSPITAL-NOTIFY] FAILED:', err.message);
     lastMessageError = `${err.message} at ${new Date().toISOString()}`;
     if (err.message.includes('timeout') || err.message.includes('closed') || err.message.includes('not ready')) {
       isConnected = false;
-      try { sock?.end(undefined); } catch (e) {}
+      try { sock?.end(undefined); } catch { /* ignore */ }
       setTimeout(() => connectToWhatsApp(), 3000);
     }
   }
@@ -408,7 +472,6 @@ Please arrive on time. Contact: ${HOSPITAL_CONTACT}`;
       await safeSendMessage(jid, { text: unifiedMessage }, 'PATIENT-WA');
       console.log(`✅ [PATIENT-WA] Sent to patient: ${formattedMobile}`);
       lastMessageSentAt = new Date().toISOString();
-      lastMessageTarget = jid;
     } catch (err) {
       console.error('❌ [PATIENT-WA] Failed:', err.message);
       lastMessageError = `${err.message} at ${new Date().toISOString()}`;
@@ -446,9 +509,9 @@ app.post('/api/chatbot', async (req, res) => {
 });
 
 // ==================================================
-// 🧠 Chatbot Training Endpoint (Admin)
+// 🧠 Chatbot Training Endpoint (Admin — Protected)
 // ==================================================
-app.post('/api/admin/train-chatbot', async (req, res) => {
+app.post('/api/admin/train-chatbot', requireAdminAuth, async (req, res) => {
   try {
     const { question, answer } = req.body;
     if (!question || !answer) return res.status(400).json({ error: 'প্রশ্ন ও উত্তর দিন' });
@@ -456,9 +519,11 @@ app.post('/api/admin/train-chatbot', async (req, res) => {
     await db.collection('hospitals').doc(HOSPITAL_ID).collection('chatbot_knowledge').add({
       question: question.toLowerCase().trim(),
       answer: answer.trim(),
+      createdBy: req.user?.uid || null,
       createdAt: new Date().toISOString()
     });
 
+    clearChatbotCache();
     res.json({ success: true, message: 'সফলভাবে ট্রেইন করা হয়েছে!' });
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -473,25 +538,25 @@ app.post('/api/book-appointment', async (req, res) => {
     const { doctorId, name, mobile, age, gender, bookingDate, source } = req.body;
     if (!doctorId || !name || !mobile) return res.status(400).json({ success: false, error: 'তথ্য অসম্পূর্ণ' });
 
-    const deptSnapshot = await db.collection('hospitals').doc('alafiyah_main').collection('departments').get();
+    const deptSnapshot = await db.collection('hospitals').doc(HOSPITAL_ID).collection('departments').get();
     let selectedDoctor = null;
     for (const deptDoc of deptSnapshot.docs) {
       const deptData = deptDoc.data();
-      const doc = (deptData.doctors || []).find((d) => d.id === doctorId);
-      if (doc) { selectedDoctor = { ...doc, deptName: deptData.name }; break; }
+      const docItem = (deptData.doctors || []).find((d) => d.id === doctorId);
+      if (docItem) { selectedDoctor = { ...docItem, deptName: deptData.name }; break; }
     }
     if (!selectedDoctor) return res.status(404).json({ success: false, error: 'ডাক্তার পাওয়া যায়নি' });
 
-    const dateToBook = bookingDate || new Date().toISOString().split('T')[0];
+    const dateToBook = bookingDate || getBDTodayString();
 
-    const existingApptSnap = await db.collection('hospitals').doc('alafiyah_main').collection('appointments')
+    const existingApptSnap = await db.collection('hospitals').doc(HOSPITAL_ID).collection('appointments')
       .where('doctorId', '==', doctorId)
       .where('bookingDate', '==', dateToBook)
       .get();
 
     let isDuplicate = false;
-    existingApptSnap.forEach(doc => {
-      const data = doc.data();
+    existingApptSnap.forEach(docSnap => {
+      const data = docSnap.data();
       if (data.mobile === mobile && data.status !== 'cancelled') isDuplicate = true;
     });
 
@@ -499,17 +564,19 @@ app.post('/api/book-appointment', async (req, res) => {
       return res.status(400).json({ success: false, error: 'এই রোগী ইতিমধ্যে এই ডাক্তারের জন্য আজ বুকিং করেছেন।' });
     }
 
+    // ✅ Atomic serial counter via Firestore Transaction (prevents duplicate serials)
     const counterKey = `${selectedDoctor.id}_${dateToBook}`;
-    const counterRef = db.collection('hospitals').doc('alafiyah_main').collection('counters').doc(counterKey);
-    const counterSnap = await counterRef.get();
-
-    let serialNo = 1;
-    if (counterSnap.exists) {
-      serialNo = (counterSnap.data().count || 0) + 1;
-      await counterRef.update({ count: serialNo, updatedAt: new Date().toISOString() });
-    } else {
-      await counterRef.set({ count: serialNo, doctorId: selectedDoctor.id, date: dateToBook });
-    }
+    const counterRef = db.collection('hospitals').doc(HOSPITAL_ID).collection('counters').doc(counterKey);
+    const serialNo = await db.runTransaction(async (tx) => {
+      const counterSnap = await tx.get(counterRef);
+      const nextSerial = counterSnap.exists ? (counterSnap.data().count || 0) + 1 : 1;
+      if (counterSnap.exists) {
+        tx.update(counterRef, { count: nextSerial, updatedAt: new Date().toISOString() });
+      } else {
+        tx.set(counterRef, { count: nextSerial, doctorId: selectedDoctor.id, date: dateToBook, updatedAt: new Date().toISOString() });
+      }
+      return nextSerial;
+    });
 
     let patientId = null;
     try {
@@ -578,9 +645,9 @@ app.post('/api/book-appointment', async (req, res) => {
 });
 
 // ==================================================
-// 🧪 TEST ENDPOINT — Manual WhatsApp test
+// 🧪 TEST ENDPOINT — Manual WhatsApp test (Admin Protected)
 // ==================================================
-app.post('/api/test-whatsapp', async (req, res) => {
+app.post('/api/test-whatsapp', requireAdminAuth, async (req, res) => {
   const { to, text } = req.body;
   const targetJid = `${to || NOTIFICATION_TARGET}@s.whatsapp.net`;
 
@@ -597,19 +664,16 @@ app.post('/api/test-whatsapp', async (req, res) => {
 });
 
 // ==================================================
-// 📊 GA4 Analytics Endpoint
+// 📊 GA4 Analytics Endpoint (reuses singleton client)
 // ==================================================
-app.get('/api/analytics/ga4', async (req, res) => {
+app.get('/api/analytics/ga4', verifyStaffIfProvided, async (req, res) => {
   try {
     const { startDate, endDate } = req.query;
     if (!startDate || !endDate) return res.status(400).json({ success: false, error: 'Missing dates' });
 
-    const analyticsDataClient = new BetaAnalyticsDataClient({
-      credentials: { client_email: serviceAccount.client_email, private_key: serviceAccount.private_key },
-      projectId: serviceAccount.project_id,
-    });
+    const client = getAnalyticsClient();
 
-    const [overviewResponse] = await analyticsDataClient.runReport({
+    const [overviewResponse] = await client.runReport({
       property: `properties/${GA4_PROPERTY_ID}`,
       dateRanges: [{ startDate, endDate }],
       metrics: [
@@ -637,7 +701,7 @@ app.get('/api/analytics/ga4', async (req, res) => {
 // ==================================================
 // 📢 Queue Next API
 // ==================================================
-app.post('/api/queue/next', async (req, res) => {
+app.post('/api/queue/next', verifyStaffIfProvided, async (req, res) => {
   try {
     const { hospitalId, doctorId, date, nextSerial } = req.body;
     if (!hospitalId || !doctorId || !date) return res.status(400).json({ success: false, error: 'Missing fields' });
@@ -674,7 +738,7 @@ app.post('/api/queue/next', async (req, res) => {
 // ==================================================
 // ✅ Confirm Appointment API
 // ==================================================
-app.post('/api/appointment/confirm-with-message', async (req, res) => {
+app.post('/api/appointment/confirm-with-message', verifyStaffIfProvided, async (req, res) => {
   try {
     const { hospitalId, appointmentId, customSerial, customDoctorTime, customNote } = req.body;
     if (!hospitalId || !appointmentId) return res.status(400).json({ success: false, error: 'Missing IDs' });
@@ -709,7 +773,7 @@ app.post('/api/appointment/confirm-with-message', async (req, res) => {
 // ==================================================
 // 📢 Promo Notification API
 // ==================================================
-app.post('/api/notification/send-promo', async (req, res) => {
+app.post('/api/notification/send-promo', verifyStaffIfProvided, async (req, res) => {
   try {
     const { title, body } = req.body;
     if (!title || !body) return res.status(400).json({ success: false, error: 'Missing data' });
@@ -727,7 +791,7 @@ app.post('/api/notification/send-promo', async (req, res) => {
 });
 
 // ==================================================
-// 🏠 Root API — Health check
+// 🏠 Root API — Health check (PII sanitized)
 // ==================================================
 app.get('/', (req, res) => {
   res.json({
@@ -735,31 +799,49 @@ app.get('/', (req, res) => {
     hospital: HOSPITAL_ID,
     whatsapp: isConnected ? 'connected' : 'disconnected',
     whatsappReady: isWhatsAppReady(),
-    whatsappUser: sock?.user?.id || null,
     sessionAgeMinutes: sessionStartTime ? Math.floor((Date.now() - sessionStartTime) / 60000) : null,
     lastMessageSentAt,
-    lastMessageTarget,
-    lastMessageError,
-    notificationTarget: NOTIFICATION_TARGET,
+    hasLastError: Boolean(lastMessageError),
     timestamp: new Date().toISOString(),
   });
 });
 
 // ==================================================
-// 🔥 Firestore Listener (FIXED)
+// 🔥 Firestore Listener (Restart-safe — no spam on reboot)
 // ==================================================
 const previousStatuses = new Map();
 const processedBookings = new Set();
+let isInitialAppointmentsSnapshot = true;
 
 setInterval(() => {
-  if (previousStatuses.size > 1000) {
+  if (previousStatuses.size > 2000) {
     previousStatuses.clear();
+  }
+  if (processedBookings.size > 2000) {
+    processedBookings.clear();
   }
 }, 60 * 60 * 1000);
 
 db.collection(`hospitals/${HOSPITAL_ID}/appointments`).onSnapshot(
   (snapshot) => {
     const changes = snapshot.docChanges();
+
+    // ✅ প্রথম স্ন্যাপশটে শুধু স্টেট সিড করুন — পুরোনো pending বুকিংয়ে WhatsApp স্প্যাম হবে না
+    if (isInitialAppointmentsSnapshot) {
+      changes.forEach((change) => {
+        const docId = change.doc.id;
+        const data = change.doc.data();
+        previousStatuses.set(docId, data.status);
+        processedBookings.add(docId);
+        if (data.status === 'confirmed') {
+          processedBookings.add(`${docId}_confirmed`);
+        }
+      });
+      isInitialAppointmentsSnapshot = false;
+      console.log(`✅ [FIRESTORE] Initialized listener with ${changes.length} existing appointments (no replay spam).`);
+      return;
+    }
+
     changes.forEach(async (change) => {
       const docId = change.doc.id;
       const data = change.doc.data();
@@ -806,7 +888,7 @@ setInterval(() => {
   if (isConnected && (Date.now() - lastActivity) > 20 * 60 * 1000) {
     console.log('⚠️ Zombie socket detected. Reconnecting...');
     isConnected = false;
-    try { sock?.end(undefined); } catch (e) {}
+    try { sock?.end(undefined); } catch { /* ignore */ }
     connectToWhatsApp();
   }
 }, 5 * 60 * 1000);
@@ -823,6 +905,6 @@ app.listen(PORT, () => {
 connectToWhatsApp();
 
 process.on('SIGINT', () => {
-  if (sock) try { sock.end(undefined); } catch (e) {}
+  if (sock) try { sock.end(undefined); } catch { /* ignore */ }
   process.exit(0);
 });

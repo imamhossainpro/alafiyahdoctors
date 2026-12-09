@@ -1,9 +1,12 @@
 // src/components/admin/TrainChatbot.jsx
-import React, { useState } from 'react';
+import { useState } from 'react';
 import axios from 'axios';
 import { Bot, Save } from 'lucide-react';
+import { getAuthHeaders } from '../../utils/authHeader';
 
-const API_BASE_URL = 'https://api.alafiyahhospital.com';
+const API_BASE_URL =
+  (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_BASE_URL) ||
+  'https://api.alafiyahhospital.com';
 
 export default function TrainChatbot() {
   const [question, setQuestion] = useState('');
@@ -14,12 +17,13 @@ export default function TrainChatbot() {
     e.preventDefault();
     setLoading(true);
     try {
-      await axios.post(`${API_BASE_URL}/api/admin/train-chatbot`, { question, answer });
+      const headers = await getAuthHeaders({ 'Content-Type': 'application/json' });
+      await axios.post(`${API_BASE_URL}/api/admin/train-chatbot`, { question, answer }, { headers });
       alert('✅ সফলভাবে ট্রেইন করা হয়েছে!');
       setQuestion('');
       setAnswer('');
     } catch (err) {
-      alert('❌ ট্রেইন করতে সমস্যা হয়েছে');
+      alert(err?.response?.data?.error || '❌ ট্রেইন করতে সমস্যা হয়েছে');
     } finally {
       setLoading(false);
     }

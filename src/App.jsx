@@ -3,6 +3,8 @@ import { lazy, Suspense } from 'react';
 import { Routes, Route } from 'react-router-dom';
 import AnalyticsTracker from './components/AnalyticsTracker';
 import ChatbotWidget from './components/ChatbotWidget'; // ✅ চ্যাটবট ইমপোর্ট
+import PWAInstallBanner from './components/PWAInstallBanner';
+import ProtectedRoute from './components/ProtectedRoute';
 
 const DoctorPanelBuilder = lazy(() => import('./doctor-panel-builder'));
 const QueueDisplay = lazy(() => import('./components/QueueDisplay'));
@@ -34,6 +36,7 @@ function App() {
   return (
     <>
       <AnalyticsTracker />
+      <PWAInstallBanner />
       
       {/* ✅ ChatbotWidget এখন Routes-এর বাইরে, তাই সব পেজে ফিক্সড থাকবে */}
       <ChatbotWidget />
@@ -57,8 +60,15 @@ function App() {
           <Route path="/dashboard" element={<DoctorPanelBuilder />} />
           <Route path="/admin" element={<DoctorPanelBuilder />} />
           
-          {/* ✅ NEW: Chatbot Training Route */}
-          <Route path="/admin/train-chatbot" element={<TrainChatbot />} />
+          {/* ✅ Chatbot Training Route (Admin Protected) */}
+          <Route
+            path="/admin/train-chatbot"
+            element={
+              <ProtectedRoute requiredRole="admin">
+                <TrainChatbot />
+              </ProtectedRoute>
+            }
+          />
 
           <Route path="/mou" element={<DoctorPanelBuilder />} />
           <Route path="/mou/:mouId" element={<DoctorPanelBuilder />} />
