@@ -7,8 +7,8 @@
 // ✅ Chamber OFF হলে "পরবর্তী চেম্বারে সিরিয়াল দিন" বাটন দেখাবে
 // ==================================================
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { CalendarPlus, ChevronRight, Ban, CalendarDays, Loader2 } from 'lucide-react';
+import { useNavigate, Link } from 'react-router-dom';
+import { CalendarPlus, ChevronRight, Ban, CalendarDays, Loader2, Share2 } from 'lucide-react';
 import { buildBookingUrl } from './utils';
 import { trackEvent } from '../firebase';
 import { trackMetaEvent } from '../utils/metaPixel';
@@ -125,41 +125,66 @@ export default function DoctorEntry({ doc, accentColor, isOffToday = false }) {
         </div>
       )}
 
-      {/* ✅ Booking button — instant SPA transition with friendly wait message */}
+      {/* ✅ Booking button + subtle profile/share link (hidden in poster print/PNG) */}
       {hasValidId && (
-        <a
-          href={bookingUrl}
-          className="serial-booking-button"
-          aria-label={`${doc.name} এর সিরিয়াল দিন`}
-          onClick={handleBookClick}
-          style={
-            isOffToday
-              ? {
-                  background: 'linear-gradient(135deg, #64748b 0%, #475569 100%)',
-                  boxShadow: '0 4px 14px rgba(71, 85, 105, 0.3)',
-                }
-              : {}
-          }
-        >
-          {navigating ? (
-            <>
-              <Loader2 size={18} className="spin" />
-              <span>অনুগ্রহ করে অপেক্ষা করুন...</span>
-            </>
-          ) : isOffToday ? (
-            <>
-              <CalendarDays size={18} className="btn-icon-left" />
-              <span>পরবর্তী চেম্বারে সিরিয়াল দিন</span>
-              <ChevronRight size={18} className="btn-icon-right" />
-            </>
-          ) : (
-            <>
-              <CalendarPlus size={18} className="btn-icon-left" />
-              <span>সিরিয়াল দিন</span>
-              <ChevronRight size={18} className="btn-icon-right" />
-            </>
-          )}
-        </a>
+        <>
+          <a
+            href={bookingUrl}
+            className="serial-booking-button"
+            aria-label={`${doc.name} এর সিরিয়াল দিন`}
+            onClick={handleBookClick}
+            style={
+              isOffToday
+                ? {
+                    background: 'linear-gradient(135deg, #64748b 0%, #475569 100%)',
+                    boxShadow: '0 4px 14px rgba(71, 85, 105, 0.3)',
+                  }
+                : {}
+            }
+          >
+            {navigating ? (
+              <>
+                <Loader2 size={18} className="spin" />
+                <span>অনুগ্রহ করে অপেক্ষা করুন...</span>
+              </>
+            ) : isOffToday ? (
+              <>
+                <CalendarDays size={18} className="btn-icon-left" />
+                <span>পরবর্তী চেম্বারে সিরিয়াল দিন</span>
+                <ChevronRight size={18} className="btn-icon-right" />
+              </>
+            ) : (
+              <>
+                <CalendarPlus size={18} className="btn-icon-left" />
+                <span>সিরিয়াল দিন</span>
+                <ChevronRight size={18} className="btn-icon-right" />
+              </>
+            )}
+          </a>
+          <div
+            className="no-print"
+            data-html2canvas-ignore="true"
+            style={{ marginTop: 6, display: 'flex', justifyContent: 'flex-end' }}
+          >
+            <Link
+              to={`/dr/${doc.id}`}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 5,
+                fontSize: 12.5,
+                fontWeight: 600,
+                color: '#1c5fa8',
+                textDecoration: 'none',
+                padding: '3px 8px',
+                borderRadius: 6,
+                background: '#eff6ff',
+              }}
+            >
+              <Share2 size={12} /> প্রোফাইল ও রিভিউ দেখুন
+            </Link>
+          </div>
+        </>
       )}
     </div>
   );

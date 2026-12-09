@@ -418,6 +418,31 @@ export default function BookingSuccess() {
             <PlusCircle size={18} /> আরো একটি সিরিয়াল দিন
           </button>
         </div>
+
+        {appointment?.doctorId && (
+          <div style={{ marginTop: 14 }}>
+            <button
+              type="button"
+              onClick={() =>
+                navigate(`/dr/${appointment.doctorId}?appt=${appointmentId}&review=1`)
+              }
+              style={{
+                width: '100%',
+                padding: '10px 16px',
+                borderRadius: 10,
+                border: '1.5px solid #fde68a',
+                background: '#fffbeb',
+                color: '#b45309',
+                fontWeight: 700,
+                fontSize: 13.5,
+                cursor: 'pointer',
+                fontFamily: 'inherit',
+              }}
+            >
+              ⭐ ভিজিট শেষে ডাক্তারের প্রোফাইলে ভেরিফায়েড রিভিউ দিন
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

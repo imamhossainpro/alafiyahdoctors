@@ -29,6 +29,17 @@
   ],
   "rewrites": [
     {
+      "source": "/dr/:doctorId",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(?i).*(facebookexternalhit|facebot|meta-externalagent|whatsapp|twitterbot|telegrambot|linkedinbot|slackbot|discordbot|googlebot|bingbot|applebot|pinterest|skypeuripreview|viber).*"
+        }
+      ],
+      "destination": "/api/doctor-preview?id=:doctorId"
+    },
+    {
       "source": "/((?!api/|@|src/|node_modules/|assets/|favicon|.*\\.).*)",
       "destination": "/index.html"
     }

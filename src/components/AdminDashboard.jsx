@@ -6,7 +6,7 @@ import { useHospital } from '../context/HospitalContext';
 import { useAuth } from '../context/AuthContext';
 import { usePermission } from '../context/PermissionContext';
 import { db, updateDoc, doc, collection, getDocs, getDoc, onSnapshot, query, where } from '../firebase';
-import { RefreshCw, Shield, FileText, Search, FileSignature, UserCheck, BarChart3, Bot } from 'lucide-react';
+import { RefreshCw, Shield, FileText, Search, FileSignature, UserCheck, BarChart3, Bot, Star } from 'lucide-react';
 import {
   updateAppointmentStatus,
   archiveAppointment,
@@ -36,6 +36,7 @@ const QueueControlPanel = lazy(() => import('./admin/QueueControlPanel'));
 const PromoManager = lazy(() => import('./admin/PromoManager'));
 const ProfileEditRequests = lazy(() => import('./admin/ProfileEditRequests'));
 const AnalyticsDashboard = lazy(() => import('./admin/AnalyticsDashboard'));
+const ReviewManager = lazy(() => import('./admin/ReviewManager'));
 
 // ==================================================
 // ✅ Tab Loader
@@ -225,6 +226,7 @@ export default function AdminDashboard({ user: propUser }) {
   const [departments, setDepartments] = useState([]);
   const [panels, setPanels] = useState([]);
   const [pendingProfileRequests, setPendingProfileRequests] = useState(0);
+  const [pendingReviews, setPendingReviews] = useState(0);
 
   const [logUserFilter, setLogUserFilter] = useState('all');
   const [logModuleFilter, setLogModuleFilter] = useState('all');
@@ -278,14 +280,23 @@ export default function AdminDashboard({ user: propUser }) {
     Promise.all([
       getDocs(collection(db, 'hospitals', hospitalId, 'departments')),
       getDocs(collection(db, 'hospitals', hospitalId, 'panels')),
+      getDocs(
+        query(
+          collection(db, 'hospitals', hospitalId, 'doctorReviews'),
+          where('status', '==', 'pending')
+        )
+      ).catch(() => null),
     ])
-      .then(([deptSnap, panelSnap]) => {
+      .then(([deptSnap, panelSnap, pendingRevSnap]) => {
         if (!mounted) return;
         const depts = deptSnap.docs
           .map((d) => ({ id: d.id, ...d.data() }))
           .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
         setDepartments(depts);
         setPanels(panelSnap.docs.map((d) => ({ id: d.id, ...d.data() })));
+        if (pendingRevSnap) {
+          setPendingReviews(pendingRevSnap.size);
+        }
       })
       .catch((err) => console.error('❌ Departments/Panels load error:', err));
 
@@ -755,6 +766,38 @@ export default function AdminDashboard({ user: propUser }) {
             </button>
           )}
 
+          {can('dashboard.view') && (
+            <button
+              onClick={() => { setShowArchived(false); setTab('reviews'); }}
+              style={{
+                padding: '8px 16px',
+                background: tab === 'reviews' ? '#1c5fa8' : '#ffffff',
+                color: tab === 'reviews' ? '#ffffff' : '#333333',
+                border: '1px solid #e2e8f0',
+                borderRadius: '5px',
+                cursor: 'pointer',
+                fontWeight: '600',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+              }}
+            >
+              <Star size={14} /> রিভিউ
+              {pendingReviews > 0 && (
+                <span style={{
+                  background: '#dc2626',
+                  color: '#fff',
+                  fontSize: '11px',
+                  fontWeight: 700,
+                  padding: '1px 7px',
+                  borderRadius: '999px',
+                }}>
+                  {pendingReviews}
+                </span>
+              )}
+            </button>
+          )}
+
           {(user?.role === 'admin' || user?.role === 'sub-admin') && (
             <button
               onClick={() => { setShowArchived(false); setTab('profile_requests'); }}
@@ -964,6 +1007,18 @@ export default function AdminDashboard({ user: propUser }) {
         <SafeArea>
           <Suspense fallback={<TabLoader />}>
             <PromoManager />
+          </Suspense>
+        </SafeArea>
+      )}
+
+      {tab === 'reviews' && can('dashboard.view') && (
+        <SafeArea>
+          <Suspense fallback={<TabLoader />}>
+            <ReviewManager
+              hospitalId={hospitalId}
+              user={user}
+              onPendingCountChange={setPendingReviews}
+            />
           </Suspense>
         </SafeArea>
       )}

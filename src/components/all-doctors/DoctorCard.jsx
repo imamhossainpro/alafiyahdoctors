@@ -1,5 +1,6 @@
 // src/components/all-doctors/DoctorCard.jsx
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   User,
   Stethoscope,
@@ -9,6 +10,7 @@ import {
   Clock,
   Eye,
   CalendarPlus,
+  Share2,
 } from 'lucide-react';
 
 export default function DoctorCard({ doctor, onShowDetails, onBook }) {
@@ -38,7 +40,14 @@ export default function DoctorCard({ doctor, onShowDetails, onBook }) {
         </div>
 
         <div className="ad-doctor-identity">
-          <h3 className="ad-doctor-name">{doctor.name || 'নামহীন ডাক্তার'}</h3>
+          <h3 className="ad-doctor-name">
+            <Link
+              to={`/dr/${doctor.id}`}
+              style={{ color: 'inherit', textDecoration: 'none' }}
+            >
+              {doctor.name || 'নামহীন ডাক্তার'}
+            </Link>
+          </h3>
 
           {doctor.nameEn && (
             <p className="ad-doctor-name-en">{doctor.nameEn}</p>
@@ -114,6 +123,13 @@ export default function DoctorCard({ doctor, onShowDetails, onBook }) {
 
       {/* Actions */}
       <div className="ad-doctor-card-actions">
+        <Link
+          to={`/dr/${doctor.id}`}
+          className="ad-btn ad-btn-outline"
+          style={{ textDecoration: 'none' }}
+        >
+          <Share2 size={14} /> প্রোফাইল
+        </Link>
         <button
           type="button"
           className="ad-btn ad-btn-outline"
