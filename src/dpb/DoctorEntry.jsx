@@ -130,7 +130,8 @@ export default function DoctorEntry({ doc, accentColor, isOffToday = false }) {
         <>
           <a
             href={bookingUrl}
-            className="serial-booking-button"
+            className="serial-booking-button no-print"
+            data-html2canvas-ignore="true"
             aria-label={`${doc.name} এর সিরিয়াল দিন`}
             onClick={handleBookClick}
             style={
@@ -162,7 +163,7 @@ export default function DoctorEntry({ doc, accentColor, isOffToday = false }) {
             )}
           </a>
           <div
-            className="no-print"
+            className="doctor-profile-link-wrap no-print"
             data-html2canvas-ignore="true"
             style={{ marginTop: 6, display: 'flex', justifyContent: 'flex-end' }}
           >

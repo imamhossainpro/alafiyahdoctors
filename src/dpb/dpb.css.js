@@ -216,21 +216,22 @@ export const DPB_CSS = `
 .dpb .preview-toolbar{display:flex;justify-content:flex-end;gap:10px;margin-bottom:14px;flex-wrap:wrap;}
 .dpb .preview-toolbar .btn{font-size:13px;padding:9px 18px;border-radius:12px;}
 .dpb .poster-page{background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 2px 18px rgba(15,23,42,0.08);border:1px solid #e2e6ee;}
-.dpb .poster-header{background:linear-gradient(120deg,#4fa3d1,#1c5fa8);padding:22px 20px;text-align:center;}
-.dpb .poster-header h1{color:#fff;font-size:30px;font-weight:800;letter-spacing:0.3px;font-family:'Hind Siliguri','Noto Sans Bengali',Arial,sans-serif;}
-.dpb .poster-body{column-count:3;column-gap:26px;padding:22px;text-align:left;}
-@media (max-width:820px){.dpb .poster-body{column-count:2;}.dpb .poster-header h1{font-size:20px;}}
-@media (max-width:560px){.dpb .poster-body{column-count:1;}}
+.dpb .poster-header{background:linear-gradient(120deg,#4fa3d1,#1c5fa8);padding:20px 20px;text-align:center;}
+.dpb .poster-header h1{color:#fff;font-size:28px;font-weight:800;letter-spacing:0.3px;font-family:'Hind Siliguri','Noto Sans Bengali',Arial,sans-serif;}
+.dpb .poster-body{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;padding:20px;align-items:start;text-align:left;}
+.dpb .poster-column{display:flex;flex-direction:column;gap:14px;min-width:0;}
+@media (max-width:768px){.dpb .poster-body{grid-template-columns:1fr;gap:14px;padding:14px;}.dpb .poster-header h1{font-size:20px;}}
 
-.dpb .dept-block{break-inside:avoid;-webkit-column-break-inside:avoid;page-break-inside:avoid;margin-bottom:0;display:inline-block;width:100%;height:auto;}
-.dpb .dept-header-wrap{display:flex;align-items:center;margin-bottom:10px;}
+.dpb .dept-block{margin-bottom:0;display:block;width:100%;}
+.dpb .dept-header-wrap{display:flex;align-items:center;margin-bottom:8px;}
 .dpb .dept-icon-box{width:34px;height:34px;background:#fff;border:2px solid;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;position:relative;z-index:2;box-shadow:0 1px 3px rgba(0,0,0,0.15);}
-.dpb .dept-ribbon{flex:1;margin-left:-12px;padding:7px 14px 7px 22px;color:#fff;font-weight:700;font-size:18px;clip-path:polygon(0 0,94% 0,100% 50%,94% 100%,0 100%);min-height:34px;display:flex;align-items:center;}
+.dpb .dept-ribbon{flex:1;margin-left:-12px;padding:6px 14px 6px 22px;color:#fff;font-weight:700;font-size:17px;clip-path:polygon(0 0,94% 0,100% 50%,94% 100%,0 100%);min-height:34px;display:flex;align-items:center;}
 
 /* ==================================================
    ✅ DOCTOR ENTRY (Preview)
    ================================================== */
-.dpb .doctor-entry{margin-bottom:18px;padding:1px 0 1px 10px;border-left:3px solid #ccc;text-align:left;}
+.dpb .doctor-entry{margin-bottom:14px;padding:1px 0 1px 10px;border-left:3px solid #ccc;text-align:left;}
+.dpb .dept-block .doctor-entry:last-child{margin-bottom:0;}
 .dpb .doctor-name{color:#1c5fa8;font-weight:700;font-size:22px;margin-bottom:1px;}
 .dpb .doctor-quals{color:#333;font-size:12px;line-height:1.45;white-space:pre-line;}
 .dpb .doctor-specialty{color:#9c2a7e;font-weight:700;font-size:15px;white-space:pre-line;margin-top:2px;}
@@ -360,19 +361,264 @@ export const DPB_CSS = `
 }
 
 /* ==================================================
-   ✅ PRINT
+   ✅ PRINT (Exact A4 Portrait · 3 Balanced Gap-Free Columns · No Web Buttons)
    ================================================== */
-@media print {
-  .no-print { display: none !important; }
-  .serial-booking-button { display: none !important; }
-  .dpb { background: #fff; }
-  .dpb .preview-wrap { max-width: 100%; padding: 0; margin: 0; }
-  .dpb .poster-page { box-shadow: none; border: none; border-radius: 0; }
-  .dpb .poster-body { display: grid !important; grid-template-columns: repeat(3, 1fr) !important; }
-  .dpb * { -webkit-print-color-adjust: exact; print-color-adjust: exact; color-adjust: exact; }
+@page {
+  size: A4 portrait;
+  margin: 7mm;
 }
-@page { margin: 10mm; }
 
+@media print {
+  .no-print,
+  .serial-booking-button,
+  .doctor-profile-link-wrap,
+  .footer-map-section,
+  .footer-map-embed,
+  .chat-fab,
+  .chat-window,
+  .chat-popup,
+  .chat-trash-backdrop {
+    display: none !important;
+  }
+
+  html, body {
+    background: #ffffff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .dpb {
+    background: #ffffff !important;
+    min-height: auto !important;
+  }
+
+  .dpb .preview-wrap {
+    max-width: 100% !important;
+    width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .dpb .poster-page {
+    box-shadow: none !important;
+    border: none !important;
+    border-radius: 0 !important;
+    width: 100% !important;
+  }
+
+  .dpb .poster-header {
+    padding: 12px 14px !important;
+  }
+  .dpb .poster-header h1 {
+    font-size: 21px !important;
+    line-height: 1.2 !important;
+  }
+
+  .dpb .poster-body {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 14px !important;
+    padding: 12px 10px !important;
+    align-items: start !important;
+  }
+
+  .dpb .poster-column {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 10px !important;
+    min-width: 0 !important;
+  }
+
+  .dpb .dept-block {
+    break-inside: auto !important;
+    page-break-inside: auto !important;
+    margin-bottom: 0 !important;
+  }
+
+  .dpb .dept-header-wrap {
+    margin-bottom: 5px !important;
+    break-after: avoid !important;
+    page-break-after: avoid !important;
+  }
+  .dpb .dept-icon-box {
+    width: 26px !important;
+    height: 26px !important;
+    border-radius: 7px !important;
+  }
+  .dpb .dept-ribbon {
+    font-size: 13px !important;
+    padding: 3px 10px 3px 16px !important;
+    min-height: 26px !important;
+  }
+
+  .dpb .doctor-entry {
+    margin-bottom: 7px !important;
+    padding: 0 0 0 7px !important;
+    border-left-width: 2.5px !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+  .dpb .dept-block .doctor-entry:last-child {
+    margin-bottom: 0 !important;
+  }
+  .dpb .doctor-name {
+    font-size: 14.5px !important;
+    line-height: 1.2 !important;
+  }
+  .dpb .doctor-quals {
+    font-size: 9.8px !important;
+    line-height: 1.3 !important;
+  }
+  .dpb .doctor-specialty {
+    font-size: 11px !important;
+    line-height: 1.25 !important;
+    margin-top: 1px !important;
+  }
+  .dpb .doctor-workplace {
+    font-size: 9.8px !important;
+    line-height: 1.25 !important;
+  }
+  .dpb .doctor-time-slots {
+    margin-top: 3px !important;
+    gap: 2px !important;
+  }
+  .dpb .doctor-time-slot-item {
+    font-size: 10px !important;
+    padding: 2px 9px !important;
+  }
+  .dpb .doctor-time-label {
+    font-size: 10px !important;
+  }
+
+  .dpb .poster-footer {
+    padding: 10px 12px 8px !important;
+    gap: 6px !important;
+    border-top-width: 2px !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+  .dpb .footer-contact-box {
+    padding-top: 0 !important;
+    border-top: none !important;
+    gap: 5px !important;
+  }
+  .dpb .footer-contact-label {
+    font-size: 12.5px !important;
+  }
+  .dpb .footer-phone-btn {
+    padding: 5px 12px !important;
+    font-size: 12.5px !important;
+    box-shadow: none !important;
+  }
+  .dpb .footer-social-box {
+    padding-top: 6px !important;
+    gap: 8px !important;
+  }
+  .dpb .footer-social-btn {
+    padding: 5px 11px !important;
+    font-size: 11px !important;
+    box-shadow: none !important;
+  }
+  .dpb .footer-copyright {
+    padding-top: 6px !important;
+    font-size: 10px !important;
+  }
+
+  .dpb * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    color-adjust: exact !important;
+  }
+}
+
+/* ==================================================
+   ✅ PNG / PDF POSTER EXPORT MODE (A4 3-Column Clean Poster · Zero Buttons · Zero Gaps)
+   ================================================== */
+body.generating-poster .dpb .no-print,
 body.generating-poster .dpb .serial-booking-button,
-body.generating-poster .dpb .footer-map-embed { display: none !important; }
+body.generating-poster .dpb .doctor-profile-link-wrap,
+body.generating-poster .dpb .footer-map-section,
+body.generating-poster .dpb .footer-map-embed {
+  display: none !important;
+}
+
+body.generating-poster #dpb-print-area {
+  width: 960px !important;
+  max-width: 960px !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  border: none !important;
+}
+
+body.generating-poster .dpb .poster-header {
+  padding: 16px 18px !important;
+}
+body.generating-poster .dpb .poster-header h1 {
+  font-size: 26px !important;
+}
+
+body.generating-poster .dpb .poster-body {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 18px !important;
+  padding: 16px 18px !important;
+  align-items: start !important;
+}
+
+body.generating-poster .dpb .poster-column {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 12px !important;
+  min-width: 0 !important;
+}
+
+body.generating-poster .dpb .dept-header-wrap {
+  margin-bottom: 6px !important;
+}
+body.generating-poster .dpb .dept-ribbon {
+  font-size: 15.5px !important;
+  padding: 5px 12px 5px 18px !important;
+  min-height: 30px !important;
+}
+body.generating-poster .dpb .dept-icon-box {
+  width: 30px !important;
+  height: 30px !important;
+}
+body.generating-poster .dpb .doctor-entry {
+  margin-bottom: 10px !important;
+}
+body.generating-poster .dpb .dept-block .doctor-entry:last-child {
+  margin-bottom: 0 !important;
+}
+body.generating-poster .dpb .doctor-name {
+  font-size: 18px !important;
+}
+body.generating-poster .dpb .doctor-quals {
+  font-size: 11px !important;
+  line-height: 1.35 !important;
+}
+body.generating-poster .dpb .doctor-specialty {
+  font-size: 13px !important;
+}
+body.generating-poster .dpb .doctor-workplace {
+  font-size: 11px !important;
+}
+body.generating-poster .dpb .doctor-time-slots {
+  margin-top: 4px !important;
+}
+body.generating-poster .dpb .doctor-time-slot-item {
+  font-size: 11.5px !important;
+  padding: 3px 12px !important;
+}
+body.generating-poster .dpb .doctor-time-label {
+  font-size: 11.5px !important;
+}
+body.generating-poster .dpb .poster-footer {
+  padding: 14px 16px 12px !important;
+  gap: 10px !important;
+}
+body.generating-poster .dpb .footer-contact-box {
+  padding-top: 0 !important;
+  border-top: none !important;
+}
 `;

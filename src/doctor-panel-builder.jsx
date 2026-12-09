@@ -38,6 +38,7 @@ import {
   uid,
   buildBookingUrl,
   html2canvasIgnoreElements,
+  distributeDepartmentsIntoColumns,
   getOrderedDepartments,
   validateTimeFormat,
   standardizeTime,
@@ -1368,6 +1369,11 @@ function PreviewPanel({ panel, departments, checkedIds, footer, onBack, user }) 
     window.print();
   };
 
+  const waitForPosterLayout = () =>
+    new Promise((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(resolve))
+    );
+
   const downloadPNG = async () => {
     if (!isAdmin) {
       alert('❌ শুধুমাত্র অ্যাডমিন PNG ডাউনলোড করতে পারবেন।');
@@ -1377,10 +1383,14 @@ function PreviewPanel({ panel, departments, checkedIds, footer, onBack, user }) 
     if (!element) return;
     try {
       document.body.classList.add('generating-poster');
+      await waitForPosterLayout();
       const { default: html2canvas } = await import('html2canvas');
       const canvas = await html2canvas(element, {
-        scale: 3, useCORS: true, logging: false,
+        scale: 3,
+        useCORS: true,
+        logging: false,
         backgroundColor: '#ffffff',
+        windowWidth: 1200,
         ignoreElements: html2canvasIgnoreElements,
       });
       const link = document.createElement('a');
@@ -1404,29 +1414,48 @@ function PreviewPanel({ panel, departments, checkedIds, footer, onBack, user }) 
     if (!element) return;
     try {
       document.body.classList.add('generating-poster');
+      await waitForPosterLayout();
       const [{ default: html2canvas }, { default: jsPDF }] = await Promise.all([
         import('html2canvas'),
         import('jspdf'),
       ]);
       const canvas = await html2canvas(element, {
-        scale: 3, useCORS: true, logging: false,
+        scale: 3,
+        useCORS: true,
+        logging: false,
         backgroundColor: '#ffffff',
+        windowWidth: 1200,
         ignoreElements: html2canvasIgnoreElements,
       });
       const imgData = canvas.toDataURL('image/png');
       const pdf = new jsPDF('p', 'mm', 'a4');
-      const pdfWidth = pdf.internal.pageSize.getWidth();
-      const pdfPageHeight = pdf.internal.pageSize.getHeight();
-      const imgHeight = (canvas.height * pdfWidth) / canvas.width;
-      let heightLeft = imgHeight;
-      let position = 0;
-      pdf.addImage(imgData, 'PNG', 0, position, pdfWidth, imgHeight);
-      heightLeft -= pdfPageHeight;
-      while (heightLeft > 0) {
-        position = heightLeft - imgHeight;
-        pdf.addPage();
-        pdf.addImage(imgData, 'PNG', 0, position, pdfWidth, imgHeight);
-        heightLeft -= pdfPageHeight;
+      const pageW = pdf.internal.pageSize.getWidth();
+      const pageH = pdf.internal.pageSize.getHeight();
+      const margin = 5;
+      const printableW = pageW - margin * 2;
+      const printableH = pageH - margin * 2;
+
+      const rawImgH = (canvas.height * printableW) / canvas.width;
+
+      // ✅ যদি ১টি A4 পাতায় সুন্দরভাবে ফিট করা যায় (১.৩৫x পর্যন্ত), তবে ১ পাতায় A4 ফিট করে প্রিন্ট-রেডি PDF বানাবে
+      if (rawImgH <= printableH * 1.35) {
+        const scale = rawImgH > printableH ? printableH / rawImgH : 1;
+        const drawW = printableW * scale;
+        const drawH = rawImgH * scale;
+        const x = (pageW - drawW) / 2;
+        const y = margin;
+        pdf.addImage(imgData, 'PNG', x, y, drawW, drawH);
+      } else {
+        let heightLeft = rawImgH;
+        let position = margin;
+        pdf.addImage(imgData, 'PNG', margin, position, printableW, rawImgH);
+        heightLeft -= printableH;
+        while (heightLeft > 0) {
+          position = margin - (rawImgH - heightLeft);
+          pdf.addPage();
+          pdf.addImage(imgData, 'PNG', margin, position, printableW, rawImgH);
+          heightLeft -= printableH;
+        }
       }
       pdf.save(`${panel?.title || 'poster'}.pdf`);
     } catch (error) {
@@ -1528,16 +1557,20 @@ function PreviewPanel({ panel, departments, checkedIds, footer, onBack, user }) 
           </div>
         ) : (
           <div className="poster-body">
-            {visibleDepartments.map((dept) => (
-              <div className="dept-block" key={dept.id}>
-                <DeptHeader dept={dept} />
-                {dept.doctors.map((doc) => (
-                  <DoctorEntry
-                    key={doc.id}
-                    doc={doc}
-                    accentColor={dept.color}
-                    isOffToday={offDoctorIds.has(doc.id)}
-                  />
+            {distributeDepartmentsIntoColumns(visibleDepartments, 3).map((colDepts, colIdx) => (
+              <div className="poster-column" key={colIdx}>
+                {colDepts.map((dept) => (
+                  <div className="dept-block" key={dept.id}>
+                    <DeptHeader dept={dept} />
+                    {dept.doctors.map((doc) => (
+                      <DoctorEntry
+                        key={doc.id}
+                        doc={doc}
+                        accentColor={dept.color}
+                        isOffToday={offDoctorIds.has(doc.id)}
+                      />
+                    ))}
+                  </div>
                 ))}
               </div>
             ))}

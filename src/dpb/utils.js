@@ -25,11 +25,49 @@ export const buildBookingUrl = (doctorId, doctorName = '', source = 'qr') => {
 };
 
 export const html2canvasIgnoreElements = (el) => {
-  if (!el || !el.classList) return false;
+  if (!el) return false;
+  if (typeof el.hasAttribute === 'function' && el.hasAttribute('data-html2canvas-ignore')) {
+    return true;
+  }
+  if (!el.classList) return false;
   return (
     el.classList.contains('serial-booking-button') ||
-    el.classList.contains('no-print')
+    el.classList.contains('doctor-profile-link-wrap') ||
+    el.classList.contains('no-print') ||
+    el.classList.contains('footer-map-section') ||
+    el.classList.contains('footer-map-embed')
   );
+};
+
+// ✅ Balanced 3-column masonry packing (zero vertical gaps between departments)
+export const distributeDepartmentsIntoColumns = (departments = [], columnCount = 3) => {
+  const cols = Array.from({ length: columnCount }, () => []);
+  const heights = Array.from({ length: columnCount }, () => 0);
+
+  departments.forEach((dept) => {
+    const docs = Array.isArray(dept.doctors) ? dept.doctors : [];
+    // Estimate visual height weight based on header + each doctor's text lines
+    let weight = 1.6;
+    docs.forEach((doc) => {
+      const qualsLines = Math.ceil(String(doc.quals || '').length / 42);
+      const specLines = Math.ceil(String(doc.specialty || doc.spec || '').length / 32);
+      const workLines = Math.ceil(String(doc.workplace || doc.inst || '').length / 42);
+      const slotLines = Array.isArray(doc.timeSlots) ? Math.max(1, doc.timeSlots.length) : 1;
+      weight += 1.4 + (qualsLines + specLines + workLines) * 0.45 + slotLines * 0.55;
+    });
+
+    // Place into the currently shortest column so all 3 columns stay compact & balanced
+    let targetIdx = 0;
+    for (let i = 1; i < columnCount; i++) {
+      if (heights[i] < heights[targetIdx]) {
+        targetIdx = i;
+      }
+    }
+    cols[targetIdx].push(dept);
+    heights[targetIdx] += weight;
+  });
+
+  return cols;
 };
 
 // ✅ FIXED: Robust sorting logic for department order
