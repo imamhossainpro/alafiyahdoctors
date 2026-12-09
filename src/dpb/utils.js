@@ -33,6 +33,7 @@ export const html2canvasIgnoreElements = (el) => {
   return (
     el.classList.contains('serial-booking-button') ||
     el.classList.contains('doctor-profile-link-wrap') ||
+    el.classList.contains('poster-footer') ||
     el.classList.contains('no-print') ||
     el.classList.contains('footer-map-section') ||
     el.classList.contains('footer-map-embed')

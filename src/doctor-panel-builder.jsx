@@ -1577,7 +1577,7 @@ function PreviewPanel({ panel, departments, checkedIds, footer, onBack, user }) 
           </div>
         )}
 
-        <div className="poster-footer">
+        <div className="poster-footer" data-html2canvas-ignore="true">
           {/* ১. হসপিটালের গুগল আর্থ স্যাটেলাইট ম্যাপ (পেইজ লোডের পর লেজি লোড হয়) */}
           <div className="footer-section footer-map-section">
             <LazyHospitalMap />

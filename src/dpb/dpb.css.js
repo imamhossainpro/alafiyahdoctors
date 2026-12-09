@@ -372,6 +372,7 @@ export const DPB_CSS = `
   .no-print,
   .serial-booking-button,
   .doctor-profile-link-wrap,
+  .poster-footer,
   .footer-map-section,
   .footer-map-embed,
   .chat-fab,
@@ -537,6 +538,7 @@ export const DPB_CSS = `
 body.generating-poster .dpb .no-print,
 body.generating-poster .dpb .serial-booking-button,
 body.generating-poster .dpb .doctor-profile-link-wrap,
+body.generating-poster .dpb .poster-footer,
 body.generating-poster .dpb .footer-map-section,
 body.generating-poster .dpb .footer-map-embed {
   display: none !important;
