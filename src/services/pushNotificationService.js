@@ -10,8 +10,11 @@
 import { app, db, doc, updateDoc, arrayUnion } from '../firebase';
 
 const DEFAULT_HOSPITAL_ID = 'alafiyah_main';
+const DEFAULT_VAPID_PUBLIC_KEY =
+  'BBCaoHymu6DmlX8daL9lzruc5_UW2apl5mBs5sBjGRCJsyvthqC1pR2vzGFrRYl95gaflt4Q2MRwwTUiYFPWzxg';
 const VAPID_KEY =
-  (typeof import.meta !== 'undefined' && import.meta.env?.VITE_FIREBASE_VAPID_KEY) || '';
+  (typeof import.meta !== 'undefined' && import.meta.env?.VITE_FIREBASE_VAPID_KEY) ||
+  DEFAULT_VAPID_PUBLIC_KEY;
 
 let foregroundUnsubscribe = null;
 
