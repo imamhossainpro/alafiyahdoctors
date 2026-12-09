@@ -32,6 +32,7 @@ const MoUClientManager = lazy(() => import('./components/admin/MoUClientManager'
 import { DPB_CSS } from './dpb/dpb.css.js';
 import Header from './dpb/Header';
 import DoctorEntry from './dpb/DoctorEntry';
+import LazyHospitalMap from './dpb/LazyHospitalMap';
 import {
   uid,
   buildBookingUrl,
@@ -1542,34 +1543,9 @@ function PreviewPanel({ panel, departments, checkedIds, footer, onBack, user }) 
         )}
 
         <div className="poster-footer">
-          {/* ১. ঠিকানা + ওয়েবসাইট + গুগল ম্যাপ লোকেশন বাটন (লোগো বাদ দেওয়া হয়েছে) */}
-          <div className="footer-section footer-location-box">
-            {footer.address && (
-              <div className="footer-line">
-                <MapPin size={18} color="#1c5fa8" style={{ flexShrink: 0 }} />
-                <span>{footer.address}</span>
-              </div>
-            )}
-            {footer.website && (
-              <a
-                className="footer-line footer-website-link"
-                href={footer.website.startsWith('http') ? footer.website : `https://${footer.website}`}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <Globe size={17} color="#1c5fa8" style={{ flexShrink: 0 }} />
-                <span>{footer.website}</span>
-              </a>
-            )}
-            <a
-              className="footer-map-btn"
-              href="https://www.google.com/maps/search/?api=1&query=22.3508119,91.8475064"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <MapPin size={17} />
-              <span>হসপিটালের লোকেশন দেখুন</span>
-            </a>
+          {/* ১. হসপিটালের গুগল আর্থ স্যাটেলাইট ম্যাপ (পেইজ লোডের পর লেজি লোড হয়) */}
+          <div className="footer-section footer-map-section">
+            <LazyHospitalMap />
           </div>
 
           {/* ২. সিরিয়ালের এবং তথ্যের জন্য যোগাযোগ — ক্লিকএবল ফোন বাটন */}

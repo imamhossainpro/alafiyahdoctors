@@ -265,8 +265,10 @@ export const DPB_CSS = `
 .dpb .footer-line{display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:pre-line;font-size:15px;color:#1e293b;font-weight:500;text-decoration:none;}
 .dpb .footer-website-link{color:#1c5fa8;font-weight:600;}
 .dpb .footer-website-link:hover{text-decoration:underline;}
-.dpb .footer-map-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 20px;border-radius:10px;background:#1c5fa8;color:#ffffff;font-size:14.5px;font-weight:700;text-decoration:none;box-shadow:0 4px 12px rgba(28,95,168,0.22);transition:transform 0.15s,background 0.15s;}
-.dpb .footer-map-btn:hover{background:#164d8a;transform:translateY(-1px);}
+.dpb .footer-map-section{max-width:640px;}
+.dpb .footer-map-embed{position:relative;width:100%;height:240px;border-radius:14px;overflow:hidden;border:2px solid #cbd5e1;background:#dbeafe;box-shadow:0 4px 14px rgba(15,23,42,0.08);}
+.dpb .footer-map-placeholder{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:8px;font-size:13.5px;font-weight:600;color:#1c5fa8;background:linear-gradient(135deg,#eff6ff,#dbeafe);}
+@media (max-width:480px){.dpb .footer-map-embed{height:210px;}}
 .dpb .footer-contact-box{padding-top:12px;border-top:1px solid #cbd5e1;}
 .dpb .footer-contact-label{font-weight:700;color:#1c5fa8;font-size:15.5px;}
 .dpb .footer-phone-list{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;width:100%;}
@@ -371,5 +373,6 @@ export const DPB_CSS = `
 }
 @page { margin: 10mm; }
 
-body.generating-poster .dpb .serial-booking-button { display: none !important; }
+body.generating-poster .dpb .serial-booking-button,
+body.generating-poster .dpb .footer-map-embed { display: none !important; }
 `;
