@@ -5,7 +5,7 @@ import { OverviewSkeleton } from './ui/SkeletonScreens';
 import { useHospital } from '../context/HospitalContext';
 import { useAuth } from '../context/AuthContext';
 import { usePermission } from '../context/PermissionContext';
-import { db, updateDoc, doc, collection, getDocs, getDoc, onSnapshot } from '../firebase';
+import { db, updateDoc, doc, collection, getDocs, getDoc, onSnapshot, query, where } from '../firebase';
 import { RefreshCw, Shield, FileText, Search, FileSignature, UserCheck, BarChart3, Bot } from 'lucide-react';
 import {
   updateAppointmentStatus,
@@ -270,46 +270,39 @@ export default function AdminDashboard({ user: propUser }) {
     return () => unsub();
   }, [hospitalId]);
 
+  // ✅ One-time parallel fetch for departments & panels (avoids constant realtime reads)
   useEffect(() => {
     if (!hospitalId) return;
-
-    const deptRef = collection(db, 'hospitals', hospitalId, 'departments');
-    const unsubDept = onSnapshot(
-      deptRef,
-      (snapshot) => {
-        const data = snapshot.docs
+    let mounted = true;
+    Promise.all([
+      getDocs(collection(db, 'hospitals', hospitalId, 'departments')),
+      getDocs(collection(db, 'hospitals', hospitalId, 'panels')),
+    ])
+      .then(([deptSnap, panelSnap]) => {
+        if (!mounted) return;
+        const depts = deptSnap.docs
           .map((d) => ({ id: d.id, ...d.data() }))
           .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
-        setDepartments(data);
-      },
-      (err) => console.error('❌ Departments listener error:', err)
-    );
-
-    const panelRef = collection(db, 'hospitals', hospitalId, 'panels');
-    const unsubPanel = onSnapshot(
-      panelRef,
-      (snapshot) => {
-        const data = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
-        setPanels(data);
-      },
-      (err) => console.error('❌ Panels listener error:', err)
-    );
+        setDepartments(depts);
+        setPanels(panelSnap.docs.map((d) => ({ id: d.id, ...d.data() })));
+      })
+      .catch((err) => console.error('❌ Departments/Panels load error:', err));
 
     return () => {
-      unsubDept();
-      unsubPanel();
+      mounted = false;
     };
   }, [hospitalId]);
 
+  const canViewUsers = can('user.view');
   useEffect(() => {
-    if (!hospitalId || !can('user.view')) {
+    if (!hospitalId || !canViewUsers) {
       setAllUsers([]);
       return;
     }
-    const usersRef = collection(db, 'hospitals', hospitalId, 'users');
-    const unsub = onSnapshot(
-      usersRef,
-      (snapshot) => {
+    let mounted = true;
+    getDocs(collection(db, 'hospitals', hospitalId, 'users'))
+      .then((snapshot) => {
+        if (!mounted) return;
         const list = snapshot.docs.map((d) => {
           const data = d.data();
           return {
@@ -326,25 +319,29 @@ export default function AdminDashboard({ user: propUser }) {
           return tb - ta;
         });
         setAllUsers(list);
-      },
-      (err) => {
-        console.error('❌ Users listener error:', err);
-        setAllUsers([]);
-      }
-    );
-    return () => unsub();
-  }, [hospitalId, can]);
+      })
+      .catch((err) => {
+        console.error('❌ Users load error:', err);
+        if (mounted) setAllUsers([]);
+      });
+    return () => {
+      mounted = false;
+    };
+  }, [hospitalId, canViewUsers]);
 
+  // ✅ Only listen to PENDING profile edit requests (not all historical docs)
   useEffect(() => {
     if (!hospitalId) return;
     if (!(user?.role === 'admin' || user?.role === 'sub-admin')) return;
 
-    const reqRef = collection(db, 'hospitals', hospitalId, 'profileEditRequests');
+    const reqQuery = query(
+      collection(db, 'hospitals', hospitalId, 'profileEditRequests'),
+      where('status', '==', 'pending')
+    );
     const unsub = onSnapshot(
-      reqRef,
+      reqQuery,
       (snap) => {
-        const pending = snap.docs.filter((d) => d.data().status === 'pending').length;
-        setPendingProfileRequests(pending);
+        setPendingProfileRequests(snap.size);
       },
       (err) => console.warn('profile requests count listener error:', err.message)
     );

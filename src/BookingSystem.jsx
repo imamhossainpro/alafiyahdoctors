@@ -775,70 +775,60 @@ export default function BookingSystem({
       }
 
       const patientName = formData.nameEn.trim();
-
-      // 1) Find or create patient
-      let patient = await findPatientByMobile(hospitalId, formData.mobile);
-      let patientId;
-      let isNewPatient = true;
-
-      if (patient) {
-        patientId = patient.id;
-        isNewPatient = false;
-        await addPatientVisit(hospitalId, {
-          patientId,
-          doctorName: selectedDoctor.name,
-          visitDate: selectedDate,
-        });
-      } else {
-        const newPatient = await createPatient(hospitalId, {
-          name: patientName,
-          nameEn: patientName,
-          mobile: formData.mobile,
-          age: formData.age,
-          gender: formData.gender,
-          address: formData.address,
-        });
-        patientId = newPatient.id;
-        isNewPatient = true;
-        await addPatientVisit(hospitalId, {
-          patientId,
-          doctorName: selectedDoctor.name,
-          visitDate: selectedDate,
-        });
-      }
-
-      // 2) Atomic serial number counter (prevents duplicate serials on concurrent bookings)
       const bookingDateStr = selectedDate;
       const counterKey = `${selectedDoctor.id}_${bookingDateStr}`;
       const counterRef = doc(db, 'hospitals', hospitalId, 'counters', counterKey);
 
-      const serialNo = await runTransaction(db, async (tx) => {
-        const counterDoc = await tx.get(counterRef);
-        const nowIso = new Date().toISOString();
-        if (counterDoc.exists()) {
-          const nextSerial = (counterDoc.data().count || 0) + 1;
-          tx.set(
-            counterRef,
-            {
-              count: nextSerial,
-              doctorId: selectedDoctor.id,
-              doctorName: selectedDoctor.name,
-              date: bookingDateStr,
-              updatedAt: nowIso,
-            },
-            { merge: true }
-          );
-          return nextSerial;
+      // ✅ ১ ও ২ একসাথে প্যারালালে (রোগী খোঁজা + অ্যাটমিক সিরিয়াল কাউন্টার — ২ গুণ দ্রুত!)
+      const [existingPatient, serialNo] = await Promise.all([
+        findPatientByMobile(hospitalId, formData.mobile).catch(() => null),
+        runTransaction(db, async (tx) => {
+          const counterDoc = await tx.get(counterRef);
+          const nowIso = new Date().toISOString();
+          if (counterDoc.exists()) {
+            const nextSerial = (counterDoc.data().count || 0) + 1;
+            tx.set(
+              counterRef,
+              {
+                count: nextSerial,
+                doctorId: selectedDoctor.id,
+                doctorName: selectedDoctor.name,
+                date: bookingDateStr,
+                updatedAt: nowIso,
+              },
+              { merge: true }
+            );
+            return nextSerial;
+          }
+          tx.set(counterRef, {
+            count: 1,
+            doctorId: selectedDoctor.id,
+            doctorName: selectedDoctor.name,
+            date: bookingDateStr,
+            createdAt: nowIso,
+          });
+          return 1;
+        }),
+      ]);
+
+      let patientId = existingPatient?.id || null;
+      const isNewPatient = !existingPatient;
+
+      if (!existingPatient) {
+        try {
+          const newPatient = await createPatient(hospitalId, {
+            name: patientName,
+            nameEn: patientName,
+            mobile: formData.mobile,
+            age: formData.age,
+            gender: formData.gender,
+            address: formData.address,
+          });
+          patientId = newPatient.id;
+        } catch (pErr) {
+          console.warn('⚠️ createPatient warning (non-blocking):', pErr.message);
         }
-        tx.set(counterRef, {
-          count: 1,
-          doctorId: selectedDoctor.id,
-          doctorName: selectedDoctor.name,
-          date: bookingDateStr,
-          createdAt: nowIso,
-        });
-        return 1;
-      });
+      }
 
       // 3) Referral source
       const finalReferralSource =
@@ -854,9 +844,8 @@ export default function BookingSystem({
         mobile: formData.mobile,
         doctorNameEn: selectedDoctor.nameEn || '',
         referralSource: finalReferralSource,
-        // ✅ এই লাইনটি যোগ করুন: রেফার ডাক্তারের নাম রিমার্কসে সেভ হবে
-        remarks: formData.referralSource === 'Refer Doctor' 
-          ? formData.referredDoctorName 
+        remarks: formData.referralSource === 'Refer Doctor'
+          ? formData.referredDoctorName
           : (formData.referralSource === 'অন্যান্য' ? formData.otherReferralNote : ''),
         patientId,
         doctorId: selectedDoctor.id,
@@ -887,7 +876,7 @@ export default function BookingSystem({
         appointmentData
       );
 
-      // ✅ Trigger Vercel Serverless Admin Mobile Push (non-blocking, keepalive)
+      // ✅ ৫. নন-ক্রিটিক্যাল কাজগুলো ব্যাকগ্রাউন্ডে (ইউজারকে বসিয়ে না রেখে তাৎক্ষণিক কনফার্ম!)
       fetch('/api/notify-booking', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -895,22 +884,23 @@ export default function BookingSystem({
         keepalive: true,
       }).catch(() => {});
 
-      // 5) Add location record if manual address
-      if (formData.address && formData.address.trim()) {
-        try {
-          await addLocationFromBooking(hospitalId, formData.address, docRef.id);
-        } catch (locErr) {
-          console.warn('⚠️ addLocationFromBooking failed (non-critical):', locErr);
-        }
+      if (patientId) {
+        addPatientVisit(hospitalId, {
+          patientId,
+          doctorName: selectedDoctor.name,
+          visitDate: selectedDate,
+        }).catch(() => {});
       }
 
-      // 6) QR generate (non-critical)
-      try {
-        await generateQRCode(hospitalId, docRef.id);
-        console.log('✅ QR generated');
-      } catch (qrErr) {
-        console.warn('QR generation failed (non-critical):', qrErr);
+      if (formData.address && formData.address.trim()) {
+        addLocationFromBooking(hospitalId, formData.address, docRef.id).catch((locErr) =>
+          console.warn('⚠️ addLocationFromBooking failed (non-critical):', locErr)
+        );
       }
+
+      generateQRCode(hospitalId, docRef.id).catch((qrErr) =>
+        console.warn('QR generation failed (non-critical):', qrErr)
+      );
 
       setSuccessMsg(
         'আপনার সিরিয়ালটি সফলভাবে কনফার্ম করা হয়েছে। চেক-ইন করতে QR কোড ব্যবহার করুন।'
@@ -966,18 +956,25 @@ export default function BookingSystem({
         );
       }
 
-      // 10) Redirect to success page
-      setTimeout(() => {
-        navigate(`/booking-success/${docRef.id}`, {
-          state: {
-            fromDoctorLink: isDirectBooking,
-            doctorId: selectedDoctor.id,
-          },
-        });
-      }, 100);
+      // 10) Instant redirect to success page
+      navigate(`/booking-success/${docRef.id}`, {
+        state: {
+          fromDoctorLink: isDirectBooking,
+          doctorId: selectedDoctor.id,
+        },
+      });
     } catch (error) {
       console.error('Booking error:', error);
-      alert(error.message || 'বুকিং সম্পন্ন হয়নি। আবার চেষ্টা করুন।');
+      const isQuota =
+        error?.code === 'resource-exhausted' ||
+        String(error?.message || '').toLowerCase().includes('quota');
+      if (isQuota) {
+        alert(
+          'সার্ভারে সাময়িক চাপ থাকায় এখন অনলাইনে বুকিং সম্পন্ন করা যায়নি। অনুগ্রহ করে সরাসরি হেল্পলাইনে কল করুন: 01886-776512'
+        );
+      } else {
+        alert(error.message || 'বুকিং সম্পন্ন হয়নি। অনুগ্রহ করে আবার চেষ্টা করুন।');
+      }
     } finally {
       setLoading(false);
     }
@@ -1556,7 +1553,10 @@ export default function BookingSystem({
             disabled={loading || (selectedDoctor && offDoctorIds.has(selectedDoctor.id))}
           >
             {loading ? (
-              <Loader2 className="spin" size={18} />
+              <>
+                <Loader2 className="spin" size={18} />
+                <span>অনুগ্রহ করে অপেক্ষা করুন...</span>
+              </>
             ) : selectedDoctor && offDoctorIds.has(selectedDoctor.id) ? (
               <>
                 <Ban size={18} />
@@ -1571,6 +1571,60 @@ export default function BookingSystem({
           </button>
         </form>
       </div>
+
+      {/* ==================== FRIENDLY BOOKING LOADING OVERLAY ==================== */}
+      {loading && (
+        <div
+          role="status"
+          aria-live="polite"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(15, 23, 42, 0.55)',
+            backdropFilter: 'blur(3px)',
+            zIndex: 9999,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '20px',
+          }}
+        >
+          <div
+            style={{
+              background: '#ffffff',
+              borderRadius: '18px',
+              padding: '28px 32px',
+              maxWidth: '340px',
+              width: '100%',
+              textAlign: 'center',
+              boxShadow: '0 20px 50px rgba(15, 23, 42, 0.25)',
+              fontFamily: "'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif",
+            }}
+          >
+            <div
+              style={{
+                width: 52,
+                height: 52,
+                margin: '0 auto 14px',
+                borderRadius: '50%',
+                background: '#eff6ff',
+                color: '#1c5fa8',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <Loader2 className="spin" size={28} />
+            </div>
+            <div style={{ fontSize: '18px', fontWeight: 800, color: '#0f172a', marginBottom: '6px' }}>
+              অনুগ্রহ করে অপেক্ষা করুন...
+            </div>
+            <div style={{ fontSize: '13.5px', color: '#475569', lineHeight: 1.5 }}>
+              আপনার সিরিয়াল নিশ্চিত করা হচ্ছে
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ==================== DOCTOR IMAGE LIGHTBOX ==================== */}
       {showImageLightbox && selectedDoctor?.imageUrl && (
