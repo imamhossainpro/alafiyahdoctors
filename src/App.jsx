@@ -2,7 +2,7 @@
 import { lazy, Suspense } from 'react';
 import { Routes, Route } from 'react-router-dom';
 import AnalyticsTracker from './components/AnalyticsTracker';
-// import ChatbotWidget from './components/ChatbotWidget'; // ⏸️ আপাতত হাইড করা আছে
+const ChatbotWidget = lazy(() => import('./components/ChatbotWidget'));
 import PWAInstallBanner from './components/PWAInstallBanner';
 import ProtectedRoute from './components/ProtectedRoute';
 
@@ -38,8 +38,10 @@ function App() {
       <AnalyticsTracker />
       <PWAInstallBanner />
       
-      {/* ⏸️ ChatbotWidget আপাতত হাইড করা আছে — পুনরায় চালু করতে আনকমেন্ট করুন */}
-      {/* <ChatbotWidget /> */}
+      {/* 🤖 আল-আফিয়াহ বন্ধু — Lazy-loaded AI সহায়ক (প্রাথমিক লোড স্পিড অক্ষুণ্ণ রাখে) */}
+      <Suspense fallback={null}>
+        <ChatbotWidget />
+      </Suspense>
 
       <Suspense fallback={<Loader />}>
         <Routes>

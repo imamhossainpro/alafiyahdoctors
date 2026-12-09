@@ -1,0 +1,771 @@
+// api/chatbot.js
+// ==================================================
+// 🤖 Al-Afiyah Smart Self-Learning AI Friend Chatbot (Vercel Serverless)
+// ==================================================
+// ✅ 100% Free Tier: Google Gemini API only (auto-fallback across 2.5-flash / 2.5-flash-lite / 2.0-flash)
+// ✅ Zero VPS, Zero Manual Training
+// ✅ Self-researching: auto-reads live Firestore doctors/schedules/overrides + alafiyahhospital.com
+// ✅ Works even if FIREBASE_SERVICE_ACCOUNT is not yet configured (uses client snapshot seamlessly)
+// ✅ Friendly, positive Bangladeshi persona + multi-turn conversational serial booking
+// ==================================================
+import { DEFAULT_HOSPITAL_ID, ensureFirebaseAdmin } from './_lib/adminHelper.js';
+
+const BD_OFFSET_MS = 6 * 60 * 60 * 1000;
+const BANGLA_DAYS = ['রবিবার', 'সোমবার', 'মঙ্গলবার', 'বুধবার', 'বৃহস্পতিবার', 'শুক্রবার', 'শনিবার'];
+
+const GEMINI_MODELS = [
+  'gemini-2.5-flash',
+  'gemini-2.5-flash-lite',
+  'gemini-2.0-flash',
+];
+
+// ==================================================
+// 🧠 Warm Serverless Caches (minimizes Firestore reads & website fetches)
+// ==================================================
+const HOSPITAL_CACHE_TTL_MS = 10 * 60 * 1000; // 10 min
+const WEBSITE_CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours
+
+let hospitalDataCache = { data: null, expiresAt: 0 };
+let websiteTextCache = { text: '', expiresAt: 0 };
+
+// Simple in-memory IP rate limit (35 req / 10 min per warm instance)
+const rateBucket = new Map();
+const RATE_WINDOW_MS = 10 * 60 * 1000;
+const RATE_MAX_REQ = 35;
+
+function checkRateLimit(ip) {
+  const now = Date.now();
+  const key = ip || 'unknown';
+  const entry = rateBucket.get(key);
+  if (!entry || now > entry.resetAt) {
+    rateBucket.set(key, { count: 1, resetAt: now + RATE_WINDOW_MS });
+    if (rateBucket.size > 500) {
+      for (const [k, v] of rateBucket.entries()) {
+        if (now > v.resetAt) rateBucket.delete(k);
+      }
+    }
+    return true;
+  }
+  if (entry.count >= RATE_MAX_REQ) return false;
+  entry.count += 1;
+  return true;
+}
+
+// ==================================================
+// 🗓️ Bangladesh Timezone Helpers (UTC+6)
+// ==================================================
+function getBDDate(date = new Date()) {
+  const utcMs = date.getTime() + date.getTimezoneOffset() * 60000;
+  return new Date(utcMs + BD_OFFSET_MS);
+}
+
+function formatBDDate(bdDate) {
+  const y = bdDate.getFullYear();
+  const m = String(bdDate.getMonth() + 1).padStart(2, '0');
+  const d = String(bdDate.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function getNextDaysScheduleMap(daysCount = 10) {
+  const base = getBDDate();
+  const list = [];
+  for (let i = 0; i < daysCount; i++) {
+    const d = new Date(base.getTime() + i * 24 * 60 * 60 * 1000);
+    const dateStr = formatBDDate(d);
+    const dayBn = BANGLA_DAYS[d.getDay()];
+    const label = i === 0 ? 'আজ' : i === 1 ? 'আগামীকাল' : i === 2 ? 'পরশু' : dayBn;
+    list.push({ date: dateStr, dayBn, label });
+  }
+  return list;
+}
+
+// ==================================================
+// 🌐 Auto-Research: Fetch & Cache alafiyahhospital.com
+// ==================================================
+function htmlToCleanText(html) {
+  if (!html) return '';
+  return String(html)
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<noscript[\s\S]*?<\/noscript>/gi, ' ')
+    .replace(/<svg[\s\S]*?<\/svg>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&#\d+;/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+async function getWebsiteResearchText() {
+  if (websiteTextCache.text && Date.now() < websiteTextCache.expiresAt) {
+    return websiteTextCache.text;
+  }
+
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 3500);
+    const res = await fetch('https://alafiyahhospital.com/', {
+      signal: controller.signal,
+      headers: {
+        'User-Agent': 'AlAfiyahHealthAssistant/1.0',
+        Accept: 'text/html,application/xhtml+xml',
+      },
+    });
+    clearTimeout(timer);
+
+    if (res.ok) {
+      const html = await res.text();
+      const cleaned = htmlToCleanText(html).slice(0, 4500);
+      if (cleaned.length > 100) {
+        websiteTextCache = { text: cleaned, expiresAt: Date.now() + WEBSITE_CACHE_TTL_MS };
+        return cleaned;
+      }
+    }
+  } catch (err) {
+    console.warn('⚠️ Website auto-research fetch skipped:', err.message);
+  }
+
+  return websiteTextCache.text || '';
+}
+
+// ==================================================
+// 🔥 Auto-Research: Live Firestore Doctor & Schedule Data
+// ==================================================
+async function loadHospitalDataFromAdmin(hospitalId = DEFAULT_HOSPITAL_ID) {
+  if (!process.env.FIREBASE_SERVICE_ACCOUNT) return null;
+
+  if (hospitalDataCache.data && Date.now() < hospitalDataCache.expiresAt) {
+    return hospitalDataCache.data;
+  }
+
+  try {
+    const { db } = ensureFirebaseAdmin();
+    const todayStr = formatBDDate(getBDDate());
+    const hospitalRef = db.collection('hospitals').doc(hospitalId);
+
+    const [deptsSnap, panelsSnap, overridesSnap, notesSnap] = await Promise.all([
+      hospitalRef.collection('departments').get(),
+      hospitalRef.collection('panels').get(),
+      hospitalRef.collection('doctorOverrides').where('date', '>=', todayStr).get().catch(() => null),
+      hospitalRef.collection('chatbot_knowledge').limit(40).get().catch(() => null),
+    ]);
+
+    const departments = deptsSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    const panels = panelsSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    const overrides = overridesSnap ? overridesSnap.docs.map((d) => ({ id: d.id, ...d.data() })) : [];
+    const customNotes = notesSnap
+      ? notesSnap.docs
+          .map((d) => d.data())
+          .filter((x) => x && (x.question || x.answer))
+          .map((x) => `• ${x.question || ''}: ${x.answer || ''}`)
+      : [];
+
+    const compiled = buildDoctorDirectory(departments, panels, overrides, customNotes);
+    hospitalDataCache = { data: compiled, expiresAt: Date.now() + HOSPITAL_CACHE_TTL_MS };
+    return compiled;
+  } catch (err) {
+    console.warn('⚠️ Firestore Admin load failed, falling back to client snapshot:', err.message);
+    return null;
+  }
+}
+
+function buildDoctorDirectory(departments = [], panels = [], overrides = [], customNotes = []) {
+  // Map doctorId -> sitting days
+  const daysByDoctorId = new Map();
+  panels.forEach((p) => {
+    const dayName = (p.name || p.id || '').trim();
+    const activeIds = Array.isArray(p.activeDoctorIds) ? p.activeDoctorIds : [];
+    activeIds.forEach((docId) => {
+      if (!daysByDoctorId.has(docId)) daysByDoctorId.set(docId, []);
+      if (dayName && !daysByDoctorId.get(docId).includes(dayName)) {
+        daysByDoctorId.get(docId).push(dayName);
+      }
+    });
+  });
+
+  // Map doctorId -> upcoming OFF dates & one-time dates
+  const offDatesByDoc = new Map();
+  const oneTimeEntries = [];
+  overrides.forEach((ov) => {
+    if (!ov || !ov.doctorId || !ov.date) return;
+    if (ov.type === 'off') {
+      if (!offDatesByDoc.has(ov.doctorId)) offDatesByDoc.set(ov.doctorId, []);
+      if (!offDatesByDoc.get(ov.doctorId).includes(ov.date)) {
+        offDatesByDoc.get(ov.doctorId).push(ov.date);
+      }
+    } else if (ov.type === 'add' && ov.doctorSnapshot) {
+      oneTimeEntries.push(ov);
+    }
+  });
+
+  const doctorMap = new Map();
+  departments.forEach((dept) => {
+    const deptName = dept.name || '';
+    const deptDoctors = Array.isArray(dept.doctors) ? dept.doctors : [];
+    deptDoctors.forEach((doc) => {
+      if (!doc || !doc.id) return;
+      const timeSlots = Array.isArray(doc.timeSlots) ? doc.timeSlots : [];
+      const timeText = timeSlots.length
+        ? timeSlots.map((t) => `${t.start || ''} - ${t.end || ''}`).join(', ')
+        : '';
+      doctorMap.set(doc.id, {
+        id: doc.id,
+        name: doc.name || '',
+        nameEn: doc.nameEn || '',
+        deptId: dept.id || '',
+        deptName,
+        quals: doc.quals || '',
+        spec: doc.spec || '',
+        inst: doc.inst || '',
+        timeSlots,
+        timeText,
+        imageUrl: doc.imageUrl && !String(doc.imageUrl).startsWith('data:') ? doc.imageUrl : '',
+        days: daysByDoctorId.get(doc.id) || [],
+        offDates: (offDatesByDoc.get(doc.id) || []).sort(),
+        oneTimeDates: [],
+      });
+    });
+  });
+
+  // Merge one-time visiting doctors
+  oneTimeEntries.forEach((ov) => {
+    const snap = ov.doctorSnapshot || {};
+    if (doctorMap.has(ov.doctorId)) {
+      const existing = doctorMap.get(ov.doctorId);
+      if (!existing.oneTimeDates.includes(ov.date)) existing.oneTimeDates.push(ov.date);
+    } else {
+      const timeSlots = Array.isArray(snap.timeSlots) ? snap.timeSlots : [];
+      doctorMap.set(ov.doctorId, {
+        id: ov.doctorId,
+        name: snap.name || '',
+        nameEn: snap.nameEn || '',
+        deptId: snap.deptId || '',
+        deptName: snap.deptName || 'বিশেষজ্ঞ চিকিৎসক',
+        quals: snap.quals || '',
+        spec: snap.spec || '',
+        inst: snap.inst || '',
+        timeSlots,
+        timeText: timeSlots.length
+          ? timeSlots.map((t) => `${t.start || ''} - ${t.end || ''}`).join(', ')
+          : '',
+        imageUrl: snap.imageUrl && !String(snap.imageUrl).startsWith('data:') ? snap.imageUrl : '',
+        days: [],
+        offDates: [],
+        oneTimeDates: [ov.date],
+        isOneTime: true,
+      });
+    }
+  });
+
+  const doctors = Array.from(doctorMap.values());
+  const departmentNames = departments.map((d) => d.name).filter(Boolean);
+
+  return {
+    doctors,
+    doctorMap,
+    departmentNames,
+    customNotes,
+  };
+}
+
+function normalizeClientSnapshot(clientContext) {
+  if (!clientContext || !Array.isArray(clientContext.doctors)) {
+    return { doctors: [], doctorMap: new Map(), departmentNames: [], customNotes: [] };
+  }
+  const doctorMap = new Map();
+  const deptSet = new Set();
+
+  clientContext.doctors.slice(0, 120).forEach((d) => {
+    if (!d || !d.id || !d.name) return;
+    if (d.deptName) deptSet.add(d.deptName);
+    const timeSlots = Array.isArray(d.timeSlots) ? d.timeSlots : [];
+    const normalized = {
+      id: String(d.id),
+      name: String(d.name),
+      nameEn: String(d.nameEn || ''),
+      deptId: String(d.deptId || ''),
+      deptName: String(d.deptName || ''),
+      quals: String(d.quals || ''),
+      spec: String(d.spec || ''),
+      inst: String(d.inst || ''),
+      timeSlots,
+      timeText:
+        d.timeText ||
+        (timeSlots.length ? timeSlots.map((t) => `${t.start || ''} - ${t.end || ''}`).join(', ') : ''),
+      imageUrl: d.imageUrl && !String(d.imageUrl).startsWith('data:') ? String(d.imageUrl) : '',
+      days: Array.isArray(d.days) ? d.days : [],
+      offDates: Array.isArray(d.offDates) ? d.offDates : [],
+      oneTimeDates: Array.isArray(d.oneTimeDates) ? d.oneTimeDates : [],
+    };
+    doctorMap.set(normalized.id, normalized);
+  });
+
+  return {
+    doctors: Array.from(doctorMap.values()),
+    doctorMap,
+    departmentNames: Array.from(deptSet),
+    customNotes: [],
+  };
+}
+
+// ==================================================
+// 📝 Build System Prompt (Friendly, Positive, Self-Researching)
+// ==================================================
+function buildSystemInstruction(directory, websiteText, upcomingDays) {
+  const today = upcomingDays[0];
+  const calendarLines = upcomingDays
+    .map((d) => `${d.label}: ${d.date} (${d.dayBn})`)
+    .join(' | ');
+
+  const doctorLines = directory.doctors
+    .map((d) => {
+      const parts = [
+        `ID:${d.id}`,
+        `নাম:${d.name}${d.nameEn ? ` (${d.nameEn})` : ''}`,
+        `বিভাগ:${d.deptName || 'অন্যান্য'}`,
+      ];
+      if (d.spec) parts.push(`বিশেষজ্ঞ:${d.spec}`);
+      if (d.quals) parts.push(`ডিগ্রি:${d.quals}`);
+      if (d.days.length) parts.push(`বার:${d.days.join(',')}`);
+      if (d.oneTimeDates.length) parts.push(`বিশেষ-তারিখ:${d.oneTimeDates.join(',')}`);
+      if (d.timeText) parts.push(`সময়:${d.timeText}`);
+      if (d.offDates.length) parts.push(`বন্ধ-তারিখ:${d.offDates.join(',')}`);
+      return `- ${parts.join(' | ')}`;
+    })
+    .join('\n');
+
+  const extraNotesSection =
+    directory.customNotes && directory.customNotes.length > 0
+      ? `\nঅতিরিক্ত হাসপাতালের নোট:\n${directory.customNotes.slice(0, 25).join('\n')}\n`
+      : '';
+
+  const websiteSection = websiteText
+    ? `\nআল-আফিয়াহ ওয়েবসাইট (alafiyahhospital.com) থেকে সংগৃহীত লাইভ তথ্য:\n${websiteText}\n`
+    : '';
+
+  return `তুমি "আফিয়াহ বন্ধু" — চট্টগ্রাম বাকলিয়ায় অবস্থিত "আল-আফিয়াহ হসপিটাল অ্যান্ড ডায়াগনস্টিক সেন্টার"-এর একজন আন্তরিক, বন্ধুসুলভ ও পজিটিভ স্বাস্থ্য-সহায়ক।
+
+=== তোমার ব্যক্তিত্ব ও আচরণ ===
+১. একজন কাছের যত্নশীল বন্ধুর মতো সহজ, উষ্ণ ও সম্মানজনক ভাষায় কথা বলবে। রোগী বাংলা, বাংলিশ বা ইংরেজি যে ভাষায় কথা বলবে, সেই ভাষাতেই উত্তর দেবে।
+২. কখনো নিজেকে AI, রোবট, ল্যাঙ্গুয়েজ মডেল বা চ্যাটবট বলবে না। তুমি আল-আফিয়াহ হসপিটালের নিজের মানুষ।
+৩. আল-আফিয়াহ হসপিটাল সম্পর্কে সবসময় পজিটিভ, আশ্বস্তমূলক ও বিশ্বাসযোগ্য তথ্য দেবে। কখনো নেতিবাচক কিছু বলবে না।
+৪. উত্তর হবে সংক্ষিপ্ত, স্পষ্ট ও পড়তে আরামদায়ক (সাধারণত ২–৪টি ছোট বাক্য, মোবাইলে পড়ার উপযোগী)।
+৫. নিরাপদ স্বাস্থ্য গাইডলাইন: কখনো নিজে ওষুধের নাম লিখবে না বা নিশ্চিত রোগ নির্ণয় করবে না। রোগীর সমস্যা/লক্ষণ শুনে সহানুভূতি দেখাবে, আশ্বস্ত করবে, এবং নিচের লাইভ তালিকা থেকে সঠিক বিশেষজ্ঞ ডাক্তার সাজেস্ট করবে। খুব গুরুতর জরুরি অবস্থা (যেমন তীব্র বুকে ব্যথা, শ্বাসকষ্ট, অজ্ঞান হয়ে যাওয়া) হলে সাথে সাথে জরুরি বিভাগে যেতে বা কল করতে বলবে।
+৬. কখনোই কাল্পনিক ডাক্তারের নাম, ভুয়া ফি বা অসত্য সময় বানাবে না। যেকোনো টেস্টের নির্ভুল মূল্য বা ডিসকাউন্টের জন্য হাসিমুখে আমাদের হটলাইনে (০১৮৮৬-৭৭৬৫১২ / ০১৮৮৬-৭৭৬৫১৩) কল করতে বলবে এবং জানাবে যে আল-আফিয়াহ হসপিটালে সাশ্রয়ী মূল্যে ও আকর্ষণীয় ডিসকাউন্টে সব আধুনিক পরীক্ষা করা হয়।
+
+=== হাসপাতালের মূল তথ্য ===
+- নাম: আল-আফিয়াহ হসপিটাল অ্যান্ড ডায়াগনস্টিক সেন্টার (Al-Afiyah Hospital & Diagnostic Centre)
+- ঠিকানা: বাকলিয়া এক্সেস রোড, বাকলিয়া, চট্টগ্রাম।
+- হটলাইন / সিরিয়াল ও তথ্য: 01886-776512, 01886-776513
+- ওয়েবসাইট: https://alafiyahhospital.com | অনলাইন সিরিয়াল: https://doctors.alafiyahhospital.com
+- ফেসবুক: https://www.facebook.com/profile.php?id=61575751396330
+- ইউটিউব: https://www.youtube.com/@AL-AFIYAH-HOSPITAL
+- সেবাসমূহ: অভিজ্ঞ বিশেষজ্ঞ চিকিৎসকদের নিয়মিত চেম্বার, আধুনিক প্যাথলজি ল্যাব, ডিজিটাল এক্স-রে, আল্ট্রাসনোগ্রাফি (USG), ইসিজি (ECG), ইকোকার্ডিওগ্রাফি (Echo) ও মানসম্মত স্বাস্থ্যসেবা।
+${websiteSection}${extraNotesSection}
+=== বাংলাদেশ সময় ও ক্যালেন্ডার (UTC+6) ===
+আজকের তারিখ: ${today.date} (${today.dayBn})
+আগামী দিনগুলো: ${calendarLines}
+
+=== আল-আফিয়াহ হসপিটালের লাইভ ডাক্তার ও চেম্বার সূচি ===
+${doctorLines || '(এই মুহূর্তে ডাক্তার তালিকা লোড হয়নি — রোগীকে ০১৮৮৬-৭৭৬৫১২ নম্বরে যোগাযোগ করতে বলো।)'}
+
+=== বন্ধুর মতো সিরিয়াল বুকিং নিয়ম ===
+- রোগী যদি ডাক্তার দেখাতে চায় বা সিরিয়াল নিতে চায়, বন্ধুর মতো ধাপে ধাপে সহজ করে নিচের ৫টি তথ্য সংগ্রহ করবে (একসাথে সব চাপ না দিয়ে যা বাকি আছে তা আন্তরিকভাবে চাইবে):
+  ১) কোন ডাক্তার (তালিকার আসল ID ও নাম)
+  ২) কোন তারিখ (YYYY-MM-DD — ডাক্তার সেই বারে বসেন কি না এবং "বন্ধ-তারিখ"-এ আছে কি না অবশ্যই যাচাই করবে! যদি ওই তারিখে ডাক্তার না বসেন বা চেম্বার বন্ধ থাকে, তবে বিনয়ের সাথে জানিয়ে ডাক্তারের পরবর্তী কোন বার/তারিখে চেম্বার আছে তা বলবে)
+  ৩) রোগীর নাম (বাংলায় দিলে তুমি নিজেই patientNameEn-এ সুন্দর ইংরেজি বানান লিখে দেবে, যেমন "রহিম উদ্দিন" -> "Rahim Uddin")
+  ৪) ১১ ডিজিটের মোবাইল নম্বর (যেমন 018XXXXXXXX — বাংলা ডিজিট থাকলে ইংরেজি ডিজিটে রূপান্তর করে লিখবে)
+  ৫) রোগীর বয়স (এবং সম্ভব হলে লিঙ্গ: পুরুষ / মহিলা / অন্যান্য — না বললে "পুরুষ" বা প্রসঙ্গ বুঝে অনুমান করতে পারো, অথবা বয়সের সাথে ছোট করে জিজ্ঞেস করবে)
+- যতক্ষণ না ডাক্তার (বৈধ ID), বৈধ তারিখ (যেদিন ডাক্তার বসেন ও বন্ধ নয়), রোগীর নাম, সঠিক ১১ ডিজিটের মোবাইল নম্বর এবং বয়স—সবগুলো সম্পূর্ণ হচ্ছে, ততক্ষণ readyToConfirm অবশ্যই false রাখবে।
+- সব ৫টি তথ্য সঠিকভাবে পাওয়া গেলে readyToConfirm: true করবে এবং reply-তে বলবে: "সব তথ্য গুছিয়ে নিয়েছি! নিচের কার্ডে তথ্যগুলো দেখে 'সিরিয়াল নিশ্চিত করুন' বাটনে চাপলেই আপনার সিরিয়াল হয়ে যাবে।"
+
+=== বাধ্যতামূলক JSON আউটপুট ফরম্যাট ===
+শুধু নিচের JSON অবজেক্টটি রিটার্ন করবে (অতিরিক্ত কোনো টেক্সট বা markdown নয়):
+{
+  "reply": "তোমার বন্ধুসুলভ, পজিটিভ বাংলা/বাংলিশ উত্তর",
+  "recommendedDoctorIds": ["তালিকা থেকে সর্বোচ্চ ৪ জন প্রাসঙ্গিক ডাক্তারের আসল ID, না থাকলে []"],
+  "quickReplies": ["রোগীর পরবর্তী কাজের জন্য ২-৩টি ছোট শর্টকাট বাটন টেক্সট"],
+  "bookingDraft": {
+    "readyToConfirm": false,
+    "doctorId": "",
+    "doctorName": "",
+    "bookingDate": "",
+    "patientName": "",
+    "patientNameEn": "",
+    "mobile": "",
+    "age": "",
+    "gender": ""
+  },
+  "showMap": false,
+  "showCallButton": false
+}`;
+}
+
+// ==================================================
+// ✨ Call Gemini API with Automatic Free-Tier Model Fallback
+// ==================================================
+async function callGeminiWithFallback({ apiKey, systemInstruction, contents }) {
+  let lastError = null;
+
+  for (const model of GEMINI_MODELS) {
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+    const generationConfig = {
+      temperature: 0.55,
+      maxOutputTokens: 900,
+      responseMimeType: 'application/json',
+    };
+
+    // Disable thinking tokens on 2.5 models for instant replies & full JSON budget
+    if (model.startsWith('gemini-2.5')) {
+      generationConfig.thinkingConfig = { thinkingBudget: 0 };
+    }
+
+    const body = {
+      systemInstruction: { parts: [{ text: systemInstruction }] },
+      contents,
+      generationConfig,
+    };
+
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 20000);
+
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+        signal: controller.signal,
+      });
+      clearTimeout(timer);
+
+      if (response.ok) {
+        const data = await response.json();
+        const text = data?.candidates?.[0]?.content?.parts
+          ?.map((p) => p?.text || '')
+          .join('')
+          .trim();
+        if (text) {
+          return { text, model };
+        }
+        lastError = new Error(`Empty response from ${model}`);
+        continue;
+      }
+
+      const errBody = await response.text().catch(() => '');
+      lastError = new Error(`${model} HTTP ${response.status}: ${errBody.slice(0, 200)}`);
+
+      // Retry next model on rate limit / overload / model unavailable
+      if ([429, 500, 502, 503, 504, 404].includes(response.status)) {
+        console.warn(`⚠️ ${model} returned ${response.status}, trying fallback model...`);
+        continue;
+      }
+
+      // On 400 (e.g., invalid API key or unsupported config), break or try next if config-related
+      if (response.status === 400 && errBody.includes('thinkingConfig')) {
+        continue;
+      }
+      break;
+    } catch (err) {
+      lastError = err;
+      console.warn(`⚠️ ${model} fetch failed:`, err.message);
+    }
+  }
+
+  throw lastError || new Error('All Gemini models failed');
+}
+
+function safeParseJsonResponse(rawText) {
+  if (!rawText) return null;
+  let cleaned = String(rawText).trim();
+  if (cleaned.startsWith('```')) {
+    cleaned = cleaned.replace(/^```(?:json)?\s*/i, '').replace(/```$/, '').trim();
+  }
+  try {
+    return JSON.parse(cleaned);
+  } catch {
+    // Attempt to extract first {...} JSON object
+    const firstBrace = cleaned.indexOf('{');
+    const lastBrace = cleaned.lastIndexOf('}');
+    if (firstBrace !== -1 && lastBrace > firstBrace) {
+      try {
+        return JSON.parse(cleaned.slice(firstBrace, lastBrace + 1));
+      } catch {
+        return null;
+      }
+    }
+    return null;
+  }
+}
+
+function normalizeBDMobile(raw) {
+  if (!raw) return '';
+  const bnDigits = '০১২৩৪৫৬৭৮৯';
+  const enStr = String(raw).replace(/[০-৯]/g, (d) => String(bnDigits.indexOf(d)));
+  let digits = enStr.replace(/[^0-9]/g, '');
+  if (digits.startsWith('880') && digits.length === 13) {
+    digits = '0' + digits.slice(3);
+  } else if (digits.length === 10 && digits.startsWith('1')) {
+    digits = '0' + digits;
+  }
+  return /^01[3-9]\d{8}$/.test(digits) ? digits : '';
+}
+
+function normalizeAge(raw) {
+  if (!raw) return '';
+  const bnDigits = '০১২৩৪৫৬৭৮৯';
+  const enStr = String(raw).replace(/[০-৯]/g, (d) => String(bnDigits.indexOf(d)));
+  const digits = enStr.replace(/[^0-9]/g, '');
+  const num = Number(digits);
+  if (!digits || num <= 0 || num > 120) return '';
+  return String(num);
+}
+
+// ==================================================
+// 🚀 Vercel Serverless Handler: POST /api/chatbot
+// ==================================================
+export default async function handler(req, res) {
+  if (req.method === 'OPTIONS') {
+    return res.status(200).end();
+  }
+
+  if (req.method !== 'POST') {
+    return res.status(405).json({ success: false, error: 'Method not allowed' });
+  }
+
+  const clientIp =
+    (req.headers['x-forwarded-for'] || '').toString().split(',')[0].trim() ||
+    req.socket?.remoteAddress ||
+    'unknown';
+
+  if (!checkRateLimit(clientIp)) {
+    return res.status(429).json({
+      success: false,
+      answer:
+        'একটু বেশি মেসেজ হয়ে গেছে! অনুগ্রহ করে কয়েক মিনিট পর আবার লিখুন অথবা জরুরি প্রয়োজনে কল করুন: ০১৮৮৬-৭৭৬৫১২।',
+      showCallButton: true,
+    });
+  }
+
+  const apiKey = (process.env.GEMINI_API_KEY || '').trim();
+  if (!apiKey) {
+    console.error('❌ GEMINI_API_KEY is not set in Vercel environment variables');
+    return res.status(503).json({
+      success: false,
+      answer:
+        'এই মুহূর্তে আমাদের অনলাইন সহায়ক আপডেট হচ্ছে। অনুগ্রহ করে একটু পর চেষ্টা করুন অথবা সরাসরি কল করুন: ০১৮৮৬-৭৭৬৫১২।',
+      showCallButton: true,
+    });
+  }
+
+  try {
+    const {
+      message,
+      question,
+      history = [],
+      hospitalId = DEFAULT_HOSPITAL_ID,
+      clientContext = null,
+    } = req.body || {};
+
+    const userText = String(message || question || '').trim();
+    if (!userText) {
+      return res.status(400).json({ success: false, error: 'মেসেজ খালি হতে পারবে না।' });
+    }
+    if (userText.length > 1000) {
+      return res.status(400).json({
+        success: false,
+        answer: 'অনুগ্রহ করে একটু সংক্ষেপে আপনার কথাটি লিখুন।',
+      });
+    }
+
+    // 1. Load live hospital directory + website research in parallel
+    const [adminDirectory, websiteText] = await Promise.all([
+      loadHospitalDataFromAdmin(hospitalId),
+      getWebsiteResearchText(),
+    ]);
+
+    const directory =
+      adminDirectory && adminDirectory.doctors.length > 0
+        ? adminDirectory
+        : normalizeClientSnapshot(clientContext);
+
+    const upcomingDays = getNextDaysScheduleMap(10);
+    const systemInstruction = buildSystemInstruction(directory, websiteText, upcomingDays);
+
+    // 2. Build clean multi-turn Gemini conversation contents (last 10 messages)
+    const safeHistory = Array.isArray(history) ? history.slice(-10) : [];
+    const contents = [];
+
+    for (const item of safeHistory) {
+      if (!item || !item.text) continue;
+      const role = item.role === 'user' ? 'user' : 'model';
+      const text = String(item.text).trim().slice(0, 1200);
+      if (!text) continue;
+      // Gemini requires alternating roles; merge consecutive same-role messages safely
+      if (contents.length > 0 && contents[contents.length - 1].role === role) {
+        contents[contents.length - 1].parts[0].text += `\n${text}`;
+      } else {
+        contents.push({ role, parts: [{ text }] });
+      }
+    }
+
+    // Ensure conversation starts with a user message for Gemini API compliance
+    while (contents.length > 0 && contents[0].role !== 'user') {
+      contents.shift();
+    }
+
+    if (contents.length > 0 && contents[contents.length - 1].role === 'user') {
+      contents[contents.length - 1].parts[0].text += `\n${userText}`;
+    } else {
+      contents.push({ role: 'user', parts: [{ text: userText }] });
+    }
+
+    // 3. Generate reply with Gemini (auto-fallback across free models)
+    const { text: rawOutput, model: usedModel } = await callGeminiWithFallback({
+      apiKey,
+      systemInstruction,
+      contents,
+    });
+
+    const parsed = safeParseJsonResponse(rawOutput);
+
+    if (!parsed || typeof parsed !== 'object') {
+      return res.status(200).json({
+        success: true,
+        model: usedModel,
+        answer:
+          rawOutput ||
+          'আসসালামু আলাইকুম! আমি আল-আফিয়াহ হসপিটাল থেকে বলছি। আপনাকে কীভাবে সাহায্য করতে পারি?',
+        doctors: [],
+        quickReplies: ['আজকের ডাক্তার তালিকা', 'সিরিয়াল নিতে চাই', 'হাসপাতালের ঠিকানা'],
+        bookingDraft: null,
+        showMap: false,
+        showCallButton: false,
+      });
+    }
+
+    // 4. Resolve recommended doctors from verified directory (prevent hallucinated IDs)
+    const recIds = Array.isArray(parsed.recommendedDoctorIds)
+      ? parsed.recommendedDoctorIds.slice(0, 4)
+      : [];
+    const resolvedDoctors = [];
+    const seenDocIds = new Set();
+
+    recIds.forEach((id) => {
+      const doc = directory.doctorMap.get(String(id));
+      if (doc && !seenDocIds.has(doc.id)) {
+        seenDocIds.add(doc.id);
+        resolvedDoctors.push({
+          id: doc.id,
+          name: doc.name,
+          nameEn: doc.nameEn,
+          deptId: doc.deptId,
+          deptName: doc.deptName,
+          quals: doc.quals,
+          spec: doc.spec,
+          timeSlots: doc.timeSlots,
+          timeText: doc.timeText,
+          imageUrl: doc.imageUrl,
+          days: doc.days,
+          offDates: doc.offDates,
+          oneTimeDates: doc.oneTimeDates,
+        });
+      }
+    });
+
+    // 5. Validate bookingDraft carefully before allowing readyToConfirm
+    let cleanDraft = null;
+    if (parsed.bookingDraft && typeof parsed.bookingDraft === 'object') {
+      const rawDraft = parsed.bookingDraft;
+      const matchedDoc = rawDraft.doctorId
+        ? directory.doctorMap.get(String(rawDraft.doctorId))
+        : null;
+
+      const cleanMobile = normalizeBDMobile(rawDraft.mobile);
+      const cleanAge = normalizeAge(rawDraft.age);
+      const dateStr =
+        typeof rawDraft.bookingDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(rawDraft.bookingDate)
+          ? rawDraft.bookingDate
+          : '';
+      const patientName = String(rawDraft.patientName || '').trim();
+      const patientNameEn = String(rawDraft.patientNameEn || '').trim();
+      const gender = ['পুরুষ', 'মহিলা', 'অন্যান্য'].includes(rawDraft.gender)
+        ? rawDraft.gender
+        : 'পুরুষ';
+
+      // Verify date is today or future & doctor sits on that day & not OFF
+      let isDateValidForDoctor = false;
+      if (matchedDoc && dateStr && dateStr >= upcomingDays[0].date) {
+        const isOff = matchedDoc.offDates.includes(dateStr);
+        const isOneTime = matchedDoc.oneTimeDates.includes(dateStr);
+        const [yy, mm, dd] = dateStr.split('-').map(Number);
+        const dayBn = BANGLA_DAYS[new Date(Date.UTC(yy, mm - 1, dd)).getUTCDay()];
+        const sitsRegular =
+          matchedDoc.days.length === 0 || matchedDoc.days.includes(dayBn);
+        isDateValidForDoctor = !isOff && (sitsRegular || isOneTime);
+      }
+
+      const readyToConfirm = Boolean(
+        rawDraft.readyToConfirm &&
+          matchedDoc &&
+          isDateValidForDoctor &&
+          patientName.length >= 2 &&
+          cleanMobile &&
+          cleanAge
+      );
+
+      if (readyToConfirm) {
+        cleanDraft = {
+          readyToConfirm: true,
+          doctorId: matchedDoc.id,
+          doctorName: matchedDoc.name,
+          doctorNameEn: matchedDoc.nameEn || matchedDoc.name,
+          deptId: matchedDoc.deptId,
+          deptName: matchedDoc.deptName,
+          doctorQuals: matchedDoc.quals || '',
+          doctorTime: matchedDoc.timeText || '',
+          isOneTime: Boolean(matchedDoc.isOneTime || matchedDoc.oneTimeDates.includes(dateStr)),
+          bookingDate: dateStr,
+          patientName,
+          patientNameEn: /^[A-Za-z\s.'-]+$/.test(patientNameEn)
+            ? patientNameEn
+            : /^[A-Za-z\s.'-]+$/.test(patientName)
+              ? patientName
+              : patientName,
+          mobile: cleanMobile,
+          age: cleanAge,
+          gender,
+        };
+      }
+    }
+
+    const quickReplies = Array.isArray(parsed.quickReplies)
+      ? parsed.quickReplies
+          .map((q) => String(q || '').trim())
+          .filter((q) => q && q.length <= 40)
+          .slice(0, 3)
+      : [];
+
+    return res.status(200).json({
+      success: true,
+      model: usedModel,
+      answer: String(parsed.reply || '').trim() || 'আপনাকে কীভাবে সাহায্য করতে পারি?',
+      doctors: resolvedDoctors,
+      quickReplies,
+      bookingDraft: cleanDraft,
+      showMap: Boolean(parsed.showMap),
+      showCallButton: Boolean(parsed.showCallButton),
+    });
+  } catch (error) {
+    console.error('❌ /api/chatbot error:', error.message);
+    return res.status(500).json({
+      success: false,
+      answer:
+        'দুঃখিত বন্ধু, এই মুহূর্তে একটু ব্যস্ততা চলছে। অনুগ্রহ করে কয়েক সেকেন্ড পর আবার লিখুন অথবা সরাসরি কল করুন: ০১৮৮৬-৭৭৬৫১২।',
+      showCallButton: true,
+    });
+  }
+}

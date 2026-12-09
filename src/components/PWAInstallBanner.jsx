@@ -14,9 +14,26 @@ import {
 } from '../services/pushNotificationService';
 
 const DISMISS_KEY = 'alafiyah_pwa_install_dismissed_at';
+const INSTALLED_KEY = 'alafiyah_pwa_installed';
 const PUSH_DISMISS_KEY = 'alafiyah_push_prompt_dismissed_at';
 const DISMISS_DAYS = 7;
 const STAFF_ROLES = ['admin', 'sub-admin', 'editor', 'moderator', 'super-admin', 'super_admin'];
+
+function isMarkedInstalled() {
+  try {
+    return localStorage.getItem(INSTALLED_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function markAsInstalled() {
+  try {
+    localStorage.setItem(INSTALLED_KEY, '1');
+  } catch {
+    // ignore storage errors
+  }
+}
 
 function isKeyDismissedRecently(key) {
   try {
@@ -33,7 +50,11 @@ function isStandaloneMode() {
   if (typeof window === 'undefined') return false;
   return (
     window.matchMedia?.('(display-mode: standalone)')?.matches ||
-    window.navigator?.standalone === true
+    window.matchMedia?.('(display-mode: fullscreen)')?.matches ||
+    window.matchMedia?.('(display-mode: minimal-ui)')?.matches ||
+    window.matchMedia?.('(display-mode: window-controls-overlay)')?.matches ||
+    window.navigator?.standalone === true ||
+    document.referrer?.startsWith('android-app://')
   );
 }
 
@@ -50,6 +71,7 @@ export default function PWAInstallBanner() {
   const { user } = useAuth();
   const [deferredPrompt, setDeferredPrompt] = useState(null);
   const [showIOSHint, setShowIOSHint] = useState(false);
+  const [isInstalled, setIsInstalled] = useState(() => isStandaloneMode() || isMarkedInstalled());
   const [dismissed, setDismissed] = useState(() => isKeyDismissedRecently(DISMISS_KEY));
   const [pushDismissed, setPushDismissed] = useState(() => isKeyDismissedRecently(PUSH_DISMISS_KEY));
   const [pushPermission, setPushPermission] = useState(() => getNotificationPermission());
@@ -132,16 +154,40 @@ export default function PWAInstallBanner() {
     };
   }, []);
 
-  // ✅ ৩. Android / Desktop ইনস্টল প্রম্পট ক্যাপচার
+  // ✅ ৩. Android / Desktop ইনস্টল প্রম্পট ক্যাপচার (একবার ইনস্টল হলে আর কখনো দেখাবে না)
   useEffect(() => {
-    if (isStandaloneMode() || dismissed) return;
+    if (isStandaloneMode()) {
+      markAsInstalled();
+      return undefined;
+    }
+    if (isInstalled || dismissed) return undefined;
+
+    let cancelled = false;
+
+    // Chrome/Android-এ আগে থেকেই PWA ইনস্টল আছে কি না যাচাই
+    if (typeof navigator !== 'undefined' && typeof navigator.getInstalledRelatedApps === 'function') {
+      navigator
+        .getInstalledRelatedApps()
+        .then((apps) => {
+          if (!cancelled && Array.isArray(apps) && apps.length > 0) {
+            markAsInstalled();
+            setIsInstalled(true);
+            setDeferredPrompt(null);
+            setShowIOSHint(false);
+          }
+        })
+        .catch(() => {});
+    }
 
     const handleBeforeInstallPrompt = (e) => {
+      if (isMarkedInstalled() || isStandaloneMode()) return;
       e.preventDefault();
       setDeferredPrompt(e);
     };
 
     const handleAppInstalled = () => {
+      markAsInstalled();
+      setIsInstalled(true);
       setDeferredPrompt(null);
       setShowIOSHint(false);
     };
@@ -151,15 +197,20 @@ export default function PWAInstallBanner() {
 
     let iosTimer = null;
     if (isIOSSafari()) {
-      iosTimer = setTimeout(() => setShowIOSHint(true), 4000);
+      iosTimer = setTimeout(() => {
+        if (!cancelled && !isMarkedInstalled() && !isStandaloneMode()) {
+          setShowIOSHint(true);
+        }
+      }, 4000);
     }
 
     return () => {
+      cancelled = true;
       window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
       window.removeEventListener('appinstalled', handleAppInstalled);
       if (iosTimer) clearTimeout(iosTimer);
     };
-  }, [dismissed]);
+  }, [dismissed, isInstalled]);
 
   const handleInstall = async () => {
     if (!deferredPrompt) return;
@@ -167,7 +218,10 @@ export default function PWAInstallBanner() {
       deferredPrompt.prompt();
       const { outcome } = await deferredPrompt.userChoice;
       if (outcome === 'accepted') {
+        markAsInstalled();
+        setIsInstalled(true);
         setDeferredPrompt(null);
+        setShowIOSHint(false);
       } else {
         handleDismiss();
       }
@@ -210,9 +264,14 @@ export default function PWAInstallBanner() {
     }
   };
 
-  // টিভি কিউ ডিসপ্লে পেজে ইনস্টল/পুশ ব্যানার দেখাবেন না
+  // টিভি কিউ ডিসপ্লে পেজে এবং অ্যাপ ইনস্টল করা থাকলে ইনস্টল ব্যানার দেখাবেন না
   const isDisplayRoute = pathname.startsWith('/display');
-  const showInstallUI = !isDisplayRoute && !dismissed && !isStandaloneMode() && (Boolean(deferredPrompt) || showIOSHint);
+  const showInstallUI =
+    !isDisplayRoute &&
+    !isInstalled &&
+    !dismissed &&
+    !isStandaloneMode() &&
+    (Boolean(deferredPrompt) || showIOSHint);
   const showAdminPushPrompt =
     !isDisplayRoute &&
     !showInstallUI &&
