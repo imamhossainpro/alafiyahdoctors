@@ -71,6 +71,35 @@ export const distributeDepartmentsIntoColumns = (departments = [], columnCount =
   return cols;
 };
 
+// ✅ ডাক্তারের সংখ্যা ও কলামের উচ্চতা অনুযায়ী A4 পেজের ডাইনামিক ফন্ট-সাইজ টিয়ার নির্ধারণ
+export const getPosterDensityClass = (departments = []) => {
+  const cols = distributeDepartmentsIntoColumns(departments, 3);
+  let totalDoctors = 0;
+  let maxColWeight = 0;
+
+  cols.forEach((colDepts) => {
+    let colWeight = 0;
+    colDepts.forEach((dept) => {
+      const docs = Array.isArray(dept.doctors) ? dept.doctors : [];
+      totalDoctors += docs.length;
+      colWeight += 1.6;
+      docs.forEach((doc) => {
+        const qualsLines = Math.ceil(String(doc.quals || '').length / 42);
+        const specLines = Math.ceil(String(doc.specialty || doc.spec || '').length / 32);
+        const workLines = Math.ceil(String(doc.workplace || doc.inst || '').length / 42);
+        const slotLines = Array.isArray(doc.timeSlots) ? Math.max(1, doc.timeSlots.length) : 1;
+        colWeight += 1.4 + (qualsLines + specLines + workLines) * 0.45 + slotLines * 0.55;
+      });
+    });
+    if (colWeight > maxColWeight) maxColWeight = colWeight;
+  });
+
+  if (totalDoctors <= 9 && maxColWeight <= 11.5) return 'poster-density-spacious';
+  if (totalDoctors <= 15 && maxColWeight <= 18) return 'poster-density-standard';
+  if (totalDoctors <= 21 && maxColWeight <= 23.5) return 'poster-density-compact';
+  return 'poster-density-dense';
+};
+
 // ✅ FIXED: Robust sorting logic for department order
 export const getOrderedDepartments = (departments, panelDepartmentOrder) => {
   if (!departments || departments.length === 0) return [];

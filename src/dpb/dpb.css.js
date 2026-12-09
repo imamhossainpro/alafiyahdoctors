@@ -412,11 +412,15 @@ export const DPB_CSS = `
     border: none !important;
     border-radius: 0 !important;
     width: 100% !important;
+    min-height: 280mm !important;
+    display: flex !important;
+    flex-direction: column !important;
     overflow: visible !important;
   }
 
   .dpb .poster-header {
     padding: 10px 14px !important;
+    flex-shrink: 0 !important;
   }
   .dpb .poster-header h1 {
     font-size: 20px !important;
@@ -424,6 +428,7 @@ export const DPB_CSS = `
   }
 
   .dpb .poster-body {
+    flex: 1 0 auto !important;
     display: grid !important;
     grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
     gap: 12px !important;
@@ -499,12 +504,73 @@ export const DPB_CSS = `
     font-size: 9.5px !important;
   }
 
+  /* ✅ Dynamic Font Sizing in A4 Print based on Doctor Count */
+  /* 1) কম ডাক্তার (<= 9): বড় ও আরামদায়ক ফন্ট যাতে পুরো A4 পেজ ভরে থাকে */
+  .dpb .poster-page.poster-density-spacious .poster-header { padding: 14px 16px !important; }
+  .dpb .poster-page.poster-density-spacious .poster-header h1 { font-size: 24px !important; }
+  .dpb .poster-page.poster-density-spacious .poster-body { gap: 16px !important; padding: 16px 12px !important; }
+  .dpb .poster-page.poster-density-spacious .poster-column { gap: 14px !important; }
+  .dpb .poster-page.poster-density-spacious .dept-header-wrap { margin-bottom: 8px !important; }
+  .dpb .poster-page.poster-density-spacious .dept-icon-box { width: 30px !important; height: 30px !important; }
+  .dpb .poster-page.poster-density-spacious .dept-ribbon { font-size: 15px !important; min-height: 30px !important; padding: 4px 12px 4px 18px !important; }
+  .dpb .poster-page.poster-density-spacious .doctor-entry { margin-bottom: 11px !important; padding-left: 9px !important; }
+  .dpb .poster-page.poster-density-spacious .doctor-name { font-size: 17px !important; }
+  .dpb .poster-page.poster-density-spacious .doctor-quals { font-size: 11px !important; line-height: 1.38 !important; }
+  .dpb .poster-page.poster-density-spacious .doctor-specialty { font-size: 12.5px !important; }
+  .dpb .poster-page.poster-density-spacious .doctor-workplace { font-size: 11px !important; }
+  .dpb .poster-page.poster-density-spacious .doctor-time-slot-item,
+  .dpb .poster-page.poster-density-spacious .doctor-time-label { font-size: 11px !important; padding: 3px 10px !important; }
+
+  /* 2) স্ট্যান্ডার্ড (10-15 ডাক্তার): পরিচ্ছন্ন স্ট্যান্ডার্ড A4 সাইজ */
+  .dpb .poster-page.poster-density-standard .poster-body { gap: 13px !important; padding: 12px 10px !important; }
+  .dpb .poster-page.poster-density-standard .poster-column { gap: 10px !important; }
+  .dpb .poster-page.poster-density-standard .doctor-entry { margin-bottom: 7px !important; }
+  .dpb .poster-page.poster-density-standard .doctor-name { font-size: 14.5px !important; }
+  .dpb .poster-page.poster-density-standard .doctor-quals { font-size: 9.8px !important; line-height: 1.3 !important; }
+  .dpb .poster-page.poster-density-standard .doctor-specialty { font-size: 11px !important; }
+  .dpb .poster-page.poster-density-standard .doctor-workplace { font-size: 9.6px !important; }
+  .dpb .poster-page.poster-density-standard .doctor-time-slot-item,
+  .dpb .poster-page.poster-density-standard .doctor-time-label { font-size: 9.8px !important; padding: 2px 9px !important; }
+
+  /* 3) বেশি ডাক্তার (16-21): একটু ছোট ও কম্প্যাক্ট যাতে ১টি A4-এই ধরে */
+  .dpb .poster-page.poster-density-compact .poster-header { padding: 8px 12px !important; }
+  .dpb .poster-page.poster-density-compact .poster-header h1 { font-size: 18px !important; }
+  .dpb .poster-page.poster-density-compact .poster-body { gap: 10px !important; padding: 8px 7px !important; }
+  .dpb .poster-page.poster-density-compact .poster-column { gap: 6px !important; }
+  .dpb .poster-page.poster-density-compact .dept-icon-box { width: 22px !important; height: 22px !important; }
+  .dpb .poster-page.poster-density-compact .dept-ribbon { font-size: 11.5px !important; min-height: 22px !important; padding: 2px 8px 2px 14px !important; }
+  .dpb .poster-page.poster-density-compact .doctor-entry { margin-bottom: 4.5px !important; padding-left: 6px !important; }
+  .dpb .poster-page.poster-density-compact .doctor-name { font-size: 12.6px !important; }
+  .dpb .poster-page.poster-density-compact .doctor-quals { font-size: 8.6px !important; line-height: 1.22 !important; }
+  .dpb .poster-page.poster-density-compact .doctor-specialty { font-size: 9.8px !important; line-height: 1.2 !important; }
+  .dpb .poster-page.poster-density-compact .doctor-workplace { font-size: 8.5px !important; }
+  .dpb .poster-page.poster-density-compact .doctor-time-slot-item,
+  .dpb .poster-page.poster-density-compact .doctor-time-label { font-size: 8.8px !important; padding: 1.5px 7px !important; }
+
+  /* 4) অনেক বেশি ডাক্তার (22+): আল্ট্রা-কম্প্যাক্ট যাতে ১ পেজেই পুরো তালিকা থাকে */
+  .dpb .poster-page.poster-density-dense .poster-header { padding: 7px 10px !important; }
+  .dpb .poster-page.poster-density-dense .poster-header h1 { font-size: 16.5px !important; }
+  .dpb .poster-page.poster-density-dense .poster-body { gap: 8px !important; padding: 7px 6px !important; }
+  .dpb .poster-page.poster-density-dense .poster-column { gap: 5px !important; }
+  .dpb .poster-page.poster-density-dense .dept-header-wrap { margin-bottom: 3px !important; }
+  .dpb .poster-page.poster-density-dense .dept-icon-box { width: 20px !important; height: 20px !important; }
+  .dpb .poster-page.poster-density-dense .dept-ribbon { font-size: 10.5px !important; min-height: 20px !important; padding: 2px 7px 2px 13px !important; }
+  .dpb .poster-page.poster-density-dense .doctor-entry { margin-bottom: 3.5px !important; padding-left: 5px !important; }
+  .dpb .poster-page.poster-density-dense .doctor-name { font-size: 11.4px !important; line-height: 1.15 !important; }
+  .dpb .poster-page.poster-density-dense .doctor-quals { font-size: 7.8px !important; line-height: 1.18 !important; }
+  .dpb .poster-page.poster-density-dense .doctor-specialty { font-size: 8.8px !important; line-height: 1.16 !important; }
+  .dpb .poster-page.poster-density-dense .doctor-workplace { font-size: 7.8px !important; }
+  .dpb .poster-page.poster-density-dense .doctor-time-slots { margin-top: 1.5px !important; }
+  .dpb .poster-page.poster-density-dense .doctor-time-slot-item,
+  .dpb .poster-page.poster-density-dense .doctor-time-label { font-size: 8px !important; padding: 1px 6px !important; }
+
   .dpb .poster-end-line {
     display: block !important;
     width: 100% !important;
     height: 0 !important;
-    margin-top: 6px !important;
+    margin-top: auto !important;
     border-bottom: 3.5px solid #1c5fa8 !important;
+    flex-shrink: 0 !important;
   }
 
   .dpb * {
@@ -515,7 +581,7 @@ export const DPB_CSS = `
 }
 
 /* ==================================================
-   ✅ PNG / PDF POSTER EXPORT MODE (A4 3-Column Clean Poster · Zero Buttons · Zero Gaps)
+   ✅ PNG / PDF POSTER EXPORT MODE (Full A4 Proportion · Dynamic Font Sizing · Zero Buttons)
    ================================================== */
 body.generating-poster .dpb .no-print,
 body.generating-poster .dpb .serial-booking-button,
@@ -529,6 +595,9 @@ body.generating-poster .dpb .footer-map-embed {
 body.generating-poster #dpb-print-area {
   width: 960px !important;
   max-width: 960px !important;
+  min-height: 1350px !important;
+  display: flex !important;
+  flex-direction: column !important;
   border-radius: 0 !important;
   box-shadow: none !important;
   border: none !important;
@@ -536,12 +605,14 @@ body.generating-poster #dpb-print-area {
 
 body.generating-poster .dpb .poster-header {
   padding: 16px 18px !important;
+  flex-shrink: 0 !important;
 }
 body.generating-poster .dpb .poster-header h1 {
   font-size: 26px !important;
 }
 
 body.generating-poster .dpb .poster-body {
+  flex: 1 0 auto !important;
   display: grid !important;
   grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
   gap: 18px !important;
@@ -597,19 +668,56 @@ body.generating-poster .dpb .doctor-time-slot-item {
 body.generating-poster .dpb .doctor-time-label {
   font-size: 11.5px !important;
 }
-body.generating-poster .dpb .poster-footer {
-  padding: 14px 16px 12px !important;
-  gap: 10px !important;
-}
-body.generating-poster .dpb .footer-contact-box {
-  padding-top: 0 !important;
-  border-top: none !important;
-}
+
+/* ✅ Dynamic Font Tiers for PNG/PDF A4 Export */
+body.generating-poster .dpb .poster-page.poster-density-spacious .poster-header { padding: 20px 22px !important; }
+body.generating-poster .dpb .poster-page.poster-density-spacious .poster-header h1 { font-size: 30px !important; }
+body.generating-poster .dpb .poster-page.poster-density-spacious .poster-body { gap: 22px !important; padding: 22px 20px !important; }
+body.generating-poster .dpb .poster-page.poster-density-spacious .poster-column { gap: 18px !important; }
+body.generating-poster .dpb .poster-page.poster-density-spacious .dept-ribbon { font-size: 18px !important; min-height: 36px !important; }
+body.generating-poster .dpb .poster-page.poster-density-spacious .dept-icon-box { width: 36px !important; height: 36px !important; }
+body.generating-poster .dpb .poster-page.poster-density-spacious .doctor-entry { margin-bottom: 14px !important; }
+body.generating-poster .dpb .poster-page.poster-density-spacious .doctor-name { font-size: 21px !important; }
+body.generating-poster .dpb .poster-page.poster-density-spacious .doctor-quals { font-size: 13px !important; line-height: 1.45 !important; }
+body.generating-poster .dpb .poster-page.poster-density-spacious .doctor-specialty { font-size: 15px !important; }
+body.generating-poster .dpb .poster-page.poster-density-spacious .doctor-workplace { font-size: 13px !important; }
+body.generating-poster .dpb .poster-page.poster-density-spacious .doctor-time-slot-item,
+body.generating-poster .dpb .poster-page.poster-density-spacious .doctor-time-label { font-size: 13px !important; padding: 4px 14px !important; }
+
+body.generating-poster .dpb .poster-page.poster-density-compact .poster-header { padding: 12px 16px !important; }
+body.generating-poster .dpb .poster-page.poster-density-compact .poster-header h1 { font-size: 23px !important; }
+body.generating-poster .dpb .poster-page.poster-density-compact .poster-body { gap: 14px !important; padding: 12px 14px !important; }
+body.generating-poster .dpb .poster-page.poster-density-compact .poster-column { gap: 9px !important; }
+body.generating-poster .dpb .poster-page.poster-density-compact .dept-ribbon { font-size: 14px !important; min-height: 27px !important; }
+body.generating-poster .dpb .poster-page.poster-density-compact .dept-icon-box { width: 27px !important; height: 27px !important; }
+body.generating-poster .dpb .poster-page.poster-density-compact .doctor-entry { margin-bottom: 7px !important; }
+body.generating-poster .dpb .poster-page.poster-density-compact .doctor-name { font-size: 16px !important; }
+body.generating-poster .dpb .poster-page.poster-density-compact .doctor-quals { font-size: 10px !important; line-height: 1.28 !important; }
+body.generating-poster .dpb .poster-page.poster-density-compact .doctor-specialty { font-size: 11.8px !important; }
+body.generating-poster .dpb .poster-page.poster-density-compact .doctor-workplace { font-size: 10px !important; }
+body.generating-poster .dpb .poster-page.poster-density-compact .doctor-time-slot-item,
+body.generating-poster .dpb .poster-page.poster-density-compact .doctor-time-label { font-size: 10.5px !important; padding: 2px 10px !important; }
+
+body.generating-poster .dpb .poster-page.poster-density-dense .poster-header { padding: 10px 14px !important; }
+body.generating-poster .dpb .poster-page.poster-density-dense .poster-header h1 { font-size: 21px !important; }
+body.generating-poster .dpb .poster-page.poster-density-dense .poster-body { gap: 11px !important; padding: 10px 11px !important; }
+body.generating-poster .dpb .poster-page.poster-density-dense .poster-column { gap: 7px !important; }
+body.generating-poster .dpb .poster-page.poster-density-dense .dept-ribbon { font-size: 12.8px !important; min-height: 24px !important; }
+body.generating-poster .dpb .poster-page.poster-density-dense .dept-icon-box { width: 24px !important; height: 24px !important; }
+body.generating-poster .dpb .poster-page.poster-density-dense .doctor-entry { margin-bottom: 5px !important; }
+body.generating-poster .dpb .poster-page.poster-density-dense .doctor-name { font-size: 14.2px !important; }
+body.generating-poster .dpb .poster-page.poster-density-dense .doctor-quals { font-size: 9.2px !important; line-height: 1.22 !important; }
+body.generating-poster .dpb .poster-page.poster-density-dense .doctor-specialty { font-size: 10.8px !important; }
+body.generating-poster .dpb .poster-page.poster-density-dense .doctor-workplace { font-size: 9.2px !important; }
+body.generating-poster .dpb .poster-page.poster-density-dense .doctor-time-slot-item,
+body.generating-poster .dpb .poster-page.poster-density-dense .doctor-time-label { font-size: 9.5px !important; padding: 1.5px 8px !important; }
+
 body.generating-poster .dpb .poster-end-line {
   display: block !important;
   width: 100% !important;
-  height: 4px !important;
-  margin-top: 4px !important;
+  height: 5px !important;
+  margin-top: auto !important;
   background: linear-gradient(120deg, #4fa3d1, #1c5fa8) !important;
+  flex-shrink: 0 !important;
 }
 `;

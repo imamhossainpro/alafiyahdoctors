@@ -39,6 +39,7 @@ import {
   buildBookingUrl,
   html2canvasIgnoreElements,
   distributeDepartmentsIntoColumns,
+  getPosterDensityClass,
   getOrderedDepartments,
   validateTimeFormat,
   standardizeTime,
@@ -1546,7 +1547,11 @@ function PreviewPanel({ panel, departments, checkedIds, footer, onBack, user }) 
         </div>
       )}
 
-      <div id="dpb-print-area" className="poster-page" ref={printRef}>
+      <div
+        id="dpb-print-area"
+        className={`poster-page ${getPosterDensityClass(visibleDepartments)}`}
+        ref={printRef}
+      >
         <div className="poster-header">
           <h1>{panel?.title || panel?.name || 'ডক্টরস প্যানেল'}</h1>
         </div>
