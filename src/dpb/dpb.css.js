@@ -20,6 +20,7 @@ export const DPB_CSS = `
 .dpb .hospital-brand-logo img{width:100%;height:100%;object-fit:contain;display:block;}
 .dpb .hospital-brand-name{font-size:19px;font-weight:800;color:#1c5fa8;letter-spacing:0.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:'Hind Siliguri','Noto Sans Bengali',Arial,sans-serif;}
 
+.dpb .topbar-right{display:flex;align-items:center;gap:10px;flex-shrink:0;}
 .dpb .topbar-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
 
 .dpb .header-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 18px;border:1.5px solid transparent;border-radius:10px;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer;transition:all 0.2s ease;white-space:nowrap;text-decoration:none;}
@@ -336,6 +337,7 @@ export const DPB_CSS = `
   .dpb .topbar{padding:10px 12px;gap:8px;}
   .dpb .hospital-brand-name{font-size:14px;}
   .dpb .hospital-brand-logo{width:36px;height:36px;}
+  .dpb .topbar-right{gap:8px;}
   .dpb .mobile-menu-btn{width:40px;height:40px;}
   .dpb .mobile-action-btn{padding:10px 8px;font-size:12px;gap:4px;}
   .dpb .panel-pill{font-size:11px;padding:4px 9px;}

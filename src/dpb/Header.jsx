@@ -9,7 +9,6 @@
 // ✅ NEW: Public "সকল ডাক্তার" link (guests + non-doctor users)
 // ✅ NEW: Chamber Override button (Admin/Sub-admin/Editor/Moderator)
 // ==================================================
-import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   CalendarPlus, CalendarCheck, Users, LayoutDashboard, Settings,
@@ -72,6 +71,8 @@ export default function Header({
           </div>
         </div>
 
+        {/* Right Controls: Desktop Actions + Notification Bell + Mobile Menu */}
+        <div className="topbar-right">
         {/* Desktop Actions */}
         <div className="topbar-actions">
           {/* Primary: Booking */}
@@ -188,9 +189,6 @@ export default function Header({
             </button>
           )}
 
-          {/* Notification Bell */}
-          <NotificationBell user={user} />
-
           {/* Doctor Dashboard (for doctors) */}
           {!isGuest && isDoctorLoggedIn && (
             <button
@@ -241,6 +239,14 @@ export default function Header({
           )}
         </div>
 
+        {/* ✅ Notification Bell — visible after login on BOTH Desktop & Mobile (right next to menu button) */}
+        {!isGuest && user && (
+          <NotificationBell
+            user={user}
+            onOpenDashboard={() => onSetView('dashboard')}
+          />
+        )}
+
         {/* ✅ Mobile hamburger — OUTSIDE .topbar-actions (mobile-only) */}
         <button
           className="mobile-menu-btn"
@@ -250,6 +256,7 @@ export default function Header({
         >
           <Menu size={20} />
         </button>
+        </div>
       </div>
 
       {/* ==================================================

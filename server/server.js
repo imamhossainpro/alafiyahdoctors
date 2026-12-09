@@ -16,7 +16,7 @@ const qrcode = require('qrcode-terminal');
 const axios = require('axios');
 const { BetaAnalyticsDataClient } = require('@google-analytics/data');
 const { initializeApp, cert } = require('firebase-admin/app');
-const { getFirestore } = require('firebase-admin/firestore');
+const { getFirestore, FieldValue } = require('firebase-admin/firestore');
 const { getMessaging } = require('firebase-admin/messaging');
 const { getAuth } = require('firebase-admin/auth');
 
@@ -230,12 +230,25 @@ async function saveInAppNotification(userId, notification, data = {}) {
 async function sendToDevice(fcmToken, notification, data = {}) {
   if (!fcmToken) return { success: false, error: 'No token' };
   try {
+    const linkUrl = data.url || '/dashboard';
     const message = {
       token: fcmToken,
       notification: { title: notification.title || HOSPITAL_NAME_EN, body: notification.body || '' },
       data: {
         ...Object.fromEntries(Object.entries(data).map(([k, v]) => [k, String(v)])),
+        url: linkUrl,
         clickAction: data.clickAction || 'OPEN_APP',
+      },
+      webpush: {
+        headers: { Urgency: 'high', TTL: '3600' },
+        notification: {
+          title: notification.title || HOSPITAL_NAME_EN,
+          body: notification.body || '',
+          icon: '/pwa-192x192.png',
+          badge: '/pwa-192x192.png',
+          requireInteraction: true,
+        },
+        fcmOptions: { link: linkUrl },
       },
       android: {
         priority: 'high',
@@ -247,7 +260,82 @@ async function sendToDevice(fcmToken, notification, data = {}) {
     return { success: true, messageId: response };
   } catch (error) {
     console.error('❌ FCM send error:', error.message);
-    return { success: false, error: error.message };
+    const invalidToken =
+      error.code === 'messaging/registration-token-not-registered' ||
+      error.code === 'messaging/invalid-registration-token';
+    return { success: false, error: error.message, invalidToken };
+  }
+}
+
+// ==================================================
+// 🔔 Send FCM Mobile/PWA Push to ALL Logged-in Admins on New Booking
+// ==================================================
+async function sendAdminNewBookingPush(data, appointmentId) {
+  try {
+    const staffRoles = ['admin', 'sub-admin', 'editor', 'moderator', 'super-admin', 'super_admin'];
+    const adminsSnap = await db
+      .collection('hospitals')
+      .doc(HOSPITAL_ID)
+      .collection('users')
+      .where('role', 'in', staffRoles)
+      .get();
+
+    if (adminsSnap.empty) return;
+
+    const patientName = data.name || data.nameEn || 'রোগী';
+    const doctorName = data.doctorName || data.doctorNameEn || 'ডাক্তার';
+    const serialText = data.serialNo ? `সিরিয়াল #${data.serialNo}` : 'নতুন সিরিয়াল';
+    const dateText = formatDateDDMMYYYY(data.bookingDate) || '';
+
+    const notification = {
+      title: '🆕 নতুন সিরিয়াল বুকিং!',
+      body: `${patientName} · ${serialText} · ${doctorName}${dateText ? ` (${dateText})` : ''}`,
+    };
+    const payloadData = {
+      type: 'NEW_BOOKING',
+      appointmentId: String(appointmentId || ''),
+      serialNo: String(data.serialNo || ''),
+      doctorName: String(doctorName),
+      url: '/dashboard',
+    };
+
+    const tasks = [];
+    adminsSnap.forEach((adminDoc) => {
+      const u = adminDoc.data();
+      if (u.approved === false || u.isActive === false) return;
+
+      const tokens = new Set();
+      if (Array.isArray(u.fcmTokens)) {
+        u.fcmTokens.forEach((t) => {
+          const val = typeof t === 'string' ? t : t?.token;
+          if (val) tokens.add(val);
+        });
+      }
+      if (typeof u.fcmToken === 'string' && u.fcmToken) {
+        tokens.add(u.fcmToken);
+      }
+
+      tokens.forEach((token) => {
+        tasks.push(
+          sendToDevice(token, notification, payloadData).then(async (res) => {
+            if (res.invalidToken) {
+              try {
+                await adminDoc.ref.update({ fcmTokens: FieldValue.arrayRemove(token) });
+              } catch { /* ignore cleanup error */ }
+            }
+            return res;
+          })
+        );
+      });
+    });
+
+    if (tasks.length > 0) {
+      const results = await Promise.allSettled(tasks);
+      const sentCount = results.filter((r) => r.status === 'fulfilled' && r.value?.success).length;
+      console.log(`🔔 [ADMIN-PUSH] Sent ${sentCount}/${tasks.length} push notifications for booking ${appointmentId}`);
+    }
+  } catch (err) {
+    console.error('❌ [ADMIN-PUSH] Error:', err.message);
   }
 }
 
@@ -600,7 +688,7 @@ app.post('/api/book-appointment', async (req, res) => {
       name, nameEn: name, mobile, age: age || '', gender: gender || 'পুরুষ',
       doctorId: selectedDoctor.id, doctorName: selectedDoctor.name, doctorDept: selectedDoctor.deptName,
       bookingDate: dateToBook, serialNo, status: 'pending', timestamp: new Date().toISOString(),
-      source: source || 'chatbot', isNew: true, patientId: patientId,
+      source: source || 'chatbot', isNew: true, isRead: false, patientId: patientId,
     };
 
     const apptRef = await db.collection('hospitals').doc('alafiyah_main').collection('appointments').add(appointmentData);
@@ -852,7 +940,10 @@ db.collection(`hospitals/${HOSPITAL_ID}/appointments`).onSnapshot(
         if (data.status === 'pending' && !processedBookings.has(docId)) {
           processedBookings.add(docId);
           console.log(`🔔 [FIRESTORE] New booking detected: ${docId}`);
-          
+
+          // ✅ অ্যাডমিনদের মোবাইলে তাৎক্ষণিক Push Notification (WhatsApp অফ থাকলেও কাজ করবে)
+          sendAdminNewBookingPush(data, docId).catch(() => {});
+
           setTimeout(async () => {
             if (isWhatsAppReady()) {
               await sendHospitalNotification(data, docId);

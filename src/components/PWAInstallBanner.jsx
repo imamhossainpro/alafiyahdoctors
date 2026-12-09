@@ -4,15 +4,24 @@
 // ==================================================
 import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { Download, X, WifiOff, Wifi, Share } from 'lucide-react';
+import { Download, X, WifiOff, Wifi, Share, BellRing } from 'lucide-react';
 import { registerSW } from 'virtual:pwa-register';
+import { useAuth } from '../context/AuthContext';
+import {
+  getNotificationPermission,
+  isNotificationSupported,
+  registerAdminWebPush,
+  showMobileNotification,
+} from '../services/pushNotificationService';
 
 const DISMISS_KEY = 'alafiyah_pwa_install_dismissed_at';
+const PUSH_DISMISS_KEY = 'alafiyah_push_prompt_dismissed_at';
 const DISMISS_DAYS = 7;
+const STAFF_ROLES = ['admin', 'sub-admin', 'editor', 'moderator', 'super-admin', 'super_admin'];
 
-function isDismissedRecently() {
+function isKeyDismissedRecently(key) {
   try {
-    const raw = localStorage.getItem(DISMISS_KEY);
+    const raw = localStorage.getItem(key);
     if (!raw) return false;
     const elapsedMs = Date.now() - Number(raw);
     return elapsedMs < DISMISS_DAYS * 24 * 60 * 60 * 1000;
@@ -39,13 +48,21 @@ function isIOSSafari() {
 
 export default function PWAInstallBanner() {
   const { pathname } = useLocation();
+  const { user } = useAuth();
   const [deferredPrompt, setDeferredPrompt] = useState(null);
   const [showIOSHint, setShowIOSHint] = useState(false);
-  const [dismissed, setDismissed] = useState(() => isDismissedRecently());
+  const [dismissed, setDismissed] = useState(() => isKeyDismissedRecently(DISMISS_KEY));
+  const [pushDismissed, setPushDismissed] = useState(() => isKeyDismissedRecently(PUSH_DISMISS_KEY));
+  const [pushPermission, setPushPermission] = useState(() => getNotificationPermission());
+  const [enablingPush, setEnablingPush] = useState(false);
   const [isOffline, setIsOffline] = useState(() =>
     typeof navigator !== 'undefined' ? !navigator.onLine : false
   );
   const [justReconnected, setJustReconnected] = useState(false);
+
+  const isStaff = Boolean(
+    user?.uid && user.approved !== false && STAFF_ROLES.includes(user.role)
+  );
 
   // ✅ ১. Service Worker রেজিস্ট্রেশন ও অটো-আপডেট (নতুন ডিপ্লয় হলে সাথে সাথে আপডেট হবে)
   useEffect(() => {
@@ -167,9 +184,45 @@ export default function PWAInstallBanner() {
     }
   };
 
-  // টিভি কিউ ডিসপ্লে পেজে ইনস্টল ব্যানার দেখাবেন না
+  const handleDismissPush = () => {
+    setPushDismissed(true);
+    try {
+      localStorage.setItem(PUSH_DISMISS_KEY, String(Date.now()));
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  const handleEnablePush = async () => {
+    if (!user?.uid || enablingPush) return;
+    setEnablingPush(true);
+    try {
+      const res = await registerAdminWebPush(user, { requestPermission: true });
+      setPushPermission(getNotificationPermission());
+      if (res.status === 'registered' || res.status === 'granted_local_only') {
+        setPushDismissed(true);
+        await showMobileNotification({
+          title: '✅ সিরিয়াল নোটিফিকেশন চালু হয়েছে',
+          body: 'নতুন সিরিয়াল এলেই এখন আপনার মোবাইলে অ্যালার্ট আসবে।',
+          url: '/dashboard',
+          tag: 'alafiyah-push-welcome',
+        });
+      }
+    } finally {
+      setEnablingPush(false);
+    }
+  };
+
+  // টিভি কিউ ডিসপ্লে পেজে ইনস্টল/পুশ ব্যানার দেখাবেন না
   const isDisplayRoute = pathname.startsWith('/display');
   const showInstallUI = !isDisplayRoute && !dismissed && !isStandaloneMode() && (Boolean(deferredPrompt) || showIOSHint);
+  const showAdminPushPrompt =
+    !isDisplayRoute &&
+    !showInstallUI &&
+    isStaff &&
+    !pushDismissed &&
+    isNotificationSupported() &&
+    pushPermission === 'default';
 
   return (
     <>
@@ -315,6 +368,115 @@ export default function PWAInstallBanner() {
           <button
             type="button"
             onClick={handleDismiss}
+            aria-label="বন্ধ করুন"
+            style={{
+              background: 'transparent',
+              border: 'none',
+              color: '#64748b',
+              cursor: 'pointer',
+              padding: '4px',
+              alignSelf: 'flex-start',
+              lineHeight: 0,
+            }}
+          >
+            <X size={16} />
+          </button>
+        </div>
+      )}
+
+      {/* অ্যাডমিন/স্টাফ লগইন করা থাকলে ১-ট্যাপ মোবাইল সিরিয়াল নোটিফিকেশন প্রম্পট */}
+      {showAdminPushPrompt && (
+        <div
+          role="region"
+          aria-label="মোবাইল নোটিফিকেশন চালু করুন"
+          style={{
+            position: 'fixed',
+            bottom: '16px',
+            left: '12px',
+            right: '12px',
+            margin: '0 auto',
+            zIndex: 9989,
+            maxWidth: '400px',
+            background: '#ffffff',
+            border: '1px solid #bfdbfe',
+            borderRadius: '14px',
+            padding: '12px 14px',
+            boxShadow: '0 12px 32px rgba(28, 95, 168, 0.16)',
+            fontFamily: "'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif",
+            display: 'flex',
+            alignItems: 'center',
+            gap: '10px',
+          }}
+        >
+          <div
+            style={{
+              width: 40,
+              height: 40,
+              borderRadius: '10px',
+              background: '#eff6ff',
+              color: '#1c5fa8',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexShrink: 0,
+            }}
+          >
+            <BellRing size={20} />
+          </div>
+
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontSize: '14px', fontWeight: 700, color: '#0f172a', lineHeight: 1.25 }}>
+              মোবাইলে সিরিয়াল নোটিফিকেশন চালু করুন
+            </div>
+            <div style={{ fontSize: '12px', color: '#475569', marginTop: '2px' }}>
+              নতুন সিরিয়াল এলেই আপনার মোবাইলে তাৎক্ষণিক অ্যালার্ট পাবেন
+            </div>
+            <div style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
+              <button
+                type="button"
+                onClick={handleEnablePush}
+                disabled={enablingPush}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '5px',
+                  padding: '6px 12px',
+                  background: '#1c5fa8',
+                  color: '#ffffff',
+                  border: 'none',
+                  borderRadius: '8px',
+                  fontSize: '12.5px',
+                  fontWeight: 600,
+                  cursor: enablingPush ? 'not-allowed' : 'pointer',
+                  fontFamily: 'inherit',
+                }}
+              >
+                <BellRing size={14} />
+                {enablingPush ? 'চালু হচ্ছে...' : 'চালু করুন'}
+              </button>
+              <button
+                type="button"
+                onClick={handleDismissPush}
+                style={{
+                  padding: '6px 10px',
+                  background: '#f1f5f9',
+                  color: '#475569',
+                  border: 'none',
+                  borderRadius: '8px',
+                  fontSize: '12.5px',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  fontFamily: 'inherit',
+                }}
+              >
+                পরে
+              </button>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleDismissPush}
             aria-label="বন্ধ করুন"
             style={{
               background: 'transparent',
