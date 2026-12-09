@@ -1,6 +1,6 @@
 // src/components/ChatbotWidget.jsx
 // ==================================================
-// 🤖 আল-আফিয়াহ বন্ধু — স্মার্ট ও বন্ধুসুলভ AI স্বাস্থ্য-সহায়ক
+// 🤖 আল-আফিয়াহ কেয়ার — স্মার্ট ও আন্তরিক স্বাস্থ্য-সহায়ক
 // ==================================================
 // ✅ Vercel Serverless (/api/chatbot) + Google Gemini Free Tier
 // ✅ Zero Firestore reads while closed (lazy loads cache on open)
@@ -72,7 +72,7 @@ const DEFAULT_QUICK_REPLIES = [
 const WELCOME_MESSAGE = {
   id: 'welcome',
   role: 'bot',
-  text: 'আসসালামু আলাইকুম! আমি আপনার আফিয়াহ বন্ধু 😊 আল-আফিয়াহ হসপিটালে আপনাকে স্বাগতম।\n\nডাক্তার খোঁজা, কোনো শারীরিক সমস্যার জন্য সঠিক বিশেষজ্ঞ জানা কিংবা সিরিয়াল বুকিং—যেকোনো প্রয়োজনে মন খুলে বলুন!',
+  text: 'আসসালামু আলাইকুম স্যার/ম্যাডাম! আল-আফিয়াহ হসপিটালে আপনাকে স্বাগতম 😊\n\nডাক্তার খোঁজা, কোনো শারীরিক সমস্যার জন্য সঠিক বিশেষজ্ঞ জানা কিংবা সিরিয়াল বুকিং—যেকোনো প্রয়োজনে নির্দ্বিধায় আমাকে বলুন!',
   doctors: [],
   quickReplies: DEFAULT_QUICK_REPLIES,
 };
@@ -149,7 +149,7 @@ function TypingIndicator() {
         borderRadius: '16px',
         borderBottomLeftRadius: '4px',
       }}
-      aria-label="আফিয়াহ বন্ধু লিখছে"
+      aria-label="উত্তর তৈরি হচ্ছে"
       role="status"
     >
       {[0, 1, 2].map((i) => (
@@ -635,7 +635,7 @@ export default function ChatbotWidget() {
           role: 'bot',
           text:
             (data?.answer && String(data.answer).trim()) ||
-            'দুঃখিত বন্ধু, ঠিক বুঝতে পারিনি। একটু আবার বলবেন?',
+            'দুঃখিত স্যার/ম্যাডাম, ঠিক বুঝতে পারিনি। অনুগ্রহ করে একটু আবার বলবেন?',
           doctors: Array.isArray(data?.doctors) ? data.doctors : [],
           quickReplies: Array.isArray(data?.quickReplies) ? data.quickReplies : [],
           bookingDraft: data?.bookingDraft?.readyToConfirm ? data.bookingDraft : null,
@@ -654,7 +654,7 @@ export default function ChatbotWidget() {
               {
                 id: `e_${Date.now()}`,
                 role: 'bot',
-                text: 'উত্তর আসতে একটু বেশি সময় লাগছে। আবার চেষ্টা করুন অথবা সরাসরি কল করুন: ০১৮৮৬-৭৭৬৫১২।',
+                text: 'উত্তর আসতে একটু বেশি সময় লাগছে স্যার/ম্যাডাম। অনুগ্রহ করে আবার চেষ্টা করুন অথবা সরাসরি কল করুন: ০১৮৮৬-৭৭৬৫১২।',
                 isError: true,
                 retryText: userMsg,
                 showCallButton: true,
@@ -664,12 +664,13 @@ export default function ChatbotWidget() {
           return;
         }
 
+        console.error('❌ Chatbot request error:', err);
         setMessages((prev) => [
           ...prev,
           {
             id: `e_${Date.now()}`,
             role: 'bot',
-            text: 'দুঃখিত বন্ধু, এই মুহূর্তে নেটওয়ার্কে একটু সমস্যা হচ্ছে। আবার চেষ্টা করুন অথবা আমাদের হটলাইনে কল করুন: ০১৮৮৬-৭৭৬৫১২।',
+            text: 'দুঃখিত স্যার/ম্যাডাম, এই মুহূর্তে নেটওয়ার্কে একটু সমস্যা হচ্ছে। অনুগ্রহ করে আবার চেষ্টা করুন অথবা আমাদের হটলাইনে কল করুন: ০১৮৮৬-৭৭৬৫১২।',
             isError: true,
             retryText: userMsg,
             showCallButton: true,
@@ -805,7 +806,7 @@ export default function ChatbotWidget() {
       address: '',
       departmentId: deptId || '',
       referralSource: 'AI Chatbot',
-      remarks: 'Booked via Afiyah Bondhu AI',
+      remarks: 'Booked via Al-Afiyah AI Assistant',
       patientId,
       doctorId,
       doctorName,
@@ -1114,7 +1115,7 @@ export default function ChatbotWidget() {
       `}</style>
 
       {isOpen && (
-        <div className="chat-window" role="dialog" aria-label="আফিয়াহ বন্ধু চ্যাট">
+        <div className="chat-window" role="dialog" aria-label="আল-আফিয়াহ কেয়ার চ্যাট">
           {selectedDoctorForBooking && (
             <div className="booking-modal-overlay">
               <form className="booking-modal" onSubmit={handleQuickModalSubmit}>
@@ -1214,7 +1215,7 @@ export default function ChatbotWidget() {
               </div>
               <div>
                 <h3>
-                  আফিয়াহ বন্ধু <Sparkles size={13} />
+                  আল-আফিয়াহ কেয়ার <Sparkles size={13} />
                 </h3>
                 <p>
                   <span className="chat-online-dot" /> আপনার স্বাস্থ্য-সহায়ক · সিরিয়াল নিন সহজেই
@@ -1447,7 +1448,7 @@ export default function ChatbotWidget() {
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder={isListening ? 'বলুন, আমি শুনছি...' : 'বন্ধুর মতো প্রশ্ন করুন...'}
+              placeholder={isListening ? 'বলুন, আমি শুনছি...' : 'স্যার/ম্যাডাম, আপনার প্রশ্ন লিখুন...'}
               disabled={isLoading}
               autoComplete="off"
             />
@@ -1469,9 +1470,9 @@ export default function ChatbotWidget() {
 
       {showTooltip && !isOpen && !isDragging && !fabPos && (
         <div className="chat-popup" onClick={handleOpenChat}>
-          <strong>আফিয়াহ বন্ধু 😊</strong>
+          <strong>আল-আফিয়াহ কেয়ার 😊</strong>
           <br />
-          ডাক্তার খুঁজছেন বা সিরিয়াল নেবেন? আমাকে বলুন!
+          আসসালামু আলাইকুম স্যার/ম্যাডাম! ডাক্তার খুঁজছেন বা সিরিয়াল নেবেন?
         </div>
       )}
 
