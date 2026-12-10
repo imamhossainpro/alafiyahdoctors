@@ -24,9 +24,10 @@ import BangladeshMobileInput, {
 import { trackMetaEvent } from './utils/metaPixel';
 import { getBDOffsetDateString } from './utils/bdDate';
 import {
-  getSlotsForDay,
-  formatSlotLabel,
+  formatSlotLabelBn,
+  formatDayTimeTextBn,
   formatTimeSlotsForDay,
+  mergeIdenticalTimeSlots,
 } from './utils/timeSlots';
 import {
   getOverridesForDate,
@@ -1161,9 +1162,9 @@ export default function BookingSystem({
               )}
               {selectedDoctor.timeSlots && selectedDoctor.timeSlots.length > 0 && (
                 <div className="doctor-profile-times">
-                  {selectedDoctor.timeSlots.map((slot, idx) => (
+                  {mergeIdenticalTimeSlots(selectedDoctor.timeSlots).map((slot, idx) => (
                     <span key={idx} className="doctor-profile-time">
-                      ⏱ {formatSlotLabel(slot)}
+                      ⏱ {formatSlotLabelBn(slot)}
                     </span>
                   ))}
                 </div>
@@ -1448,15 +1449,9 @@ export default function BookingSystem({
                             </div>
                             {doc.timeSlots && doc.timeSlots.length > 0 && !isOff && (
                               <div className="slot-display">
-                                {(() => {
-                                  const daySlots = getSlotsForDay(doc.timeSlots, selectedDayName);
-                                  const list = daySlots.length > 0 ? daySlots : doc.timeSlots;
-                                  return list.map((slot, idx) => (
-                                    <span key={idx} className="slot-badge">
-                                      ⏱ {formatSlotLabel(slot, { showDays: daySlots.length === 0 })}
-                                    </span>
-                                  ));
-                                })()}
+                                <span className="slot-badge">
+                                  ⏱ {formatDayTimeTextBn(doc.timeSlots, selectedDayName)}
+                                </span>
                               </div>
                             )}
                           </div>

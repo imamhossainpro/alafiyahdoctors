@@ -12,6 +12,49 @@ const FIREBASE_PROJECT_ID = process.env.FIREBASE_PROJECT_ID || 'alafiyahdoctors'
 const CACHE_TTL_MS = 10 * 60 * 1000;
 let catalogCache = { data: null, expiresAt: 0 };
 
+const BN_DIGITS = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+const DAY_SHORT_BN = {
+  শনিবার: 'শনি',
+  রবিবার: 'রবি',
+  সোমবার: 'সোম',
+  মঙ্গলবার: 'মঙ্গল',
+  বুধবার: 'বুধ',
+  বৃহস্পতিবার: 'বৃহঃ',
+  শুক্রবার: 'শুক্র',
+};
+
+function formatTimeRangeBnPreview(start, end) {
+  const toBn = (s) => String(s ?? '').replace(/[0-9]/g, (d) => BN_DIGITS[Number(d)] ?? d);
+  const parse = (raw) => {
+    const m = String(raw || '').trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+    if (!m) return null;
+    const hour12 = Number(m[1]);
+    const minute = Number(m[2]);
+    let hour24 = hour12 % 12;
+    if (m[3].toUpperCase() === 'PM') hour24 += 12;
+    return { hour12, minute, hour24 };
+  };
+  const periodBn = (h24) => {
+    if (h24 >= 4 && h24 < 6) return 'ভোর';
+    if (h24 >= 6 && h24 < 12) return 'সকাল';
+    if (h24 >= 12 && h24 < 16) return 'দুপুর';
+    if (h24 >= 16 && h24 < 18) return 'বিকাল';
+    if (h24 >= 18 && h24 < 20) return 'সন্ধ্যা';
+    return 'রাত';
+  };
+  const numBn = (h12, min) =>
+    min ? `${toBn(h12)}:${toBn(String(min).padStart(2, '0'))}` : toBn(h12);
+  const s = parse(start);
+  const e = parse(end);
+  if (!s || !e) return `${start || ''} - ${end || ''}`.trim();
+  const sp = periodBn(s.hour24);
+  const ep = periodBn(e.hour24);
+  const sn = numBn(s.hour12, s.minute);
+  const en = numBn(e.hour12, e.minute);
+  if (sp === ep) return `${sp} ${sn} - ${en}টা`;
+  return `${sp} ${sn}${s.minute === 0 ? 'টা' : ''} - ${ep} ${en}টা`;
+}
+
 function escapeHtml(str) {
   return String(str || '')
     .replace(/&/g, '&amp;')
@@ -138,16 +181,35 @@ async function loadCatalog(hospitalId = DEFAULT_HOSPITAL_ID) {
         specialty: d.specialty || d.spec || '',
         workplace: d.workplace || d.inst || '',
         timeSlots: slots,
-        timeText: slots.length
-          ? slots
-              .map((t) => {
-                const range = `${t.start || ''} - ${t.end || ''}`;
-                return Array.isArray(t.days) && t.days.length > 0
-                  ? `${t.days.join(', ')}: ${range}`
-                  : range;
-              })
-              .join(' | ')
-          : '',
+        timeText: (() => {
+          if (!slots.length) return '';
+          const byRange = new Map();
+          slots.forEach((t) => {
+            const key = `${String(t.start || '').trim().toUpperCase()}|${String(t.end || '').trim().toUpperCase()}`;
+            const days = Array.isArray(t.days) ? t.days.filter(Boolean) : [];
+            if (!byRange.has(key)) {
+              byRange.set(key, { start: t.start, end: t.end, days: [...days], isAll: days.length === 0 });
+            } else {
+              const ex = byRange.get(key);
+              if (days.length === 0) {
+                ex.isAll = true;
+                ex.days = [];
+              } else if (!ex.isAll) {
+                days.forEach((d) => {
+                  if (!ex.days.includes(d)) ex.days.push(d);
+                });
+              }
+            }
+          });
+          return Array.from(byRange.values())
+            .map((t) => {
+              const range = formatTimeRangeBnPreview(t.start, t.end);
+              return !t.isAll && t.days.length > 0
+                ? `${t.days.map((d) => DAY_SHORT_BN[d] || d).join(', ')}: ${range}`
+                : range;
+            })
+            .join(' | ');
+        })(),
         imageUrl:
           typeof d.imageUrl === 'string' && /^https?:\/\//i.test(d.imageUrl.trim())
             ? d.imageUrl.trim()

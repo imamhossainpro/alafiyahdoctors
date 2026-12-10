@@ -13,7 +13,7 @@
 // ==================================================
 
 import React, { useEffect, useState } from 'react';
-import { formatSlotLabel } from '../../utils/timeSlots';
+import { formatSlotLabelBn, mergeIdenticalTimeSlots } from '../../utils/timeSlots';
 import {
   User,
   Mail,
@@ -775,9 +775,9 @@ export default function DoctorProfile({ user }) {
               <Clock size={15} /> Chamber Time
             </div>
             <div className="dp-chips">
-              {doctor.timeSlots.map((slot, i) => (
+              {mergeIdenticalTimeSlots(doctor.timeSlots).map((slot, i) => (
                 <span key={i} className="dp-chip">
-                  <Clock size={12} /> {formatSlotLabel(slot)}
+                  <Clock size={12} /> {formatSlotLabelBn(slot)}
                 </span>
               ))}
             </div>

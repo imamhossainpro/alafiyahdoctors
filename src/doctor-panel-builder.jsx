@@ -26,6 +26,7 @@ import {
   WEEKDAY_SHORT_BN,
   normalizeSlotDays,
   formatSlotLabel,
+  formatTimeRangeBn,
 } from './utils/timeSlots';
 // ✅ Lazy load — heavy views & modals (reduces homepage bundle dramatically)
 const BookingSystem = lazy(() => import('./BookingSystem'));
@@ -1015,11 +1016,18 @@ function DoctorModal({ initial, onSave, onClose }) {
 
                   {/* ✅ দিনভিত্তিক স্লট নির্বাচন (ঐচ্ছিক — খালি রাখলে সব বারে প্রযোজ্য) */}
                   <div style={{ marginTop: '10px', paddingTop: '9px', borderTop: '1px dashed #e2e8f0' }}>
-                    <div style={{ fontSize: '11.5px', fontWeight: '600', color: '#475569', marginBottom: '6px' }}>
-                      কোন বারগুলোতে এই সময় থাকবে?{' '}
-                      <span style={{ fontWeight: '400', color: '#64748b' }}>
-                        ({isAllDays ? 'সব বারে প্রযোজ্য' : selectedDays.join(', ')})
+                    <div style={{ fontSize: '11.5px', fontWeight: '600', color: '#475569', marginBottom: '6px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '6px' }}>
+                      <span>
+                        কোন বারগুলোতে এই সময় থাকবে?{' '}
+                        <span style={{ fontWeight: '400', color: '#64748b' }}>
+                          ({isAllDays ? 'সব বারে প্রযোজ্য' : selectedDays.join(', ')})
+                        </span>
                       </span>
+                      {validateTimeFormat(slot.start) && validateTimeFormat(slot.end) && (
+                        <span style={{ fontSize: '11px', fontWeight: '700', color: '#0f766e', background: '#ccfbf1', padding: '2px 8px', borderRadius: '999px' }}>
+                          প্রিভিউ: {formatTimeRangeBn(slot.start, slot.end)}
+                        </span>
+                      )}
                     </div>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px' }}>
                       <button

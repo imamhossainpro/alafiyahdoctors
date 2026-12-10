@@ -12,7 +12,7 @@ import {
   CalendarPlus,
   Share2,
 } from 'lucide-react';
-import { formatSlotLabel } from '../../utils/timeSlots';
+import { formatSlotLabelBn, mergeIdenticalTimeSlots } from '../../utils/timeSlots';
 
 export default function DoctorCard({ doctor, onShowDetails, onBook }) {
   const [imgError, setImgError] = useState(false);
@@ -21,7 +21,7 @@ export default function DoctorCard({ doctor, onShowDetails, onBook }) {
   const chamberDays = Array.isArray(doctor.chamberDays)
     ? doctor.chamberDays
     : [];
-  const timeSlots = Array.isArray(doctor.timeSlots) ? doctor.timeSlots : [];
+  const timeSlots = mergeIdenticalTimeSlots(doctor.timeSlots);
 
   return (
     <article className="ad-doctor-card">
@@ -115,7 +115,7 @@ export default function DoctorCard({ doctor, onShowDetails, onBook }) {
             {timeSlots.map((slot, i) => (
               <span key={i} className="ad-doctor-time-chip">
                 <Clock size={11} />
-                {formatSlotLabel(slot)}
+                {formatSlotLabelBn(slot)}
               </span>
             ))}
           </div>

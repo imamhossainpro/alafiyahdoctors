@@ -14,7 +14,7 @@ import {
   CalendarPlus,
 } from 'lucide-react';
 import { ALL_DOCTORS_DAY_ORDER } from '../../services/allDoctorsService';
-import { getSlotsForDay } from '../../utils/timeSlots';
+import { getSlotsForDay, formatTimeRangeBn, mergeIdenticalTimeSlots } from '../../utils/timeSlots';
 
 export default function DoctorDetailsModal({ doctor, onClose, onBook }) {
   const [imgError, setImgError] = useState(false);
@@ -42,9 +42,12 @@ export default function DoctorDetailsModal({ doctor, onClose, onBook }) {
   // Build day → timeSlots mapping respecting day-specific slots
   const scheduleByDay = chamberDays.map((day) => {
     const daySlots = getSlotsForDay(doctor.timeSlots, day);
+    const merged = mergeIdenticalTimeSlots(
+      daySlots.length > 0 ? daySlots : Array.isArray(doctor.timeSlots) ? doctor.timeSlots.slice(0, 1) : []
+    );
     return {
       day,
-      slots: daySlots.length > 0 ? daySlots : Array.isArray(doctor.timeSlots) ? doctor.timeSlots : [],
+      slots: merged,
     };
   });
 
@@ -147,7 +150,7 @@ export default function DoctorDetailsModal({ doctor, onClose, onBook }) {
                         slots.map((s, i) => (
                           <span key={i} className="ad-modal-schedule-time">
                             <Clock size={11} />
-                            {s.start} – {s.end}
+                            {formatTimeRangeBn(s.start, s.end)}
                           </span>
                         ))
                       ) : (

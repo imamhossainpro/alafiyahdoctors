@@ -23,7 +23,7 @@ import {
   Plus,
 } from 'lucide-react';
 import { distributeDepartmentsIntoColumns } from './utils';
-import { getSlotsForDay, formatTimeSlotsForDay } from '../utils/timeSlots';
+import { formatDayTimeTextBn } from '../utils/timeSlots';
 
 const CANVAS_WIDTH = 1080;
 const CANVAS_HEIGHT = 1350;
@@ -347,7 +347,7 @@ export default function FacebookPosterModal({
         .map((dept) => {
           const docs = (dept.doctors || [])
             .map((doc) => {
-              const dayTime = formatTimeSlotsForDay(doc.timeSlots, panel?.name);
+              const dayTime = formatDayTimeTextBn(doc.timeSlots, panel?.name);
               const time = dayTime ? ` (${dayTime})` : '';
               return `  • ${doc.name}${time}`;
             })
@@ -993,14 +993,8 @@ ${phones.map((p) => `📲 ${p}`).join('\n')}
                               )}
 
                               {(() => {
-                                const daySlots = getSlotsForDay(doc.timeSlots, panel?.name);
-                                const renderSlots =
-                                  daySlots.length > 0
-                                    ? daySlots
-                                    : Array.isArray(doc.timeSlots)
-                                      ? doc.timeSlots
-                                      : [];
-                                if (renderSlots.length === 0) return null;
+                                const dayTimeBn = formatDayTimeTextBn(doc.timeSlots, panel?.name);
+                                if (!dayTimeBn) return null;
                                 return (
                                   <div
                                     style={{
@@ -1010,23 +1004,20 @@ ${phones.map((p) => `📲 ${p}`).join('\n')}
                                       gap: 6,
                                     }}
                                   >
-                                    {renderSlots.map((slot, sIdx) => (
-                                      <span
-                                        key={sIdx}
-                                        style={{
-                                          display: 'inline-block',
-                                          background: '#fef3c7',
-                                          border: '1.5px solid #fcd34d',
-                                          color: '#92400e',
-                                          fontSize: sz(layout.timeSize),
-                                          fontWeight: 800,
-                                          padding: layout.timePad,
-                                          borderRadius: 999,
-                                        }}
-                                      >
-                                        ⏱ সাক্ষাতের সময়: {slot.start} - {slot.end}
-                                      </span>
-                                    ))}
+                                    <span
+                                      style={{
+                                        display: 'inline-block',
+                                        background: '#fef3c7',
+                                        border: '1.5px solid #fcd34d',
+                                        color: '#92400e',
+                                        fontSize: sz(layout.timeSize),
+                                        fontWeight: 800,
+                                        padding: layout.timePad,
+                                        borderRadius: 999,
+                                      }}
+                                    >
+                                      ⏱ সাক্ষাতের সময়ঃ {dayTimeBn}
+                                    </span>
                                   </div>
                                 );
                               })()}
