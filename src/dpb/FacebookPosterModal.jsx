@@ -2,84 +2,172 @@
 // ==================================================
 // 📱 Next-Level Professional Facebook Content Poster Generator (1080×1350 · 4:5 Portrait)
 // ==================================================
-// ✅ Agency-grade deep-navy & medical-teal poster layout designed for Facebook & Instagram Feed
-// ✅ Auto-balanced 3-column department cards (zero vertical gaps) + dynamic font scaling
+// ✅ Select individual or multiple departments (1-click single dept spotlight OR multi-dept)
+// ✅ Adaptive 1 / 2 / 3 columns with LARGE, high-legibility Bengali typography for mobile feeds
+// ✅ Manual font-size fine-tuning (A- / A+) + live scaled preview
 // ✅ Prominent serial hotline numbers, website links & scannable QR code
 // ✅ 1-Click HD PNG Download (2160×2700px @ 2x) + Ready-to-Paste Bengali Facebook Caption
 // ==================================================
 import { useState, useEffect, useRef, useMemo } from 'react';
-import { X, Download, Copy, Check, Loader2, Sparkles, Phone, Globe, MapPin } from 'lucide-react';
-import { distributeDepartmentsIntoColumns, getPosterDensityClass } from './utils';
+import {
+  X,
+  Download,
+  Copy,
+  Check,
+  Loader2,
+  Sparkles,
+  Phone,
+  Globe,
+  MapPin,
+  Minus,
+  Plus,
+} from 'lucide-react';
+import { distributeDepartmentsIntoColumns } from './utils';
 
 const CANVAS_WIDTH = 1080;
 const CANVAS_HEIGHT = 1350;
 
-const DENSITY_STYLES = {
-  'poster-density-spacious': {
-    headerPad: '26px 34px 22px',
-    titleSize: 38,
-    bodyPad: '22px 26px',
-    colGap: 18,
-    cardGap: 16,
-    deptFont: 18,
-    deptPad: '9px 14px',
-    docPad: '11px 14px',
-    nameSize: 21,
-    qualsSize: 12.5,
-    specSize: 14.5,
-    workSize: 12.2,
-    timeSize: 12.5,
-    timePad: '4px 12px',
-  },
-  'poster-density-standard': {
-    headerPad: '22px 32px 18px',
-    titleSize: 35,
-    bodyPad: '18px 22px',
-    colGap: 15,
-    cardGap: 12,
-    deptFont: 16,
-    deptPad: '7px 12px',
-    docPad: '8.5px 12px',
-    nameSize: 18.5,
-    qualsSize: 11.2,
-    specSize: 13,
-    workSize: 11,
-    timeSize: 11.5,
-    timePad: '3px 10px',
-  },
-  'poster-density-compact': {
-    headerPad: '18px 28px 15px',
-    titleSize: 32,
-    bodyPad: '14px 18px',
-    colGap: 13,
-    cardGap: 9,
+function getAdaptiveFacebookLayout(selectedDepts) {
+  const deptCount = selectedDepts.length;
+  const docCount = selectedDepts.reduce((sum, d) => sum + (d.doctors?.length || 0), 0);
+
+  // 1–2 doctors: Ultra-large single-column spotlight card
+  if (docCount <= 2) {
+    return {
+      colCount: 1,
+      headerPad: '28px 38px 24px',
+      titleSize: 40,
+      bodyPad: '30px 44px',
+      colGap: 24,
+      cardGap: 24,
+      deptFont: 28,
+      deptPad: '14px 22px',
+      docPad: '22px 24px',
+      nameSize: 36,
+      qualsSize: 19.5,
+      specSize: 24,
+      workSize: 18.5,
+      timeSize: 21,
+      timePad: '7px 18px',
+      borderLeft: 7,
+      centerBody: true,
+    };
+  }
+
+  // 3–4 doctors: Large readable 1-col (single dept) or 2-col (multi dept)
+  if (docCount <= 4) {
+    const useSingle = deptCount === 1;
+    return {
+      colCount: useSingle ? 1 : 2,
+      headerPad: '26px 36px 22px',
+      titleSize: 38,
+      bodyPad: useSingle ? '24px 40px' : '26px 30px',
+      colGap: 22,
+      cardGap: 20,
+      deptFont: useSingle ? 25 : 23,
+      deptPad: useSingle ? '12px 20px' : '11px 16px',
+      docPad: useSingle ? '15px 20px' : '16px 16px',
+      nameSize: useSingle ? 29 : 27,
+      qualsSize: useSingle ? 16.5 : 15.5,
+      specSize: useSingle ? 20 : 19,
+      workSize: useSingle ? 16 : 15,
+      timeSize: useSingle ? 18 : 17,
+      timePad: '5px 15px',
+      borderLeft: 6,
+      centerBody: true,
+    };
+  }
+
+  // 5–7 doctors: Spacious 2-column cards with big clear text
+  if (docCount <= 7) {
+    return {
+      colCount: 2,
+      headerPad: '24px 34px 20px',
+      titleSize: 36,
+      bodyPad: '22px 28px',
+      colGap: 20,
+      cardGap: 16,
+      deptFont: 21,
+      deptPad: '10px 16px',
+      docPad: '13px 15px',
+      nameSize: 24.5,
+      qualsSize: 14.5,
+      specSize: 17,
+      workSize: 14,
+      timeSize: 15.5,
+      timePad: '4.5px 14px',
+      borderLeft: 5,
+      centerBody: false,
+    };
+  }
+
+  // 8–11 doctors: Crisp 2-column layout (much bigger than 3 columns!)
+  if (docCount <= 11) {
+    return {
+      colCount: 2,
+      headerPad: '20px 32px 17px',
+      titleSize: 34,
+      bodyPad: '16px 24px',
+      colGap: 18,
+      cardGap: 12,
+      deptFont: 18.5,
+      deptPad: '8px 14px',
+      docPad: '9.5px 13px',
+      nameSize: 21.5,
+      qualsSize: 13,
+      specSize: 15,
+      workSize: 12.5,
+      timeSize: 14,
+      timePad: '3.5px 12px',
+      borderLeft: 5,
+      centerBody: false,
+    };
+  }
+
+  // 12–16 doctors: Balanced 3-column with boosted readable fonts
+  if (docCount <= 16) {
+    return {
+      colCount: 3,
+      headerPad: '18px 28px 15px',
+      titleSize: 33,
+      bodyPad: '16px 20px',
+      colGap: 15,
+      cardGap: 11,
+      deptFont: 16.5,
+      deptPad: '7px 12px',
+      docPad: '8.5px 11px',
+      nameSize: 19,
+      qualsSize: 11.8,
+      specSize: 13.5,
+      workSize: 11.4,
+      timeSize: 12.2,
+      timePad: '3px 10px',
+      borderLeft: 4,
+      centerBody: false,
+    };
+  }
+
+  // 17+ doctors: Compact 3-column
+  return {
+    colCount: 3,
+    headerPad: '15px 24px 12px',
+    titleSize: 30,
+    bodyPad: '12px 16px',
+    colGap: 12,
+    cardGap: 8,
     deptFont: 14.5,
-    deptPad: '6px 10px',
-    docPad: '6.5px 10px',
+    deptPad: '5.5px 10px',
+    docPad: '6px 9.5px',
     nameSize: 16.5,
-    qualsSize: 10.2,
-    specSize: 11.8,
-    workSize: 10,
-    timeSize: 10.5,
+    qualsSize: 10.4,
+    specSize: 12,
+    workSize: 10.2,
+    timeSize: 11,
     timePad: '2.5px 9px',
-  },
-  'poster-density-dense': {
-    headerPad: '16px 24px 13px',
-    titleSize: 29,
-    bodyPad: '12px 14px',
-    colGap: 10,
-    cardGap: 7,
-    deptFont: 13,
-    deptPad: '5px 9px',
-    docPad: '5px 9px',
-    nameSize: 14.8,
-    qualsSize: 9.2,
-    specSize: 10.6,
-    workSize: 9.2,
-    timeSize: 9.5,
-    timePad: '2px 8px',
-  },
-};
+    borderLeft: 4,
+    centerBody: false,
+  };
+}
 
 export default function FacebookPosterModal({
   panel,
@@ -91,23 +179,35 @@ export default function FacebookPosterModal({
   const [downloading, setDownloading] = useState(false);
   const [copiedCaption, setCopiedCaption] = useState(false);
   const [qrDataUrl, setQrDataUrl] = useState('');
-  const [previewScale, setPreviewScale] = useState(0.5);
+  const [previewScale, setPreviewScale] = useState(0.46);
+
+  // ✅ Department selection: empty array = "সব বিভাগ" (all selected), non-empty = specific department IDs
+  const [selectedDeptIds, setSelectedDeptIds] = useState([]);
+  // ✅ Manual font multiplier so admin can make text even larger/smaller (0.85 to 1.25)
+  const [fontScale, setFontScale] = useState(1);
+
+  const isAllSelected = selectedDeptIds.length === 0;
+
+  const activeDepartments = useMemo(() => {
+    if (selectedDeptIds.length === 0) return visibleDepartments;
+    const idSet = new Set(selectedDeptIds);
+    const filtered = visibleDepartments.filter((d) => idSet.has(d.id));
+    return filtered.length > 0 ? filtered : visibleDepartments;
+  }, [visibleDepartments, selectedDeptIds]);
+
+  const layout = useMemo(
+    () => getAdaptiveFacebookLayout(activeDepartments),
+    [activeDepartments]
+  );
 
   const columns = useMemo(
-    () => distributeDepartmentsIntoColumns(visibleDepartments, 3),
-    [visibleDepartments]
+    () => distributeDepartmentsIntoColumns(activeDepartments, layout.colCount),
+    [activeDepartments, layout.colCount]
   );
-
-  const densityClass = useMemo(
-    () => getPosterDensityClass(visibleDepartments),
-    [visibleDepartments]
-  );
-
-  const ds = DENSITY_STYLES[densityClass] || DENSITY_STYLES['poster-density-standard'];
 
   const totalDoctors = useMemo(
-    () => visibleDepartments.reduce((sum, d) => sum + (d.doctors?.length || 0), 0),
-    [visibleDepartments]
+    () => activeDepartments.reduce((sum, d) => sum + (d.doctors?.length || 0), 0),
+    [activeDepartments]
   );
 
   const phones = useMemo(() => {
@@ -117,14 +217,36 @@ export default function FacebookPosterModal({
     return raw.length > 0 ? raw : ['01886 776 512', '01886 776 513'];
   }, [footer]);
 
+  const sz = (px) => Number((px * fontScale).toFixed(1));
+
+  // Toggle department cleanly:
+  // - If currently "All", clicking a department selects ONLY that department (1-click single dept post!)
+  // - Otherwise toggles that department in/out of selection
+  const handleToggleDept = (deptId) => {
+    setSelectedDeptIds((prev) => {
+      if (prev.length === 0) {
+        return [deptId];
+      }
+      if (prev.includes(deptId)) {
+        const next = prev.filter((id) => id !== deptId);
+        return next; // empty resets to All
+      }
+      const next = [...prev, deptId];
+      if (next.length >= visibleDepartments.length) {
+        return []; // all selected = All mode
+      }
+      return next;
+    });
+  };
+
   // Responsive preview scaling inside modal
   useEffect(() => {
     const calcScale = () => {
-      const availW = Math.min(window.innerWidth - 48, 760);
-      const availH = window.innerHeight - 210;
+      const availW = Math.min(window.innerWidth - 44, 820);
+      const availH = window.innerHeight - 250;
       const scaleW = availW / CANVAS_WIDTH;
       const scaleH = availH / CANVAS_HEIGHT;
-      setPreviewScale(Math.max(0.24, Math.min(scaleW, scaleH, 0.56)));
+      setPreviewScale(Math.max(0.22, Math.min(scaleW, scaleH, 0.54)));
     };
     calcScale();
     window.addEventListener('resize', calcScale);
@@ -160,6 +282,13 @@ export default function FacebookPosterModal({
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
+  const baseTitle = panel?.title || panel?.name || 'বিশেষজ্ঞ ডাক্তার তালিকা';
+  const singleSelectedDept =
+    !isAllSelected && activeDepartments.length === 1 ? activeDepartments[0] : null;
+  const posterHeadline = singleSelectedDept
+    ? `${singleSelectedDept.name} · ${baseTitle}`
+    : baseTitle;
+
   const handleDownloadFacebookPNG = async () => {
     if (!posterRef.current || downloading) return;
     setDownloading(true);
@@ -189,11 +318,17 @@ export default function FacebookPosterModal({
         },
       });
 
-      const link = document.createElement('a');
-      const safeTitle = (panel?.title || panel?.name || 'alafiyah-doctors')
+      const deptSuffix = singleSelectedDept
+        ? `_${singleSelectedDept.name}`
+        : !isAllSelected
+          ? `_${activeDepartments.length}depts`
+          : '';
+      const safeName = `${baseTitle}${deptSuffix}`
         .replace(/[^\u0980-\u09FFA-Za-z0-9\-_\s]/g, '')
         .trim();
-      link.download = `${safeTitle || 'alafiyah'}_facebook_poster.png`;
+
+      const link = document.createElement('a');
+      link.download = `${safeName || 'alafiyah'}_facebook_poster.png`;
       link.href = canvas.toDataURL('image/png');
       link.click();
     } catch (err) {
@@ -205,11 +340,29 @@ export default function FacebookPosterModal({
   };
 
   const handleCopyCaption = async () => {
-    const deptNames = visibleDepartments.map((d) => d.name).filter(Boolean).join(', ');
-    const caption = `🏥 ${panel?.title || 'বিশেষজ্ঞ ডাক্তার তালিকা'} — আল-আফিয়াহ হসপিটাল অ্যান্ড ডায়াগনস্টিক সেন্টার
+    let doctorLines;
+    if (activeDepartments.length <= 3 && totalDoctors <= 8) {
+      doctorLines = activeDepartments
+        .map((dept) => {
+          const docs = (dept.doctors || [])
+            .map((doc) => {
+              const time = doc.timeSlots?.[0]
+                ? ` (${doc.timeSlots[0].start} - ${doc.timeSlots[0].end})`
+                : '';
+              return `  • ${doc.name}${time}`;
+            })
+            .join('\n');
+          return `🩺 ${dept.name}:\n${docs}`;
+        })
+        .join('\n\n');
+    } else {
+      const deptNames = activeDepartments.map((d) => d.name).filter(Boolean).join(', ');
+      doctorLines = `👨‍⚕️ আজকের বিভাগসমূহ (${totalDoctors} জন বিশেষজ্ঞ):\n${deptNames}`;
+    }
 
-👨‍⚕️ আজকের বিভাগসমূহ (${totalDoctors} জন বিশেষজ্ঞ):
-${deptNames}
+    const caption = `🏥 ${posterHeadline} — আল-আফিয়াহ হসপিটাল অ্যান্ড ডায়াগনস্টিক সেন্টার
+
+${doctorLines}
 
 ✅ ঘরে বসেই ১ মিনিটে অনলাইন সিরিয়াল নিন:
 🌐 https://doctors.alafiyahhospital.com
@@ -231,8 +384,6 @@ ${phones.map((p) => `📲 ${p}`).join('\n')}
     }
   };
 
-  const panelTitle = panel?.title || panel?.name || 'বিশেষজ্ঞ ডাক্তার তালিকা';
-
   return (
     <div
       role="dialog"
@@ -241,13 +392,13 @@ ${phones.map((p) => `📲 ${p}`).join('\n')}
         position: 'fixed',
         inset: 0,
         zIndex: 100000,
-        background: 'rgba(10, 22, 42, 0.82)',
+        background: 'rgba(10, 22, 42, 0.84)',
         backdropFilter: 'blur(6px)',
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
-        padding: 14,
+        padding: 12,
         fontFamily: "'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif",
       }}
       onClick={(e) => {
@@ -258,21 +409,21 @@ ${phones.map((p) => `📲 ${p}`).join('\n')}
       <div
         style={{
           width: '100%',
-          maxWidth: 780,
+          maxWidth: 860,
           background: '#0f172a',
           color: '#ffffff',
           borderRadius: '16px 16px 0 0',
-          padding: '12px 16px',
+          padding: '11px 16px',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
           gap: 10,
           flexWrap: 'wrap',
           border: '1px solid rgba(255,255,255,0.12)',
-          borderBottom: 'none',
+          borderBottom: '1px solid rgba(255,255,255,0.1)',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           <span
             style={{
               display: 'inline-flex',
@@ -285,11 +436,80 @@ ${phones.map((p) => `📲 ${p}`).join('\n')}
               fontWeight: 700,
             }}
           >
-            <Sparkles size={13} /> Facebook 4:5 (1080×1350 HD)
+            <Sparkles size={13} /> Facebook 4:5 HD
           </span>
-          <span style={{ fontSize: 13.5, fontWeight: 700, color: '#e2e8f0' }}>
-            সোশ্যাল মিডিয়া প্রোফেশনাল পোস্টার
-          </span>
+
+          {/* Font Size Fine-Tuner */}
+          <div
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 4,
+              background: 'rgba(255,255,255,0.08)',
+              border: '1px solid rgba(255,255,255,0.16)',
+              borderRadius: 9,
+              padding: '3px 6px',
+              fontSize: 12,
+              fontWeight: 700,
+            }}
+          >
+            <span style={{ color: '#94a3b8', marginRight: 2 }}>ফন্ট:</span>
+            <button
+              type="button"
+              onClick={() => setFontScale((s) => Math.max(0.85, Number((s - 0.05).toFixed(2))))}
+              aria-label="ফন্ট ছোট করুন"
+              style={{
+                width: 24,
+                height: 24,
+                borderRadius: 6,
+                border: 'none',
+                background: 'rgba(255,255,255,0.14)',
+                color: '#fff',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: 'pointer',
+              }}
+            >
+              <Minus size={13} />
+            </button>
+            <button
+              type="button"
+              onClick={() => setFontScale(1)}
+              title="ডিফল্ট ফন্ট সাইজ"
+              style={{
+                background: 'transparent',
+                border: 'none',
+                color: '#e2e8f0',
+                fontSize: 11.5,
+                fontWeight: 700,
+                cursor: 'pointer',
+                minWidth: 42,
+                fontFamily: 'inherit',
+              }}
+            >
+              {Math.round(fontScale * 100)}%
+            </button>
+            <button
+              type="button"
+              onClick={() => setFontScale((s) => Math.min(1.25, Number((s + 0.05).toFixed(2))))}
+              aria-label="ফন্ট বড় করুন"
+              style={{
+                width: 24,
+                height: 24,
+                borderRadius: 6,
+                border: 'none',
+                background: 'rgba(255,255,255,0.14)',
+                color: '#fff',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: 'pointer',
+              }}
+            >
+              <Plus size={13} />
+            </button>
+          </div>
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
@@ -300,7 +520,7 @@ ${phones.map((p) => `📲 ${p}`).join('\n')}
               display: 'inline-flex',
               alignItems: 'center',
               gap: 6,
-              padding: '8px 13px',
+              padding: '7.5px 12px',
               borderRadius: 10,
               border: '1px solid rgba(255,255,255,0.22)',
               background: copiedCaption ? '#16a34a' : 'rgba(255,255,255,0.08)',
@@ -312,7 +532,7 @@ ${phones.map((p) => `📲 ${p}`).join('\n')}
             }}
           >
             {copiedCaption ? <Check size={14} /> : <Copy size={14} />}
-            {copiedCaption ? 'ক্যাপশন কপি হয়েছে!' : 'ফেসবুক ক্যাপশন কপি'}
+            {copiedCaption ? 'ক্যাপশন কপি হয়েছে!' : 'ক্যাপশন কপি'}
           </button>
 
           <button
@@ -323,7 +543,7 @@ ${phones.map((p) => `📲 ${p}`).join('\n')}
               display: 'inline-flex',
               alignItems: 'center',
               gap: 6,
-              padding: '8px 16px',
+              padding: '7.5px 15px',
               borderRadius: 10,
               border: 'none',
               background: 'linear-gradient(135deg, #0d9488, #1877f2)',
@@ -369,19 +589,123 @@ ${phones.map((p) => `📲 ${p}`).join('\n')}
         </div>
       </div>
 
+      {/* ✅ Department Selector Strip (1-Click Single Dept OR Multi-Dept) */}
+      <div
+        style={{
+          width: '100%',
+          maxWidth: 860,
+          background: '#162238',
+          padding: '10px 14px',
+          borderLeft: '1px solid rgba(255,255,255,0.12)',
+          borderRight: '1px solid rgba(255,255,255,0.12)',
+          borderBottom: '1px solid rgba(255,255,255,0.1)',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 7,
+        }}
+      >
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 8,
+            flexWrap: 'wrap',
+            fontSize: 12,
+            color: '#94a3b8',
+          }}
+        >
+          <span>
+            <strong style={{ color: '#5eead4' }}>বিভাগ সিলেক্ট করুন:</strong> যেকোনো ১টি বা একাধিক বিভাগ বেছে নিলে ফন্ট অটোমেটিক বড় ও স্পষ্ট হবে
+          </span>
+          <span style={{ color: '#e2e8f0', fontWeight: 700 }}>
+            নির্বাচিত: {activeDepartments.length}টি বিভাগ · {totalDoctors} জন ডাক্তার ({layout.colCount} কলাম)
+          </span>
+        </div>
+
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 6,
+            flexWrap: 'wrap',
+            maxHeight: 82,
+            overflowY: 'auto',
+          }}
+        >
+          <button
+            type="button"
+            onClick={() => setSelectedDeptIds([])}
+            style={{
+              padding: '5px 11px',
+              borderRadius: 999,
+              border: isAllSelected ? '1.5px solid #2dd4bf' : '1px solid rgba(255,255,255,0.2)',
+              background: isAllSelected ? '#0d9488' : 'rgba(255,255,255,0.06)',
+              color: '#ffffff',
+              fontSize: 12,
+              fontWeight: 700,
+              cursor: 'pointer',
+              fontFamily: 'inherit',
+            }}
+          >
+            {isAllSelected ? '✓ ' : ''}সব বিভাগ ({visibleDepartments.length})
+          </button>
+
+          {visibleDepartments.map((dept) => {
+            const active = !isAllSelected && selectedDeptIds.includes(dept.id);
+            const accent = dept.color || '#1c5fa8';
+            return (
+              <button
+                key={dept.id}
+                type="button"
+                onClick={() => handleToggleDept(dept.id)}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  padding: '5px 11px',
+                  borderRadius: 999,
+                  border: active ? `1.5px solid ${accent}` : '1px solid rgba(255,255,255,0.18)',
+                  background: active ? accent : 'rgba(255,255,255,0.06)',
+                  color: '#ffffff',
+                  fontSize: 12,
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  fontFamily: 'inherit',
+                }}
+              >
+                <span
+                  style={{
+                    width: 8,
+                    height: 8,
+                    borderRadius: '50%',
+                    background: active ? '#ffffff' : accent,
+                    flexShrink: 0,
+                  }}
+                />
+                <span>
+                  {active ? '✓ ' : ''}
+                  {dept.name} ({dept.doctors?.length || 0})
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       {/* Preview Stage */}
       <div
         style={{
           width: '100%',
-          maxWidth: 780,
+          maxWidth: 860,
           background: '#1e293b',
           borderRadius: '0 0 16px 16px',
-          padding: 16,
+          padding: 14,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
           overflow: 'auto',
-          maxHeight: 'calc(100vh - 110px)',
+          maxHeight: 'calc(100vh - 200px)',
           border: '1px solid rgba(255,255,255,0.12)',
           borderTop: 'none',
         }}
@@ -421,7 +745,7 @@ ${phones.map((p) => `📲 ${p}`).join('\n')}
             <div
               style={{
                 background: 'linear-gradient(135deg, #09264a 0%, #144e8c 54%, #0d8a80 100%)',
-                padding: ds.headerPad,
+                padding: layout.headerPad,
                 color: '#ffffff',
                 position: 'relative',
                 overflow: 'hidden',
@@ -429,7 +753,6 @@ ${phones.map((p) => `📲 ${p}`).join('\n')}
                 borderBottom: '5px solid #2dd4bf',
               }}
             >
-              {/* Subtle decorative geometric rings */}
               <div
                 style={{
                   position: 'absolute',
@@ -469,8 +792,8 @@ ${phones.map((p) => `📲 ${p}`).join('\n')}
                 <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
                   <div
                     style={{
-                      width: 58,
-                      height: 58,
+                      width: 60,
+                      height: 60,
                       borderRadius: 14,
                       background: '#ffffff',
                       padding: 4,
@@ -484,13 +807,18 @@ ${phones.map((p) => `📲 ${p}`).join('\n')}
                     <img
                       src="/pwa-192x192.png"
                       alt="আল-আফিয়াহ হসপিটাল"
-                      style={{ width: '100%', height: '100%', objectFit: 'contain', borderRadius: 10 }}
+                      style={{
+                        width: '100%',
+                        height: '100%',
+                        objectFit: 'contain',
+                        borderRadius: 10,
+                      }}
                     />
                   </div>
                   <div style={{ textAlign: 'left' }}>
                     <div
                       style={{
-                        fontSize: 23,
+                        fontSize: 24,
                         fontWeight: 800,
                         letterSpacing: '0.2px',
                         lineHeight: 1.15,
@@ -501,8 +829,8 @@ ${phones.map((p) => `📲 ${p}`).join('\n')}
                     </div>
                     <div
                       style={{
-                        fontSize: 13.5,
-                        fontWeight: 500,
+                        fontSize: 14,
+                        fontWeight: 600,
                         color: '#bae6fd',
                         marginTop: 2,
                         display: 'flex',
@@ -526,11 +854,11 @@ ${phones.map((p) => `📲 ${p}`).join('\n')}
                     flexShrink: 0,
                   }}
                 >
-                  <div style={{ fontSize: 12, fontWeight: 700, color: '#5eead4' }}>
+                  <div style={{ fontSize: 12.5, fontWeight: 700, color: '#5eead4' }}>
                     ● অনলাইন সিরিয়াল চালু
                   </div>
-                  <div style={{ fontSize: 14.5, fontWeight: 800, color: '#ffffff', marginTop: 1 }}>
-                    মোট {totalDoctors} জন বিশেষজ্ঞ
+                  <div style={{ fontSize: 15, fontWeight: 800, color: '#ffffff', marginTop: 1 }}>
+                    {totalDoctors} জন বিশেষজ্ঞ চিকিৎসক
                   </div>
                 </div>
               </div>
@@ -549,30 +877,33 @@ ${phones.map((p) => `📲 ${p}`).join('\n')}
                     display: 'inline-block',
                     padding: '6px 32px',
                     borderRadius: 999,
-                    background: 'linear-gradient(90deg, rgba(255,255,255,0.12), rgba(255,255,255,0.22), rgba(255,255,255,0.12))',
-                    border: '1px solid rgba(255,255,255,0.28)',
-                    fontSize: ds.titleSize,
+                    background: singleSelectedDept
+                      ? `linear-gradient(120deg, ${singleSelectedDept.color || '#0d9488'}, rgba(15, 23, 42, 0.45))`
+                      : 'linear-gradient(90deg, rgba(255,255,255,0.12), rgba(255,255,255,0.22), rgba(255,255,255,0.12))',
+                    border: '1.5px solid rgba(255,255,255,0.38)',
+                    fontSize: sz(layout.titleSize),
                     fontWeight: 800,
                     color: '#ffffff',
                     lineHeight: 1.25,
                     letterSpacing: '0.3px',
-                    textShadow: '0 2px 10px rgba(0,0,0,0.22)',
+                    textShadow: '0 2px 10px rgba(0,0,0,0.25)',
                   }}
                 >
-                  {panelTitle}
+                  {posterHeadline}
                 </div>
               </div>
             </div>
 
-            {/* 2. BALANCED 3-COLUMN ELEVATED DEPARTMENT CARDS */}
+            {/* 2. ADAPTIVE 1 / 2 / 3 COLUMN ELEVATED DEPARTMENT CARDS (BIG READABLE FONTS) */}
             <div
               style={{
                 flex: 1,
-                padding: ds.bodyPad,
+                padding: layout.bodyPad,
                 display: 'grid',
-                gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
-                gap: ds.colGap,
-                alignItems: 'start',
+                gridTemplateColumns: `repeat(${layout.colCount}, minmax(0, 1fr))`,
+                gap: layout.colGap,
+                alignItems: layout.centerBody ? 'center' : 'start',
+                alignContent: layout.centerBody ? 'center' : 'start',
                 overflow: 'hidden',
               }}
             >
@@ -582,7 +913,7 @@ ${phones.map((p) => `📲 ${p}`).join('\n')}
                   style={{
                     display: 'flex',
                     flexDirection: 'column',
-                    gap: ds.cardGap,
+                    gap: layout.cardGap,
                     minWidth: 0,
                   }}
                 >
@@ -593,9 +924,9 @@ ${phones.map((p) => `📲 ${p}`).join('\n')}
                         key={dept.id}
                         style={{
                           background: '#ffffff',
-                          borderRadius: 14,
-                          border: '1px solid #dbe7f3',
-                          boxShadow: '0 4px 12px rgba(15, 23, 42, 0.05)',
+                          borderRadius: 16,
+                          border: '1.5px solid #d5e4f2',
+                          boxShadow: '0 6px 18px rgba(15, 23, 42, 0.06)',
                           overflow: 'hidden',
                         }}
                       >
@@ -604,8 +935,8 @@ ${phones.map((p) => `📲 ${p}`).join('\n')}
                           style={{
                             background: `linear-gradient(120deg, ${accent}, ${accent}dd)`,
                             color: '#ffffff',
-                            padding: ds.deptPad,
-                            fontSize: ds.deptFont,
+                            padding: layout.deptPad,
+                            fontSize: sz(layout.deptFont),
                             fontWeight: 800,
                             display: 'flex',
                             alignItems: 'center',
@@ -616,9 +947,9 @@ ${phones.map((p) => `📲 ${p}`).join('\n')}
                           <span>{dept.name}</span>
                           <span
                             style={{
-                              fontSize: Math.max(10, ds.deptFont - 4),
+                              fontSize: Math.max(11, sz(layout.deptFont - 4.5)),
                               background: 'rgba(255,255,255,0.22)',
-                              padding: '1px 8px',
+                              padding: '2px 10px',
                               borderRadius: 999,
                               fontWeight: 700,
                             }}
@@ -633,18 +964,18 @@ ${phones.map((p) => `📲 ${p}`).join('\n')}
                             <div
                               key={doc.id}
                               style={{
-                                padding: ds.docPad,
-                                borderTop: dIdx === 0 ? 'none' : '1px dashed #e2e8f0',
-                                borderLeft: `4px solid ${accent}`,
+                                padding: layout.docPad,
+                                borderTop: dIdx === 0 ? 'none' : '1.5px dashed #dce6f1',
+                                borderLeft: `${layout.borderLeft}px solid ${accent}`,
                                 textAlign: 'left',
                               }}
                             >
                               <div
                                 style={{
-                                  fontSize: ds.nameSize,
+                                  fontSize: sz(layout.nameSize),
                                   fontWeight: 800,
-                                  color: '#0f3b72',
-                                  lineHeight: 1.2,
+                                  color: '#0b356b',
+                                  lineHeight: 1.22,
                                 }}
                               >
                                 {doc.name}
@@ -653,10 +984,11 @@ ${phones.map((p) => `📲 ${p}`).join('\n')}
                               {doc.quals && (
                                 <div
                                   style={{
-                                    fontSize: ds.qualsSize,
+                                    fontSize: sz(layout.qualsSize),
                                     color: '#334155',
-                                    lineHeight: 1.32,
-                                    marginTop: 2,
+                                    lineHeight: 1.38,
+                                    marginTop: 3,
+                                    fontWeight: 500,
                                   }}
                                 >
                                   {doc.quals}
@@ -666,11 +998,11 @@ ${phones.map((p) => `📲 ${p}`).join('\n')}
                               {(doc.specialty || doc.spec) && (
                                 <div
                                   style={{
-                                    fontSize: ds.specSize,
+                                    fontSize: sz(layout.specSize),
                                     fontWeight: 700,
                                     color: accent,
-                                    lineHeight: 1.25,
-                                    marginTop: 2,
+                                    lineHeight: 1.3,
+                                    marginTop: 3,
                                   }}
                                 >
                                   {doc.specialty || doc.spec}
@@ -680,10 +1012,11 @@ ${phones.map((p) => `📲 ${p}`).join('\n')}
                               {(doc.workplace || doc.inst) && (
                                 <div
                                   style={{
-                                    fontSize: ds.workSize,
+                                    fontSize: sz(layout.workSize),
                                     color: '#475569',
-                                    lineHeight: 1.28,
-                                    marginTop: 1.5,
+                                    lineHeight: 1.32,
+                                    marginTop: 2.5,
+                                    fontWeight: 500,
                                   }}
                                 >
                                   {doc.workplace || doc.inst}
@@ -693,10 +1026,10 @@ ${phones.map((p) => `📲 ${p}`).join('\n')}
                               {Array.isArray(doc.timeSlots) && doc.timeSlots.length > 0 && (
                                 <div
                                   style={{
-                                    marginTop: 5,
+                                    marginTop: 7,
                                     display: 'flex',
                                     flexWrap: 'wrap',
-                                    gap: 4,
+                                    gap: 6,
                                   }}
                                 >
                                   {doc.timeSlots.map((slot, sIdx) => (
@@ -705,15 +1038,15 @@ ${phones.map((p) => `📲 ${p}`).join('\n')}
                                       style={{
                                         display: 'inline-block',
                                         background: '#fef3c7',
-                                        border: '1px solid #fde68a',
+                                        border: '1.5px solid #fcd34d',
                                         color: '#92400e',
-                                        fontSize: ds.timeSize,
-                                        fontWeight: 700,
-                                        padding: ds.timePad,
+                                        fontSize: sz(layout.timeSize),
+                                        fontWeight: 800,
+                                        padding: layout.timePad,
                                         borderRadius: 999,
                                       }}
                                     >
-                                      ⏱ {slot.start} - {slot.end}
+                                      ⏱ সাক্ষাতের সময়: {slot.start} - {slot.end}
                                     </span>
                                   ))}
                                 </div>
@@ -750,10 +1083,10 @@ ${phones.map((p) => `📲 ${p}`).join('\n')}
                 <div style={{ flex: 1.25, textAlign: 'left' }}>
                   <div
                     style={{
-                      fontSize: 15,
+                      fontSize: 16,
                       fontWeight: 700,
                       color: '#5eead4',
-                      marginBottom: 7,
+                      marginBottom: 8,
                       display: 'flex',
                       alignItems: 'center',
                       gap: 6,
@@ -773,9 +1106,9 @@ ${phones.map((p) => `📲 ${p}`).join('\n')}
                           gap: 8,
                           background: '#ffffff',
                           color: '#0b2e59',
-                          padding: '7px 16px',
+                          padding: '8px 16px',
                           borderRadius: 12,
-                          fontSize: 21,
+                          fontSize: 22,
                           fontWeight: 800,
                           letterSpacing: '0.4px',
                           boxShadow: '0 4px 14px rgba(0,0,0,0.2)',
@@ -788,7 +1121,7 @@ ${phones.map((p) => `📲 ${p}`).join('\n')}
                   </div>
                 </div>
 
-                {/* Center/Right: Website Card + Scannable QR */}
+                {/* Right: Website Card + Scannable QR */}
                 <div
                   style={{
                     display: 'flex',
@@ -803,7 +1136,7 @@ ${phones.map((p) => `📲 ${p}`).join('\n')}
                   <div style={{ textAlign: 'right' }}>
                     <div
                       style={{
-                        fontSize: 12.5,
+                        fontSize: 13,
                         fontWeight: 700,
                         color: '#fef08a',
                         marginBottom: 3,
@@ -816,7 +1149,7 @@ ${phones.map((p) => `📲 ${p}`).join('\n')}
                         display: 'inline-flex',
                         alignItems: 'center',
                         gap: 6,
-                        fontSize: 17.5,
+                        fontSize: 18,
                         fontWeight: 800,
                         color: '#ffffff',
                       }}
@@ -826,7 +1159,7 @@ ${phones.map((p) => `📲 ${p}`).join('\n')}
                     </div>
                     <div
                       style={{
-                        fontSize: 12.5,
+                        fontSize: 13,
                         color: '#cbd5e1',
                         marginTop: 2,
                         fontWeight: 600,
@@ -849,11 +1182,11 @@ ${phones.map((p) => `📲 ${p}`).join('\n')}
                       <img
                         src={qrDataUrl}
                         alt="QR Code"
-                        style={{ width: 66, height: 66, display: 'block' }}
+                        style={{ width: 68, height: 68, display: 'block' }}
                       />
                       <div
                         style={{
-                          fontSize: 9,
+                          fontSize: 9.5,
                           fontWeight: 800,
                           color: '#0b2e59',
                           marginTop: 2,
@@ -875,7 +1208,7 @@ ${phones.map((p) => `📲 ${p}`).join('\n')}
                   display: 'flex',
                   justifyContent: 'space-between',
                   alignItems: 'center',
-                  fontSize: 12.5,
+                  fontSize: 13,
                   color: '#cbd5e1',
                   fontWeight: 600,
                 }}
