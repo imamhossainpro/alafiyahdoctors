@@ -12,7 +12,6 @@ import { useNavigate } from 'react-router-dom';
 import { Bell, BellRing, Check, Stethoscope, Smartphone, BellOff } from 'lucide-react';
 import { db, collection, onSnapshot, query, where, limit, doc, updateDoc } from '../firebase';
 import { useAuth } from '../context/AuthContext';
-import { getAuthHeaders } from '../utils/authHeader';
 import {
   getNotificationPermission,
   isNotificationSupported,
@@ -152,7 +151,6 @@ const BellCSS = `
   font-size: 12px;
   border-bottom: 1px solid #f1f5f9;
 }
-.push-status-bar.enabled { background: #f0fdf4; color: #166534; }
 .push-status-bar.denied { background: #fef2f2; color: #991b1b; }
 .notification-list { max-height: 360px; overflow-y: auto; padding: 0; }
 .notification-item {
@@ -265,9 +263,7 @@ export default function NotificationBell({ user: propUser, onOpenDashboard }) {
   const [loading, setLoading] = useState(true);
   const [pushPermission, setPushPermission] = useState(() => getNotificationPermission());
   const [enablingPush, setEnablingPush] = useState(false);
-  const [testingPush, setTestingPush] = useState(false);
   const [pushFeedback, setPushFeedback] = useState('');
-  const fcmTokenRef = useRef(null);
 
   const wrapperRef = useRef(null);
   const prevIdsRef = useRef(new Set());
@@ -299,9 +295,6 @@ export default function NotificationBell({ user: propUser, onOpenDashboard }) {
     if (getNotificationPermission() === 'granted') {
       syncedPushUidRef.current = userUid;
       registerAdminWebPush(user, { requestPermission: false, hospitalId: HOSPITAL_ID })
-        .then((res) => {
-          if (res?.token) fcmTokenRef.current = res.token;
-        })
         .catch(() => {});
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -403,66 +396,12 @@ export default function NotificationBell({ user: propUser, onOpenDashboard }) {
       });
       setPushPermission(getNotificationPermission());
       if (res?.token) {
-        fcmTokenRef.current = res.token;
         setPushFeedback('✅ ব্যাকগ্রাউন্ড মোবাইল পুশ রেজিস্টার হয়েছে!');
       } else if (res?.warning) {
         setPushFeedback(`⚠️ ${res.warning}`);
       }
     } finally {
       setEnablingPush(false);
-    }
-  };
-
-  const handleTestMobilePush = async () => {
-    if (!user?.uid || testingPush) return;
-    setTestingPush(true);
-    setPushFeedback('');
-    try {
-      let token = fcmTokenRef.current;
-      if (!token) {
-        const reg = await registerAdminWebPush(user, {
-          requestPermission: true,
-          hospitalId: HOSPITAL_ID,
-        });
-        setPushPermission(getNotificationPermission());
-        if (reg?.token) {
-          token = reg.token;
-          fcmTokenRef.current = token;
-        }
-      }
-
-      if (token) {
-        const headers = await getAuthHeaders({ 'Content-Type': 'application/json' });
-        const resp = await fetch('/api/notify-booking', {
-          method: 'POST',
-          headers,
-          body: JSON.stringify({ hospitalId: HOSPITAL_ID, testMode: true, token }),
-        });
-        const data = await resp.json().catch(() => ({}));
-        if (resp.ok && data.success) {
-          setPushFeedback('✅ টেস্ট পুশ পাঠানো হয়েছে! উপরের নোটিফিকেশন বার চেক করুন।');
-          return;
-        }
-        setPushFeedback(`⚠️ সার্ভার পুশ ত্রুটি: ${data.error || resp.status}`);
-        return;
-      }
-
-      // Fallback local notification test if FCM token unavailable
-      const ok = await showMobileNotification({
-        title: '🆕 লোকাল টেস্ট নোটিফিকেশন',
-        body: 'বুকিং এলে এভাবেই আপনার মোবাইলের নোটিফিকেশন বারে দেখাবে।',
-        url: '/dashboard',
-        tag: `local-test-${Date.now()}`,
-      });
-      setPushFeedback(
-        ok
-          ? '⚠️ শুধু অ্যাপ খোলা অবস্থায় কাজ করছে (FCM টোকেন পাওয়া যায়নি)'
-          : '❌ ফোনের নোটিফিকেশন পারমিশন Allow করা নেই'
-      );
-    } catch (err) {
-      setPushFeedback(`❌ ত্রুটি: ${err.message}`);
-    } finally {
-      setTestingPush(false);
     }
   };
 
@@ -558,33 +497,6 @@ export default function NotificationBell({ user: propUser, onOpenDashboard }) {
                 disabled={enablingPush}
               >
                 {enablingPush ? 'চালু হচ্ছে...' : 'চালু করুন'}
-              </button>
-            </div>
-          )}
-
-          {isStaff && pushPermission === 'granted' && (
-            <div className="push-status-bar enabled" style={{ justifyContent: 'space-between' }}>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                <Smartphone size={14} />
-                <span>মোবাইল নোটিফিকেশন চালু আছে</span>
-              </span>
-              <button
-                type="button"
-                onClick={handleTestMobilePush}
-                disabled={testingPush}
-                style={{
-                  background: '#166534',
-                  color: '#fff',
-                  border: 'none',
-                  borderRadius: '6px',
-                  padding: '4px 8px',
-                  fontSize: '11.5px',
-                  fontWeight: 700,
-                  cursor: testingPush ? 'not-allowed' : 'pointer',
-                  fontFamily: 'inherit',
-                }}
-              >
-                {testingPush ? 'পাঠানো হচ্ছে...' : 'টেস্ট পাঠান'}
               </button>
             </div>
           )}
