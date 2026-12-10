@@ -17,9 +17,10 @@ export const config = {
 };
 
 const GEMINI_MODELS = [
-  'gemini-2.5-flash',
-  'gemini-2.5-flash-lite',
-  'gemini-2.0-flash',
+  'gemini-flash-lite-latest',
+  'gemini-3.5-flash-lite',
+  'gemini-flash-latest',
+  'gemini-3.8-flash',
 ];
 
 // ==================================================
@@ -420,13 +421,13 @@ async function callGeminiWithFallback({ apiKey, systemInstruction, contents }) {
 
     const generationConfig = {
       temperature: 0.55,
-      maxOutputTokens: 900,
+      maxOutputTokens: 1000,
       responseMimeType: 'application/json',
     };
 
-    // Disable thinking tokens on 2.5 models for instant replies & full JSON budget
-    if (model.startsWith('gemini-2.5')) {
-      generationConfig.thinkingConfig = { thinkingBudget: 0 };
+    // Keep latency instant on flash-lite models
+    if (model.includes('flash-lite')) {
+      generationConfig.thinkingConfig = { thinkingLevel: 'minimal' };
     }
 
     const body = {
@@ -450,7 +451,8 @@ async function callGeminiWithFallback({ apiKey, systemInstruction, contents }) {
       if (response.ok) {
         const data = await response.json();
         const text = data?.candidates?.[0]?.content?.parts
-          ?.map((p) => p?.text || '')
+          ?.filter((p) => !p?.thought && typeof p?.text === 'string')
+          .map((p) => p.text)
           .join('')
           .trim();
         if (text) {
