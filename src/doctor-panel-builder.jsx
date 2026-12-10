@@ -1323,7 +1323,10 @@ function DeptHeader({ dept }) {
 // ==================================================
 function PreviewPanel({ panel, departments, checkedIds, footer, onBack, user }) {
   const printRef = useRef(null);
-  const isAdmin = user?.role === 'admin';
+  const canExportPoster = Boolean(
+    user?.approved !== false &&
+      ['admin', 'sub-admin', 'editor', 'moderator', 'super-admin', 'super_admin'].includes(user?.role)
+  );
   const { currentHospital } = useHospital();
   const hospitalId = currentHospital?.id || 'alafiyah_main';
 
@@ -1366,8 +1369,8 @@ function PreviewPanel({ panel, departments, checkedIds, footer, onBack, user }) 
     panelDay === today; // fallback
 
   const handlePrint = () => {
-    if (!isAdmin) {
-      alert('❌ শুধুমাত্র অ্যাডমিন প্রিন্ট করতে পারবেন।');
+    if (!canExportPoster) {
+      alert('❌ শুধুমাত্র অ্যাডমিন/স্টাফ প্রিন্ট করতে পারবেন।');
       return;
     }
     window.print();
@@ -1379,8 +1382,8 @@ function PreviewPanel({ panel, departments, checkedIds, footer, onBack, user }) 
     );
 
   const downloadPNG = async () => {
-    if (!isAdmin) {
-      alert('❌ শুধুমাত্র অ্যাডমিন PNG ডাউনলোড করতে পারবেন।');
+    if (!canExportPoster) {
+      alert('❌ শুধুমাত্র অ্যাডমিন/স্টাফ PNG ডাউনলোড করতে পারবেন।');
       return;
     }
     const element = printRef.current;
@@ -1410,8 +1413,8 @@ function PreviewPanel({ panel, departments, checkedIds, footer, onBack, user }) 
   };
 
   const downloadPDF = async () => {
-    if (!isAdmin) {
-      alert('❌ শুধুমাত্র অ্যাডমিন PDF ডাউনলোড করতে পারবেন।');
+    if (!canExportPoster) {
+      alert('❌ শুধুমাত্র অ্যাডমিন/স্টাফ PDF ডাউনলোড করতে পারবেন।');
       return;
     }
     const element = printRef.current;
@@ -1522,7 +1525,7 @@ function PreviewPanel({ panel, departments, checkedIds, footer, onBack, user }) 
 
   return (
     <div className="preview-wrap">
-      {isAdmin && (
+      {canExportPoster && (
         <div className="preview-toolbar no-print">
           {onBack && (
             <button className="btn btn-outline" onClick={onBack} style={{ marginRight: 'auto' }}>
@@ -1564,7 +1567,7 @@ function PreviewPanel({ panel, departments, checkedIds, footer, onBack, user }) 
         </div>
       )}
 
-      {isAdmin && showFbPoster && (
+      {canExportPoster && showFbPoster && (
         <Suspense fallback={null}>
           <FacebookPosterModal
             panel={panel}
