@@ -223,8 +223,8 @@ function buildDoctorDirectory(departments = [], panels = [], overrides = [], cus
         deptId: dept.id || '',
         deptName,
         quals: doc.quals || '',
-        spec: doc.spec || '',
-        inst: doc.inst || '',
+        spec: doc.specialty || doc.spec || '',
+        inst: doc.workplace || doc.inst || '',
         timeSlots,
         timeText,
         imageUrl: doc.imageUrl && !String(doc.imageUrl).startsWith('data:') ? doc.imageUrl : '',
@@ -250,8 +250,8 @@ function buildDoctorDirectory(departments = [], panels = [], overrides = [], cus
         deptId: snap.deptId || '',
         deptName: snap.deptName || 'বিশেষজ্ঞ চিকিৎসক',
         quals: snap.quals || '',
-        spec: snap.spec || '',
-        inst: snap.inst || '',
+        spec: snap.specialty || snap.spec || '',
+        inst: snap.workplace || snap.inst || '',
         timeSlots,
         timeText: timeSlots.length
           ? timeSlots.map((t) => `${t.start || ''} - ${t.end || ''}`).join(', ')
@@ -294,8 +294,8 @@ function normalizeClientSnapshot(clientContext) {
       deptId: String(d.deptId || ''),
       deptName: String(d.deptName || ''),
       quals: String(d.quals || ''),
-      spec: String(d.spec || ''),
-      inst: String(d.inst || ''),
+      spec: String(d.specialty || d.spec || ''),
+      inst: String(d.workplace || d.inst || ''),
       timeSlots,
       timeText:
         d.timeText ||
@@ -685,12 +685,16 @@ export default async function handler(req, res) {
           deptName: doc.deptName,
           quals: doc.quals,
           spec: doc.spec,
+          specialty: doc.spec,
+          inst: doc.inst,
+          workplace: doc.inst,
           timeSlots: doc.timeSlots,
           timeText: doc.timeText,
           imageUrl: doc.imageUrl,
           days: doc.days,
           offDates: doc.offDates,
           oneTimeDates: doc.oneTimeDates,
+          isOneTime: Boolean(doc.isOneTime),
         });
       }
     });

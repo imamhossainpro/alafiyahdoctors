@@ -28,6 +28,12 @@ import {
   Sparkles,
   RefreshCw,
   Trash2,
+  Award,
+  Building2,
+  CalendarDays,
+  Clock,
+  ExternalLink,
+  Stethoscope,
 } from 'lucide-react';
 import {
   db,
@@ -390,7 +396,10 @@ export default function ChatbotWidget() {
               deptId: dept.id || '',
               deptName: dept.name || '',
               quals: d.quals || '',
-              spec: d.spec || '',
+              spec: d.specialty || d.spec || '',
+              specialty: d.specialty || d.spec || '',
+              inst: d.workplace || d.inst || '',
+              workplace: d.workplace || d.inst || '',
               timeSlots: slots,
               timeText: slots.length
                 ? slots.map((t) => `${t.start || ''} - ${t.end || ''}`).join(', ')
@@ -415,7 +424,10 @@ export default function ChatbotWidget() {
             deptId: snap.deptId || '',
             deptName: snap.deptName || 'বিশেষজ্ঞ চিকিৎসক',
             quals: snap.quals || '',
-            spec: snap.spec || '',
+            spec: snap.specialty || snap.spec || '',
+            specialty: snap.specialty || snap.spec || '',
+            inst: snap.workplace || snap.inst || '',
+            workplace: snap.workplace || snap.inst || '',
             timeSlots: slots,
             timeText: slots.length
               ? slots.map((t) => `${t.start || ''} - ${t.end || ''}`).join(', ')
@@ -1080,14 +1092,30 @@ export default function ChatbotWidget() {
         .chat-send-btn { background: linear-gradient(135deg, #1c5fa8, #0d9488); color: white; border: none; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
         .chat-send-btn:disabled { background: #94a3b8; cursor: not-allowed; }
         .retry-btn { margin-top: 7px; display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px; background: #fff; border: 1px solid #fecaca; color: #991b1b; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit; }
-        .doctor-chat-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 11px; margin-top: 8px; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05); display: flex; flex-direction: column; gap: 8px; }
-        .doctor-chat-header { display: flex; align-items: center; gap: 10px; }
-        .doctor-chat-img { width: 46px; height: 46px; border-radius: 50%; object-fit: cover; border: 2px solid #ccfbf1; flex-shrink: 0; }
-        .doctor-chat-placeholder { width: 46px; height: 46px; border-radius: 50%; background: #e2e8f0; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-        .doctor-chat-info h4 { margin: 0; font-size: 13.5px; font-weight: 700; color: #0f172a; }
-        .doctor-chat-info p { margin: 2px 0 0 0; font-size: 11.8px; color: #475569; }
-        .doctor-chat-info .time { margin: 3px 0 0 0; font-size: 11.8px; color: #0f766e; font-weight: 600; }
-        .doctor-chat-btn { width: 100%; padding: 8px; background: linear-gradient(135deg, #1c5fa8, #0d9488); color: white; border: none; border-radius: 8px; font-size: 12.8px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; font-family: inherit; }
+        .doctor-chat-card { background: #ffffff; border: 1px solid #dbeafe; border-radius: 14px; padding: 12px; margin-top: 8px; box-shadow: 0 3px 12px rgba(15, 23, 42, 0.06); display: flex; flex-direction: column; gap: 9px; transition: border-color 0.18s ease, box-shadow 0.18s ease; }
+        .doctor-chat-card:hover { border-color: #93c5fd; box-shadow: 0 5px 16px rgba(28, 95, 168, 0.1); }
+        .doctor-chat-header { display: flex; align-items: flex-start; gap: 10px; }
+        .doctor-chat-img { width: 52px; height: 52px; border-radius: 13px; object-fit: cover; border: 2px solid #ccfbf1; flex-shrink: 0; background: #f1f5f9; }
+        .doctor-chat-placeholder { width: 52px; height: 52px; border-radius: 13px; background: linear-gradient(135deg, #eff6ff, #ccfbf1); color: #1c5fa8; border: 1px solid #bfdbfe; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        .doctor-chat-info { flex: 1; min-width: 0; }
+        .doctor-chat-info h4 { margin: 0; font-size: 14px; font-weight: 700; color: #0f172a; line-height: 1.3; }
+        .doctor-chat-dept-badge { display: inline-flex; align-items: center; margin-top: 4px; padding: 2px 8px; border-radius: 999px; background: #eff6ff; color: #1c5fa8; border: 1px solid #dbeafe; font-size: 11px; font-weight: 700; line-height: 1.3; }
+        .doctor-chat-spec { margin: 4px 0 0 0; font-size: 11.8px; color: #0f766e; font-weight: 600; line-height: 1.35; }
+        .doctor-chat-meta { display: flex; flex-direction: column; gap: 4px; padding-top: 2px; }
+        .doctor-chat-meta-row { display: flex; align-items: flex-start; gap: 6px; font-size: 11.8px; color: #334155; line-height: 1.42; }
+        .doctor-chat-meta-row svg { flex-shrink: 0; margin-top: 2px; }
+        .doctor-chat-meta-row.quals { color: #1e293b; font-weight: 500; }
+        .doctor-chat-meta-row.workplace { color: #475569; font-size: 11.4px; }
+        .doctor-chat-schedule { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 9px; padding: 7px 9px; display: flex; flex-direction: column; gap: 4px; }
+        .doctor-chat-schedule-row { display: flex; align-items: flex-start; gap: 6px; font-size: 11.6px; color: #334155; line-height: 1.4; }
+        .doctor-chat-schedule-row svg { flex-shrink: 0; margin-top: 2px; color: #1c5fa8; }
+        .doctor-chat-schedule-row.time { color: #0f766e; font-weight: 700; }
+        .doctor-chat-schedule-row.time svg { color: #0d9488; }
+        .doctor-chat-actions { display: flex; gap: 7px; margin-top: 1px; }
+        .doctor-chat-profile-btn { flex: 1; padding: 8px 9px; background: #f0f9ff; color: #1c5fa8; border: 1px solid #bae6fd; border-radius: 9px; font-size: 12.2px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px; font-family: inherit; transition: background 0.15s ease, border-color 0.15s ease; white-space: nowrap; }
+        .doctor-chat-profile-btn:hover { background: #e0f2fe; border-color: #7dd3fc; }
+        .doctor-chat-btn { flex: 1.15; padding: 8px 10px; background: linear-gradient(135deg, #1c5fa8, #0d9488); color: white; border: none; border-radius: 9px; font-size: 12.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px; font-family: inherit; box-shadow: 0 2px 6px rgba(13, 148, 136, 0.22); white-space: nowrap; }
+        .doctor-chat-btn:hover { filter: brightness(1.05); }
         .draft-card { background: #f0fdfa; border: 1.5px solid #5eead4; border-radius: 12px; padding: 12px; margin-top: 8px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #0f172a; }
         .draft-card-title { font-weight: 700; color: #0f766e; display: flex; align-items: center; gap: 6px; font-size: 13.5px; margin-bottom: 2px; }
         .draft-row { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; border-bottom: 1px dashed #ccfbf1; padding-bottom: 4px; }
@@ -1372,38 +1400,107 @@ export default function ChatbotWidget() {
                   {/* ✅ Suggested Doctor Cards */}
                   {msg.doctors && msg.doctors.length > 0 && (
                     <div style={{ marginTop: '6px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                      {msg.doctors.map((docObj) => (
-                        <div key={docObj.id} className="doctor-chat-card">
-                          <div className="doctor-chat-header">
-                            {docObj.imageUrl ? (
-                              <img
-                                src={docObj.imageUrl}
-                                alt={docObj.name}
-                                className="doctor-chat-img"
-                              />
-                            ) : (
-                              <div className="doctor-chat-placeholder">
-                                <User size={22} color="#64748b" />
+                      {msg.doctors.map((docObj) => {
+                        const specialtyText = docObj.specialty || docObj.spec || '';
+                        const workplaceText = docObj.workplace || docObj.inst || '';
+                        const hasSchedule =
+                          (docObj.days && docObj.days.length > 0) ||
+                          (docObj.oneTimeDates && docObj.oneTimeDates.length > 0) ||
+                          Boolean(docObj.timeText);
+                        const canViewProfile = Boolean(docObj.id && !docObj.isOneTime);
+
+                        return (
+                          <div key={docObj.id} className="doctor-chat-card">
+                            <div className="doctor-chat-header">
+                              {docObj.imageUrl ? (
+                                <img
+                                  src={docObj.imageUrl}
+                                  alt={docObj.name}
+                                  className="doctor-chat-img"
+                                  loading="lazy"
+                                />
+                              ) : (
+                                <div className="doctor-chat-placeholder">
+                                  <Stethoscope size={22} />
+                                </div>
+                              )}
+                              <div className="doctor-chat-info">
+                                <h4>{docObj.name}</h4>
+                                {docObj.deptName && (
+                                  <span className="doctor-chat-dept-badge">{docObj.deptName}</span>
+                                )}
+                                {specialtyText && specialtyText !== docObj.deptName && (
+                                  <p className="doctor-chat-spec">{specialtyText}</p>
+                                )}
+                              </div>
+                            </div>
+
+                            {(docObj.quals || workplaceText) && (
+                              <div className="doctor-chat-meta">
+                                {docObj.quals && (
+                                  <div className="doctor-chat-meta-row quals">
+                                    <Award size={13} color="#0d9488" />
+                                    <span>{docObj.quals}</span>
+                                  </div>
+                                )}
+                                {workplaceText && (
+                                  <div className="doctor-chat-meta-row workplace">
+                                    <Building2 size={13} color="#64748b" />
+                                    <span>{workplaceText}</span>
+                                  </div>
+                                )}
                               </div>
                             )}
-                            <div className="doctor-chat-info">
-                              <h4>{docObj.name}</h4>
-                              <p>{docObj.spec || docObj.deptName}</p>
-                              {docObj.days?.length > 0 && (
-                                <p>📅 {docObj.days.join(', ')}</p>
+
+                            {hasSchedule && (
+                              <div className="doctor-chat-schedule">
+                                {docObj.days?.length > 0 ? (
+                                  <div className="doctor-chat-schedule-row">
+                                    <CalendarDays size={13} />
+                                    <span>{docObj.days.join(', ')}</span>
+                                  </div>
+                                ) : docObj.oneTimeDates?.length > 0 ? (
+                                  <div className="doctor-chat-schedule-row">
+                                    <CalendarDays size={13} />
+                                    <span>
+                                      বিশেষ চেম্বার:{' '}
+                                      {docObj.oneTimeDates.map(formatDateReadableBn).join(', ')}
+                                    </span>
+                                  </div>
+                                ) : null}
+                                {docObj.timeText && (
+                                  <div className="doctor-chat-schedule-row time">
+                                    <Clock size={13} />
+                                    <span>{docObj.timeText}</span>
+                                  </div>
+                                )}
+                              </div>
+                            )}
+
+                            <div className="doctor-chat-actions">
+                              {canViewProfile && (
+                                <button
+                                  type="button"
+                                  className="doctor-chat-profile-btn"
+                                  onClick={() => {
+                                    setIsOpen(false);
+                                    navigate(`/dr/${encodeURIComponent(docObj.id)}`);
+                                  }}
+                                >
+                                  <ExternalLink size={13} /> প্রোফাইল দেখুন
+                                </button>
                               )}
-                              {docObj.timeText && <p className="time">⏱ {docObj.timeText}</p>}
+                              <button
+                                type="button"
+                                className="doctor-chat-btn"
+                                onClick={() => openQuickBookingForDoctor(docObj)}
+                              >
+                                <CalendarPlus size={14} /> সিরিয়াল দিন
+                              </button>
                             </div>
                           </div>
-                          <button
-                            type="button"
-                            className="doctor-chat-btn"
-                            onClick={() => openQuickBookingForDoctor(docObj)}
-                          >
-                            <CalendarPlus size={14} /> সিরিয়াল দিন
-                          </button>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   )}
                 </div>
