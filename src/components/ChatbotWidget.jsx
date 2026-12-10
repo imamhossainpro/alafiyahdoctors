@@ -603,7 +603,7 @@ export default function ChatbotWidget() {
       : 'আসসালামু আলাইকুম, আমি আল-আফিয়াহ হসপিটাল সম্পর্কে জানতে চাই।';
     const waUrl = `https://wa.me/${HOSPITAL_WHATSAPP}?text=${encodeURIComponent(waMessage)}`;
 
-    // Best-effort analytics log (non-blocking)
+    // Best-effort analytics log (non-blocking: tries server first, falls back to Firestore client if server Admin not set)
     fetch('/api/chatbot', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -614,7 +614,24 @@ export default function ChatbotWidget() {
         department: detectedDepartment || '',
       }),
       keepalive: true,
-    }).catch(() => {});
+    })
+      .then((r) => r.json().catch(() => ({})))
+      .then((json) => {
+        if (!json?.loggedOnServer) {
+          addDoc(collection(db, 'hospitals', HOSPITAL_ID, 'chatbotLogs'), {
+            type: 'whatsapp_handoff',
+            query: (queryText || 'Header WhatsApp Handoff').slice(0, 240),
+            intent: 'whatsapp_handoff',
+            topic: 'WhatsApp হ্যান্ডঅফ',
+            departments: detectedDepartment ? [detectedDepartment] : [],
+            matchedDoctorCount: 0,
+            hasBookingDraft: false,
+            date: getBDTodayString(),
+            createdAt: new Date().toISOString(),
+          }).catch(() => {});
+        }
+      })
+      .catch(() => {});
 
     window.open(waUrl, '_blank', 'noopener,noreferrer');
   };
@@ -669,6 +686,15 @@ export default function ChatbotWidget() {
 
         if (!res.ok && !data?.answer) {
           throw new Error(data?.error || `HTTP ${res.status}`);
+        }
+
+        // If Vercel FIREBASE_SERVICE_ACCOUNT is not yet configured, log via client SDK as fallback
+        if (res.ok && data?.loggedOnServer === false && data?.analytics) {
+          addDoc(collection(db, 'hospitals', HOSPITAL_ID, 'chatbotLogs'), {
+            ...data.analytics,
+            date: getBDTodayString(),
+            createdAt: new Date().toISOString(),
+          }).catch(() => {});
         }
 
         const botMsg = {

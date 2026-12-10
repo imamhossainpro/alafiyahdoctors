@@ -214,7 +214,22 @@ service cloud.firestore {
 
       match /chatbotLogs/{logId} {
         allow read: if isStaff(hospitalId);
-        allow write: if isAdmin(hospitalId);
+        allow create: if request.resource.data.query is string
+          && request.resource.data.query.size() > 0
+          && request.resource.data.query.size() <= 300
+          && request.resource.data.intent in [
+            'doctor_search',
+            'symptom_advice',
+            'test_price',
+            'booking',
+            'schedule',
+            'location_contact',
+            'whatsapp_handoff',
+            'general'
+          ]
+          && request.resource.data.date is string
+          && request.resource.data.createdAt is string;
+        allow delete: if isAdmin(hospitalId);
       }
 
       // ==================================================

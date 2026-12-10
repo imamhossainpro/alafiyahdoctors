@@ -74,6 +74,15 @@ export async function verifyStaffRequest(req, { roles = STAFF_ROLES, hospitalId 
   }
 
   const idToken = authHeader.slice(7).trim();
+  if (!process.env.FIREBASE_SERVICE_ACCOUNT) {
+    return {
+      ok: false,
+      status: 503,
+      code: 'MISSING_SERVICE_ACCOUNT',
+      error: 'Vercel Environment Variables-এ FIREBASE_SERVICE_ACCOUNT সেট করা নেই।',
+    };
+  }
+
   try {
     const { auth, db } = ensureFirebaseAdmin();
     const decoded = await auth.verifyIdToken(idToken);

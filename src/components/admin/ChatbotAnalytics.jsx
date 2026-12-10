@@ -29,6 +29,8 @@ import {
   CartesianGrid,
 } from 'recharts';
 import { getAuthHeaders } from '../../utils/authHeader';
+import { db, auth, collection, getDocs, query, orderBy, limit } from '../../firebase';
+import { getBDOffsetDateString } from '../../utils/bdDate';
 
 const DATE_RANGES = [
   { label: 'আজ', days: 1 },
@@ -62,33 +64,138 @@ function formatTimeBn(iso) {
   }
 }
 
+function aggregateClientLogs(rawLogs, days) {
+  const cutoffDate = days > 0 ? getBDOffsetDateString(-(days - 1)) : '';
+  const logs = rawLogs.filter((item) => !cutoffDate || (item.date && item.date >= cutoffDate));
+
+  const deptCounts = new Map();
+  const topicCounts = new Map();
+  const intentCounts = new Map();
+  const dailyCounts = new Map();
+
+  let totalQueries = 0;
+  let symptomAndDoctorQueries = 0;
+  let testQueries = 0;
+  let bookingIntents = 0;
+  let whatsappHandoffs = 0;
+
+  logs.forEach((item) => {
+    const intent = INTENT_COLORS[item.intent] ? item.intent : 'general';
+    intentCounts.set(intent, (intentCounts.get(intent) || 0) + 1);
+
+    if (item.type === 'whatsapp_handoff' || intent === 'whatsapp_handoff') {
+      whatsappHandoffs += 1;
+    } else {
+      totalQueries += 1;
+      if (intent === 'doctor_search' || intent === 'symptom_advice') symptomAndDoctorQueries += 1;
+      if (intent === 'test_price') testQueries += 1;
+      if (intent === 'booking' || item.hasBookingDraft) bookingIntents += 1;
+    }
+
+    if (item.date) dailyCounts.set(item.date, (dailyCounts.get(item.date) || 0) + 1);
+
+    if (Array.isArray(item.departments)) {
+      item.departments.forEach((dept) => {
+        const clean = String(dept || '').trim();
+        if (clean) deptCounts.set(clean, (deptCounts.get(clean) || 0) + 1);
+      });
+    }
+
+    const topic = String(item.topic || '').trim();
+    if (topic && item.type !== 'whatsapp_handoff') {
+      const key = topic.toLowerCase();
+      const prev = topicCounts.get(key) || { name: topic, count: 0, intent };
+      prev.count += 1;
+      topicCounts.set(key, prev);
+    }
+  });
+
+  return {
+    success: true,
+    summary: {
+      totalQueries,
+      symptomAndDoctorQueries,
+      testQueries,
+      bookingIntents,
+      whatsappHandoffs,
+      uniqueTopics: topicCounts.size,
+    },
+    topDepartments: Array.from(deptCounts.entries())
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 12),
+    topTopics: Array.from(topicCounts.values())
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 15),
+    intentBreakdown: Array.from(intentCounts.entries())
+      .map(([intent, count]) => ({
+        intent,
+        label: INTENT_COLORS[intent]?.label || intent,
+        count,
+      }))
+      .sort((a, b) => b.count - a.count),
+    dailyTrend: Array.from(dailyCounts.entries())
+      .map(([date, count]) => ({ date, count }))
+      .sort((a, b) => a.date.localeCompare(b.date)),
+    recentLogs: logs.slice(0, 80),
+  };
+}
+
 export default function ChatbotAnalytics({ hospitalId = 'alafiyah_main' }) {
   const [days, setDays] = useState(30);
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [needsSetup, setNeedsSetup] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [intentFilter, setIntentFilter] = useState('all');
 
   const loadAnalyticsData = useCallback(async () => {
-    const headers = await getAuthHeaders();
-    const res = await fetch(
-      `/api/chatbot?hospitalId=${encodeURIComponent(hospitalId)}&days=${days}`,
-      { headers }
-    );
-    const json = await res.json().catch(() => ({}));
-    if (!res.ok || !json.success) {
-      throw new Error(json.error || `HTTP ${res.status}`);
+    const url = `/api/chatbot?hospitalId=${encodeURIComponent(hospitalId)}&days=${days}`;
+    let headers = await getAuthHeaders();
+    let res = await fetch(url, { headers });
+
+    // If token was stale, force-refresh once and retry
+    if (res.status === 401 && auth.currentUser) {
+      const freshToken = await auth.currentUser.getIdToken(true).catch(() => null);
+      if (freshToken) {
+        headers = { Authorization: `Bearer ${freshToken}` };
+        res = await fetch(url, { headers });
+      }
     }
-    return json;
+
+    const json = await res.json().catch(() => ({}));
+    if (res.ok && json.success) {
+      return { data: json, needsSetup: false };
+    }
+
+    // Fallback: if FIREBASE_SERVICE_ACCOUNT is not set on Vercel (503), read Firestore directly via client SDK
+    if (res.status === 503 || json.code === 'MISSING_SERVICE_ACCOUNT') {
+      try {
+        const q = query(
+          collection(db, 'hospitals', hospitalId, 'chatbotLogs'),
+          orderBy('createdAt', 'desc'),
+          limit(500)
+        );
+        const snap = await getDocs(q);
+        const rawLogs = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        return { data: aggregateClientLogs(rawLogs, days), needsSetup: false };
+      } catch {
+        return { data: null, needsSetup: true };
+      }
+    }
+
+    throw new Error(json.error || `HTTP ${res.status}`);
   }, [hospitalId, days]);
 
   const fetchAnalytics = useCallback(async () => {
     setLoading(true);
     setError('');
+    setNeedsSetup(false);
     try {
-      const json = await loadAnalyticsData();
-      setData(json);
+      const result = await loadAnalyticsData();
+      setNeedsSetup(result.needsSetup);
+      if (result.data) setData(result.data);
     } catch (err) {
       setError(err?.message || 'চ্যাটবট অ্যানালিটিক্স লোড করা যায়নি।');
     } finally {
@@ -99,9 +206,10 @@ export default function ChatbotAnalytics({ hospitalId = 'alafiyah_main' }) {
   useEffect(() => {
     let active = true;
     loadAnalyticsData()
-      .then((json) => {
+      .then((result) => {
         if (active) {
-          setData(json);
+          setNeedsSetup(result.needsSetup);
+          if (result.data) setData(result.data);
           setError('');
         }
       })
@@ -262,7 +370,18 @@ export default function ChatbotAnalytics({ hospitalId = 'alafiyah_main' }) {
         </div>
       </div>
 
-      {error && (
+      {needsSetup && (
+        <div style={{ background: '#fffbeb', border: '1px solid #fde68a', color: '#92400e', padding: '16px 18px', borderRadius: '12px', fontSize: '13.5px', lineHeight: 1.65 }}>
+          <div style={{ fontWeight: 800, fontSize: '15px', marginBottom: '6px' }}>
+            ⚙️ এককালীন সেটআপ প্রয়োজন (১ মিনিট)
+          </div>
+          Vercel-এ এখনো <code>FIREBASE_SERVICE_ACCOUNT</code> Environment Variable সেট করা হয়নি।
+          <br />
+          <strong>সমাধান:</strong> Vercel Dashboard → Project → <strong>Settings → Environment Variables</strong>-এ <code>FIREBASE_SERVICE_ACCOUNT</code> (আপনার <code>server/serviceAccountKey.base64</code>-এর মান) যোগ করে <strong>Redeploy</strong> করুন। এতে চ্যাটবট অ্যানালিটিক্স, অ্যাডমিন মোবাইল পুশ নোটিফিকেশন এবং কনফার্মেশন SMS — সব একসাথে চালু হয়ে যাবে।
+        </div>
+      )}
+
+      {error && !needsSetup && (
         <div style={{ background: '#fef2f2', border: '1px solid #fecaca', color: '#991b1b', padding: '12px 16px', borderRadius: '10px', fontSize: '13.5px' }}>
           ⚠️ {error}
         </div>

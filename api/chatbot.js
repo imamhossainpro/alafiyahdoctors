@@ -677,7 +677,7 @@ function inferFallbackIntent(text, resolvedDoctors) {
 }
 
 async function logChatbotEvent(hospitalId, payload) {
-  if (!process.env.FIREBASE_SERVICE_ACCOUNT) return;
+  if (!process.env.FIREBASE_SERVICE_ACCOUNT) return false;
   try {
     const { ensureFirebaseAdmin } = await import('./_lib/adminHelper.js');
     const { db } = ensureFirebaseAdmin();
@@ -689,13 +689,16 @@ async function logChatbotEvent(hospitalId, payload) {
         ...payload,
         date: formatBDDate(getBDDate()),
         createdAt: new Date().toISOString(),
-      });
-    await Promise.race([
+      })
+      .then(() => true);
+    const result = await Promise.race([
       writeTask,
-      new Promise((resolve) => setTimeout(resolve, 1500)),
+      new Promise((resolve) => setTimeout(() => resolve(true), 1500)),
     ]);
+    return Boolean(result);
   } catch (err) {
     console.warn('⚠️ Chatbot analytics log skipped:', err.message);
+    return false;
   }
 }
 
@@ -708,7 +711,11 @@ async function handleGetAnalytics(req, res) {
     const { verifyStaffRequest, ensureFirebaseAdmin } = await import('./_lib/adminHelper.js');
     const authCheck = await verifyStaffRequest(req, { hospitalId });
     if (!authCheck.ok) {
-      return res.status(authCheck.status).json({ success: false, error: authCheck.error });
+      return res.status(authCheck.status).json({
+        success: false,
+        code: authCheck.code || null,
+        error: authCheck.error,
+      });
     }
 
     const { db } = ensureFirebaseAdmin();
@@ -868,7 +875,7 @@ export default async function handler(req, res) {
 
     // ✅ Lightweight event tracking (e.g. 1-Tap WhatsApp Handoff click — no Gemini key needed)
     if (eventType === 'whatsapp_handoff') {
-      await logChatbotEvent(hospitalId, {
+      const loggedOnServer = await logChatbotEvent(hospitalId, {
         type: 'whatsapp_handoff',
         query: String(message || 'WhatsApp সরাসরি যোগাযোগ').trim().slice(0, 240),
         intent: 'whatsapp_handoff',
@@ -877,7 +884,7 @@ export default async function handler(req, res) {
         matchedDoctorCount: 0,
         hasBookingDraft: false,
       });
-      return res.status(200).json({ success: true });
+      return res.status(200).json({ success: true, loggedOnServer });
     }
 
     const apiKey = (
@@ -1169,7 +1176,7 @@ export default async function handler(req, res) {
     );
 
     // ✅ Best-effort non-blocking analytics log for Admin Chatbot Insights
-    await logChatbotEvent(hospitalId, {
+    const analyticsPayload = {
       type: 'query',
       query: userText.slice(0, 240),
       intent: safeIntent,
@@ -1178,7 +1185,8 @@ export default async function handler(req, res) {
       matchedDoctorCount: resolvedDoctors.length,
       hasBookingDraft: Boolean(cleanDraft),
       model: usedModel || '',
-    });
+    };
+    const loggedOnServer = await logChatbotEvent(hospitalId, analyticsPayload);
 
     return res.status(200).json({
       success: true,
@@ -1191,6 +1199,8 @@ export default async function handler(req, res) {
       showCallButton: Boolean(parsed.showCallButton),
       showWhatsApp,
       detectedDepartment: loggedDepartments[0] || '',
+      loggedOnServer,
+      analytics: analyticsPayload,
     });
   } catch (error) {
     console.error('❌ /api/chatbot error:', error.message);
