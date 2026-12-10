@@ -229,34 +229,55 @@ export const DPB_CSS = `
 .dpb .dept-ribbon{flex:1;margin-left:-12px;padding:6px 14px 6px 22px;color:#fff;font-weight:700;font-size:17px;clip-path:polygon(0 0,94% 0,100% 50%,94% 100%,0 100%);min-height:34px;display:flex;align-items:center;}
 
 /* ==================================================
-   ✅ DOCTOR ENTRY (Preview)
+   ✅ DOCTOR ENTRY (Modern Web/Mobile Card + Clean A4 Print/Poster)
    ================================================== */
-.dpb .doctor-entry{margin-bottom:14px;padding:1px 0 1px 10px;border-left:3px solid #ccc;text-align:left;}
+.dpb .doctor-entry{margin-bottom:14px;padding:14px 15px;background:#ffffff;border:1px solid #e2e8f0;border-left:4px solid #1c5fa8;border-radius:14px;box-shadow:0 2px 10px rgba(15,23,42,0.045);text-align:left;transition:transform 0.2s ease,box-shadow 0.2s ease,border-color 0.2s ease;}
+.dpb .doctor-entry:hover{border-color:#cbd5e1;box-shadow:0 8px 22px rgba(28,95,168,0.09);transform:translateY(-1px);}
 .dpb .dept-block .doctor-entry:last-child{margin-bottom:0;}
-.dpb .doctor-name{color:#1c5fa8;font-weight:700;font-size:22px;margin-bottom:1px;}
-.dpb .doctor-quals{color:#333;font-size:12px;line-height:1.45;white-space:pre-line;}
-.dpb .doctor-specialty{color:#9c2a7e;font-weight:700;font-size:15px;white-space:pre-line;margin-top:2px;}
-.dpb .doctor-workplace{color:#333;font-size:12px;line-height:1.4;white-space:pre-line;margin-top:1px;}
-.dpb .doctor-time-slots{margin-top:6px;display:flex;flex-direction:column;gap:4px;}
-.dpb .doctor-time-slot-item{background:#fef3c7;padding:4px 16px;border-radius:20px;font-size:13px;color:#b45309;font-weight:600;display:inline-block;width:fit-content;}
-.dpb .doctor-time-label{font-weight:700;color:#b45309;font-size:13px;margin-right:2px;white-space:nowrap;}
+.dpb .doctor-entry-head{display:flex;align-items:flex-start;gap:11px;}
+.dpb .doctor-entry-avatar{width:48px;height:48px;border-radius:12px;background:linear-gradient(135deg,#eff6ff 0%,#ccfbf1 100%);color:#1c5fa8;border:1px solid #bfdbfe;display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden;}
+.dpb .doctor-entry-avatar img{width:100%;height:100%;object-fit:cover;display:block;}
+.dpb .doctor-entry-identity{flex:1;min-width:0;}
+.dpb .doctor-name{color:#0f2f57;font-weight:800;font-size:19.5px;line-height:1.25;margin-bottom:2px;}
+.dpb .doctor-name-link{color:inherit;text-decoration:none;transition:color 0.15s ease;}
+.dpb .doctor-name-link:hover{color:#1c5fa8;}
+.dpb .doctor-specialty{color:#0f766e;font-weight:700;font-size:13.5px;line-height:1.35;white-space:pre-line;margin-top:2px;}
+.dpb .doctor-entry-share-btn{width:32px;height:32px;border-radius:50%;border:1px solid #e2e8f0;background:#f8fafc;color:#64748b;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;transition:all 0.18s ease;}
+.dpb .doctor-entry-share-btn:hover{background:#eff6ff;color:#1c5fa8;border-color:#bfdbfe;}
+.dpb .doctor-entry-share-btn.copied{background:#dcfce7;color:#15803d;border-color:#86efac;}
+.dpb .doctor-quals{color:#334155;font-size:12.5px;line-height:1.5;white-space:pre-line;margin-top:8px;}
+.dpb .doctor-workplace{color:#475569;font-size:12.2px;line-height:1.45;white-space:pre-line;margin-top:5px;display:flex;align-items:flex-start;gap:5px;}
+.dpb .doctor-meta-icon{flex-shrink:0;margin-top:2.5px;color:#64748b;}
+.dpb .doctor-time-slots{margin-top:9px;display:flex;flex-wrap:wrap;gap:6px;}
+.dpb .doctor-time-slot-item{background:#fffbeb;border:1px solid #fde68a;padding:5px 12px;border-radius:10px;font-size:12.8px;color:#92400e;font-weight:700;display:inline-flex;align-items:center;gap:5px;width:fit-content;line-height:1.35;}
+.dpb .doctor-time-icon{flex-shrink:0;color:#b45309;}
+.dpb .doctor-time-label{font-weight:700;color:#b45309;font-size:12.8px;white-space:nowrap;}
+.dpb .doctor-off-alert{margin-top:10px;padding:10px 12px;background:#fef2f2;border:1px solid #fecaca;border-radius:10px;color:#991b1b;display:flex;align-items:flex-start;gap:8px;}
 .dpb .empty-dept-note{font-size:11.5px;color:#6b7280;font-style:italic;}
 
 /* ==================================================
-   ✅ "সিরিয়াল দিন" BUTTON
+   ✅ BALANCED DUAL ACTIONS ("প্রোফাইল ও রিভিউ" + "সিরিয়াল দিন")
    ================================================== */
-.dpb .serial-booking-button{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin-top:14px;padding:14px 24px;background:linear-gradient(135deg,#0d9488 0%,#14b8a6 100%);color:#ffffff !important;font-size:15px;font-weight:700;font-family:'Hind Siliguri','Noto Sans Bengali',Arial,sans-serif;text-decoration:none;border:none;border-radius:12px;cursor:pointer;transition:all 0.25s cubic-bezier(0.4, 0, 0.2, 1);box-shadow:0 4px 14px rgba(13,148,136,0.30);letter-spacing:0.3px;position:relative;overflow:hidden;box-sizing:border-box;}
-.dpb .serial-booking-button::before{content:'';position:absolute;top:0;left:-100%;width:100%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,0.25),transparent);transition:left 0.5s ease;}
+.dpb .doctor-entry-actions{display:flex;align-items:stretch;gap:8px;margin-top:12px;padding-top:11px;border-top:1px dashed #e2e8f0;}
+.dpb .doctor-profile-btn{flex:0.95;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 11px;background:#f0f7ff;color:#1c5fa8 !important;border:1px solid #bfdbfe;border-radius:10px;font-size:13px;font-weight:700;font-family:'Hind Siliguri','Noto Sans Bengali',Arial,sans-serif;text-decoration:none;cursor:pointer;transition:all 0.2s ease;white-space:nowrap;box-sizing:border-box;}
+.dpb .doctor-profile-btn:hover{background:#dbeafe;border-color:#93c5fd;transform:translateY(-1px);}
+.dpb .serial-booking-button{flex:1.15;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 14px;background:linear-gradient(135deg,#1c5fa8 0%,#0d9488 100%);color:#ffffff !important;font-size:13.8px;font-weight:700;font-family:'Hind Siliguri','Noto Sans Bengali',Arial,sans-serif;text-decoration:none;border:none;border-radius:10px;cursor:pointer;transition:all 0.22s cubic-bezier(0.4, 0, 0.2, 1);box-shadow:0 3px 12px rgba(13,148,136,0.28);letter-spacing:0.2px;position:relative;overflow:hidden;white-space:nowrap;box-sizing:border-box;}
+.dpb .serial-booking-button.is-off{background:linear-gradient(135deg,#64748b 0%,#475569 100%);box-shadow:0 3px 10px rgba(71,85,105,0.25);}
+.dpb .serial-booking-button::before{content:'';position:absolute;top:0;left:-100%;width:100%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,0.22),transparent);transition:left 0.5s ease;}
 .dpb .serial-booking-button:hover::before{left:100%;}
-.dpb .serial-booking-button:hover{background:linear-gradient(135deg,#0f766e 0%,#0d9488 100%);transform:translateY(-2px);box-shadow:0 8px 22px rgba(13,148,136,0.42);}
-.dpb .serial-booking-button:active{transform:translateY(0);box-shadow:0 3px 10px rgba(13,148,136,0.30);}
-.dpb .serial-booking-button:focus-visible{outline:3px solid rgba(13,148,136,0.35);outline-offset:3px;}
+.dpb .serial-booking-button:hover{filter:brightness(1.06);transform:translateY(-1px);box-shadow:0 6px 18px rgba(13,148,136,0.36);}
+.dpb .serial-booking-button:active{transform:translateY(0);box-shadow:0 2px 8px rgba(13,148,136,0.25);}
+.dpb .serial-booking-button:focus-visible{outline:3px solid rgba(13,148,136,0.35);outline-offset:2px;}
 .dpb .serial-booking-button .btn-icon-left{flex-shrink:0;transition:transform 0.2s ease;}
-.dpb .serial-booking-button .btn-icon-right{flex-shrink:0;transition:transform 0.25s ease;}
-.dpb .serial-booking-button:hover .btn-icon-right{transform:translateX(4px);}
+.dpb .serial-booking-button .btn-icon-right{flex-shrink:0;transition:transform 0.22s ease;}
+.dpb .serial-booking-button:hover .btn-icon-right{transform:translateX(3px);}
 .dpb .serial-booking-button:hover .btn-icon-left{transform:scale(1.05);}
 @media (max-width: 480px) {
-  .dpb .serial-booking-button{padding:14px 20px;font-size:14.5px;border-radius:11px;gap:8px;}
+  .dpb .doctor-entry{padding:12px 13px;border-radius:13px;}
+  .dpb .doctor-entry-avatar{width:44px;height:44px;border-radius:11px;}
+  .dpb .doctor-name{font-size:18px;}
+  .dpb .doctor-profile-btn{padding:9.5px 9px;font-size:12.4px;gap:5px;}
+  .dpb .serial-booking-button{padding:9.5px 11px;font-size:13.2px;gap:5px;}
 }
 
 /* ==================================================
@@ -468,9 +489,30 @@ export const DPB_CSS = `
   .dpb .doctor-entry {
     margin-bottom: 5px !important;
     padding: 0 0 0 6px !important;
+    background: transparent !important;
+    border-top: none !important;
+    border-right: none !important;
+    border-bottom: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    transform: none !important;
     border-left-width: 2.5px !important;
     break-inside: avoid !important;
     page-break-inside: avoid !important;
+  }
+  .dpb .doctor-entry-head {
+    display: block !important;
+  }
+  .dpb .doctor-quals {
+    margin-top: 1px !important;
+  }
+  .dpb .doctor-workplace {
+    display: block !important;
+    margin-top: 1px !important;
+  }
+  .dpb .doctor-time-icon {
+    width: 10px !important;
+    height: 10px !important;
   }
   .dpb .dept-block .doctor-entry:last-child {
     margin-bottom: 0 !important;
@@ -584,6 +626,9 @@ export const DPB_CSS = `
    ✅ PNG / PDF POSTER EXPORT MODE (Full A4 Proportion · Dynamic Font Sizing · Zero Buttons)
    ================================================== */
 body.generating-poster .dpb .no-print,
+body.generating-poster .dpb .doctor-entry-actions,
+body.generating-poster .dpb .doctor-entry-avatar,
+body.generating-poster .dpb .doctor-entry-share-btn,
 body.generating-poster .dpb .serial-booking-button,
 body.generating-poster .dpb .doctor-profile-link-wrap,
 body.generating-poster .dpb .poster-footer,
@@ -641,6 +686,25 @@ body.generating-poster .dpb .dept-icon-box {
 }
 body.generating-poster .dpb .doctor-entry {
   margin-bottom: 10px !important;
+  padding: 1px 0 1px 10px !important;
+  background: transparent !important;
+  border-top: none !important;
+  border-right: none !important;
+  border-bottom: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  transform: none !important;
+  border-left-width: 3px !important;
+}
+body.generating-poster .dpb .doctor-entry-head {
+  display: block !important;
+}
+body.generating-poster .dpb .doctor-quals {
+  margin-top: 2px !important;
+}
+body.generating-poster .dpb .doctor-workplace {
+  display: block !important;
+  margin-top: 1px !important;
 }
 body.generating-poster .dpb .dept-block .doctor-entry:last-child {
   margin-bottom: 0 !important;
