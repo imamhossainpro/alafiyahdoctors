@@ -12,8 +12,9 @@ import { CalendarPlus, ChevronRight, Ban, CalendarDays, Loader2, Share2 } from '
 import { buildBookingUrl } from './utils';
 import { trackEvent } from '../firebase';
 import { trackMetaEvent } from '../utils/metaPixel';
+import { getSlotsForDay, formatSlotLabel } from '../utils/timeSlots';
 
-export default function DoctorEntry({ doc, accentColor, isOffToday = false }) {
+export default function DoctorEntry({ doc, accentColor, isOffToday = false, dayName = '' }) {
   const navigate = useNavigate();
   const [navigating, setNavigating] = useState(false);
 
@@ -87,16 +88,30 @@ export default function DoctorEntry({ doc, accentColor, isOffToday = false }) {
       ) : null}
 
       {/* Time Slots */}
-      {doc.timeSlots && doc.timeSlots.length > 0 && (
-        <div className="doctor-time-slots">
-          {doc.timeSlots.map((slot, idx) => (
-            <span key={idx} className="doctor-time-slot-item">
-              <span className="doctor-time-label">⏱ সাক্ষাতের সময়ঃ</span>{' '}
-              {slot.start} - {slot.end}
-            </span>
-          ))}
-        </div>
-      )}
+      {(() => {
+        const displaySlots = dayName
+          ? getSlotsForDay(doc.timeSlots, dayName)
+          : Array.isArray(doc.timeSlots)
+            ? doc.timeSlots
+            : [];
+        const slotsToRender =
+          displaySlots.length > 0
+            ? displaySlots
+            : Array.isArray(doc.timeSlots)
+              ? doc.timeSlots
+              : [];
+        if (slotsToRender.length === 0) return null;
+        return (
+          <div className="doctor-time-slots">
+            {slotsToRender.map((slot, idx) => (
+              <span key={idx} className="doctor-time-slot-item">
+                <span className="doctor-time-label">⏱ সাক্ষাতের সময়ঃ</span>{' '}
+                {formatSlotLabel(slot, { showDays: !dayName || displaySlots.length === 0 })}
+              </span>
+            ))}
+          </div>
+        );
+      })()}
 
       {/* ✅ Chamber OFF Alert Box */}
       {isOffToday && (

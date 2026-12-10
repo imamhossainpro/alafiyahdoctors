@@ -46,6 +46,7 @@ import {
   runTransaction,
 } from '../firebase';
 import { getBDTodayString, getBDOffsetDateString } from '../utils/bdDate';
+import { formatAllTimeSlotsText, formatTimeSlotsForDay } from '../utils/timeSlots';
 import {
   findPatientByMobile,
   createPatient,
@@ -401,9 +402,7 @@ export default function ChatbotWidget() {
               inst: d.workplace || d.inst || '',
               workplace: d.workplace || d.inst || '',
               timeSlots: slots,
-              timeText: slots.length
-                ? slots.map((t) => `${t.start || ''} - ${t.end || ''}`).join(', ')
-                : '',
+              timeText: formatAllTimeSlotsText(slots),
               imageUrl: d.imageUrl && !String(d.imageUrl).startsWith('data:') ? d.imageUrl : '',
               days: daysByDoc.get(d.id) || [],
               offDates: offByDoc.get(d.id) || [],
@@ -429,9 +428,7 @@ export default function ChatbotWidget() {
             inst: snap.workplace || snap.inst || '',
             workplace: snap.workplace || snap.inst || '',
             timeSlots: slots,
-            timeText: slots.length
-              ? slots.map((t) => `${t.start || ''} - ${t.end || ''}`).join(', ')
-              : '',
+            timeText: formatAllTimeSlotsText(slots),
             imageUrl: snap.imageUrl && !String(snap.imageUrl).startsWith('data:') ? snap.imageUrl : '',
             days: [],
             offDates: [],
@@ -941,10 +938,10 @@ export default function ChatbotWidget() {
         deptName: selectedDoctorForBooking.deptName,
         doctorQuals: selectedDoctorForBooking.quals,
         doctorTime:
-          selectedDoctorForBooking.timeText ||
-          (selectedDoctorForBooking.timeSlots?.[0]
-            ? `${selectedDoctorForBooking.timeSlots[0].start} - ${selectedDoctorForBooking.timeSlots[0].end}`
-            : ''),
+          formatTimeSlotsForDay(
+            selectedDoctorForBooking.timeSlots,
+            getDayNameFromDateStr(bookingForm.bookingDate)
+          ) || selectedDoctorForBooking.timeText || '',
         isOneTime: selectedDoctorForBooking.isOneTime,
         bookingDate: bookingForm.bookingDate,
         patientName: bookingForm.name,

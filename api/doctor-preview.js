@@ -139,7 +139,14 @@ async function loadCatalog(hospitalId = DEFAULT_HOSPITAL_ID) {
         workplace: d.workplace || d.inst || '',
         timeSlots: slots,
         timeText: slots.length
-          ? slots.map((t) => `${t.start || ''} - ${t.end || ''}`).join(', ')
+          ? slots
+              .map((t) => {
+                const range = `${t.start || ''} - ${t.end || ''}`;
+                return Array.isArray(t.days) && t.days.length > 0
+                  ? `${t.days.join(', ')}: ${range}`
+                  : range;
+              })
+              .join(' | ')
           : '',
         imageUrl:
           typeof d.imageUrl === 'string' && /^https?:\/\//i.test(d.imageUrl.trim())

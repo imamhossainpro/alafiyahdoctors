@@ -21,6 +21,12 @@ import { useHospital } from './context/HospitalContext';
 import { useAuth } from './context/AuthContext';
 import { usePermission } from './context/PermissionContext';
 import { getAuthHeaders } from './utils/authHeader';
+import {
+  WEEKDAYS_BN,
+  WEEKDAY_SHORT_BN,
+  normalizeSlotDays,
+  formatSlotLabel,
+} from './utils/timeSlots';
 // ✅ Lazy load — heavy views & modals (reduces homepage bundle dramatically)
 const BookingSystem = lazy(() => import('./BookingSystem'));
 const AdminDashboard = lazy(() => import('./components/AdminDashboard'));
@@ -477,7 +483,7 @@ function DoctorRow({
           <div className="doctor-row-time-slots">
             {doc.timeSlots.map((slot, idx) => (
               <span key={idx} className="doctor-row-time-slot-item">
-                ⏱ {slot.start} - {slot.end}
+                ⏱ {formatSlotLabel(slot)}
               </span>
             ))}
           </div>
@@ -694,8 +700,12 @@ function DoctorModal({ initial, onSave, onClose }) {
   const [workplace, setWorkplace] = useState(initial ? initial.workplace : '');
   const [timeSlots, setTimeSlots] = useState(
     initial?.timeSlots && initial.timeSlots.length > 0
-      ? initial.timeSlots
-      : [{ start: '09:00 AM', end: '11:00 AM' }]
+      ? initial.timeSlots.map((s) => ({
+          start: s.start || '09:00 AM',
+          end: s.end || '11:00 AM',
+          days: normalizeSlotDays(s.days),
+        }))
+      : [{ start: '09:00 AM', end: '11:00 AM', days: [] }]
   );
   const [slotErrors, setSlotErrors] = useState({});
 
@@ -712,7 +722,27 @@ function DoctorModal({ initial, onSave, onClose }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
-  const handleAddSlot = () => setTimeSlots([...timeSlots, { start: '09:00 AM', end: '11:00 AM' }]);
+  const handleAddSlot = () =>
+    setTimeSlots([...timeSlots, { start: '09:00 AM', end: '11:00 AM', days: [] }]);
+
+  const handleToggleSlotDay = (index, day) => {
+    setTimeSlots((prev) =>
+      prev.map((slot, i) => {
+        if (i !== index) return slot;
+        const current = normalizeSlotDays(slot.days);
+        const next = current.includes(day)
+          ? current.filter((d) => d !== day)
+          : normalizeSlotDays([...current, day]);
+        return { ...slot, days: next };
+      })
+    );
+  };
+
+  const handleClearSlotDays = (index) => {
+    setTimeSlots((prev) =>
+      prev.map((slot, i) => (i === index ? { ...slot, days: [] } : slot))
+    );
+  };
 
   const handleRemoveSlot = (index) => {
     if (timeSlots.length <= 1) {
@@ -815,10 +845,14 @@ function DoctorModal({ initial, onSave, onClose }) {
       return;
     }
 
-    const cleanedSlots = timeSlots.map((slot) => ({
-      start: standardizeTime(slot.start),
-      end: standardizeTime(slot.end),
-    }));
+    const cleanedSlots = timeSlots.map((slot) => {
+      const days = normalizeSlotDays(slot.days);
+      return {
+        start: standardizeTime(slot.start),
+        end: standardizeTime(slot.end),
+        ...(days.length > 0 ? { days } : {}),
+      };
+    });
 
     let finalImageUrl = initial?.imageUrl || '';
 
@@ -934,6 +968,8 @@ function DoctorModal({ initial, onSave, onClose }) {
             {timeSlots.map((slot, index) => {
               const startError = slotErrors[`${index}-start`];
               const endError = slotErrors[`${index}-end`];
+              const selectedDays = normalizeSlotDays(slot.days);
+              const isAllDays = selectedDays.length === 0;
               return (
                 <div key={index} style={{ marginBottom: '12px', background: '#f8fafc', padding: '12px', borderRadius: '10px', border: startError || endError ? '1.5px solid #dc2626' : '1px solid #e2e8f0' }}>
                   <div style={{ display: 'flex', gap: '10px', alignItems: 'flex-start', flexWrap: 'wrap' }}>
@@ -974,6 +1010,60 @@ function DoctorModal({ initial, onSave, onClose }) {
                       >
                         <Trash2 size={16} />
                       </button>
+                    </div>
+                  </div>
+
+                  {/* ✅ দিনভিত্তিক স্লট নির্বাচন (ঐচ্ছিক — খালি রাখলে সব বারে প্রযোজ্য) */}
+                  <div style={{ marginTop: '10px', paddingTop: '9px', borderTop: '1px dashed #e2e8f0' }}>
+                    <div style={{ fontSize: '11.5px', fontWeight: '600', color: '#475569', marginBottom: '6px' }}>
+                      কোন বারগুলোতে এই সময় থাকবে?{' '}
+                      <span style={{ fontWeight: '400', color: '#64748b' }}>
+                        ({isAllDays ? 'সব বারে প্রযোজ্য' : selectedDays.join(', ')})
+                      </span>
+                    </div>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px' }}>
+                      <button
+                        type="button"
+                        onClick={() => handleClearSlotDays(index)}
+                        style={{
+                          padding: '4px 10px',
+                          borderRadius: '999px',
+                          fontSize: '11.5px',
+                          fontWeight: '700',
+                          cursor: 'pointer',
+                          fontFamily: 'inherit',
+                          border: isAllDays ? '1.5px solid #0d9488' : '1px solid #cbd5e1',
+                          background: isAllDays ? '#0d9488' : '#ffffff',
+                          color: isAllDays ? '#ffffff' : '#475569',
+                          transition: 'all 0.15s',
+                        }}
+                      >
+                        সব বার
+                      </button>
+                      {WEEKDAYS_BN.map((day) => {
+                        const active = selectedDays.includes(day);
+                        return (
+                          <button
+                            key={day}
+                            type="button"
+                            onClick={() => handleToggleSlotDay(index, day)}
+                            style={{
+                              padding: '4px 9px',
+                              borderRadius: '999px',
+                              fontSize: '11.5px',
+                              fontWeight: '700',
+                              cursor: 'pointer',
+                              fontFamily: 'inherit',
+                              border: active ? '1.5px solid #1c5fa8' : '1px solid #cbd5e1',
+                              background: active ? '#1c5fa8' : '#ffffff',
+                              color: active ? '#ffffff' : '#334155',
+                              transition: 'all 0.15s',
+                            }}
+                          >
+                            {WEEKDAY_SHORT_BN[day]}
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
                 </div>
@@ -1604,6 +1694,7 @@ function PreviewPanel({ panel, departments, checkedIds, footer, onBack, user }) 
                         doc={doc}
                         accentColor={dept.color}
                         isOffToday={offDoctorIds.has(doc.id)}
+                        dayName={panel?.name}
                       />
                     ))}
                   </div>

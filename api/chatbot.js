@@ -11,6 +11,52 @@
 const DEFAULT_HOSPITAL_ID = process.env.HOSPITAL_ID || 'alafiyah_main';
 const BD_OFFSET_MS = 6 * 60 * 60 * 1000;
 const BANGLA_DAYS = ['রবিবার', 'সোমবার', 'মঙ্গলবার', 'বুধবার', 'বৃহস্পতিবার', 'শুক্রবার', 'শনিবার'];
+const DAY_SHORT_BN = {
+  শনিবার: 'শনি',
+  রবিবার: 'রবি',
+  সোমবার: 'সোম',
+  মঙ্গলবার: 'মঙ্গল',
+  বুধবার: 'বুধ',
+  বৃহস্পতিবার: 'বৃহঃ',
+  শুক্রবার: 'শুক্র',
+};
+
+function formatTimeSlotsSummary(timeSlots) {
+  if (!Array.isArray(timeSlots) || timeSlots.length === 0) return '';
+  const hasDaySpecific = timeSlots.some((t) => Array.isArray(t?.days) && t.days.length > 0);
+  if (!hasDaySpecific) {
+    return timeSlots
+      .filter((t) => t?.start || t?.end)
+      .map((t) => `${t.start || ''} - ${t.end || ''}`)
+      .join(', ');
+  }
+  return timeSlots
+    .filter((t) => t?.start || t?.end)
+    .map((t) => {
+      const range = `${t.start || ''} - ${t.end || ''}`;
+      if (Array.isArray(t.days) && t.days.length > 0) {
+        const short = t.days.map((d) => DAY_SHORT_BN[d] || d).join(', ');
+        return `${short}: ${range}`;
+      }
+      return range;
+    })
+    .join(' | ');
+}
+
+function formatTimeSlotsForDate(timeSlots, dateStr) {
+  if (!Array.isArray(timeSlots) || timeSlots.length === 0) return '';
+  if (dateStr && /^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+    const [yy, mm, dd] = dateStr.split('-').map(Number);
+    const dayBn = BANGLA_DAYS[new Date(Date.UTC(yy, mm - 1, dd)).getUTCDay()];
+    const matched = timeSlots.filter(
+      (t) => !Array.isArray(t?.days) || t.days.length === 0 || t.days.includes(dayBn)
+    );
+    if (matched.length > 0) {
+      return matched.map((t) => `${t.start || ''} - ${t.end || ''}`).join(', ');
+    }
+  }
+  return formatTimeSlotsSummary(timeSlots);
+}
 
 export const config = {
   maxDuration: 30,
@@ -213,9 +259,7 @@ function buildDoctorDirectory(departments = [], panels = [], overrides = [], cus
     deptDoctors.forEach((doc) => {
       if (!doc || !doc.id) return;
       const timeSlots = Array.isArray(doc.timeSlots) ? doc.timeSlots : [];
-      const timeText = timeSlots.length
-        ? timeSlots.map((t) => `${t.start || ''} - ${t.end || ''}`).join(', ')
-        : '';
+      const timeText = formatTimeSlotsSummary(timeSlots);
       doctorMap.set(doc.id, {
         id: doc.id,
         name: doc.name || '',
@@ -253,9 +297,7 @@ function buildDoctorDirectory(departments = [], panels = [], overrides = [], cus
         spec: snap.specialty || snap.spec || '',
         inst: snap.workplace || snap.inst || '',
         timeSlots,
-        timeText: timeSlots.length
-          ? timeSlots.map((t) => `${t.start || ''} - ${t.end || ''}`).join(', ')
-          : '',
+        timeText: formatTimeSlotsSummary(timeSlots),
         imageUrl: snap.imageUrl && !String(snap.imageUrl).startsWith('data:') ? snap.imageUrl : '',
         days: [],
         offDates: [],
@@ -297,9 +339,7 @@ function normalizeClientSnapshot(clientContext) {
       spec: String(d.specialty || d.spec || ''),
       inst: String(d.workplace || d.inst || ''),
       timeSlots,
-      timeText:
-        d.timeText ||
-        (timeSlots.length ? timeSlots.map((t) => `${t.start || ''} - ${t.end || ''}`).join(', ') : ''),
+      timeText: d.timeText || formatTimeSlotsSummary(timeSlots),
       imageUrl: d.imageUrl && !String(d.imageUrl).startsWith('data:') ? String(d.imageUrl) : '',
       days: Array.isArray(d.days) ? d.days : [],
       offDates: Array.isArray(d.offDates) ? d.offDates : [],
@@ -821,7 +861,7 @@ export default async function handler(req, res) {
           deptId: matchedDoc.deptId,
           deptName: matchedDoc.deptName,
           doctorQuals: matchedDoc.quals || '',
-          doctorTime: matchedDoc.timeText || '',
+          doctorTime: formatTimeSlotsForDate(matchedDoc.timeSlots, dateStr) || matchedDoc.timeText || '',
           isOneTime: Boolean(matchedDoc.isOneTime || matchedDoc.oneTimeDates.includes(dateStr)),
           bookingDate: dateStr,
           patientName,

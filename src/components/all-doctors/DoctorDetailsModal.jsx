@@ -14,6 +14,7 @@ import {
   CalendarPlus,
 } from 'lucide-react';
 import { ALL_DOCTORS_DAY_ORDER } from '../../services/allDoctorsService';
+import { getSlotsForDay } from '../../utils/timeSlots';
 
 export default function DoctorDetailsModal({ doctor, onClose, onBook }) {
   const [imgError, setImgError] = useState(false);
@@ -38,12 +39,14 @@ export default function DoctorDetailsModal({ doctor, onClose, onBook }) {
     ? doctor.chamberDays
     : [];
 
-  // Build day → timeSlots mapping (uses same slots for each chamber day)
-  // because data model has shared timeSlots array per doctor.
-  const scheduleByDay = chamberDays.map((day) => ({
-    day,
-    slots: Array.isArray(doctor.timeSlots) ? doctor.timeSlots : [],
-  }));
+  // Build day → timeSlots mapping respecting day-specific slots
+  const scheduleByDay = chamberDays.map((day) => {
+    const daySlots = getSlotsForDay(doctor.timeSlots, day);
+    return {
+      day,
+      slots: daySlots.length > 0 ? daySlots : Array.isArray(doctor.timeSlots) ? doctor.timeSlots : [],
+    };
+  });
 
   // Sort by Bengali weekday order
   scheduleByDay.sort(

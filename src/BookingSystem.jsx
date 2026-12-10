@@ -24,6 +24,11 @@ import BangladeshMobileInput, {
 import { trackMetaEvent } from './utils/metaPixel';
 import { getBDOffsetDateString } from './utils/bdDate';
 import {
+  getSlotsForDay,
+  formatSlotLabel,
+  formatTimeSlotsForDay,
+} from './utils/timeSlots';
+import {
   getOverridesForDate,
   getOneTimeDoctorsForDate,
   subscribeToOffDoctors,
@@ -851,10 +856,7 @@ export default function BookingSystem({
         doctorName: selectedDoctor.name,
         doctorDept: selectedDoctor.deptName,
         doctorQuals: selectedDoctor.quals || '',
-        doctorTime:
-          selectedDoctor.timeSlots && selectedDoctor.timeSlots.length > 0
-            ? `${selectedDoctor.timeSlots[0].start} - ${selectedDoctor.timeSlots[0].end}`
-            : '',
+        doctorTime: formatTimeSlotsForDay(selectedDoctor.timeSlots, selectedDayName),
         bookingDate: selectedDate,
         bookingDay: selectedDayName,
         serialNo,
@@ -1161,7 +1163,7 @@ export default function BookingSystem({
                 <div className="doctor-profile-times">
                   {selectedDoctor.timeSlots.map((slot, idx) => (
                     <span key={idx} className="doctor-profile-time">
-                      ⏱ {slot.start} - {slot.end}
+                      ⏱ {formatSlotLabel(slot)}
                     </span>
                   ))}
                 </div>
@@ -1446,11 +1448,15 @@ export default function BookingSystem({
                             </div>
                             {doc.timeSlots && doc.timeSlots.length > 0 && !isOff && (
                               <div className="slot-display">
-                                {doc.timeSlots.map((slot, idx) => (
-                                  <span key={idx} className="slot-badge">
-                                    ⏱ {slot.start} - {slot.end}
-                                  </span>
-                                ))}
+                                {(() => {
+                                  const daySlots = getSlotsForDay(doc.timeSlots, selectedDayName);
+                                  const list = daySlots.length > 0 ? daySlots : doc.timeSlots;
+                                  return list.map((slot, idx) => (
+                                    <span key={idx} className="slot-badge">
+                                      ⏱ {formatSlotLabel(slot, { showDays: daySlots.length === 0 })}
+                                    </span>
+                                  ));
+                                })()}
                               </div>
                             )}
                           </div>

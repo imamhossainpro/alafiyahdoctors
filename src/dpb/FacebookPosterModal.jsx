@@ -23,6 +23,7 @@ import {
   Plus,
 } from 'lucide-react';
 import { distributeDepartmentsIntoColumns } from './utils';
+import { getSlotsForDay, formatTimeSlotsForDay } from '../utils/timeSlots';
 
 const CANVAS_WIDTH = 1080;
 const CANVAS_HEIGHT = 1350;
@@ -346,9 +347,8 @@ export default function FacebookPosterModal({
         .map((dept) => {
           const docs = (dept.doctors || [])
             .map((doc) => {
-              const time = doc.timeSlots?.[0]
-                ? ` (${doc.timeSlots[0].start} - ${doc.timeSlots[0].end})`
-                : '';
+              const dayTime = formatTimeSlotsForDay(doc.timeSlots, panel?.name);
+              const time = dayTime ? ` (${dayTime})` : '';
               return `  • ${doc.name}${time}`;
             })
             .join('\n');
@@ -992,34 +992,44 @@ ${phones.map((p) => `📲 ${p}`).join('\n')}
                                 </div>
                               )}
 
-                              {Array.isArray(doc.timeSlots) && doc.timeSlots.length > 0 && (
-                                <div
-                                  style={{
-                                    marginTop: 7,
-                                    display: 'flex',
-                                    flexWrap: 'wrap',
-                                    gap: 6,
-                                  }}
-                                >
-                                  {doc.timeSlots.map((slot, sIdx) => (
-                                    <span
-                                      key={sIdx}
-                                      style={{
-                                        display: 'inline-block',
-                                        background: '#fef3c7',
-                                        border: '1.5px solid #fcd34d',
-                                        color: '#92400e',
-                                        fontSize: sz(layout.timeSize),
-                                        fontWeight: 800,
-                                        padding: layout.timePad,
-                                        borderRadius: 999,
-                                      }}
-                                    >
-                                      ⏱ সাক্ষাতের সময়: {slot.start} - {slot.end}
-                                    </span>
-                                  ))}
-                                </div>
-                              )}
+                              {(() => {
+                                const daySlots = getSlotsForDay(doc.timeSlots, panel?.name);
+                                const renderSlots =
+                                  daySlots.length > 0
+                                    ? daySlots
+                                    : Array.isArray(doc.timeSlots)
+                                      ? doc.timeSlots
+                                      : [];
+                                if (renderSlots.length === 0) return null;
+                                return (
+                                  <div
+                                    style={{
+                                      marginTop: 7,
+                                      display: 'flex',
+                                      flexWrap: 'wrap',
+                                      gap: 6,
+                                    }}
+                                  >
+                                    {renderSlots.map((slot, sIdx) => (
+                                      <span
+                                        key={sIdx}
+                                        style={{
+                                          display: 'inline-block',
+                                          background: '#fef3c7',
+                                          border: '1.5px solid #fcd34d',
+                                          color: '#92400e',
+                                          fontSize: sz(layout.timeSize),
+                                          fontWeight: 800,
+                                          padding: layout.timePad,
+                                          borderRadius: 999,
+                                        }}
+                                      >
+                                        ⏱ সাক্ষাতের সময়: {slot.start} - {slot.end}
+                                      </span>
+                                    ))}
+                                  </div>
+                                );
+                              })()}
                             </div>
                           ))}
                         </div>

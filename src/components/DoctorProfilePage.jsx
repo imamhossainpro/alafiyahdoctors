@@ -40,6 +40,7 @@ import {
 } from '../firebase';
 import { useHospital } from '../context/HospitalContext';
 import { getBDTodayString } from '../utils/bdDate';
+import { formatAllTimeSlotsText } from '../utils/timeSlots';
 import {
   getApprovedReviewsForDoctor,
   verifyAppointmentById,
@@ -370,9 +371,7 @@ export default function DoctorProfilePage() {
     }
   };
 
-  const timeText = doctor?.timeSlots?.length
-    ? doctor.timeSlots.map((s) => `${s.start} - ${s.end}`).join(', ')
-    : '';
+  const timeText = formatAllTimeSlotsText(doctor?.timeSlots);
 
   // Rating breakdown counts
   const starDistribution = [5, 4, 3, 2, 1].map((star) => {

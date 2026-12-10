@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { db, doc, getDoc, updateDoc, runTransaction } from '../firebase';
 import { getBDOffsetDateString } from '../utils/bdDate';
+import { formatTimeSlotsForDay } from '../utils/timeSlots';
 import { useHospital } from '../context/HospitalContext';
 
 const BANGLA_DAYS = [
@@ -226,10 +227,7 @@ export default function EditBookingModal({
       });
 
       // Step 3: Appointment update
-      const doctorTime =
-        newDoctor.timeSlots && newDoctor.timeSlots.length > 0
-          ? `${newDoctor.timeSlots[0].start} - ${newDoctor.timeSlots[0].end}`
-          : '';
+      const doctorTime = formatTimeSlotsForDay(newDoctor.timeSlots, getBanglaDay(newDate));
 
       const apptRef = doc(db, 'hospitals', hospitalId, 'appointments', appointment.id);
 

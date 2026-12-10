@@ -12,6 +12,7 @@ import {
   CalendarPlus,
   Share2,
 } from 'lucide-react';
+import { formatSlotLabel } from '../../utils/timeSlots';
 
 export default function DoctorCard({ doctor, onShowDetails, onBook }) {
   const [imgError, setImgError] = useState(false);
@@ -114,7 +115,7 @@ export default function DoctorCard({ doctor, onShowDetails, onBook }) {
             {timeSlots.map((slot, i) => (
               <span key={i} className="ad-doctor-time-chip">
                 <Clock size={11} />
-                {slot.start} - {slot.end}
+                {formatSlotLabel(slot)}
               </span>
             ))}
           </div>

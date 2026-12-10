@@ -13,6 +13,7 @@
 // ==================================================
 
 import React, { useEffect, useState } from 'react';
+import { formatSlotLabel } from '../../utils/timeSlots';
 import {
   User,
   Mail,
@@ -776,7 +777,7 @@ export default function DoctorProfile({ user }) {
             <div className="dp-chips">
               {doctor.timeSlots.map((slot, i) => (
                 <span key={i} className="dp-chip">
-                  <Clock size={12} /> {slot.start} – {slot.end}
+                  <Clock size={12} /> {formatSlotLabel(slot)}
                 </span>
               ))}
             </div>

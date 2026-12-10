@@ -2,6 +2,7 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { db, collection, onSnapshot, query, where, doc, getDoc, getDocs } from '../firebase';
 import { QueueDisplaySkeleton } from './ui/SkeletonScreens';
+import { getSlotsForDay } from '../utils/timeSlots';
 
 const HOSPITAL_PATH = 'hospitals/alafiyah_main';
 
@@ -97,9 +98,12 @@ const parseTimeToMinutes = (timeStr) => {
 const getDoctorSlots = (doctor) => {
   const slots = [];
 
-  // 1. New format – timeSlots array
+  // 1. New format – timeSlots array (filtered for today's Bangladesh weekday)
   if (Array.isArray(doctor.timeSlots) && doctor.timeSlots.length > 0) {
-    doctor.timeSlots.forEach((slot) => {
+    const todayBn = WEEKDAYS_BN[getBDDate().getDay()];
+    const daySlots = getSlotsForDay(doctor.timeSlots, todayBn);
+    const activeSlots = daySlots.length > 0 ? daySlots : doctor.timeSlots;
+    activeSlots.forEach((slot) => {
       const start = parseTimeToMinutes(slot?.start);
       const end = parseTimeToMinutes(slot?.end);
       if (start !== null && end !== null) slots.push({ start, end });
