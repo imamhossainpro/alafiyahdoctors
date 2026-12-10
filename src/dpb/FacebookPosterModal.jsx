@@ -778,87 +778,68 @@ ${phones.map((p) => `📲 ${p}`).join('\n')}
                 }}
               />
 
-              {/* Top Brand Row */}
+              {/* Top Brand Row — Centered Large Hospital Identity */}
               <div
                 style={{
                   display: 'flex',
                   alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: 16,
+                  justifyContent: 'center',
+                  gap: 18,
                   position: 'relative',
                   zIndex: 2,
                 }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                  <div
-                    style={{
-                      width: 60,
-                      height: 60,
-                      borderRadius: 14,
-                      background: '#ffffff',
-                      padding: 4,
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      boxShadow: '0 6px 18px rgba(0,0,0,0.22)',
-                      flexShrink: 0,
-                    }}
-                  >
-                    <img
-                      src="/pwa-192x192.png"
-                      alt="আল-আফিয়াহ হসপিটাল"
-                      style={{
-                        width: '100%',
-                        height: '100%',
-                        objectFit: 'contain',
-                        borderRadius: 10,
-                      }}
-                    />
-                  </div>
-                  <div style={{ textAlign: 'left' }}>
-                    <div
-                      style={{
-                        fontSize: 24,
-                        fontWeight: 800,
-                        letterSpacing: '0.2px',
-                        lineHeight: 1.15,
-                        color: '#ffffff',
-                      }}
-                    >
-                      আল-আফিয়াহ হসপিটাল অ্যান্ড ডায়াগনস্টিক সেন্টার
-                    </div>
-                    <div
-                      style={{
-                        fontSize: 14,
-                        fontWeight: 600,
-                        color: '#bae6fd',
-                        marginTop: 2,
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 5,
-                      }}
-                    >
-                      <MapPin size={14} color="#5eead4" />
-                      <span>বাকলিয়া এক্সেস রোড, বাকলিয়া, চট্টগ্রাম</span>
-                    </div>
-                  </div>
-                </div>
-
                 <div
                   style={{
-                    background: 'rgba(255, 255, 255, 0.14)',
-                    border: '1.5px solid rgba(94, 234, 212, 0.55)',
-                    borderRadius: 12,
-                    padding: '7px 14px',
-                    textAlign: 'right',
+                    width: 78,
+                    height: 78,
+                    borderRadius: 18,
+                    background: '#ffffff',
+                    padding: 5,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    boxShadow: '0 8px 22px rgba(0,0,0,0.25)',
                     flexShrink: 0,
                   }}
                 >
-                  <div style={{ fontSize: 12.5, fontWeight: 700, color: '#5eead4' }}>
-                    ● অনলাইন সিরিয়াল চালু
+                  <img
+                    src="/pwa-192x192.png"
+                    alt="আল-আফিয়াহ হসপিটাল"
+                    style={{
+                      width: '100%',
+                      height: '100%',
+                      objectFit: 'contain',
+                      borderRadius: 12,
+                    }}
+                  />
+                </div>
+                <div style={{ textAlign: 'left' }}>
+                  <div
+                    style={{
+                      fontSize: 33,
+                      fontWeight: 800,
+                      letterSpacing: '0.2px',
+                      lineHeight: 1.15,
+                      color: '#ffffff',
+                      textShadow: '0 2px 8px rgba(0,0,0,0.2)',
+                    }}
+                  >
+                    আল-আফিয়াহ হসপিটাল অ্যান্ড ডায়াগনস্টিক সেন্টার
                   </div>
-                  <div style={{ fontSize: 15, fontWeight: 800, color: '#ffffff', marginTop: 1 }}>
-                    {totalDoctors} জন বিশেষজ্ঞ চিকিৎসক
+                  <div
+                    style={{
+                      fontSize: 18.5,
+                      fontWeight: 700,
+                      color: '#bae6fd',
+                      marginTop: 4,
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 6,
+                    }}
+                  >
+                    <MapPin size={18} color="#5eead4" />
+                    <span>বাকলিয়া এক্সেস রোড, বাকলিয়া, চট্টগ্রাম</span>
                   </div>
                 </div>
               </div>
@@ -930,7 +911,7 @@ ${phones.map((p) => `📲 ${p}`).join('\n')}
                           overflow: 'hidden',
                         }}
                       >
-                        {/* Department Accent Header */}
+                        {/* Department Accent Header (clean, no count badge) */}
                         <div
                           style={{
                             background: `linear-gradient(120deg, ${accent}, ${accent}dd)`,
@@ -940,22 +921,10 @@ ${phones.map((p) => `📲 ${p}`).join('\n')}
                             fontWeight: 800,
                             display: 'flex',
                             alignItems: 'center',
-                            justifyContent: 'space-between',
                             letterSpacing: '0.2px',
                           }}
                         >
                           <span>{dept.name}</span>
-                          <span
-                            style={{
-                              fontSize: Math.max(11, sz(layout.deptFont - 4.5)),
-                              background: 'rgba(255,255,255,0.22)',
-                              padding: '2px 10px',
-                              borderRadius: 999,
-                              fontWeight: 700,
-                            }}
-                          >
-                            {dept.doctors.length} জন
-                          </span>
                         </div>
 
                         {/* Doctors inside Department Card */}
@@ -1061,12 +1030,12 @@ ${phones.map((p) => `📲 ${p}`).join('\n')}
               ))}
             </div>
 
-            {/* 3. HIGH-CONVERTING PREMIUM CTA FOOTER (Hotline + Website + QR) */}
+            {/* 3. HIGH-CONVERTING PREMIUM CTA FOOTER (Large Hotline + Large Website/QR + Large Micro Strip) */}
             <div
               style={{
                 background: 'linear-gradient(135deg, #09264a 0%, #0f447a 58%, #0d7a72 100%)',
-                borderTop: '4px solid #2dd4bf',
-                padding: '16px 28px 14px',
+                borderTop: '5px solid #2dd4bf',
+                padding: '18px 24px 16px',
                 color: '#ffffff',
                 flexShrink: 0,
               }}
@@ -1076,23 +1045,23 @@ ${phones.map((p) => `📲 ${p}`).join('\n')}
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
-                  gap: 18,
+                  gap: 16,
                 }}
               >
-                {/* Left: Hotline Numbers */}
-                <div style={{ flex: 1.25, textAlign: 'left' }}>
+                {/* Left: Larger Hotline Numbers */}
+                <div style={{ flex: 1, textAlign: 'left', minWidth: 0 }}>
                   <div
                     style={{
-                      fontSize: 16,
-                      fontWeight: 700,
+                      fontSize: 20.5,
+                      fontWeight: 800,
                       color: '#5eead4',
-                      marginBottom: 8,
+                      marginBottom: 10,
                       display: 'flex',
                       alignItems: 'center',
-                      gap: 6,
+                      gap: 8,
                     }}
                   >
-                    <Phone size={16} color="#5eead4" />
+                    <Phone size={20} color="#5eead4" />
                     <span>সিরিয়াল এবং তথ্যের জন্য কল করুন</span>
                   </div>
 
@@ -1106,40 +1075,42 @@ ${phones.map((p) => `📲 ${p}`).join('\n')}
                           gap: 8,
                           background: '#ffffff',
                           color: '#0b2e59',
-                          padding: '8px 16px',
-                          borderRadius: 12,
-                          fontSize: 22,
+                          padding: '9px 15px',
+                          borderRadius: 13,
+                          fontSize: 24.5,
                           fontWeight: 800,
-                          letterSpacing: '0.4px',
-                          boxShadow: '0 4px 14px rgba(0,0,0,0.2)',
+                          letterSpacing: '0.3px',
+                          boxShadow: '0 6px 16px rgba(0,0,0,0.22)',
+                          whiteSpace: 'nowrap',
                         }}
                       >
-                        <Phone size={18} color="#0d9488" />
+                        <Phone size={20} color="#0d9488" />
                         <span>{p}</span>
                       </div>
                     ))}
                   </div>
                 </div>
 
-                {/* Right: Website Card + Scannable QR */}
+                {/* Right: Larger Website Card + Bigger Scannable QR */}
                 <div
                   style={{
                     display: 'flex',
                     alignItems: 'center',
                     gap: 14,
-                    background: 'rgba(255, 255, 255, 0.12)',
-                    border: '1.5px solid rgba(255, 255, 255, 0.28)',
-                    borderRadius: 16,
-                    padding: '10px 14px',
+                    background: 'rgba(255, 255, 255, 0.14)',
+                    border: '2px solid rgba(255, 255, 255, 0.32)',
+                    borderRadius: 18,
+                    padding: '12px 16px',
+                    flexShrink: 0,
                   }}
                 >
                   <div style={{ textAlign: 'right' }}>
                     <div
                       style={{
-                        fontSize: 13,
-                        fontWeight: 700,
+                        fontSize: 16,
+                        fontWeight: 800,
                         color: '#fef08a',
-                        marginBottom: 3,
+                        marginBottom: 4,
                       }}
                     >
                       অনলাইনে সিরিয়াল দিতে ভিজিট করুন
@@ -1148,21 +1119,22 @@ ${phones.map((p) => `📲 ${p}`).join('\n')}
                       style={{
                         display: 'inline-flex',
                         alignItems: 'center',
-                        gap: 6,
-                        fontSize: 18,
+                        gap: 7,
+                        fontSize: 22,
                         fontWeight: 800,
                         color: '#ffffff',
+                        whiteSpace: 'nowrap',
                       }}
                     >
-                      <Globe size={16} color="#5eead4" />
+                      <Globe size={20} color="#5eead4" />
                       <span>doctors.alafiyahhospital.com</span>
                     </div>
                     <div
                       style={{
-                        fontSize: 13,
-                        color: '#cbd5e1',
-                        marginTop: 2,
-                        fontWeight: 600,
+                        fontSize: 16,
+                        color: '#e2e8f0',
+                        marginTop: 4,
+                        fontWeight: 700,
                       }}
                     >
                       ওয়েবসাইট: alafiyahhospital.com
@@ -1173,23 +1145,24 @@ ${phones.map((p) => `📲 ${p}`).join('\n')}
                     <div
                       style={{
                         background: '#ffffff',
-                        padding: 5,
-                        borderRadius: 10,
+                        padding: 6,
+                        borderRadius: 12,
                         textAlign: 'center',
                         flexShrink: 0,
+                        boxShadow: '0 4px 12px rgba(0,0,0,0.2)',
                       }}
                     >
                       <img
                         src={qrDataUrl}
                         alt="QR Code"
-                        style={{ width: 68, height: 68, display: 'block' }}
+                        style={{ width: 86, height: 86, display: 'block' }}
                       />
                       <div
                         style={{
-                          fontSize: 9.5,
+                          fontSize: 11.5,
                           fontWeight: 800,
                           color: '#0b2e59',
-                          marginTop: 2,
+                          marginTop: 3,
                         }}
                       >
                         স্ক্যান করুন
@@ -1199,18 +1172,18 @@ ${phones.map((p) => `📲 ${p}`).join('\n')}
                 </div>
               </div>
 
-              {/* Bottom Micro Strip */}
+              {/* Bottom Micro Strip — Larger & Crisper */}
               <div
                 style={{
-                  marginTop: 10,
-                  paddingTop: 8,
-                  borderTop: '1px solid rgba(255,255,255,0.16)',
+                  marginTop: 12,
+                  paddingTop: 10,
+                  borderTop: '1.5px solid rgba(255,255,255,0.2)',
                   display: 'flex',
                   justifyContent: 'space-between',
                   alignItems: 'center',
-                  fontSize: 13,
-                  color: '#cbd5e1',
-                  fontWeight: 600,
+                  fontSize: 16.5,
+                  color: '#e2e8f0',
+                  fontWeight: 700,
                 }}
               >
                 <span>📍 বাকলিয়া এক্সেস রোড, বাকলিয়া, চট্টগ্রাম</span>
