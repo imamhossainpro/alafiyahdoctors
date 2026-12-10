@@ -50,11 +50,10 @@ export const distributeDepartmentsIntoColumns = (departments = [], columnCount =
     // Estimate visual height weight based on header + each doctor's text lines
     let weight = 1.6;
     docs.forEach((doc) => {
-      const qualsLines = Math.ceil(String(doc.quals || '').length / 42);
-      const specLines = Math.ceil(String(doc.specialty || doc.spec || '').length / 32);
-      const workLines = Math.ceil(String(doc.workplace || doc.inst || '').length / 42);
-      const slotLines = Array.isArray(doc.timeSlots) ? Math.max(1, doc.timeSlots.length) : 1;
-      weight += 1.4 + (qualsLines + specLines + workLines) * 0.45 + slotLines * 0.55;
+      const qualsLines = Math.ceil(String(doc.quals || '').length / 40);
+      const specLines = Math.ceil(String(doc.specialty || doc.spec || '').length / 30);
+      const workLines = Math.ceil(String(doc.workplace || doc.inst || '').length / 40);
+      weight += 1.45 + (qualsLines + specLines + workLines) * 0.48 + 0.6;
     });
 
     // Place into the currently shortest column so all 3 columns stay compact & balanced
@@ -84,11 +83,10 @@ export const getPosterDensityClass = (departments = []) => {
       totalDoctors += docs.length;
       colWeight += 1.6;
       docs.forEach((doc) => {
-        const qualsLines = Math.ceil(String(doc.quals || '').length / 42);
-        const specLines = Math.ceil(String(doc.specialty || doc.spec || '').length / 32);
-        const workLines = Math.ceil(String(doc.workplace || doc.inst || '').length / 42);
-        const slotLines = Array.isArray(doc.timeSlots) ? Math.max(1, doc.timeSlots.length) : 1;
-        colWeight += 1.4 + (qualsLines + specLines + workLines) * 0.45 + slotLines * 0.55;
+        const qualsLines = Math.ceil(String(doc.quals || '').length / 40);
+        const specLines = Math.ceil(String(doc.specialty || doc.spec || '').length / 30);
+        const workLines = Math.ceil(String(doc.workplace || doc.inst || '').length / 40);
+        colWeight += 1.45 + (qualsLines + specLines + workLines) * 0.48 + 0.6;
       });
     });
     if (colWeight > maxColWeight) maxColWeight = colWeight;

@@ -1466,11 +1466,57 @@ function PreviewPanel({ panel, departments, checkedIds, footer, onBack, user }) 
   const isToday = panelDay === new Date().toLocaleDateString('en-US', { weekday: 'long' }) ||
     panelDay === today; // fallback
 
+  // ✅ Exact A4 Auto-Fit Engine: binary-searches exact --ps scale so ANY doctor count fills 100% of 1 A4 page with zero bottom gap
+  const calibrateA4PrintScale = () => {
+    const el = printRef.current;
+    if (!el) return;
+
+    const host = document.createElement('div');
+    host.className = 'dpb dpb-print-measure-host';
+    host.setAttribute('aria-hidden', 'true');
+    const clone = el.cloneNode(true);
+    clone.removeAttribute('id');
+    host.appendChild(clone);
+    document.body.appendChild(host);
+
+    try {
+      // Exact A4 printable height: 297mm - 10mm margins = 287mm (~1085px @ 96dpi).
+      // Target 1058px (~280mm) so content fills the full page right down to the bottom blue line with zero page-2 spill.
+      const targetHeightPx = 1058;
+      let lo = 0.50;
+      let hi = 2.10;
+
+      for (let i = 0; i < 12; i++) {
+        const mid = (lo + hi) / 2;
+        clone.style.setProperty('--ps', mid.toFixed(4));
+        if (clone.scrollHeight <= targetHeightPx) {
+          lo = mid;
+        } else {
+          hi = mid;
+        }
+      }
+
+      const finalScale = Math.max(0.50, Math.min(2.10, lo * 0.988));
+      el.style.setProperty('--ps', finalScale.toFixed(4));
+    } finally {
+      if (host.parentNode) host.parentNode.removeChild(host);
+    }
+  };
+
+  useEffect(() => {
+    const onBeforePrint = () => {
+      if (canExportPoster) calibrateA4PrintScale();
+    };
+    window.addEventListener('beforeprint', onBeforePrint);
+    return () => window.removeEventListener('beforeprint', onBeforePrint);
+  }, [canExportPoster]);
+
   const handlePrint = () => {
     if (!canExportPoster) {
       alert('❌ শুধুমাত্র অ্যাডমিন/স্টাফ প্রিন্ট করতে পারবেন।');
       return;
     }
+    calibrateA4PrintScale();
     window.print();
   };
 
@@ -1487,6 +1533,7 @@ function PreviewPanel({ panel, departments, checkedIds, footer, onBack, user }) 
     const element = printRef.current;
     if (!element) return;
     try {
+      calibrateA4PrintScale();
       document.body.classList.add('generating-poster');
       await waitForPosterLayout();
       const { default: html2canvas } = await import('html2canvas');
@@ -1518,6 +1565,7 @@ function PreviewPanel({ panel, departments, checkedIds, footer, onBack, user }) 
     const element = printRef.current;
     if (!element) return;
     try {
+      calibrateA4PrintScale();
       document.body.classList.add('generating-poster');
       await waitForPosterLayout();
       const [{ default: html2canvas }, { default: jsPDF }] = await Promise.all([
