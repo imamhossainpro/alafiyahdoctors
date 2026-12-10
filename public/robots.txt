@@ -1,0 +1,12 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /dashboard
+Disallow: /edit
+Disallow: /doctor
+Disallow: /my-bookings
+Disallow: /profile
+Disallow: /checkin
+Disallow: /mou
+
+Sitemap: https://doctors.alafiyahhospital.com/sitemap.xml

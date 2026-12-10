@@ -56,6 +56,7 @@ import { generateQRCode } from '../services/qrService';
 import { getOverridesForDate } from '../services/doctorOverrideService';
 
 const HOSPITAL_ID = 'alafiyah_main';
+const HOSPITAL_WHATSAPP = '8801886776512';
 const PANEL_CACHE_KEY = `alafiyah_panel_cache_${HOSPITAL_ID}`;
 const REQUEST_TIMEOUT_MS = 28000;
 
@@ -588,6 +589,37 @@ export default function ChatbotWidget() {
   };
 
   // ==================================================
+  // 💬 1-Tap WhatsApp Handoff (pre-fills patient's last query & logs analytics)
+  // ==================================================
+  const getLastUserQuery = () => {
+    const lastUser = [...messages].reverse().find((m) => m.role === 'user' && m.text);
+    return lastUser?.text || '';
+  };
+
+  const handleWhatsAppHandoff = (customQuery = '', detectedDepartment = '') => {
+    const queryText = String(customQuery || getLastUserQuery() || '').trim();
+    const waMessage = queryText
+      ? `আসসালামু আলাইকুম, আমি আল-আফিয়াহ কেয়ার চ্যাট থেকে যোগাযোগ করছি। আমার প্রশ্ন: "${queryText}"`
+      : 'আসসালামু আলাইকুম, আমি আল-আফিয়াহ হসপিটাল সম্পর্কে জানতে চাই।';
+    const waUrl = `https://wa.me/${HOSPITAL_WHATSAPP}?text=${encodeURIComponent(waMessage)}`;
+
+    // Best-effort analytics log (non-blocking)
+    fetch('/api/chatbot', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        eventType: 'whatsapp_handoff',
+        hospitalId: HOSPITAL_ID,
+        message: queryText || 'Header WhatsApp Handoff',
+        department: detectedDepartment || '',
+      }),
+      keepalive: true,
+    }).catch(() => {});
+
+    window.open(waUrl, '_blank', 'noopener,noreferrer');
+  };
+
+  // ==================================================
   // 💬 Send Message to /api/chatbot (Gemini Free Tier)
   // ==================================================
   const sendMessage = useCallback(
@@ -650,6 +682,9 @@ export default function ChatbotWidget() {
           bookingDraft: data?.bookingDraft?.readyToConfirm ? data.bookingDraft : null,
           showMap: Boolean(data?.showMap),
           showCallButton: Boolean(data?.showCallButton),
+          showWhatsApp: Boolean(data?.showWhatsApp || data?.showCallButton),
+          detectedDepartment: data?.detectedDepartment || '',
+          sourceQuery: userMsg,
           isError: !res.ok,
           retryText: !res.ok ? userMsg : undefined,
         };
@@ -1062,6 +1097,8 @@ export default function ChatbotWidget() {
         .chat-header-actions { display: flex; align-items: center; gap: 6px; }
         .chat-icon-btn { background: rgba(255, 255, 255, 0.18); border: none; color: white; width: 32px; height: 32px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background 0.15s; }
         .chat-icon-btn:hover { background: rgba(255, 255, 255, 0.3); }
+        .chat-icon-btn.wa { background: #22c55e; color: #fff; box-shadow: 0 2px 8px rgba(34, 197, 94, 0.35); }
+        .chat-icon-btn.wa:hover { background: #16a34a; }
         .chat-messages { flex: 1; padding: 14px; overflow-y: auto; overflow-x: hidden; background: #f8fafc; display: flex; flex-direction: column; gap: 12px; scroll-behavior: smooth; -webkit-overflow-scrolling: touch; }
         .chat-message { display: flex; gap: 8px; max-width: 94%; }
         .chat-message.user { align-self: flex-end; flex-direction: row-reverse; }
@@ -1076,6 +1113,8 @@ export default function ChatbotWidget() {
         .chat-inline-link { display: inline-flex; align-items: center; gap: 5px; padding: 6px 11px; border-radius: 8px; font-size: 12.5px; font-weight: 700; text-decoration: none; cursor: pointer; border: none; font-family: inherit; }
         .chat-inline-link.map { background: #e0f2fe; color: #0369a1; }
         .chat-inline-link.call { background: #dcfce7; color: #15803d; }
+        .chat-inline-link.wa { background: #16a34a; color: #ffffff; }
+        .chat-inline-link.wa:hover { background: #15803d; }
         .chat-inline-link.slip { background: linear-gradient(135deg, #0d9488, #1c5fa8); color: #fff; width: 100%; justify-content: center; padding: 9px 12px; font-size: 13px; margin-top: 4px; }
         .quick-actions { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 12px; background: #fff; border-top: 1px solid #e2e8f0; flex-shrink: 0; }
         .quick-chip { padding: 5px 10px; border-radius: 16px; border: 1px solid #cbd5e1; background: #f8fafc; color: #0f766e; font-size: 11.8px; font-weight: 600; cursor: pointer; font-family: inherit; transition: all 0.15s; white-space: nowrap; }
@@ -1250,6 +1289,15 @@ export default function ChatbotWidget() {
             <div className="chat-header-actions">
               <button
                 type="button"
+                className="chat-icon-btn wa"
+                onClick={() => handleWhatsAppHandoff()}
+                title="WhatsApp-এ সরাসরি প্রতিনিধির সাথে কথা বলুন"
+                aria-label="WhatsApp-এ কথা বলুন"
+              >
+                <MessageCircle size={16} />
+              </button>
+              <button
+                type="button"
                 className="chat-icon-btn"
                 onClick={handleResetChat}
                 title="নতুন চ্যাট শুরু করুন"
@@ -1283,6 +1331,8 @@ export default function ChatbotWidget() {
 
                     {(msg.showMap ||
                       msg.showCallButton ||
+                      msg.showWhatsApp ||
+                      msg.isError ||
                       msg.bookingSuccess ||
                       (msg.role === 'bot' && msg.text?.includes('বাকলিয়া'))) && (
                       <div className="chat-inline-links">
@@ -1301,6 +1351,20 @@ export default function ChatbotWidget() {
                           <a href="tel:01886776512" className="chat-inline-link call">
                             <PhoneCall size={14} /> ০১৮৮৬-৭৭৬৫১২
                           </a>
+                        )}
+                        {(msg.showWhatsApp || msg.showCallButton || msg.isError) && (
+                          <button
+                            type="button"
+                            className="chat-inline-link wa"
+                            onClick={() =>
+                              handleWhatsAppHandoff(
+                                msg.sourceQuery || msg.retryText || '',
+                                msg.detectedDepartment || ''
+                              )
+                            }
+                          >
+                            <MessageCircle size={14} /> WhatsApp-এ কথা বলুন
+                          </button>
                         )}
                         {msg.bookingSuccess?.appointmentId && (
                           <button

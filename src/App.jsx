@@ -16,9 +16,10 @@ const AddMobilePage = lazy(() => import('./components/AddMobilePage'));
 const UserProfile = lazy(() => import('./components/UserProfile'));
 const DoctorDashboard = lazy(() => import('./components/DoctorDashboard'));
 
-// ✅ NEW: Public All Doctors directory & Shareable SEO Doctor Profile
+// ✅ NEW: Public All Doctors directory, Department SEO Landing & Shareable SEO Doctor Profile
 const AllDoctorsPage = lazy(() => import('./AllDoctorsPage'));
 const DoctorProfilePage = lazy(() => import('./components/DoctorProfilePage'));
+const DepartmentLandingPage = lazy(() => import('./components/DepartmentLandingPage'));
 
 // ✅ NEW: Chatbot Training Page (Admin)
 const TrainChatbot = lazy(() => import('./components/admin/TrainChatbot'));
@@ -52,8 +53,9 @@ function App() {
           <Route path="/booking/:doctorId" element={<DoctorPanelBuilder />} />
           <Route path="/booking" element={<DoctorPanelBuilder />} />
 
-          {/* ✅ NEW: Public All Doctors directory & Shareable SEO Doctor Profile */}
+          {/* ✅ NEW: Public All Doctors directory, Department SEO Landing & Shareable SEO Doctor Profile */}
           <Route path="/all-doctors" element={<AllDoctorsPage />} />
+          <Route path="/department/:slug" element={<DepartmentLandingPage />} />
           <Route path="/dr/:doctorId" element={<DoctorProfilePage />} />
 
           <Route path="/booking-success/:appointmentId" element={<BookingSuccess />} />

@@ -29,6 +29,14 @@
   ],
   "rewrites": [
     {
+      "source": "/sitemap.xml",
+      "destination": "/api/sitemap"
+    },
+    {
+      "source": "/api/sitemap.xml",
+      "destination": "/api/sitemap"
+    },
+    {
       "source": "/dr/:doctorId",
       "has": [
         {
@@ -40,7 +48,18 @@
       "destination": "/api/doctor-preview?id=:doctorId"
     },
     {
-      "source": "/((?!api/|@|src/|node_modules/|assets/|favicon|.*\\.).*)",
+      "source": "/department/:slug",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(?i).*(facebookexternalhit|facebot|meta-externalagent|whatsapp|twitterbot|telegrambot|linkedinbot|slackbot|discordbot|googlebot|bingbot|applebot|pinterest|skypeuripreview|viber).*"
+        }
+      ],
+      "destination": "/api/department-preview?slug=:slug"
+    },
+    {
+      "source": "/((?!api/|@|src/|node_modules/|assets/|favicon|sitemap\\.xml|robots\\.txt|.*\\.).*)",
       "destination": "/index.html"
     }
   ]

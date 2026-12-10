@@ -10,8 +10,9 @@
 // ✅ Bengali font (Hind Siliguri + Noto Sans Bengali)
 // ==================================================
 import React, { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { Users, Loader2, AlertCircle, Search, Stethoscope } from 'lucide-react';
+import { getSlugForDepartment } from './utils/seoDepartments';
 
 import hospitalBg from './assets/hospital.jpg';
 
@@ -755,7 +756,12 @@ export default function AllDoctorsPage() {
               <section key={dept.id} id={`dept-${dept.id}`}>
                 <h2 className="ad-section-title">
                   <Stethoscope size={18} />
-                  {dept.name}
+                  <Link
+                    to={`/department/${getSlugForDepartment(dept.name, dept.id)}`}
+                    style={{ color: 'inherit', textDecoration: 'none' }}
+                  >
+                    {dept.name}
+                  </Link>
                   <span className="ad-section-count">
                     {dept.doctors.length} জন
                   </span>

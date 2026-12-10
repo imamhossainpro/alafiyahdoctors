@@ -206,10 +206,15 @@ service cloud.firestore {
       }
 
       // ==================================================
-      // 🤖 chatbot_knowledge
+      // 🤖 chatbot_knowledge & chatbotLogs
       // ==================================================
       match /chatbot_knowledge/{docId} {
         allow read, write: if isAdminOrSub(hospitalId);
+      }
+
+      match /chatbotLogs/{logId} {
+        allow read: if isStaff(hospitalId);
+        allow write: if isAdmin(hospitalId);
       }
 
       // ==================================================

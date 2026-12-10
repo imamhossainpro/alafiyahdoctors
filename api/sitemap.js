@@ -1,0 +1,149 @@
+// api/sitemap.js
+// ==================================================
+// 🗺️ Dynamic Google XML Sitemap (/sitemap.xml & /api/sitemap.xml)
+// ==================================================
+// ✅ Auto-includes Home, All Doctors, Booking, EVERY /department/:slug & EVERY /dr/:id
+// ✅ Uses Firebase Admin if configured; seamlessly falls back to Firestore REST API
+// ✅ Edge-cached via Cache-Control (s-maxage=3600) — fast & zero quota waste
+// ==================================================
+import {
+  SITE_ORIGIN,
+  getSlugForDepartment,
+} from '../src/utils/seoDepartments.js';
+
+const DEFAULT_HOSPITAL_ID = process.env.HOSPITAL_ID || 'alafiyah_main';
+const FIREBASE_PROJECT_ID = process.env.FIREBASE_PROJECT_ID || 'alafiyahdoctors';
+
+function escapeXml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
+function decodeFirestoreValue(val) {
+  if (!val || typeof val !== 'object') return null;
+  if ('stringValue' in val) return val.stringValue;
+  if ('integerValue' in val) return Number(val.integerValue);
+  if ('doubleValue' in val) return Number(val.doubleValue);
+  if ('booleanValue' in val) return Boolean(val.booleanValue);
+  if ('nullValue' in val) return null;
+  if ('arrayValue' in val) return (val.arrayValue?.values || []).map(decodeFirestoreValue);
+  if ('mapValue' in val) {
+    const out = {};
+    for (const [k, v] of Object.entries(val.mapValue?.fields || {})) {
+      out[k] = decodeFirestoreValue(v);
+    }
+    return out;
+  }
+  return null;
+}
+
+async function fetchDepartmentsViaRest(hospitalId) {
+  const url = `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents/hospitals/${hospitalId}/departments?pageSize=100`;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 5000);
+  try {
+    const res = await fetch(url, { signal: controller.signal });
+    clearTimeout(timer);
+    if (!res.ok) return [];
+    const json = await res.json();
+    return (json.documents || []).map((docObj) => {
+      const id = String(docObj.name || '').split('/').pop() || '';
+      const data = { id };
+      for (const [k, v] of Object.entries(docObj.fields || {})) {
+        data[k] = decodeFirestoreValue(v);
+      }
+      return data;
+    });
+  } catch {
+    clearTimeout(timer);
+    return [];
+  }
+}
+
+async function loadDepartments(hospitalId) {
+  if (process.env.FIREBASE_SERVICE_ACCOUNT) {
+    try {
+      const { ensureFirebaseAdmin } = await import('./_lib/adminHelper.js');
+      const { db } = ensureFirebaseAdmin();
+      const snap = await db
+        .collection('hospitals')
+        .doc(hospitalId)
+        .collection('departments')
+        .get();
+      if (!snap.empty) {
+        return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      }
+    } catch (err) {
+      console.warn('⚠️ sitemap Admin load failed, falling back to REST:', err.message);
+    }
+  }
+  return fetchDepartmentsViaRest(hospitalId);
+}
+
+export default async function handler(req, res) {
+  const hospitalId = String(req.query?.hospitalId || DEFAULT_HOSPITAL_ID).trim();
+  const today = new Date().toISOString().slice(0, 10);
+
+  let departments = [];
+  try {
+    departments = await loadDepartments(hospitalId);
+  } catch (err) {
+    console.error('❌ sitemap load error:', err.message);
+  }
+
+  const urls = [
+    { loc: `${SITE_ORIGIN}/`, changefreq: 'daily', priority: '1.0' },
+    { loc: `${SITE_ORIGIN}/all-doctors`, changefreq: 'daily', priority: '0.9' },
+    { loc: `${SITE_ORIGIN}/booking`, changefreq: 'daily', priority: '0.9' },
+  ];
+
+  const seenDeptSlugs = new Set();
+  const seenDoctorIds = new Set();
+
+  departments.forEach((dept) => {
+    const docs = Array.isArray(dept.doctors) ? dept.doctors : [];
+    const slug = getSlugForDepartment(dept.name, dept.id);
+    if (slug && !seenDeptSlugs.has(slug)) {
+      seenDeptSlugs.add(slug);
+      urls.push({
+        loc: `${SITE_ORIGIN}/department/${encodeURIComponent(slug)}`,
+        changefreq: 'weekly',
+        priority: '0.85',
+      });
+    }
+
+    docs.forEach((d) => {
+      if (!d?.id || seenDoctorIds.has(String(d.id))) return;
+      seenDoctorIds.add(String(d.id));
+      urls.push({
+        loc: `${SITE_ORIGIN}/dr/${encodeURIComponent(String(d.id))}`,
+        changefreq: 'weekly',
+        priority: '0.8',
+      });
+    });
+  });
+
+  const xmlItems = urls
+    .map(
+      (u) => `  <url>
+    <loc>${escapeXml(u.loc)}</loc>
+    <lastmod>${today}</lastmod>
+    <changefreq>${u.changefreq}</changefreq>
+    <priority>${u.priority}</priority>
+  </url>`
+    )
+    .join('\n');
+
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${xmlItems}
+</urlset>`;
+
+  res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=86400');
+  return res.status(200).send(xml);
+}

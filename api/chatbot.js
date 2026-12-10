@@ -509,7 +509,10 @@ ${doctorLines || '(এই মুহূর্তে ডাক্তার তা�
     "gender": ""
   },
   "showMap": false,
-  "showCallButton": false
+  "showCallButton": false,
+  "showWhatsApp": false,
+  "intent": "একটি বেছে নিন: doctor_search | symptom_advice | test_price | booking | schedule | location_contact | general",
+  "topic": "রোগী মূলত কী রোগ, টেস্ট বা বিভাগ খুঁজছে তার সংক্ষিপ্ত ২-৪ শব্দের বাংলা লেবেল (যেমন: জ্বর, গাইনি সমস্যা, আল্ট্রাসনোগ্রাফি, মেডিসিন ডাক্তার, সিরিয়াল বুকিং)"
 }`;
 }
 
@@ -632,12 +635,197 @@ function normalizeAge(raw) {
   return String(num);
 }
 
+const VALID_INTENTS = new Set([
+  'doctor_search',
+  'symptom_advice',
+  'test_price',
+  'booking',
+  'schedule',
+  'location_contact',
+  'general',
+  'whatsapp_handoff',
+]);
+
+const INTENT_LABELS_BN = {
+  doctor_search: 'ডাক্তার খোঁজা',
+  symptom_advice: 'রোগ / লক্ষণ জিজ্ঞাসা',
+  test_price: 'টেস্ট ও ডিসকাউন্ট',
+  booking: 'সিরিয়াল বুকিং',
+  schedule: 'চেম্বার সময়সূচি',
+  location_contact: 'ঠিকানা ও যোগাযোগ',
+  whatsapp_handoff: 'WhatsApp হ্যান্ডঅফ',
+  general: 'সাধারণ প্রশ্ন',
+};
+
+function inferFallbackIntent(text, resolvedDoctors) {
+  const t = String(text || '').toLowerCase();
+  if (/টেস্ট|পরীক্ষা|ডিসকাউন্ট|খরচ|ফি|দাম|রেট|টাকা|usg|ecg|echo|cbc|x-ray|এক্স-রে|আল্ট্রা|ল্যাব|প্যাথলজি|test|price|cost|discount/.test(t)) {
+    return 'test_price';
+  }
+  if (/সিরিয়াল|বুক|বুকিং|serial|book|appointment/.test(t)) return 'booking';
+  if (/ঠিকানা|লোকেশন|কোথায়|ম্যাপ|ফোন|হটলাইন|নাম্বার|address|location|phone|map/.test(t)) {
+    return 'location_contact';
+  }
+  if (/কবে|কয়টা|সময়|আজকে|আগামীকাল|শুক্রবার|শনিবার|রবিবার|সোমবার|মঙ্গলবার|বুধবার|বৃহস্পতিবার|time|schedule|today/.test(t)) {
+    return 'schedule';
+  }
+  if (/জ্বর|ব্যথা|কাশি|সর্দি|গ্যাস্ট্রিক|বমি|ডায়রিয়া|চুলকানি|এলার্জি|মাথা|বুক|পেট|গর্ভ|প্রেগনেন্সি|শিশু|fever|pain|cough/.test(t)) {
+    return 'symptom_advice';
+  }
+  if (Array.isArray(resolvedDoctors) && resolvedDoctors.length > 0) return 'doctor_search';
+  return 'general';
+}
+
+async function logChatbotEvent(hospitalId, payload) {
+  if (!process.env.FIREBASE_SERVICE_ACCOUNT) return;
+  try {
+    const { ensureFirebaseAdmin } = await import('./_lib/adminHelper.js');
+    const { db } = ensureFirebaseAdmin();
+    const writeTask = db
+      .collection('hospitals')
+      .doc(hospitalId || DEFAULT_HOSPITAL_ID)
+      .collection('chatbotLogs')
+      .add({
+        ...payload,
+        date: formatBDDate(getBDDate()),
+        createdAt: new Date().toISOString(),
+      });
+    await Promise.race([
+      writeTask,
+      new Promise((resolve) => setTimeout(resolve, 1500)),
+    ]);
+  } catch (err) {
+    console.warn('⚠️ Chatbot analytics log skipped:', err.message);
+  }
+}
+
+async function handleGetAnalytics(req, res) {
+  const hospitalId = String(req.query?.hospitalId || DEFAULT_HOSPITAL_ID).trim();
+  const daysParam = Number(req.query?.days || 30);
+  const days = Number.isFinite(daysParam) && daysParam > 0 ? Math.min(daysParam, 365) : 0;
+
+  try {
+    const { verifyStaffRequest, ensureFirebaseAdmin } = await import('./_lib/adminHelper.js');
+    const authCheck = await verifyStaffRequest(req, { hospitalId });
+    if (!authCheck.ok) {
+      return res.status(authCheck.status).json({ success: false, error: authCheck.error });
+    }
+
+    const { db } = ensureFirebaseAdmin();
+    let ref = db
+      .collection('hospitals')
+      .doc(hospitalId)
+      .collection('chatbotLogs')
+      .orderBy('createdAt', 'desc')
+      .limit(600);
+
+    const snap = await ref.get();
+    const cutoffDate =
+      days > 0
+        ? formatBDDate(new Date(getBDDate().getTime() - (days - 1) * 24 * 60 * 60 * 1000))
+        : '';
+
+    const logs = snap.docs
+      .map((d) => ({ id: d.id, ...d.data() }))
+      .filter((item) => !cutoffDate || (item.date && item.date >= cutoffDate));
+
+    const deptCounts = new Map();
+    const topicCounts = new Map();
+    const intentCounts = new Map();
+    const dailyCounts = new Map();
+
+    let totalQueries = 0;
+    let symptomAndDoctorQueries = 0;
+    let testQueries = 0;
+    let bookingIntents = 0;
+    let whatsappHandoffs = 0;
+
+    logs.forEach((item) => {
+      const intent = VALID_INTENTS.has(item.intent) ? item.intent : 'general';
+      intentCounts.set(intent, (intentCounts.get(intent) || 0) + 1);
+
+      if (item.type === 'whatsapp_handoff' || intent === 'whatsapp_handoff') {
+        whatsappHandoffs += 1;
+      } else {
+        totalQueries += 1;
+        if (intent === 'doctor_search' || intent === 'symptom_advice') symptomAndDoctorQueries += 1;
+        if (intent === 'test_price') testQueries += 1;
+        if (intent === 'booking' || item.hasBookingDraft) bookingIntents += 1;
+      }
+
+      if (item.date) {
+        dailyCounts.set(item.date, (dailyCounts.get(item.date) || 0) + 1);
+      }
+
+      if (Array.isArray(item.departments)) {
+        item.departments.forEach((dept) => {
+          const clean = String(dept || '').trim();
+          if (clean) deptCounts.set(clean, (deptCounts.get(clean) || 0) + 1);
+        });
+      }
+
+      const topic = String(item.topic || '').trim();
+      if (topic && item.type !== 'whatsapp_handoff') {
+        const key = topic.toLowerCase();
+        const prev = topicCounts.get(key) || { name: topic, count: 0, intent };
+        prev.count += 1;
+        topicCounts.set(key, prev);
+      }
+    });
+
+    const topDepartments = Array.from(deptCounts.entries())
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 12);
+
+    const topTopics = Array.from(topicCounts.values())
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 15);
+
+    const intentBreakdown = Array.from(intentCounts.entries())
+      .map(([intent, count]) => ({
+        intent,
+        label: INTENT_LABELS_BN[intent] || intent,
+        count,
+      }))
+      .sort((a, b) => b.count - a.count);
+
+    const dailyTrend = Array.from(dailyCounts.entries())
+      .map(([date, count]) => ({ date, count }))
+      .sort((a, b) => a.date.localeCompare(b.date));
+
+    return res.status(200).json({
+      success: true,
+      summary: {
+        totalQueries,
+        symptomAndDoctorQueries,
+        testQueries,
+        bookingIntents,
+        whatsappHandoffs,
+        uniqueTopics: topicCounts.size,
+      },
+      topDepartments,
+      topTopics,
+      intentBreakdown,
+      dailyTrend,
+      recentLogs: logs.slice(0, 80),
+    });
+  } catch (err) {
+    console.error('❌ Chatbot analytics GET error:', err.message);
+    return res.status(500).json({ success: false, error: err.message });
+  }
+}
+
 // ==================================================
-// 🚀 Vercel Serverless Handler: POST /api/chatbot
+// 🚀 Vercel Serverless Handler: GET (Analytics) & POST (Chat / Events) /api/chatbot
 // ==================================================
 export default async function handler(req, res) {
   if (req.method === 'OPTIONS') {
     return res.status(200).end();
+  }
+
+  if (req.method === 'GET') {
+    return handleGetAnalytics(req, res);
   }
 
   if (req.method !== 'POST') {
@@ -658,22 +846,6 @@ export default async function handler(req, res) {
     });
   }
 
-  const apiKey = (
-    process.env.GEMINI_API_KEY ||
-    process.env.VITE_GEMINI_API_KEY ||
-    process.env.GOOGLE_API_KEY ||
-    ''
-  ).trim();
-  if (!apiKey) {
-    console.error('❌ GEMINI_API_KEY is not set in Vercel environment variables');
-    return res.status(503).json({
-      success: false,
-      answer:
-        'দুঃখিত স্যার/ম্যাডাম, এই মুহূর্তে আমাদের অনলাইন সহায়ক আপডেট হচ্ছে। অনুগ্রহ করে একটু পর চেষ্টা করুন অথবা সরাসরি কল করুন: ০১৮৮৬-৭৭৬৫১২।',
-      showCallButton: true,
-    });
-  }
-
   try {
     let parsedBody = req.body;
     if (typeof parsedBody === 'string') {
@@ -685,12 +857,44 @@ export default async function handler(req, res) {
     }
 
     const {
+      eventType,
+      department,
       message,
       question,
       history = [],
       hospitalId = DEFAULT_HOSPITAL_ID,
       clientContext = null,
     } = parsedBody || {};
+
+    // ✅ Lightweight event tracking (e.g. 1-Tap WhatsApp Handoff click — no Gemini key needed)
+    if (eventType === 'whatsapp_handoff') {
+      await logChatbotEvent(hospitalId, {
+        type: 'whatsapp_handoff',
+        query: String(message || 'WhatsApp সরাসরি যোগাযোগ').trim().slice(0, 240),
+        intent: 'whatsapp_handoff',
+        topic: 'WhatsApp হ্যান্ডঅফ',
+        departments: department ? [String(department).trim()] : [],
+        matchedDoctorCount: 0,
+        hasBookingDraft: false,
+      });
+      return res.status(200).json({ success: true });
+    }
+
+    const apiKey = (
+      process.env.GEMINI_API_KEY ||
+      process.env.VITE_GEMINI_API_KEY ||
+      process.env.GOOGLE_API_KEY ||
+      ''
+    ).trim();
+    if (!apiKey) {
+      console.error('❌ GEMINI_API_KEY is not set in Vercel environment variables');
+      return res.status(503).json({
+        success: false,
+        answer:
+          'দুঃখিত স্যার/ম্যাডাম, এই মুহূর্তে আমাদের অনলাইন সহায়ক আপডেট হচ্ছে। অনুগ্রহ করে একটু পর চেষ্টা করুন অথবা সরাসরি কল করুন: ০১৮৮৬-৭৭৬৫১২।',
+        showCallButton: true,
+      });
+    }
 
     const userText = String(message || question || '').trim();
     if (!userText) {
@@ -940,6 +1144,42 @@ export default async function handler(req, res) {
           .slice(0, 3)
       : [];
 
+    const safeIntent = VALID_INTENTS.has(parsed.intent)
+      ? parsed.intent
+      : inferFallbackIntent(userText, resolvedDoctors);
+    const safeTopic =
+      String(parsed.topic || '').trim().slice(0, 60) ||
+      (resolvedDoctors[0]?.deptName ? resolvedDoctors[0].deptName : userText.slice(0, 40));
+    const loggedDepartments = Array.from(
+      new Set(
+        [
+          ...(Array.isArray(parsed.recommendedDepartments) ? parsed.recommendedDepartments : []),
+          ...resolvedDoctors.map((d) => d.deptName),
+        ]
+          .map((d) => String(d || '').trim())
+          .filter(Boolean)
+      )
+    ).slice(0, 3);
+
+    const showWhatsApp = Boolean(
+      parsed.showWhatsApp ||
+        parsed.showCallButton ||
+        safeIntent === 'test_price' ||
+        safeIntent === 'location_contact'
+    );
+
+    // ✅ Best-effort non-blocking analytics log for Admin Chatbot Insights
+    await logChatbotEvent(hospitalId, {
+      type: 'query',
+      query: userText.slice(0, 240),
+      intent: safeIntent,
+      topic: safeTopic,
+      departments: loggedDepartments,
+      matchedDoctorCount: resolvedDoctors.length,
+      hasBookingDraft: Boolean(cleanDraft),
+      model: usedModel || '',
+    });
+
     return res.status(200).json({
       success: true,
       model: usedModel,
@@ -949,6 +1189,8 @@ export default async function handler(req, res) {
       bookingDraft: cleanDraft,
       showMap: Boolean(parsed.showMap),
       showCallButton: Boolean(parsed.showCallButton),
+      showWhatsApp,
+      detectedDepartment: loggedDepartments[0] || '',
     });
   } catch (error) {
     console.error('❌ /api/chatbot error:', error.message);

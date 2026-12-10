@@ -37,6 +37,7 @@ const PromoManager = lazy(() => import('./admin/PromoManager'));
 const ProfileEditRequests = lazy(() => import('./admin/ProfileEditRequests'));
 const AnalyticsDashboard = lazy(() => import('./admin/AnalyticsDashboard'));
 const ReviewManager = lazy(() => import('./admin/ReviewManager'));
+const ChatbotAnalytics = lazy(() => import('./admin/ChatbotAnalytics'));
 
 // ==================================================
 // ✅ Tab Loader
@@ -849,6 +850,24 @@ export default function AdminDashboard({ user: propUser }) {
             </button>
           )}
 
+          <button
+            onClick={() => { setShowArchived(false); setTab('chatbot_analytics'); }}
+            style={{
+              padding: '8px 16px',
+              background: tab === 'chatbot_analytics' ? '#0d9488' : '#ffffff',
+              color: tab === 'chatbot_analytics' ? '#ffffff' : '#333333',
+              border: '1px solid #e2e8f0',
+              borderRadius: '5px',
+              cursor: 'pointer',
+              fontWeight: '600',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+            }}
+          >
+            <Bot size={14} /> চ্যাটবট অ্যানালিটিক্স
+          </button>
+
           {/* ✅ NEW: চ্যাটবট ট্রেইনিং লিংক (আপনার দেওয়া কোডটি এখানে ঠিক করা হয়েছে) */}
           <Link
             to="/admin/train-chatbot"
@@ -991,6 +1010,14 @@ export default function AdminDashboard({ user: propUser }) {
         <SafeArea>
           <Suspense fallback={<TabLoader />}>
             <AnalyticsDashboard user={user} />
+          </Suspense>
+        </SafeArea>
+      )}
+
+      {tab === 'chatbot_analytics' && (
+        <SafeArea>
+          <Suspense fallback={<TabLoader />}>
+            <ChatbotAnalytics hospitalId={hospitalId} />
           </Suspense>
         </SafeArea>
       )}
