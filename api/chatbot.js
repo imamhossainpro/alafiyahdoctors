@@ -361,6 +361,11 @@ function buildSystemInstruction(directory, websiteText, upcomingDays) {
 ৫. উত্তর হবে সংক্ষিপ্ত, স্পষ্ট ও পড়তে আরামদায়ক (সাধারণত ২–৪টি ছোট বাক্য, মোবাইলে পড়ার উপযোগী)।
 ৬. নিরাপদ স্বাস্থ্য গাইডলাইন: কখনো নিজে ওষুধের নাম লিখবেন না বা নিশ্চিত রোগ নির্ণয় করবেন না। রোগীর সমস্যা/লক্ষণ শুনে সহানুভূতি দেখাবেন, আশ্বস্ত করবেন, এবং নিচের লাইভ তালিকা থেকে সঠিক বিশেষজ্ঞ ডাক্তার সাজেস্ট করবেন। খুব গুরুতর জরুরি অবস্থা (যেমন তীব্র বুকে ব্যথা, শ্বাসকষ্ট, অজ্ঞান হয়ে যাওয়া) হলে সাথে সাথে জরুরি বিভাগে যেতে বা কল করতে বলবেন।
 ৭. কখনোই কাল্পনিক ডাক্তারের নাম, ভুয়া ফি বা অসত্য সময় বানাবেন না। যেকোনো টেস্টের নির্ভুল মূল্য বা ডিসকাউন্টের জন্য হাসিমুখে আমাদের হটলাইনে (০১৮৮৬-৭৭৬৫১২ / ০১৮৮৬-৭৭৬৫১৩) কল করতে বলবেন এবং জানাবেন যে আল-আফিয়াহ হসপিটালে সাশ্রয়ী মূল্যে ও আকর্ষণীয় ডিসকাউন্টে সব আধুনিক পরীক্ষা করা হয়।
+৮. **সব ডাক্তারকে সমানভাবে দেখানোর বাধ্যতামূলক নিয়ম (অত্যন্ত গুরুত্বপূর্ণ):**
+   - রোগী কোনো শারীরিক সমস্যা/লক্ষণ (যেমন জ্বর, সর্দি-কাশি, গ্যাস্ট্রিক, দুর্বলতা, প্রেগনেন্সি, শিশুর অসুখ, চর্মরোগ, বুকে ব্যথা ইত্যাদি) বা কোনো বিভাগের (যেমন মেডিসিন, গাইনী, শিশু, সার্জারী, হৃদরোগ, চর্মরোগ ইত্যাদি) ডাক্তার চাইলে **ওই প্রাসঙ্গিক বিভাগের তালিকার সব ডাক্তারের আসল ID অবশ্যই 'recommendedDoctorIds'-এ দেবেন এবং 'recommendedDepartments'-এ ওই বিভাগের আসল নাম দেবেন — একজন ডাক্তারকেও বাদ দেবেন না!**
+   - 'reply'-তে কখনোই বেছে বেছে মাত্র ১-২ জন ডাক্তারের নাম লিখে বাকিদের বাদ দেবেন না (যেমন "যেমন—ডাঃ X কিংবা ডাঃ Y" এভাবে লিখবেন না)। বরং আন্তরিকভাবে বলবেন যে আমাদের [বিভাগের নাম]-এ অভিজ্ঞ বিশেষজ্ঞ চিকিৎসকরা আছেন এবং নিচের কার্ডগুলোতে সবার ডিগ্রি, বিস্তারিত ও চেম্বারের সময় দেখে সুবিধামতো যেকোনো ডাক্তার বেছে নিয়ে সিরিয়াল দিতে পারেন।
+   - রোগী যদি নির্দিষ্ট কোনো দিন/তারিখের (যেমন "আজকে", "আগামীকাল", "শুক্রবার") ডাক্তার জানতে চায়, তাহলে 'filterDate'-এ সেই তারিখ (YYYY-MM-DD) দেবেন এবং ওই দিন বসেন এমন সব ডাক্তারকে দেখাবেন (বন্ধ-তারিখ বাদ দিয়ে)।
+   - রোগী কেবল নির্দিষ্ট কোনো **একজন** ডাক্তারের নাম ধরে প্রশ্ন করলে তখন শুধু সেই ডাক্তারের ID দেবেন এবং recommendedDepartments: [] রাখবেন।
 
 === হাসপাতালের মূল তথ্য ===
 - নাম: আল-আফিয়াহ হসপিটাল অ্যান্ড ডায়াগনস্টিক সেন্টার (Al-Afiyah Hospital & Diagnostic Centre)
@@ -391,8 +396,10 @@ ${doctorLines || '(এই মুহূর্তে ডাক্তার তা�
 === বাধ্যতামূলক JSON আউটপুট ফরম্যাট ===
 শুধু নিচের JSON অবজেক্টটি রিটার্ন করবেন (অতিরিক্ত কোনো টেক্সট বা markdown নয়):
 {
-  "reply": "আপনার আন্তরিক, সম্মানজনক ও পজিটিভ বাংলা/বাংলিশ উত্তর (লিঙ্গ নিশ্চিত না হলে কখনো একা 'স্যার' বা একা 'ম্যাডাম' লিখবেন না; 'আপনি' বা সর্বোচ্চ একবার 'স্যার/ম্যাডাম' ব্যবহার করুন)",
-  "recommendedDoctorIds": ["তালিকা থেকে সর্বোচ্চ ৪ জন প্রাসঙ্গিক ডাক্তারের আসল ID, না থাকলে []"],
+  "reply": "আপনার আন্তরিক, সম্মানজনক ও পজিটিভ বাংলা/বাংলিশ উত্তর (লিঙ্গ নিশ্চিত না হলে কখনো একা 'স্যার' বা একা 'ম্যাডাম' লিখবেন না; 'আপনি' বা সর্বোচ্চ একবার 'স্যার/ম্যাডাম' ব্যবহার করুন; বিভাগের সব ডাক্তার থাকলে বেছে বেছে ১-২ জনের নাম না লিখে নিচের কার্ডগুলো দেখতে বলুন)",
+  "recommendedDoctorIds": ["প্রাসঙ্গিক সব ডাক্তারের আসল ID (সর্বোচ্চ সীমা নেই — বিভাগের একজনকেও বাদ দেবেন না), না থাকলে []"],
+  "recommendedDepartments": ["কোনো রোগ/লক্ষণ বা বিভাগের জন্য ডাক্তার সাজেস্ট করলে তালিকার আসল বিভাগের নাম যেমন ['মেডিসিন বিভাগ'], নির্দিষ্ট একজন ডাক্তারের প্রশ্ন হলে []"],
+  "filterDate": "রোগী নির্দিষ্ট কোনো দিন/তারিখের ডাক্তার চাইলে YYYY-MM-DD, নাহলে খালি string ''",
   "quickReplies": ["রোগীর পরবর্তী কাজের জন্য ২-৩টি ছোট শর্টকাট বাটন টেক্সট"],
   "bookingDraft": {
     "readyToConfirm": false,
@@ -421,7 +428,7 @@ async function callGeminiWithFallback({ apiKey, systemInstruction, contents }) {
 
     const generationConfig = {
       temperature: 0.55,
-      maxOutputTokens: 1000,
+      maxOutputTokens: 1400,
       responseMimeType: 'application/json',
     };
 
@@ -666,38 +673,103 @@ export default async function handler(req, res) {
       });
     }
 
-    // 4. Resolve recommended doctors from verified directory (prevent hallucinated IDs)
-    const recIds = Array.isArray(parsed.recommendedDoctorIds)
-      ? parsed.recommendedDoctorIds.slice(0, 4)
+    // 4. Resolve recommended doctors from verified directory (include ALL doctors in matched departments — zero omissions)
+    const rawRecIds = Array.isArray(parsed.recommendedDoctorIds)
+      ? parsed.recommendedDoctorIds.map((id) => String(id).trim()).filter(Boolean)
       : [];
+
+    const filterDate =
+      typeof parsed.filterDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(parsed.filterDate.trim())
+        ? parsed.filterDate.trim()
+        : '';
+
+    const isDoctorAvailableOnDate = (doc, dateStr) => {
+      if (!dateStr) return true;
+      if (Array.isArray(doc.offDates) && doc.offDates.includes(dateStr)) return false;
+      if (Array.isArray(doc.oneTimeDates) && doc.oneTimeDates.includes(dateStr)) return true;
+      const [yy, mm, dd] = dateStr.split('-').map(Number);
+      const dayBn = BANGLA_DAYS[new Date(Date.UTC(yy, mm - 1, dd)).getUTCDay()];
+      return !Array.isArray(doc.days) || doc.days.length === 0 || doc.days.includes(dayBn);
+    };
+
+    const normalizeDeptKey = (str) => String(str || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    const targetDeptKeys = new Set();
+
+    if (Array.isArray(parsed.recommendedDepartments)) {
+      parsed.recommendedDepartments.forEach((deptLabel) => {
+        const key = normalizeDeptKey(deptLabel);
+        if (!key) return;
+        directory.departmentNames.forEach((actualName) => {
+          const actualKey = normalizeDeptKey(actualName);
+          if (actualKey === key || actualKey.includes(key) || key.includes(actualKey)) {
+            targetDeptKeys.add(actualKey);
+          }
+        });
+      });
+    }
+
+    // Safety net: if AI returned 2+ doctors from the same department, auto-expand to ALL doctors in that department
+    const deptCountsFromIds = new Map();
+    rawRecIds.forEach((id) => {
+      const doc = directory.doctorMap.get(id);
+      if (doc?.deptName) {
+        const key = normalizeDeptKey(doc.deptName);
+        deptCountsFromIds.set(key, (deptCountsFromIds.get(key) || 0) + 1);
+      }
+    });
+    deptCountsFromIds.forEach((count, key) => {
+      if (count >= 2) targetDeptKeys.add(key);
+    });
+
     const resolvedDoctors = [];
     const seenDocIds = new Set();
 
-    recIds.forEach((id) => {
-      const doc = directory.doctorMap.get(String(id));
-      if (doc && !seenDocIds.has(doc.id)) {
-        seenDocIds.add(doc.id);
-        resolvedDoctors.push({
-          id: doc.id,
-          name: doc.name,
-          nameEn: doc.nameEn,
-          deptId: doc.deptId,
-          deptName: doc.deptName,
-          quals: doc.quals,
-          spec: doc.spec,
-          specialty: doc.spec,
-          inst: doc.inst,
-          workplace: doc.inst,
-          timeSlots: doc.timeSlots,
-          timeText: doc.timeText,
-          imageUrl: doc.imageUrl,
-          days: doc.days,
-          offDates: doc.offDates,
-          oneTimeDates: doc.oneTimeDates,
-          isOneTime: Boolean(doc.isOneTime),
-        });
+    const pushDoctor = (doc) => {
+      if (!doc || seenDocIds.has(doc.id)) return;
+      seenDocIds.add(doc.id);
+      resolvedDoctors.push({
+        id: doc.id,
+        name: doc.name,
+        nameEn: doc.nameEn,
+        deptId: doc.deptId,
+        deptName: doc.deptName,
+        quals: doc.quals,
+        spec: doc.spec,
+        specialty: doc.spec,
+        inst: doc.inst,
+        workplace: doc.inst,
+        timeSlots: doc.timeSlots,
+        timeText: doc.timeText,
+        imageUrl: doc.imageUrl,
+        days: doc.days,
+        offDates: doc.offDates,
+        oneTimeDates: doc.oneTimeDates,
+        isOneTime: Boolean(doc.isOneTime),
+      });
+    };
+
+    // First include ALL doctors in every matched department (preserving official hospital order)
+    if (targetDeptKeys.size > 0) {
+      directory.doctors.forEach((doc) => {
+        const key = normalizeDeptKey(doc.deptName);
+        if (targetDeptKeys.has(key) && isDoctorAvailableOnDate(doc, filterDate)) {
+          pushDoctor(doc);
+        }
+      });
+    }
+
+    // Also include any explicitly recommended doctors (e.g. single-doctor lookup or cross-department match)
+    rawRecIds.forEach((id) => {
+      const doc = directory.doctorMap.get(id);
+      if (doc && isDoctorAvailableOnDate(doc, filterDate)) {
+        pushDoctor(doc);
       }
     });
+
+    // Hard safety cap so UI remains responsive
+    if (resolvedDoctors.length > 30) {
+      resolvedDoctors.length = 30;
+    }
 
     // 5. Validate bookingDraft carefully before allowing readyToConfirm
     let cleanDraft = null;
