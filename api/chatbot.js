@@ -8,12 +8,13 @@
 // ✅ Works even if FIREBASE_SERVICE_ACCOUNT is not yet configured (uses client snapshot seamlessly)
 // ✅ Friendly, positive Bangladeshi persona + multi-turn conversational serial booking
 // ==================================================
-import { DEFAULT_HOSPITAL_ID, ensureFirebaseAdmin } from './_lib/adminHelper.js';
-
+const DEFAULT_HOSPITAL_ID = process.env.HOSPITAL_ID || 'alafiyah_main';
 const BD_OFFSET_MS = 6 * 60 * 60 * 1000;
 const BANGLA_DAYS = ['রবিবার', 'সোমবার', 'মঙ্গলবার', 'বুধবার', 'বৃহস্পতিবার', 'শুক্রবার', 'শনিবার'];
 
-export const maxDuration = 30;
+export const config = {
+  maxDuration: 30,
+};
 
 const GEMINI_MODELS = [
   'gemini-2.5-flash',
@@ -144,6 +145,7 @@ async function loadHospitalDataFromAdmin(hospitalId = DEFAULT_HOSPITAL_ID) {
   }
 
   try {
+    const { ensureFirebaseAdmin } = await import('./_lib/adminHelper.js');
     const { db } = ensureFirebaseAdmin();
     const todayStr = formatBDDate(getBDDate());
     const hospitalRef = db.collection('hospitals').doc(hospitalId);
