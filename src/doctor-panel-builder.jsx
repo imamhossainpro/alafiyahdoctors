@@ -2258,10 +2258,10 @@ export default function DoctorPanelBuilder() {
   }, [hospitalId, reloadKey]);
 
   // ==================================================
-  // ✅ Subscribe to today's one-time doctors (for EditPanel)
+  // ✅ Subscribe to today's one-time doctors (ONLY for EditPanel when staff is editing)
   // ==================================================
   useEffect(() => {
-    if (!hospitalId) return;
+    if (!hospitalId || !canManagePanels || activeView !== 'edit') return;
     const today = getBDTodayString();
     const unsub = subscribeToOneTimeDoctors(
       hospitalId,
@@ -2270,7 +2270,7 @@ export default function DoctorPanelBuilder() {
       (err) => console.warn('One-time doctors subscription error:', err)
     );
     return () => unsub();
-  }, [hospitalId]);
+  }, [hospitalId, canManagePanels, activeView]);
 
   // ✅ Close mobile menu on route change
   useEffect(() => {
