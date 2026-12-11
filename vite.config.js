@@ -136,7 +136,7 @@ export default defineConfig({
   build: {
     chunkSizeWarningLimit: 1000,
     target: 'es2020',
-    sourcemap: true,
+    sourcemap: false,
     cssCodeSplit: true,
   },
 });
