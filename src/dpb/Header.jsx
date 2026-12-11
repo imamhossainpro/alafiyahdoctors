@@ -62,7 +62,7 @@ export default function Header({
           <div className="hospital-brand-logo">
             {branding?.logo ? (
               <img
-                src={branding.logo === '/logo.png' ? '/logo-128.png' : branding.logo}
+                src={branding.logo === '/logo.png' ? '/logo-88.webp' : branding.logo}
                 alt={branding?.name ? `${branding.name} লোগো` : 'আল-আফিয়াহ হসপিটাল লোগো'}
                 width="44"
                 height="44"

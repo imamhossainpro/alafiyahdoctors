@@ -18,7 +18,7 @@
       ]
     },
     {
-      "source": "/(favicon\\.png|apple-touch-icon\\.png|logo.*\\.png|pwa-.*\\.png)",
+      "source": "/(favicon\\.png|apple-touch-icon\\.png|logo.*\\.(?:png|webp)|pwa-.*\\.png)",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=2592000" }
       ]

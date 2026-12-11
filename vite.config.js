@@ -70,7 +70,7 @@ export default defineConfig({
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//, /^\/__\//, /^\/llms\.txt$/, /^\/robots\.txt$/, /^\/sitemap\.xml$/],
         // ✅ শুধু হালকা App Shell প্রি-ক্যাশ (মোবাইলে 2.6MB ডাউনলোড বন্ধ → <100KB!)
-        globPatterns: ['index.html', 'manifest.webmanifest', 'assets/index-*.css', 'pwa-192x192.png'],
+        globPatterns: ['index.html', 'manifest.webmanifest', 'pwa-192x192.png'],
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/api\.alafiyahhospital\.com\/.*/i,
@@ -135,7 +135,7 @@ export default defineConfig({
   ],
   build: {
     chunkSizeWarningLimit: 1000,
-    target: 'es2020',
+    target: 'es2022',
     sourcemap: false,
     cssCodeSplit: true,
   },

@@ -111,7 +111,6 @@ import {
 
 // ✅ Chamber OFF + one-time doctor services
 import {
-  getOverridesForDate,
   subscribeToOffDoctors,
   subscribeToOneTimeDoctors,
 } from './services/doctorOverrideService';
@@ -1511,22 +1510,55 @@ function PreviewPanel({ panel, departments, checkedIds, footer, onBack, user }) 
   const today = getBDTodayString();
 
   // ✅ Fetch today's OFF & one-time doctors:
-  //    - Guests: lightweight single one-time fetch (avoids 2 persistent WebChannel streams & lowers mobile TBT)
-  //    - Logged-in staff: real-time subscriptions
+  //    - Guests: lightweight Firestore REST runQuery (ZERO WebChannel Listen/channel stream → zero ERR_TIMED_OUT console errors!)
+  //    - Logged-in staff: real-time Firestore SDK subscriptions
   useEffect(() => {
     if (!canExportPoster) {
       let cancelled = false;
-      getOverridesForDate(hospitalId, today)
-        .then(({ offIds, addEntries }) => {
-          if (cancelled) return;
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 6000);
+      fetch(
+        `https://firestore.googleapis.com/v1/projects/alafiyahdoctors/databases/(default)/documents/hospitals/${encodeURIComponent(hospitalId)}:runQuery`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
+          body: JSON.stringify({
+            structuredQuery: {
+              from: [{ collectionId: 'doctorOverrides' }],
+              where: {
+                fieldFilter: {
+                  field: { fieldPath: 'date' },
+                  op: 'EQUAL',
+                  value: { stringValue: today },
+                },
+              },
+            },
+          }),
+        }
+      )
+        .then((res) => (res.ok ? res.json() : []))
+        .then((rows) => {
+          if (cancelled || !Array.isArray(rows)) return;
+          const offIds = new Set();
+          const addEntries = [];
+          for (const row of rows) {
+            const parsed = parseFsRestDoc(row?.document);
+            if (!parsed) continue;
+            if (parsed.type === 'off' && parsed.doctorId) offIds.add(parsed.doctorId);
+            if (parsed.type === 'add') addEntries.push(parsed);
+          }
           setOffDoctorIds(offIds);
           setOneTimeDoctors(addEntries);
         })
         .catch(() => {
           // silent fallback on transient guest network errors
-        });
+        })
+        .finally(() => clearTimeout(timeoutId));
       return () => {
         cancelled = true;
+        clearTimeout(timeoutId);
+        controller.abort();
       };
     }
 
