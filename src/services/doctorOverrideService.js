@@ -105,10 +105,12 @@ export const getOverridesForDate = async (hospitalId, date) => {
       if (data.type === 'add') addEntries.push({ id: d.id, ...data });
     });
 
-    console.log(`📋 [Overrides] ${date}: ${offIds.size} off, ${addEntries.length} add`);
+    if (import.meta.env?.DEV) {
+      console.log(`📋 [Overrides] ${date}: ${offIds.size} off, ${addEntries.length} add`);
+    }
     return { offIds, addEntries };
   } catch (err) {
-    console.error('❌ getOverridesForDate error:', err);
+    if (import.meta.env?.DEV) console.error('❌ getOverridesForDate error:', err);
     throw err;
   }
 };

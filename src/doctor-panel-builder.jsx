@@ -111,6 +111,7 @@ import {
 
 // ✅ Chamber OFF + one-time doctor services
 import {
+  getOverridesForDate,
   subscribeToOffDoctors,
   subscribeToOneTimeDoctors,
 } from './services/doctorOverrideService';
@@ -1509,33 +1510,43 @@ function PreviewPanel({ panel, departments, checkedIds, footer, onBack, user }) 
   const [showFbPoster, setShowFbPoster] = useState(false);
   const today = getBDTodayString();
 
-  // ✅ Subscribe to today's OFF doctors
+  // ✅ Fetch today's OFF & one-time doctors:
+  //    - Guests: lightweight single one-time fetch (avoids 2 persistent WebChannel streams & lowers mobile TBT)
+  //    - Logged-in staff: real-time subscriptions
   useEffect(() => {
-    const unsub = subscribeToOffDoctors(
-      hospitalId,
-      today,
-      (ids) => {
-        console.log('🎨 [PreviewPanel] Off doctors today:', [...ids]);
-        setOffDoctorIds(ids);
-      },
-      (err) => console.error('❌ [PreviewPanel] Off doctors subscription error:', err)
-    );
-    return () => unsub();
-  }, [hospitalId, today]);
+    if (!canExportPoster) {
+      let cancelled = false;
+      getOverridesForDate(hospitalId, today)
+        .then(({ offIds, addEntries }) => {
+          if (cancelled) return;
+          setOffDoctorIds(offIds);
+          setOneTimeDoctors(addEntries);
+        })
+        .catch(() => {
+          // silent fallback on transient guest network errors
+        });
+      return () => {
+        cancelled = true;
+      };
+    }
 
-  // ✅ Subscribe to today's one-time doctors
-  useEffect(() => {
-    const unsub = subscribeToOneTimeDoctors(
+    const unsubOff = subscribeToOffDoctors(
       hospitalId,
       today,
-      (list) => {
-        console.log('🎨 [PreviewPanel] One-time doctors today:', list.length);
-        setOneTimeDoctors(list);
-      },
-      (err) => console.error('❌ [PreviewPanel] One-time doctors subscription error:', err)
+      (ids) => setOffDoctorIds(ids),
+      () => {}
     );
-    return () => unsub();
-  }, [hospitalId, today]);
+    const unsubOneTime = subscribeToOneTimeDoctors(
+      hospitalId,
+      today,
+      (list) => setOneTimeDoctors(list),
+      () => {}
+    );
+    return () => {
+      unsubOff();
+      unsubOneTime();
+    };
+  }, [hospitalId, today, canExportPoster]);
 
   // ✅ Subscribe for the panel's day (not today) — if user selects a different panel
   const panelDay = panel?.name || '';
