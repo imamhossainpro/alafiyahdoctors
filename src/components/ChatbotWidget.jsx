@@ -1698,8 +1698,8 @@ export default function ChatbotWidget() {
           title="ট্যাপ করে চ্যাট করুন · টেনে সরান বা নিচে ফেলে লুকান"
           aria-label="চ্যাট খুলুন"
         >
-          <MessageCircle size={27} />
-          {hasUnread && !isDragging && <span className="chat-badge">1</span>}
+          <MessageCircle size={27} aria-hidden="true" />
+          {hasUnread && !isDragging && <span className="chat-badge" aria-hidden="true">1</span>}
         </button>
       )}
     </>

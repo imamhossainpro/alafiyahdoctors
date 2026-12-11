@@ -72,7 +72,7 @@ export default function DoctorEntry({ doc, accentColor, isOffToday = false, dayN
       style={{ borderLeftColor: accentColor }}
     >
       {/* Doctor Name */}
-      <div className="doctor-name">{doc.name}</div>
+      <h3 className="doctor-name">{doc.name}</h3>
 
       {/* Qualifications */}
       {doc.quals ? <div className="doctor-quals">{doc.quals}</div> : null}
@@ -148,20 +148,20 @@ export default function DoctorEntry({ doc, accentColor, isOffToday = false, dayN
           >
             {navigating ? (
               <>
-                <Loader2 size={18} className="spin" />
+                <Loader2 size={18} className="spin" aria-hidden="true" />
                 <span>অনুগ্রহ করে অপেক্ষা করুন...</span>
               </>
             ) : isOffToday ? (
               <>
-                <CalendarDays size={18} className="btn-icon-left" />
+                <CalendarDays size={18} className="btn-icon-left" aria-hidden="true" />
                 <span>পরবর্তী চেম্বারে সিরিয়াল দিন</span>
-                <ChevronRight size={18} className="btn-icon-right" />
+                <ChevronRight size={18} className="btn-icon-right" aria-hidden="true" />
               </>
             ) : (
               <>
-                <CalendarPlus size={18} className="btn-icon-left" />
+                <CalendarPlus size={18} className="btn-icon-left" aria-hidden="true" />
                 <span>সিরিয়াল দিন</span>
-                <ChevronRight size={18} className="btn-icon-right" />
+                <ChevronRight size={18} className="btn-icon-right" aria-hidden="true" />
               </>
             )}
           </a>
@@ -172,6 +172,7 @@ export default function DoctorEntry({ doc, accentColor, isOffToday = false, dayN
           >
             <Link
               to={`/dr/${doc.id}`}
+              aria-label={`${doc.name} এর প্রোফাইল ও রিভিউ দেখুন`}
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -185,7 +186,7 @@ export default function DoctorEntry({ doc, accentColor, isOffToday = false, dayN
                 background: '#eff6ff',
               }}
             >
-              <Share2 size={12} /> প্রোফাইল ও রিভিউ দেখুন
+              <Share2 size={12} aria-hidden="true" /> প্রোফাইল ও রিভিউ দেখুন
             </Link>
           </div>
         </>

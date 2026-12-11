@@ -7,6 +7,7 @@ import {
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
   signInWithPopup,
+  browserPopupRedirectResolver,
   GoogleAuthProvider,
   updateProfile,
   signOut,
@@ -41,7 +42,7 @@ export const emailSignUp = async (email, password, name) => {
 export const googleSignIn = async () => {
   const provider = new GoogleAuthProvider();
   provider.setCustomParameters({ prompt: 'select_account' });
-  return await signInWithPopup(auth, provider);
+  return await signInWithPopup(auth, provider, browserPopupRedirectResolver);
 };
 
 // ==================================================

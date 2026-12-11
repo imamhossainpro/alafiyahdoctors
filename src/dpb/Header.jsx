@@ -56,14 +56,20 @@ export default function Header({
       {/* ==================================================
           TOP HEADER
           ================================================== */}
-      <div className="topbar no-print">
+      <header className="topbar no-print">
         {/* Hospital Brand */}
         <div className="hospital-brand">
           <div className="hospital-brand-logo">
             {branding?.logo ? (
-              <img src={branding.logo} alt="Hospital Logo" />
+              <img
+                src={branding.logo === '/logo.png' ? '/logo-96.png' : branding.logo}
+                alt={branding?.name ? `${branding.name} লোগো` : 'আল-আফিয়াহ হসপিটাল লোগো'}
+                width="44"
+                height="44"
+                decoding="async"
+              />
             ) : (
-              <Stethoscope size={22} color="#1c5fa8" />
+              <Stethoscope size={22} color="#1c5fa8" aria-hidden="true" />
             )}
           </div>
           <div className="hospital-brand-name">
@@ -74,7 +80,7 @@ export default function Header({
         {/* Right Controls: Desktop Actions + Notification Bell + Mobile Menu */}
         <div className="topbar-right">
         {/* Desktop Actions */}
-        <div className="topbar-actions">
+        <nav className="topbar-actions" aria-label="প্রধান নেভিগেশন">
           {/* Primary: Booking */}
           <button
             className="header-btn btn-teal"
@@ -237,7 +243,7 @@ export default function Header({
               লগআউট
             </button>
           )}
-        </div>
+        </nav>
 
         {/* ✅ Notification Bell — visible after login on BOTH Desktop & Mobile (right next to menu button) */}
         {!isGuest && user && (
@@ -251,19 +257,21 @@ export default function Header({
         <button
           className="mobile-menu-btn"
           onClick={() => setMobileMenuOpen(true)}
-          aria-label="Open menu"
+          aria-label="মেনু খুলুন"
+          aria-expanded={mobileMenuOpen}
+          aria-controls="mobile-nav-drawer"
           type="button"
         >
-          <Menu size={20} />
+          <Menu size={20} aria-hidden="true" />
         </button>
         </div>
-      </div>
+      </header>
 
       {/* ==================================================
           ✅ MOBILE BUTTON BAR (Reference Design)
           Only visible on mobile (< 767px)
           ================================================== */}
-      <div className="mobile-button-bar no-print">
+      <nav className="mobile-button-bar no-print" aria-label="দ্রুত নেভিগেশন">
         {/* Row 1: Booking + Preview */}
         <div className="mobile-button-row">
           <button
@@ -347,7 +355,7 @@ export default function Header({
             </button>
           )}
         </div>
-      </div>
+      </nav>
 
       {/* ==================================================
           MOBILE NAVIGATION MENU (Hamburger Drawer)
@@ -357,16 +365,24 @@ export default function Header({
         onClick={() => setMobileMenuOpen(false)}
         aria-hidden="true"
       />
-      <div className={`mobile-nav-panel ${mobileMenuOpen ? 'is-open' : ''}`}>
+      <div
+        id="mobile-nav-drawer"
+        className={`mobile-nav-panel ${mobileMenuOpen ? 'is-open' : ''}`}
+        role="dialog"
+        aria-modal="true"
+        aria-label="মোবাইল নেভিগেশন মেনু"
+        aria-hidden={!mobileMenuOpen}
+        inert={!mobileMenuOpen}
+      >
         <div className="mobile-nav-header">
           <div className="mobile-nav-title">মেনু</div>
           <button
             className="mobile-nav-close"
             onClick={() => setMobileMenuOpen(false)}
-            aria-label="Close menu"
+            aria-label="মেনু বন্ধ করুন"
             type="button"
           >
-            <X size={18} />
+            <X size={18} aria-hidden="true" />
           </button>
         </div>
 

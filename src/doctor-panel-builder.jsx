@@ -3,7 +3,51 @@
 // 🏥 Doctor Panel Builder — Full File (Fixed)
 // ==================================================
 import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
-import { useNavigate, useLocation, Navigate } from 'react-router-dom';
+import { useNavigate, useLocation, Navigate, Link } from 'react-router-dom';
+
+// Compact static list for crawlable footer SEO links (avoids importing 30KB FAQ catalog into homepage bundle)
+const FOOTER_SEO_DEPARTMENTS = [
+  { slug: 'medicine', nameBn: 'মেডিসিন বিভাগ' },
+  { slug: 'gynecology', nameBn: 'গাইনী ও প্রসূতি বিভাগ' },
+  { slug: 'pediatrics', nameBn: 'শিশু ও নবজাতক বিভাগ' },
+  { slug: 'cardiology', nameBn: 'হৃদরোগ বিভাগ' },
+  { slug: 'surgery', nameBn: 'সার্জারী বিভাগ' },
+  { slug: 'orthopedics', nameBn: 'অর্থোপেডিক বিভাগ' },
+  { slug: 'dermatology', nameBn: 'চর্ম ও যৌন রোগ বিভাগ' },
+  { slug: 'ent', nameBn: 'নাক-কান-গলা রোগ বিভাগ' },
+  { slug: 'dental', nameBn: 'ডেন্টাল বিভাগ' },
+  { slug: 'diabetes-hormone', nameBn: 'ডায়াবেটিস ও হরমোন বিভাগ' },
+  { slug: 'general-physician', nameBn: 'জেনারেল ফিজিশিয়ান' },
+  { slug: 'nutrition', nameBn: 'খাদ্য ও পুষ্টি বিভাগ' },
+];
+
+// Lightweight Firestore REST JSON value decoder (consumes index.html zero-waterfall prefetch)
+function fromFsVal(v) {
+  if (!v || typeof v !== 'object') return undefined;
+  if ('stringValue' in v) return v.stringValue;
+  if ('booleanValue' in v) return v.booleanValue;
+  if ('integerValue' in v) return Number(v.integerValue);
+  if ('doubleValue' in v) return Number(v.doubleValue);
+  if ('nullValue' in v) return null;
+  if ('timestampValue' in v) return v.timestampValue;
+  if ('arrayValue' in v) return (v.arrayValue.values || []).map(fromFsVal);
+  if ('mapValue' in v) {
+    const out = {};
+    const fields = v.mapValue.fields || {};
+    for (const k of Object.keys(fields)) out[k] = fromFsVal(fields[k]);
+    return out;
+  }
+  return undefined;
+}
+function parseFsRestDoc(docObj) {
+  if (!docObj || !docObj.fields) return null;
+  const id = String(docObj.name || '').split('/').pop() || '';
+  const data = { id };
+  for (const k of Object.keys(docObj.fields)) {
+    data[k] = fromFsVal(docObj.fields[k]);
+  }
+  return data;
+}
 import { AppShellSkeleton } from './components/ui/SkeletonScreens';
 import {
   Plus, Ear, Trash2, Pencil, Printer, X, ChevronUp, ChevronDown, ChevronLeft,
@@ -1400,18 +1444,50 @@ function EditPanel({
 }
 
 // ==================================================
+// ✅ WCAG AA Contrast Helper for Department Ribbons
+// ==================================================
+function getAccessibleRibbonColor(hex) {
+  if (!hex || typeof hex !== 'string' || !/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(hex.trim())) {
+    return '#1c5fa8';
+  }
+  let clean = hex.trim().slice(1);
+  if (clean.length === 3) clean = clean.split('').map((c) => c + c).join('');
+  let r = parseInt(clean.slice(0, 2), 16);
+  let g = parseInt(clean.slice(2, 4), 16);
+  let b = parseInt(clean.slice(4, 6), 16);
+
+  const lum = (cr, cg, cb) => {
+    const [lr, lg, lb] = [cr, cg, cb].map((v) => {
+      const s = v / 255;
+      return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * lr + 0.7152 * lg + 0.0722 * lb;
+  };
+
+  // Ensure >= 4.6:1 contrast against white (#ffffff) text while preserving hue
+  let factor = 1;
+  while ((1.05 / (lum(r * factor, g * factor, b * factor) + 0.05)) < 4.6 && factor > 0.35) {
+    factor -= 0.06;
+  }
+  if (factor === 1) return hex;
+  const toHex = (v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0');
+  return `#${toHex(r * factor)}${toHex(g * factor)}${toHex(b * factor)}`;
+}
+
+// ==================================================
 // ✅ DeptHeader
 // ==================================================
 function DeptHeader({ dept }) {
   const Icon = ICONS[dept.icon] || ICONS.Stethoscope;
+  const ribbonColor = getAccessibleRibbonColor(dept.color);
   return (
     <div className="dept-header-wrap">
-      <span className="dept-icon-box" style={{ borderColor: dept.color }}>
-        <Icon size={19} color={dept.color} />
+      <span className="dept-icon-box" style={{ borderColor: ribbonColor }} aria-hidden="true">
+        <Icon size={19} color={ribbonColor} />
       </span>
-      <div className="dept-ribbon" style={{ background: dept.color }}>
+      <h2 className="dept-ribbon" style={{ background: ribbonColor }}>
         <span>{dept.name}</span>
-      </div>
+      </h2>
     </div>
   );
 }
@@ -1670,7 +1746,7 @@ function PreviewPanel({ panel, departments, checkedIds, footer, onBack, user }) 
   })();
 
   return (
-    <div className="preview-wrap">
+    <main className="preview-wrap">
       {canExportPoster && (
         <div className="preview-toolbar no-print">
           {onBack && (
@@ -1763,7 +1839,7 @@ function PreviewPanel({ panel, departments, checkedIds, footer, onBack, user }) 
         {/* ✅ প্রিন্ট, PNG ও PDF-এর নিচে পরিচ্ছন্ন এন্ডিং দাগ */}
         <div className="poster-end-line" aria-hidden="true" />
 
-        <div className="poster-footer" data-html2canvas-ignore="true">
+        <footer className="poster-footer" data-html2canvas-ignore="true">
           {/* ১. হসপিটালের গুগল আর্থ স্যাটেলাইট ম্যাপ (পেইজ লোডের পর লেজি লোড হয়) */}
           <div className="footer-section footer-map-section">
             <LazyHospitalMap />
@@ -1779,7 +1855,7 @@ function PreviewPanel({ panel, departments, checkedIds, footer, onBack, user }) 
                 const dialNumber = String(p).replace(/[^0-9+]/g, '');
                 return (
                   <a className="footer-phone-btn" href={`tel:${dialNumber}`} key={i}>
-                    <Phone size={17} />
+                    <Phone size={17} aria-hidden="true" />
                     <span>{p}</span>
                   </a>
                 );
@@ -1814,7 +1890,21 @@ function PreviewPanel({ panel, departments, checkedIds, footer, onBack, user }) 
             </a>
           </div>
 
-          {/* ৪. কপিরাইট (আইকনসহ) */}
+          {/* ৪. বিভাগভিত্তিক ও দ্রুত SEO লিংক (গুগল ক্রলার ও রোগীদের দ্রুত নেভিগেশনের জন্য) */}
+          <nav className="footer-seo-nav no-print" aria-label="বিভাগসমূহ ও দ্রুত লিংক">
+            <div className="footer-seo-title">সকল বিভাগ ও অনলাইন সেবা</div>
+            <div className="footer-seo-links">
+              <Link className="footer-seo-link" to="/all-doctors">সকল বিশেষজ্ঞ ডাক্তার</Link>
+              <Link className="footer-seo-link" to="/booking">অনলাইন সিরিয়াল বুকিং</Link>
+              {FOOTER_SEO_DEPARTMENTS.map((dept) => (
+                <Link key={dept.slug} className="footer-seo-link" to={`/department/${dept.slug}`}>
+                  {dept.nameBn}
+                </Link>
+              ))}
+            </div>
+          </nav>
+
+          {/* ৫. কপিরাইট (আইকনসহ) */}
           <div className="footer-copyright">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <circle cx="12" cy="12" r="10" />
@@ -1822,9 +1912,9 @@ function PreviewPanel({ panel, departments, checkedIds, footer, onBack, user }) 
             </svg>
             <span>Copyright AlafiyahHospital. All rights reserved.</span>
           </div>
-        </div>
+        </footer>
       </div>
-    </div>
+    </main>
   );
 }
 
@@ -2003,20 +2093,53 @@ export default function DoctorPanelBuilder() {
     const loadData = async () => {
       if (!hydratedFromCache) setLoading(true);
       try {
-        // ✅ ২. তিনটি Firestore রিকোয়েস্ট একসাথে প্যারালালে লোড (৩ গুণ দ্রুত!)
-        const [deptSnapshot, panelSnapshot, footerSnap] = await Promise.all([
-          getDocs(collection(db, 'hospitals', hid, 'departments')),
-          getDocs(collection(db, 'hospitals', hid, 'panels')),
-          getDoc(doc(db, 'hospitals', hid, 'footer', 'data')),
-        ]);
+        let depts = [];
+        let panelList = [];
+        let footerData = null;
+
+        // ✅ ২ক. index.html থেকে parallel REST prefetch থাকলে সাথে সাথে ব্যবহার (0ms SDK handshake wait!)
+        let usedPrefetch = false;
+        if (reloadKey === 0 && hid === 'alafiyah_main' && typeof window !== 'undefined' && window.__AF_PREFETCH__) {
+          try {
+            const prefetched = await window.__AF_PREFETCH__;
+            window.__AF_PREFETCH__ = null;
+            if (Array.isArray(prefetched) && prefetched[0]?.documents && prefetched[1]?.documents) {
+              depts = prefetched[0].documents
+                .map(parseFsRestDoc)
+                .filter(Boolean)
+                .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+              panelList = prefetched[1].documents.map(parseFsRestDoc).filter(Boolean);
+              if (prefetched[2]?.fields) {
+                footerData = parseFsRestDoc(prefetched[2]);
+              }
+              usedPrefetch = depts.length > 0 && panelList.length > 0;
+            }
+          } catch {
+            usedPrefetch = false;
+          }
+        }
+
+        // ✅ ২খ. Prefetch না থাকলে বা reload করলে Firestore SDK দিয়ে ৩টি রিকোয়েস্ট একসাথে প্যারালালে লোড
+        if (!usedPrefetch) {
+          const [deptSnapshot, panelSnapshot, footerSnap] = await Promise.all([
+            getDocs(collection(db, 'hospitals', hid, 'departments')),
+            getDocs(collection(db, 'hospitals', hid, 'panels')),
+            getDoc(doc(db, 'hospitals', hid, 'footer', 'data')),
+          ]);
+          if (cancelled) return;
+
+          depts = deptSnapshot.docs
+            .map((d) => ({ id: d.id, ...d.data() }))
+            .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+          panelList = panelSnapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+          if (footerSnap.exists()) {
+            footerData = footerSnap.data();
+          }
+        }
         if (cancelled) return;
 
-        const depts = deptSnapshot.docs
-          .map((d) => ({ id: d.id, ...d.data() }))
-          .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
         setDepartments(depts);
 
-        let panelList = panelSnapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
         panelList.sort((a, b) => {
           const ai = DAY_NAMES.indexOf(a.name);
           const bi = DAY_NAMES.indexOf(b.name);
@@ -2034,9 +2157,7 @@ export default function DoctorPanelBuilder() {
 
         setPanels(panelList);
 
-        let footerData = null;
-        if (footerSnap.exists()) {
-          footerData = footerSnap.data();
+        if (footerData) {
           setFooter(footerData);
           setBranding({
             name: footerData.hospitalName || 'আল আফিয়াহ হাসপাতাল',

@@ -10,71 +10,206 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="আল-আফিয়াহ" />
-    <meta name="description" content="আল-আফিয়া হাসপাতাল - স্বাস্থ্যসেবায় বিশ্বাস" />
+    <meta name="robots" content="index, follow" />
+    <meta
+      name="description"
+      content="আল-আফিয়াহ হসপিটাল অ্যান্ড ডায়াগনস্টিক সেন্টার, বাকলিয়া, চট্টগ্রাম — আজকের বিশেষজ্ঞ ডাক্তারের সময়সূচি, সকল বিভাগ ও ১ মিনিটে অনলাইন সিরিয়াল বুকিং। হটলাইন: ০১৮৮৬-৭৭৬৫১২।"
+    />
+    <link rel="canonical" href="https://doctors.alafiyahhospital.com/" />
 
-    <!-- ✅ Preconnect – দ্রুত DNS/TLS handshake -->
+    <!-- Open Graph / Social SEO -->
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="bn_BD" />
+    <meta property="og:site_name" content="আল-আফিয়াহ হসপিটাল অ্যান্ড ডায়াগনস্টিক সেন্টার" />
+    <meta property="og:title" content="আল-আফিয়াহ হসপিটাল — আজকের ডাক্তার সময়সূচি ও অনলাইন সিরিয়াল" />
+    <meta
+      property="og:description"
+      content="চট্টগ্রাম বাকলিয়ায় অভিজ্ঞ বিশেষজ্ঞ ডাক্তারের চেম্বার সময়সূচি দেখুন এবং ১ মিনিটে অনলাইন সিরিয়াল নিন। হটলাইন: ০১৮৮৬-৭৭৬৫১২।"
+    />
+    <meta property="og:url" content="https://doctors.alafiyahhospital.com/" />
+    <meta property="og:image" content="https://doctors.alafiyahhospital.com/pwa-512x512.png" />
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="আল-আফিয়াহ হসপিটাল — ডাক্তার সময়সূচি ও অনলাইন সিরিয়াল" />
+    <meta
+      name="twitter:description"
+      content="বাকলিয়া, চট্টগ্রামে অভিজ্ঞ বিশেষজ্ঞ চিকিৎসকের তালিকা, চেম্বার সময় ও ১ মিনিটে অনলাইন সিরিয়াল বুকিং।"
+    />
+    <meta name="twitter:image" content="https://doctors.alafiyahhospital.com/pwa-512x512.png" />
+
+    <!-- Preconnect (focused to critical origins only) -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="preconnect" href="https://firestore.googleapis.com" />
-    <link rel="preconnect" href="https://firebaseinstallations.googleapis.com" />
-    <link rel="dns-prefetch" href="https://firestore.googleapis.com" />
     <link rel="dns-prefetch" href="https://identitytoolkit.googleapis.com" />
 
-    <!-- ✅ Meta Pixel Preconnect -->
-    <link rel="preconnect" href="https://connect.facebook.net" />
-    <link rel="dns-prefetch" href="https://www.facebook.com" />
-
-    <!-- ✅ Bengali Fonts (deduplicated single request) -->
+    <!-- Non-blocking Bengali Font (single family, swap) -->
     <link
-      href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@300;400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700;800&display=swap"
-      rel="stylesheet"
+      rel="preload"
+      as="style"
+      href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap"
     />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+      media="print"
+      onload="this.media='all'"
+    />
+    <noscript>
+      <link
+        href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap"
+        rel="stylesheet"
+      />
+    </noscript>
 
-    <!-- Google Tag Manager -->
-    <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
-    new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
-    j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
-    'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
-    })(window,document,'script','dataLayer','GTM-KP4WTWMR');</script>
-    <!-- End Google Tag Manager -->
-
-    <!-- ================================================== -->
-    <!-- ✅ Meta Pixel Code — Base ONLY (NO PageView here)  -->
-    <!-- ================================================== -->
-    <!-- ⚠️ fbq('track', 'PageView') ইচ্ছাকৃতভাবে সরানো হয়েছে -->
-    <!--     কারণ SPA-তে AnalyticsTracker.jsx থেকে পাঠানো হয় -->
-    <!-- ================================================== -->
-    <script>
-      !function(f,b,e,v,n,t,s)
-      {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-      n.callMethod.apply(n,arguments):n.queue.push(arguments)};
-      if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
-      n.queue=[];t=b.createElement(e);t.async=!0;
-      t.src=v;s=b.getElementsByTagName(e)[0];
-      s.parentNode.insertBefore(t,s)}(window, document,'script',
-      'https://connect.facebook.net/en_US/fbevents.js');
-
-      // ✅ Pixel init ONLY (PageView এখানে নেই)
-      fbq('init', '878410400741654');
+    <!-- Structured Data (Hospital + WebSite + Online Booking Action) -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Hospital",
+            "@id": "https://doctors.alafiyahhospital.com/#hospital",
+            "name": "আল-আফিয়াহ হসপিটাল অ্যান্ড ডায়াগনস্টিক সেন্টার",
+            "alternateName": "Al-Afiyah Hospital & Diagnostic Centre",
+            "url": "https://doctors.alafiyahhospital.com/",
+            "logo": "https://doctors.alafiyahhospital.com/pwa-512x512.png",
+            "telephone": "+8801886776512",
+            "address": {
+              "@type": "PostalAddress",
+              "streetAddress": "বাকলিয়া এক্সেস রোড, বাকলিয়া",
+              "addressLocality": "চট্টগ্রাম",
+              "addressRegion": "Chattogram",
+              "addressCountry": "BD"
+            },
+            "geo": {
+              "@type": "GeoCoordinates",
+              "latitude": 22.3508119,
+              "longitude": 91.8475064
+            },
+            "sameAs": [
+              "https://www.facebook.com/profile.php?id=61575751396330",
+              "https://www.youtube.com/@AL-AFIYAH-HOSPITAL"
+            ],
+            "potentialAction": {
+              "@type": "ReserveAction",
+              "target": {
+                "@type": "EntryPoint",
+                "urlTemplate": "https://doctors.alafiyahhospital.com/booking",
+                "actionPlatform": [
+                  "http://schema.org/DesktopWebPlatform",
+                  "http://schema.org/MobileWebPlatform"
+                ]
+              },
+              "result": {
+                "@type": "Reservation",
+                "name": "Doctor Appointment Serial"
+              }
+            }
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://doctors.alafiyahhospital.com/#website",
+            "url": "https://doctors.alafiyahhospital.com/",
+            "name": "আল-আফিয়াহ হসপিটাল ডক্টরস প্যানেল",
+            "inLanguage": "bn-BD",
+            "publisher": {
+              "@id": "https://doctors.alafiyahhospital.com/#hospital"
+            }
+          }
+        ]
+      }
     </script>
-    <!-- End Meta Pixel Code -->
 
-    <title>আল-আফিয়াহ হসপিটাল এন্ড ডায়াগনস্টিক সেন্টার</title>
+    <!-- Zero-waterfall Public Panel Prefetch (runs in parallel with JS download) -->
+    <script>
+      (function (w) {
+        try {
+          var p = w.location.pathname;
+          if (p === '/' || p === '/preview' || p === '/booking' || p.indexOf('/booking/') === 0) {
+            var base =
+              'https://firestore.googleapis.com/v1/projects/alafiyahdoctors/databases/(default)/documents/hospitals/alafiyah_main';
+            w.__AF_PREFETCH__ = Promise.all([
+              fetch(base + '/departments?pageSize=100').then(function (r) { return r.ok ? r.json() : null; }),
+              fetch(base + '/panels?pageSize=50').then(function (r) { return r.ok ? r.json() : null; }),
+              fetch(base + '/footer/data').then(function (r) { return r.ok ? r.json() : null; }),
+            ]).catch(function () { return null; });
+          }
+        } catch (e) {}
+      })(window);
+    </script>
+
+    <!-- Deferred GTM + Meta Pixel (queues events immediately, injects 3rd-party scripts on first interaction) -->
+    <script>
+      (function (w, d) {
+        w.dataLayer = w.dataLayer || [];
+        if (!w.fbq) {
+          var n = (w.fbq = function () {
+            n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments);
+          });
+          if (!w._fbq) w._fbq = n;
+          n.push = n;
+          n.loaded = true;
+          n.version = '2.0';
+          n.queue = [];
+        }
+        // Pixel init ONLY (SPA PageView fired from AnalyticsTracker.jsx)
+        w.fbq('init', '878410400741654');
+
+        var loaded = false;
+        var events = ['pointerdown', 'keydown', 'scroll', 'touchstart', 'mousemove', 'click'];
+        function loadTrackingScripts() {
+          if (loaded) return;
+          loaded = true;
+          events.forEach(function (ev) {
+            w.removeEventListener(ev, loadTrackingScripts);
+          });
+
+          // Google Tag Manager
+          w.dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
+          var gtm = d.createElement('script');
+          gtm.async = true;
+          gtm.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-KP4WTWMR';
+          d.head.appendChild(gtm);
+
+          // Meta Pixel
+          var fb = d.createElement('script');
+          fb.async = true;
+          fb.src = 'https://connect.facebook.net/en_US/fbevents.js';
+          d.head.appendChild(fb);
+        }
+
+        events.forEach(function (ev) {
+          w.addEventListener(ev, loadTrackingScripts, { once: true, passive: true });
+        });
+      })(window, document);
+    </script>
+
+    <title>আল-আফিয়াহ হসপিটাল অ্যান্ড ডায়াগনস্টিক সেন্টার | ডাক্তার সময়সূচি ও সিরিয়াল</title>
   </head>
   <body>
-    <!-- ================================================== -->
-    <!-- ✅ Meta Pixel noscript fallback (JS disabled হলে)  -->
-    <!-- ================================================== -->
+    <!-- Meta Pixel noscript fallback -->
     <noscript>
-      <img height="1" width="1" style="display:none"
-      src="https://www.facebook.com/tr?id=878410400741654&ev=PageView&noscript=1"/>
+      <img
+        height="1"
+        width="1"
+        alt=""
+        style="display:none"
+        src="https://www.facebook.com/tr?id=878410400741654&ev=PageView&noscript=1"
+      />
     </noscript>
-    <!-- End Meta Pixel noscript -->
 
     <!-- Google Tag Manager (noscript) -->
-    <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KP4WTWMR"
-    height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
-    <!-- End Google Tag Manager (noscript) -->
+    <noscript>
+      <iframe
+        title="Google Tag Manager"
+        src="https://www.googletagmanager.com/ns.html?id=GTM-KP4WTWMR"
+        height="0"
+        width="0"
+        style="display:none;visibility:hidden"
+      ></iframe>
+    </noscript>
 
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>

@@ -39,8 +39,7 @@ import {
 
 // ---------- Auth ----------
 import {
-  getAuth,
-  setPersistence,
+  initializeAuth,
   browserLocalPersistence,        // ✅ পরিবর্তন: session → local
   onAuthStateChanged,
   signInWithEmailAndPassword,
@@ -61,19 +60,8 @@ import {
   linkWithPhoneNumber,
 } from 'firebase/auth';
 
-// ---------- Storage ----------
-import {
-  getStorage,
-  ref,
-  uploadBytes,
-  uploadBytesResumable,
-  getDownloadURL,
-  deleteObject,
-  listAll,
-} from 'firebase/storage';
-
-// ---------- Analytics ----------
-import { getAnalytics, logEvent, isSupported } from 'firebase/analytics';
+// ---------- Storage (lazy-only via doctorImageService — kept out of initial homepage bundle) ----------
+// ---------- Analytics (lazy-loaded after interaction/idle so gtag/js never blocks initial load) ----------
 
 // ==================================================
 // ✅ Firebase Config
@@ -114,65 +102,74 @@ if (typeof window !== 'undefined') {
 
 // ✅ Use standard Firestore (no localStorage tab-manager quota crash risk)
 export const db = getFirestore(app);
-export const storage = getStorage(app);
 
-const auth = getAuth(app);
-
-// ==================================================
-// ✅ Auth Persistence — Local (tab বন্ধ করলেও session থাকে)
-// ==================================================
-setPersistence(auth, browserLocalPersistence).catch((error) =>
-  console.error('Auth persistence error:', error)
-);
+// ✅ initializeAuth without eager popupRedirectResolver (avoids loading apis.google.com on guest pages!)
+const auth = initializeAuth(app, {
+  persistence: browserLocalPersistence,
+});
 
 // ==================================================
-// ✅ Google Analytics 4 — single initialization with queue
+// ✅ Google Analytics 4 — deferred dynamic import with queue
 // ==================================================
 let analytics = null;
+let analyticsLogEvent = null;
+let analyticsInitStarted = false;
 const pendingEvents = [];
+const IS_DEV = import.meta.env?.DEV === true;
 
 export const trackEvent = (eventName, params = {}) => {
-  if (!analytics) {
+  if (!analytics || !analyticsLogEvent) {
     // Analytics এখনো ready নয় → queue-এ রাখুন
-    pendingEvents.push({ eventName, params });
-    console.log(`⏳ GA4 event queued: ${eventName}`);
+    if (pendingEvents.length < 50) {
+      pendingEvents.push({ eventName, params });
+    }
+    if (IS_DEV) console.log(`⏳ GA4 event queued: ${eventName}`);
     return;
   }
   try {
-    logEvent(analytics, eventName, params);
-    console.log(`📊 GA4 event: ${eventName}`, params);
+    analyticsLogEvent(analytics, eventName, params);
+    if (IS_DEV) console.log(`📊 GA4 event: ${eventName}`, params);
   } catch (err) {
-    console.error(`❌ GA4 logEvent error [${eventName}]:`, err);
+    if (IS_DEV) console.error(`❌ GA4 logEvent error [${eventName}]:`, err);
   }
 };
 
-// ✅ একবারই initialization
-if (typeof window !== 'undefined') {
-  isSupported()
-    .then((supported) => {
-      if (supported) {
-        analytics = getAnalytics(app);
-        console.log('✅ GA4 Analytics initialized');
+function initDeferredAnalytics() {
+  if (analyticsInitStarted || typeof window === 'undefined') return;
+  analyticsInitStarted = true;
 
-        // Queue-এ জমা events flush করুন
-        if (pendingEvents.length > 0) {
-          console.log(`📤 Flushing ${pendingEvents.length} queued GA4 events`);
-          pendingEvents.forEach(({ eventName, params }) => {
-            try {
-              logEvent(analytics, eventName, params);
-            } catch (err) {
-              console.error(`❌ Failed to send queued event ${eventName}:`, err);
-            }
-          });
-          pendingEvents.length = 0;
-        }
-      } else {
-        console.warn('⚠️ GA4 not supported in this environment');
+  ['pointerdown', 'keydown', 'scroll', 'touchstart', 'mousemove', 'click'].forEach((ev) => {
+    window.removeEventListener(ev, initDeferredAnalytics);
+  });
+
+  import('firebase/analytics')
+    .then(async ({ getAnalytics, logEvent, isSupported }) => {
+      const supported = await isSupported();
+      if (!supported) return;
+      analytics = getAnalytics(app);
+      analyticsLogEvent = logEvent;
+      if (IS_DEV) console.log('✅ GA4 Analytics initialized (deferred)');
+
+      if (pendingEvents.length > 0) {
+        pendingEvents.forEach(({ eventName, params }) => {
+          try {
+            logEvent(analytics, eventName, params);
+          } catch {
+            // ignore individual event errors
+          }
+        });
+        pendingEvents.length = 0;
       }
     })
-    .catch((err) => {
-      console.error('❌ GA4 initialization error:', err);
+    .catch(() => {
+      // ignore analytics load errors (e.g. adblockers)
     });
+}
+
+if (typeof window !== 'undefined') {
+  ['pointerdown', 'keydown', 'scroll', 'touchstart', 'mousemove', 'click'].forEach((ev) => {
+    window.addEventListener(ev, initDeferredAnalytics, { once: true, passive: true });
+  });
 }
 
 export { analytics };
@@ -228,19 +225,4 @@ export {
   getCountFromServer,   // ✅ NEW
 };
 
-// ==================================================
-// ✅ Exports — Storage
-// ==================================================
-export {
-  ref,
-  uploadBytes,
-  uploadBytesResumable,
-  getDownloadURL,
-  deleteObject,
-  listAll,
-};
-
-// ==================================================
-// ✅ Exports — Analytics
-// ==================================================
-export { logEvent, isSupported };
+// Storage & Analytics are dynamically loaded where needed to keep initial JS fast.

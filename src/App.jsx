@@ -1,12 +1,11 @@
 // src/App.jsx
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Routes, Route } from 'react-router-dom';
 import AnalyticsTracker from './components/AnalyticsTracker';
 const ChatbotWidget = lazy(() => import('./components/ChatbotWidget'));
-import PWAInstallBanner from './components/PWAInstallBanner';
+const PWAInstallBanner = lazy(() => import('./components/PWAInstallBanner'));
 import ProtectedRoute from './components/ProtectedRoute';
-
-const DoctorPanelBuilder = lazy(() => import('./doctor-panel-builder'));
+import DoctorPanelBuilder from './doctor-panel-builder';
 const QueueDisplay = lazy(() => import('./components/QueueDisplay'));
 const NotFoundPage = lazy(() => import('./components/NotFoundPage'));
 const CheckIn = lazy(() => import('./components/CheckIn'));
@@ -35,15 +34,43 @@ const Loader = () => (
 );
 
 function App() {
+  const [deferredReady, setDeferredReady] = useState(false);
+
+  // Defer non-critical floating widgets (Chatbot + PWA banner) until first user interaction
+  // so initial homepage FCP/LCP/TBT remain ultra-fast.
+  useEffect(() => {
+    let done = false;
+    const events = ['pointerdown', 'keydown', 'scroll', 'touchstart', 'mousemove', 'click'];
+    const activate = () => {
+      if (done) return;
+      done = true;
+      events.forEach((ev) => {
+        window.removeEventListener(ev, activate);
+      });
+      setDeferredReady(true);
+    };
+
+    events.forEach((ev) => {
+      window.addEventListener(ev, activate, { once: true, passive: true });
+    });
+
+    return () => {
+      events.forEach((ev) => {
+        window.removeEventListener(ev, activate);
+      });
+    };
+  }, []);
+
   return (
     <>
       <AnalyticsTracker />
-      <PWAInstallBanner />
-      
-      {/* 🤖 আল-আফিয়াহ বন্ধু — Lazy-loaded AI সহায়ক (প্রাথমিক লোড স্পিড অক্ষুণ্ণ রাখে) */}
-      <Suspense fallback={null}>
-        <ChatbotWidget />
-      </Suspense>
+      {deferredReady && (
+        <Suspense fallback={null}>
+          <PWAInstallBanner />
+          {/* 🤖 আল-আফিয়াহ বন্ধু — Lazy-loaded AI সহায়ক (প্রাথমিক লোড স্পিড অক্ষুণ্ণ রাখে) */}
+          <ChatbotWidget />
+        </Suspense>
+      )}
 
       <Suspense fallback={<Loader />}>
         <Routes>

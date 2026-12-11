@@ -1,5 +1,8 @@
 // src/services/doctorImageService.js
-import { storage, ref, uploadBytes, getDownloadURL, deleteObject } from '../firebase';
+import { getStorage, ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
+import { app } from '../firebase';
+
+const storage = getStorage(app);
 
 /**
  * ডাক্তারের ছবি upload করে download URL return করে

@@ -28,7 +28,6 @@ export default function AnalyticsTracker() {
 
     // ✅ Guard: Already tracked হলে skip
     if (trackedPaths.has(currentPath)) {
-      console.log(`⏭️ [Analytics] Skipping duplicate PageView: ${currentPath}`);
       return;
     }
 
@@ -48,8 +47,6 @@ export default function AnalyticsTracker() {
 
     // ✅ Meta Pixel PageView
     trackMetaPageView();
-
-    console.log(`📄 [Analytics] PageView fired: ${currentPath}`);
   }, [location.pathname, location.search]);
 
   return null;

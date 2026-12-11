@@ -68,7 +68,7 @@ export default defineConfig({
         clientsClaim: true,
         skipWaiting: true,
         navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/api\//, /^\/__\//],
+        navigateFallbackDenylist: [/^\/api\//, /^\/__\//, /^\/llms\.txt$/, /^\/robots\.txt$/, /^\/sitemap\.xml$/],
         // ✅ শুধু হালকা App Shell প্রি-ক্যাশ (মোবাইলে 2.6MB ডাউনলোড বন্ধ → <100KB!)
         globPatterns: ['index.html', 'manifest.webmanifest', 'assets/index-*.css', 'pwa-192x192.png'],
         runtimeCaching: [

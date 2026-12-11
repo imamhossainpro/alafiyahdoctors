@@ -1,6 +1,36 @@
 {
   "headers": [
     {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "Strict-Transport-Security", "value": "max-age=63072000; includeSubDomains; preload" },
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "X-Frame-Options", "value": "SAMEORIGIN" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+        { "key": "Cross-Origin-Opener-Policy", "value": "same-origin-allow-popups" },
+        { "key": "Permissions-Policy", "value": "camera=(), geolocation=(self), microphone=(self)" }
+      ]
+    },
+    {
+      "source": "/assets/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+      ]
+    },
+    {
+      "source": "/(favicon\\.png|apple-touch-icon\\.png|logo.*\\.png|pwa-.*\\.png)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=2592000" }
+      ]
+    },
+    {
+      "source": "/llms.txt",
+      "headers": [
+        { "key": "Content-Type", "value": "text/markdown; charset=utf-8" },
+        { "key": "Cache-Control", "value": "public, max-age=3600" }
+      ]
+    },
+    {
       "source": "/index.html",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }
@@ -59,7 +89,7 @@
       "destination": "/api/department-preview?slug=:slug"
     },
     {
-      "source": "/((?!api/|@|src/|node_modules/|assets/|favicon|sitemap\\.xml|robots\\.txt|.*\\.).*)",
+      "source": "/((?!api/|@|src/|node_modules/|assets/|favicon|sitemap\\.xml|robots\\.txt|llms\\.txt|.*\\.).*)",
       "destination": "/index.html"
     }
   ]

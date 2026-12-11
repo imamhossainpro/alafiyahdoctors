@@ -3,8 +3,6 @@
 // 🏥 Doctor Panel Builder — All CSS
 // ==================================================
 export const DPB_CSS = `
-@import url('https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700;800&display=swap');
-
 .dpb{font-family:'Hind Siliguri','Noto Sans Bengali',Arial,sans-serif;background:#f4f6fa;color:#1f2937;min-height:100vh;width:100%;}
 .dpb *{box-sizing:border-box;}
 .dpb h1,.dpb h2,.dpb h3,.dpb p{margin:0;padding:0;}
@@ -25,18 +23,18 @@ export const DPB_CSS = `
 
 .dpb .header-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 18px;border:1.5px solid transparent;border-radius:10px;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer;transition:all 0.2s ease;white-space:nowrap;text-decoration:none;}
 .dpb .header-btn svg{flex-shrink:0;}
-.dpb .header-btn.btn-teal{background:linear-gradient(135deg,#0d9488 0%,#14b8a6 100%);color:#fff;box-shadow:0 3px 10px rgba(13,148,136,0.30);}
-.dpb .header-btn.btn-teal:hover{background:linear-gradient(135deg,#0f766e 0%,#0d9488 100%);transform:translateY(-1px);box-shadow:0 5px 14px rgba(13,148,136,0.40);}
+.dpb .header-btn.btn-teal{background:linear-gradient(135deg,#0f766e 0%,#0d7d73 100%);color:#fff;box-shadow:0 3px 10px rgba(15,118,110,0.30);}
+.dpb .header-btn.btn-teal:hover{background:linear-gradient(135deg,#115e59 0%,#0f766e 100%);transform:translateY(-1px);box-shadow:0 5px 14px rgba(15,118,110,0.40);}
 .dpb .header-btn.btn-blue-outline{background:#fff;color:#1c5fa8;border-color:#1c5fa8;}
 .dpb .header-btn.btn-blue-outline:hover{background:#eaf2fb;transform:translateY(-1px);box-shadow:0 3px 10px rgba(28,95,168,0.20);}
-.dpb .header-btn.btn-gray-outline{background:#f8fafc;color:#475569;border-color:#cbd5e1;}
-.dpb .header-btn.btn-gray-outline:hover{background:#f1f5f9;border-color:#94a3b8;color:#334155;transform:translateY(-1px);}
-.dpb .header-btn.btn-red{background:#dc2626;color:#fff;}
-.dpb .header-btn.btn-red:hover{background:#b91c1c;transform:translateY(-1px);box-shadow:0 4px 12px rgba(220,38,38,0.35);}
+.dpb .header-btn.btn-gray-outline{background:#f8fafc;color:#334155;border-color:#cbd5e1;}
+.dpb .header-btn.btn-gray-outline:hover{background:#f1f5f9;border-color:#94a3b8;color:#1e293b;transform:translateY(-1px);}
+.dpb .header-btn.btn-red{background:#c81e1e;color:#fff;}
+.dpb .header-btn.btn-red:hover{background:#991b1b;transform:translateY(-1px);box-shadow:0 4px 12px rgba(200,30,30,0.35);}
 
 /* ✅ NEW: "সকল ডাক্তার" header button */
-.dpb .header-btn.btn-all-doctors{background:#fff;color:#0d9488;border-color:#0d9488;}
-.dpb .header-btn.btn-all-doctors:hover{background:#ecfdf5;transform:translateY(-1px);box-shadow:0 3px 10px rgba(13,148,136,0.20);}
+.dpb .header-btn.btn-all-doctors{background:#fff;color:#0f766e;border-color:#0f766e;}
+.dpb .header-btn.btn-all-doctors:hover{background:#ecfdf5;transform:translateY(-1px);box-shadow:0 3px 10px rgba(15,118,110,0.20);}
 
 .dpb .save-indicator{font-size:12.5px;color:#6b7280;white-space:nowrap;}
 
@@ -51,11 +49,11 @@ export const DPB_CSS = `
 .dpb .mobile-action-btn{display:flex;align-items:center;justify-content:center;gap:6px;padding:12px 10px;border-radius:10px;font-size:13px;font-weight:700;font-family:'Hind Siliguri','Noto Sans Bengali',Arial,sans-serif;cursor:pointer;transition:all 0.2s ease;border:1.5px solid transparent;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
 .dpb .mobile-action-btn svg{flex-shrink:0;}
 .dpb .mobile-action-btn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.dpb .mobile-action-btn.btn-teal{background:linear-gradient(135deg,#0d9488 0%,#14b8a6 100%);color:#ffffff;box-shadow:0 3px 10px rgba(13,148,136,0.30);}
+.dpb .mobile-action-btn.btn-teal{background:linear-gradient(135deg,#0f766e 0%,#0d7d73 100%);color:#ffffff;box-shadow:0 3px 10px rgba(15,118,110,0.30);}
 .dpb .mobile-action-btn.btn-teal:active{transform:scale(0.97);}
 .dpb .mobile-action-btn.btn-blue-outline{background:#ffffff;color:#1c5fa8;border-color:#1c5fa8;}
 .dpb .mobile-action-btn.btn-blue-outline:active{background:#eaf2fb;}
-.dpb .mobile-action-btn.btn-gray-outline{background:#f8fafc;color:#475569;border-color:#cbd5e1;}
+.dpb .mobile-action-btn.btn-gray-outline{background:#f8fafc;color:#334155;border-color:#cbd5e1;}
 .dpb .mobile-action-btn.btn-gray-outline:active{background:#f1f5f9;}
 
 /* ==================================================
@@ -67,8 +65,8 @@ export const DPB_CSS = `
 .dpb .mobile-nav-overlay{display:none;position:fixed;inset:0;background:rgba(15,23,42,0.5);z-index:100;}
 .dpb .mobile-nav-overlay.is-open{display:block;}
 
-.dpb .mobile-nav-panel{position:fixed;top:0;right:0;height:100vh;width:290px;max-width:88vw;background:#fff;z-index:101;padding:20px;box-shadow:-10px 0 30px rgba(15,23,42,0.2);transform:translateX(100%);transition:transform 0.25s ease;overflow-y:auto;box-sizing:border-box;}
-.dpb .mobile-nav-panel.is-open{transform:translateX(0);}
+.dpb .mobile-nav-panel{position:fixed;top:0;right:0;height:100vh;width:290px;max-width:88vw;background:#fff;z-index:101;padding:20px;box-shadow:-10px 0 30px rgba(15,23,42,0.2);transform:translateX(100%);visibility:hidden;transition:transform 0.25s ease,visibility 0.25s ease;overflow-y:auto;box-sizing:border-box;}
+.dpb .mobile-nav-panel.is-open{transform:translateX(0);visibility:visible;}
 
 .dpb .mobile-nav-header{display:flex;align-items:center;justify-content:space-between;padding-bottom:16px;border-bottom:1px solid #e2e6ee;margin-bottom:16px;}
 .dpb .mobile-nav-title{font-size:16px;font-weight:700;color:#1c5fa8;}
@@ -79,8 +77,8 @@ export const DPB_CSS = `
 .dpb .mobile-nav-item{display:flex;align-items:center;gap:12px;padding:13px 14px;background:transparent;border:none;border-radius:10px;font-size:14.5px;font-weight:600;color:#475569;text-align:left;cursor:pointer;font-family:inherit;width:100%;box-sizing:border-box;}
 .dpb .mobile-nav-item:hover{background:#f1f5f9;color:#1c5fa8;}
 .dpb .mobile-nav-item.is-active{background:#1c5fa8;color:#fff;}
-.dpb .mobile-nav-item.booking-item{background:linear-gradient(135deg,#0d9488,#14b8a6);color:#fff;font-weight:700;}
-.dpb .mobile-nav-item.booking-item:hover{background:linear-gradient(135deg,#0f766e,#0d9488);}
+.dpb .mobile-nav-item.booking-item{background:linear-gradient(135deg,#0f766e,#0d7d73);color:#fff;font-weight:700;}
+.dpb .mobile-nav-item.booking-item:hover{background:linear-gradient(135deg,#115e59,#0f766e);}
 .dpb .mobile-nav-item svg{flex-shrink:0;}
 
 /* ==================================================
@@ -216,7 +214,7 @@ export const DPB_CSS = `
 .dpb .preview-toolbar{display:flex;justify-content:flex-end;gap:10px;margin-bottom:14px;flex-wrap:wrap;}
 .dpb .preview-toolbar .btn{font-size:13px;padding:9px 18px;border-radius:12px;}
 .dpb .poster-page{background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 2px 18px rgba(15,23,42,0.08);border:1px solid #e2e6ee;}
-.dpb .poster-header{background:linear-gradient(120deg,#4fa3d1,#1c5fa8);padding:20px 20px;text-align:center;}
+.dpb .poster-header{background:linear-gradient(120deg,#1e6bb8,#154a82);padding:20px 20px;text-align:center;}
 .dpb .poster-header h1{color:#fff;font-size:28px;font-weight:800;letter-spacing:0.3px;font-family:'Hind Siliguri','Noto Sans Bengali',Arial,sans-serif;}
 .dpb .poster-body{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;padding:20px;align-items:start;text-align:left;}
 .dpb .poster-column{display:flex;flex-direction:column;gap:14px;min-width:0;}
@@ -226,29 +224,29 @@ export const DPB_CSS = `
 .dpb .dept-block{margin-bottom:0;display:block;width:100%;}
 .dpb .dept-header-wrap{display:flex;align-items:center;margin-bottom:8px;}
 .dpb .dept-icon-box{width:34px;height:34px;background:#fff;border:2px solid;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;position:relative;z-index:2;box-shadow:0 1px 3px rgba(0,0,0,0.15);}
-.dpb .dept-ribbon{flex:1;margin-left:-12px;padding:6px 14px 6px 22px;color:#fff;font-weight:700;font-size:17px;clip-path:polygon(0 0,94% 0,100% 50%,94% 100%,0 100%);min-height:34px;display:flex;align-items:center;}
+.dpb .dept-ribbon{flex:1;margin:0 0 0 -12px;padding:6px 14px 6px 22px;color:#fff;font-family:inherit;font-weight:700;font-size:17px;line-height:1.3;letter-spacing:normal;clip-path:polygon(0 0,94% 0,100% 50%,94% 100%,0 100%);min-height:34px;display:flex;align-items:center;}
 
 /* ==================================================
    ✅ DOCTOR ENTRY (Preview)
    ================================================== */
 .dpb .doctor-entry{margin-bottom:14px;padding:1px 0 1px 10px;border-left:3px solid #ccc;text-align:left;}
 .dpb .dept-block .doctor-entry:last-child{margin-bottom:0;}
-.dpb .doctor-name{color:#1c5fa8;font-weight:700;font-size:22px;margin-bottom:1px;}
+.dpb .doctor-name{color:#1c5fa8;font-family:inherit;font-weight:700;font-size:22px;line-height:1.3;margin:0 0 1px;}
 .dpb .doctor-quals{color:#333;font-size:12px;line-height:1.45;white-space:pre-line;}
 .dpb .doctor-specialty{color:#9c2a7e;font-weight:700;font-size:15px;white-space:pre-line;margin-top:2px;}
 .dpb .doctor-workplace{color:#333;font-size:12px;line-height:1.4;white-space:pre-line;margin-top:1px;}
 .dpb .doctor-time-slots{margin-top:6px;display:flex;flex-direction:column;gap:4px;}
-.dpb .doctor-time-slot-item{background:#fef3c7;padding:4px 16px;border-radius:20px;font-size:13px;color:#b45309;font-weight:600;display:inline-block;width:fit-content;}
-.dpb .doctor-time-label{font-weight:700;color:#b45309;font-size:13px;margin-right:2px;white-space:nowrap;}
+.dpb .doctor-time-slot-item{background:#fef3c7;padding:4px 16px;border-radius:20px;font-size:13px;color:#92400e;font-weight:600;display:inline-block;width:fit-content;}
+.dpb .doctor-time-label{font-weight:700;color:#92400e;font-size:13px;margin-right:2px;white-space:nowrap;}
 .dpb .empty-dept-note{font-size:11.5px;color:#6b7280;font-style:italic;}
 
 /* ==================================================
    ✅ "সিরিয়াল দিন" BUTTON
    ================================================== */
-.dpb .serial-booking-button{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin-top:14px;padding:14px 24px;background:linear-gradient(135deg,#0d9488 0%,#14b8a6 100%);color:#ffffff !important;font-size:15px;font-weight:700;font-family:'Hind Siliguri','Noto Sans Bengali',Arial,sans-serif;text-decoration:none;border:none;border-radius:12px;cursor:pointer;transition:all 0.25s cubic-bezier(0.4, 0, 0.2, 1);box-shadow:0 4px 14px rgba(13,148,136,0.30);letter-spacing:0.3px;position:relative;overflow:hidden;box-sizing:border-box;}
+.dpb .serial-booking-button{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin-top:14px;padding:14px 24px;background:linear-gradient(135deg,#0f766e 0%,#0d7d73 100%);color:#ffffff !important;font-size:15px;font-weight:700;font-family:'Hind Siliguri','Noto Sans Bengali',Arial,sans-serif;text-decoration:none;border:none;border-radius:12px;cursor:pointer;transition:all 0.25s cubic-bezier(0.4, 0, 0.2, 1);box-shadow:0 4px 14px rgba(15,118,110,0.30);letter-spacing:0.3px;position:relative;overflow:hidden;box-sizing:border-box;}
 .dpb .serial-booking-button::before{content:'';position:absolute;top:0;left:-100%;width:100%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,0.25),transparent);transition:left 0.5s ease;}
 .dpb .serial-booking-button:hover::before{left:100%;}
-.dpb .serial-booking-button:hover{background:linear-gradient(135deg,#0f766e 0%,#0d9488 100%);transform:translateY(-2px);box-shadow:0 8px 22px rgba(13,148,136,0.42);}
+.dpb .serial-booking-button:hover{background:linear-gradient(135deg,#115e59 0%,#0f766e 100%);transform:translateY(-2px);box-shadow:0 8px 22px rgba(15,118,110,0.42);}
 .dpb .serial-booking-button:active{transform:translateY(0);box-shadow:0 3px 10px rgba(13,148,136,0.30);}
 .dpb .serial-booking-button:focus-visible{outline:3px solid rgba(13,148,136,0.35);outline-offset:3px;}
 .dpb .serial-booking-button .btn-icon-left{flex-shrink:0;transition:transform 0.2s ease;}
@@ -274,14 +272,19 @@ export const DPB_CSS = `
 .dpb .footer-contact-box{padding-top:12px;border-top:1px solid #cbd5e1;}
 .dpb .footer-contact-label{font-weight:700;color:#1c5fa8;font-size:15.5px;}
 .dpb .footer-phone-list{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;width:100%;}
-.dpb .footer-phone-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 18px;border-radius:10px;background:#0d9488;color:#ffffff;font-weight:700;font-size:16px;text-decoration:none;box-shadow:0 4px 12px rgba(13,148,136,0.22);transition:transform 0.15s,background 0.15s;}
-.dpb .footer-phone-btn:hover{background:#0f766e;transform:translateY(-1px);}
+.dpb .footer-phone-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 18px;border-radius:10px;background:#0f766e;color:#ffffff;font-weight:700;font-size:16px;text-decoration:none;box-shadow:0 4px 12px rgba(15,118,110,0.22);transition:transform 0.15s,background 0.15s;}
+.dpb .footer-phone-btn:hover{background:#115e59;transform:translateY(-1px);}
 .dpb .footer-social-box{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:10px;padding-top:12px;border-top:1px solid #cbd5e1;}
 .dpb .footer-social-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 16px;border-radius:10px;color:#ffffff;font-size:14px;font-weight:700;text-decoration:none;transition:transform 0.15s,opacity 0.15s;}
 .dpb .footer-social-btn:hover{opacity:0.92;transform:translateY(-1px);}
-.dpb .footer-social-btn.btn-facebook{background:#1877f2;box-shadow:0 4px 12px rgba(24,119,242,0.24);}
-.dpb .footer-social-btn.btn-youtube{background:#ff0000;box-shadow:0 4px 12px rgba(255,0,0,0.22);}
-.dpb .footer-copyright{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:100%;padding-top:12px;border-top:1px solid #cbd5e1;font-size:12.5px;font-weight:600;color:#475569;}
+.dpb .footer-social-btn.btn-facebook{background:#155dc1;box-shadow:0 4px 12px rgba(21,93,193,0.24);}
+.dpb .footer-social-btn.btn-youtube{background:#c40000;box-shadow:0 4px 12px rgba(196,0,0,0.22);}
+.dpb .footer-seo-nav{width:100%;max-width:780px;padding-top:12px;border-top:1px solid #cbd5e1;display:flex;flex-direction:column;align-items:center;gap:8px;}
+.dpb .footer-seo-title{font-size:13px;font-weight:700;color:#1e3a5f;}
+.dpb .footer-seo-links{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;}
+.dpb .footer-seo-link{display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;background:#ffffff;border:1px solid #cbd5e1;color:#1e3a5f;font-size:12px;font-weight:600;text-decoration:none;transition:border-color 0.15s,color 0.15s,background 0.15s;}
+.dpb .footer-seo-link:hover{border-color:#1c5fa8;color:#1c5fa8;background:#eff6ff;}
+.dpb .footer-copyright{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:100%;padding-top:12px;border-top:1px solid #cbd5e1;font-size:12.5px;font-weight:600;color:#334155;}
 .dpb .hospital-name{font-size:19px;font-weight:800;color:#1c5fa8;letter-spacing:0.5px;}
 .dpb .hospital-subtitle{font-size:20.5px;color:#555;font-weight:600;letter-spacing:0.5px;}
 

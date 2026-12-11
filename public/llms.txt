@@ -1,0 +1,40 @@
+# আল-আফিয়াহ হসপিটাল অ্যান্ড ডায়াগনস্টিক সেন্টার (Al-Afiyah Hospital & Diagnostic Centre)
+
+> Official online doctor schedule, specialist directory, department guide, and 1-minute online serial booking portal for Al-Afiyah Hospital & Diagnostic Centre, Bakalia Access Road, Bakalia, Chattogram, Bangladesh.
+
+## Hospital Information
+
+- **Name:** আল-আফিয়াহ হসপিটাল অ্যান্ড ডায়াগনস্টিক সেন্টার (Al-Afiyah Hospital & Diagnostic Centre)
+- **Address:** বাকলিয়া এক্সেস রোড, বাকলিয়া, চট্টগ্রাম, বাংলাদেশ (Bakalia Access Road, Bakalia, Chattogram, Bangladesh)
+- **Hotline:** 01886-776512 (+8801886776512)
+- **WhatsApp:** https://wa.me/8801886776512
+- **Website:** https://doctors.alafiyahhospital.com
+- **Primary Language:** Bengali (`bn`) with English support (`en`)
+- **Services:** Outpatient Specialist Chambers, Online Appointment Serial Booking, Diagnostic Pathology, Digital X-Ray, Ultrasonography (USG), ECG, Echocardiography (Echo), Live Serial Queue Display
+
+## Core Pages
+
+- [Today's Doctor Schedule](https://doctors.alafiyahhospital.com/): Live daily panel of specialist doctors available today with chamber visiting hours and 1-click booking links.
+- [All Specialist Doctors Directory](https://doctors.alafiyahhospital.com/all-doctors): Complete searchable directory of all hospital doctors filtered by department, qualifications, and chamber days.
+- [Online Serial Booking](https://doctors.alafiyahhospital.com/booking): Book an outpatient doctor appointment serial online in under 1 minute.
+- [Dynamic XML Sitemap](https://doctors.alafiyahhospital.com/sitemap.xml): Live XML sitemap listing all hospital pages, departments, and individual specialist doctor profiles (`/dr/:doctorId`).
+
+## Medical Departments
+
+- [মেডিসিন বিভাগ (Medicine Specialist)](https://doctors.alafiyahhospital.com/department/medicine): Fever, gastric, diabetes, hypertension, arthritis, asthma, and general internal medicine specialists in Bakalia, Chattogram.
+- [গাইনী ও প্রসূতি বিভাগ (Gynecology & Obstetrics)](https://doctors.alafiyahhospital.com/department/gynecology): Female gynecologists, antenatal pregnancy checkups, infertility care, and women's health specialists.
+- [শিশু ও নবজাতক বিভাগ (Pediatrics & Child Specialist)](https://doctors.alafiyahhospital.com/department/pediatrics): Neonatal care, child fever, pneumonia, nutrition, and pediatric specialists.
+- [হৃদরোগ বিভাগ (Cardiology Specialist)](https://doctors.alafiyahhospital.com/department/cardiology): Heart specialists, chest pain, hypertension, ECG, and Echocardiography services.
+- [সার্জারী বিভাগ (General & Laparoscopic Surgery)](https://doctors.alafiyahhospital.com/department/surgery): Gallstones, piles, fistula, hernia, appendicitis, and breast surgery specialists.
+- [অর্থোপেডিক বিভাগ (Orthopedics & Bone Specialist)](https://doctors.alafiyahhospital.com/department/orthopedics): Bone, joint, back pain, knee pain, fracture, and trauma specialists.
+- [চর্ম ও যৌন রোগ বিভাগ (Dermatology & Skin Specialist)](https://doctors.alafiyahhospital.com/department/dermatology): Skin allergy, eczema, acne, hair fall, and dermatology specialists.
+- [নাক-কান-গলা রোগ বিভাগ (ENT Specialist)](https://doctors.alafiyahhospital.com/department/ent): Tonsils, sinusitis, ear infection, throat, and head-neck ENT specialists.
+- [ডেন্টাল বিভাগ (Dental & Oral Surgery)](https://doctors.alafiyahhospital.com/department/dental): Root canal, scaling, filling, dental caps, and oral surgery specialists.
+- [ডায়াবেটিস, থাইরয়েড ও হরমোন রোগ বিভাগ (Diabetes & Endocrinology)](https://doctors.alafiyahhospital.com/department/diabetes-hormone): Diabetes management, thyroid disorders, and endocrinology specialists.
+- [জেনারেল ফিজিশিয়ান (General Physician)](https://doctors.alafiyahhospital.com/department/general-physician): Primary family healthcare, routine checkups, and general consultations.
+- [খাদ্য ও পুষ্টি বিভাগ (Nutrition & Dietetics)](https://doctors.alafiyahhospital.com/department/nutrition): Clinical dietitians for weight management, diabetes, pregnancy, and pediatric nutrition.
+
+## Machine-Readable Endpoints
+
+- [Robots Policy](https://doctors.alafiyahhospital.com/robots.txt): Crawler rules and sitemap pointer.
+- [Web App Manifest](https://doctors.alafiyahhospital.com/manifest.webmanifest): Progressive Web App metadata and quick booking shortcuts.
