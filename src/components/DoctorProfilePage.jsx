@@ -455,8 +455,9 @@ export default function DoctorProfilePage() {
         .dp-input { width: 100%; padding: 10px 12px; border: 1.5px solid #cbd5e1; border-radius: 10px; font-size: 14.5px; font-family: inherit; box-sizing: border-box; outline: none; }
         .dp-input:focus { border-color: #1c5fa8; }
         @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        .dp-mobile-cta { display: none; }
         @media (max-width: 600px) {
-          .dp-page { padding-bottom: 92px; }
+          .dp-page { padding-bottom: 104px; }
           .dp-topbar { padding: 10px 12px; gap: 6px; }
           .dp-nav-btn { padding: 6px 10px; font-size: 12.5px; gap: 5px; white-space: nowrap; }
           .dp-container { padding: 14px 12px 0; gap: 14px; }
@@ -470,6 +471,52 @@ export default function DoctorProfilePage() {
           .dp-time-box { width: 100%; justify-content: center; flex-wrap: wrap; text-align: center; }
           .dp-review-summary { grid-template-columns: 1fr; }
           .dp-modal { padding: 18px 16px; }
+          .dp-mobile-cta {
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 80;
+            display: grid;
+            grid-template-columns: 1fr 1.6fr;
+            gap: 8px;
+            padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-top: 1px solid #e2e8f0;
+            box-shadow: 0 -6px 22px rgba(15, 23, 42, 0.08);
+          }
+          .dp-mcta-call {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 11px 10px;
+            border-radius: 11px;
+            background: #ecfdf8;
+            border: 1px solid #b8ece0;
+            color: #0f766e;
+            font-size: 13.5px;
+            font-weight: 700;
+            text-decoration: none;
+          }
+          .dp-mcta-book {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 11px 14px;
+            border-radius: 11px;
+            border: none;
+            background: linear-gradient(135deg, #1c5fa8, #0d9488);
+            color: #ffffff;
+            font-size: 14px;
+            font-weight: 700;
+            font-family: inherit;
+            cursor: pointer;
+            box-shadow: 0 6px 14px -4px rgba(13, 148, 136, 0.45);
+          }
         }
       `}</style>
 
@@ -734,6 +781,20 @@ export default function DoctorProfilePage() {
             </div>
           )}
         </div>
+      </div>
+
+      {/* Sticky Mobile Quick CTA Bar */}
+      <div className="dp-mobile-cta">
+        <a href="tel:01886776512" className="dp-mcta-call">
+          <PhoneCall size={15} /> কল করুন
+        </a>
+        <button
+          type="button"
+          className="dp-mcta-book"
+          onClick={() => navigate(`/booking/${doctor.id}`)}
+        >
+          <CalendarPlus size={16} /> সিরিয়াল দিন
+        </button>
       </div>
 
       {/* Verified Patient Review Modal */}

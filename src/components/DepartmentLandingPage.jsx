@@ -304,8 +304,9 @@ export default function DepartmentLandingPage() {
         .dlp-dept-pill { display: inline-flex; align-items: center; gap: 6px; padding: 7px 13px; border-radius: 999px; background: #fff; border: 1px solid #cbd5e1; color: #1e293b; font-size: 13px; font-weight: 600; text-decoration: none; transition: all 0.15s; }
         .dlp-dept-pill:hover { background: #eff6ff; border-color: #1c5fa8; color: #1c5fa8; }
         .dlp-dept-count { background: #e2e8f0; color: #334155; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; }
+        .dlp-mobile-cta { display: none; }
         @media (max-width: 600px) {
-          .dlp-root { padding-bottom: 92px; }
+          .dlp-root { padding-bottom: 104px; }
           .dlp-topbar-inner { padding: 10px 12px; }
           .dlp-hero { padding: 22px 14px 26px; }
           .dlp-hero p { font-size: 14px; }
@@ -316,6 +317,50 @@ export default function DepartmentLandingPage() {
           .dlp-doc-card { padding: 14px; }
           .dlp-doc-actions { flex-wrap: wrap; }
           .dlp-info-card { padding: 16px; }
+          .dlp-mobile-cta {
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 80;
+            display: grid;
+            grid-template-columns: 1fr 1.5fr;
+            gap: 8px;
+            padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-top: 1px solid #e2e8f0;
+            box-shadow: 0 -6px 22px rgba(15, 23, 42, 0.08);
+          }
+          .dlp-mcta-call {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 11px 10px;
+            border-radius: 11px;
+            background: #ecfdf8;
+            border: 1px solid #b8ece0;
+            color: #0f766e;
+            font-size: 13.5px;
+            font-weight: 700;
+            text-decoration: none;
+          }
+          .dlp-mcta-book {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 11px 14px;
+            border-radius: 11px;
+            background: linear-gradient(135deg, #1c5fa8, #0d9488);
+            color: #ffffff;
+            font-size: 14px;
+            font-weight: 700;
+            text-decoration: none;
+            box-shadow: 0 6px 14px -4px rgba(13, 148, 136, 0.45);
+          }
         }
       `}</style>
 
@@ -540,6 +585,16 @@ export default function DepartmentLandingPage() {
           </section>
         )}
       </main>
+
+      {/* Sticky Mobile Quick CTA Bar */}
+      <div className="dlp-mobile-cta">
+        <a href={`tel:${HOSPITAL_HOTLINE.replace(/[^0-9]/g, '')}`} className="dlp-mcta-call">
+          <PhoneCall size={15} /> কল করুন
+        </a>
+        <Link to="/booking" className="dlp-mcta-book">
+          <CalendarPlus size={16} /> অনলাইন সিরিয়াল নিন
+        </Link>
+      </div>
     </div>
   );
 }

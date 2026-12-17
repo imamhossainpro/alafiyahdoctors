@@ -307,18 +307,39 @@ export default function PatientDashboard() {
   // ==================================================
   return (
     <div
+      className="pd-root"
       style={{
         minHeight: '100vh',
         background: '#f4f6fa',
         fontFamily:
           "'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif",
-        paddingBottom: '60px',
+        paddingBottom: '88px',
       }}
     >
+      <style>{`
+        .pd-filters::-webkit-scrollbar { display: none; }
+        @media (max-width: 640px) {
+          .pd-header { padding: 20px 14px 48px !important; }
+          .pd-actions { width: 100%; display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 7px !important; }
+          .pd-actions > button { justify-content: center !important; padding: 9px 10px !important; font-size: 12.5px !important; }
+          .pd-actions > button:first-child { grid-column: 1 / -1; padding: 11px 14px !important; font-size: 13.5px !important; }
+          .pd-stats { padding: 0 12px !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px !important; }
+          .pd-filters {
+            padding: 0 12px 4px !important;
+            flex-wrap: nowrap !important;
+            overflow-x: auto !important;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+            margin-top: 18px !important;
+          }
+          .pd-filters > button { flex-shrink: 0 !important; padding: 8px 13px !important; font-size: 12.5px !important; }
+        }
+      `}</style>
       {/* ==================================================
           Header
           ================================================== */}
       <div
+        className="pd-header"
         style={{
           background: 'linear-gradient(135deg, #1c5fa8 0%, #2b7ec9 100%)',
           color: '#fff',
@@ -375,6 +396,7 @@ export default function PatientDashboard() {
           </div>
 
           <div
+            className="pd-actions"
             style={{
               display: 'flex',
               gap: '8px',
@@ -583,6 +605,7 @@ export default function PatientDashboard() {
           Stats Cards
           ================================================== */}
       <div
+        className="pd-stats"
         style={{
           maxWidth: '900px',
           margin: user?.mobile ? '-30px auto 0' : '16px auto 0',
@@ -618,6 +641,7 @@ export default function PatientDashboard() {
           Filters
           ================================================== */}
       <div
+        className="pd-filters"
         style={{
           maxWidth: '900px',
           margin: '24px auto 0',

@@ -703,10 +703,34 @@ export default function AdminDashboard({ user: propUser }) {
   }
 
   return (
-    <div style={{ padding: '20px', width: '100%', boxSizing: 'border-box', background: '#f9fafb', color: '#1f2937' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', flexWrap: 'wrap', gap: '10px' }}>
+    <div className="admin-dash-root" style={{ padding: '20px', width: '100%', boxSizing: 'border-box', background: '#f9fafb', color: '#1f2937' }}>
+      <style>{`
+        .admin-dash-tabs::-webkit-scrollbar { display: none; }
+        @media (max-width: 768px) {
+          .admin-dash-root { padding: 12px 10px 92px !important; }
+          .admin-dash-header { flex-direction: column !important; align-items: stretch !important; gap: 10px !important; margin-bottom: 14px !important; }
+          .admin-dash-header h2 { font-size: 18px !important; margin: 0 !important; }
+          .admin-dash-tabs {
+            flex-wrap: nowrap !important;
+            overflow-x: auto !important;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+            padding: 2px 0 6px !important;
+            gap: 7px !important;
+            width: 100%;
+          }
+          .admin-dash-tabs > button {
+            flex-shrink: 0 !important;
+            white-space: nowrap !important;
+            padding: 7px 13px !important;
+            font-size: 13px !important;
+            border-radius: 999px !important;
+          }
+        }
+      `}</style>
+      <div className="admin-dash-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', flexWrap: 'wrap', gap: '10px' }}>
         <h2>অ্যাডমিন ড্যাশবোর্ড</h2>
-        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
+        <div className="admin-dash-tabs" style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
 
           {can('dashboard.view') && (
             <button
