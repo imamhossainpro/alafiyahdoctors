@@ -1250,20 +1250,22 @@ function PanelSwitcher({ panels, activePanelId, onSwitch, onAdd, onRename, onDel
               <button className="panel-pill-label" onClick={() => onSwitch(p.id)}>{p.name || 'নামহীন'}</button>
 
               {!isReadOnly && canManagePanels && (
-                <button className="panel-pill-icon" onClick={() => onRename(p)} title="এডিট করুন" style={{ color: active ? '#fff' : '#1c5fa8', fontWeight: 'bold' }}>
-                  <Pencil size={12} /> এডিট
-                </button>
-              )}
+                <span className="panel-pill-actions">
+                  <button className="panel-pill-icon" onClick={() => onRename(p)} title="এডিট করুন" style={{ color: active ? '#fff' : '#1c5fa8', fontWeight: 'bold' }}>
+                    <Pencil size={11} /> এডিট
+                  </button>
 
-              {!isReadOnly && canManagePanels && panels.length > 1 ? (
-                <button
-                  className={confirmDeleteId === p.id ? 'panel-pill-icon danger-confirm' : 'panel-pill-icon'}
-                  onClick={() => (confirmDeleteId === p.id ? onDelete(p.id) : setConfirmDeleteId(p.id))}
-                  title="মুছুন"
-                >
-                  {confirmDeleteId === p.id ? '✓' : <X size={11} />}
-                </button>
-              ) : null}
+                  {panels.length > 1 ? (
+                    <button
+                      className={confirmDeleteId === p.id ? 'panel-pill-icon danger-confirm' : 'panel-pill-icon'}
+                      onClick={() => (confirmDeleteId === p.id ? onDelete(p.id) : setConfirmDeleteId(p.id))}
+                      title="মুছুন"
+                    >
+                      {confirmDeleteId === p.id ? '✓' : <X size={11} />}
+                    </button>
+                  ) : null}
+                </span>
+              )}
             </div>
           );
         })}

@@ -11,30 +11,38 @@ export const DPB_CSS = `
 /* ==================================================
    ✅ HEADER
    ================================================== */
-.dpb .topbar{display:flex;align-items:center;justify-content:space-between;background:#ffffff;border-bottom:1px solid #e2e8f0;padding:10px 20px;position:sticky;top:0;z-index:40;flex-wrap:nowrap;gap:12px;width:100%;box-shadow:0 1px 4px rgba(15,23,42,0.05);}
+.dpb .topbar{display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,0.94);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid #e2e8f0;padding:10px 22px;position:sticky;top:0;z-index:40;flex-wrap:nowrap;gap:14px;width:100%;box-shadow:0 1px 4px rgba(15,23,42,0.04);}
 
 .dpb .hospital-brand{display:flex;align-items:center;gap:10px;flex-shrink:0;min-width:0;cursor:pointer;text-decoration:none;background:none;border:none;padding:0;text-align:left;}
-.dpb .hospital-brand-logo{width:40px;height:40px;border-radius:10px;background:#fff;border:1px solid #e2e6ee;display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0;}
+.dpb .hospital-brand-logo{width:40px;height:40px;border-radius:11px;background:#fff;border:1px solid #e2e8f0;display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0;}
 .dpb .hospital-brand-logo img{width:100%;height:100%;object-fit:contain;display:block;}
-.dpb .hospital-brand-name{font-size:18px;font-weight:800;color:#1c5fa8;letter-spacing:0.1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:'Hind Siliguri','Noto Sans Bengali',Arial,sans-serif;}
+.dpb .hospital-brand-text{display:flex;flex-direction:column;min-width:0;}
+.dpb .hospital-brand-name{font-size:17px;font-weight:800;color:#1c5fa8;letter-spacing:0.1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2;font-family:'Hind Siliguri','Noto Sans Bengali',Arial,sans-serif;}
+.dpb .hospital-brand-sub{font-size:11.5px;font-weight:600;color:#64748b;white-space:nowrap;line-height:1.2;margin-top:1px;}
+
+/* Center Soft Pill Nav Container (Balances Desktop 3-Zone Header) */
+.dpb .topbar-center-pill{display:inline-flex;align-items:center;gap:3px;padding:4px;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:13px;}
+.dpb .pill-nav-link{display:inline-flex;align-items:center;gap:5px;padding:7px 13px;border-radius:9px;border:none;background:transparent;color:#475569;font-size:13.5px;font-weight:700;font-family:inherit;cursor:pointer;white-space:nowrap;text-decoration:none;transition:all 0.16s ease;}
+.dpb .pill-nav-link:hover{color:#1c5fa8;background:rgba(255,255,255,0.75);}
+.dpb .pill-nav-link.is-active{background:#ffffff;color:#1c5fa8;box-shadow:0 2px 6px rgba(15,23,42,0.07);}
 
 .dpb .topbar-right{display:flex;align-items:center;gap:8px;flex-shrink:0;}
-.dpb .topbar-actions{display:flex;align-items:center;gap:7px;flex-wrap:nowrap;}
+.dpb .topbar-actions{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;}
 
-.dpb .header-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 13px;border:1.5px solid transparent;border-radius:10px;font-size:13.5px;font-weight:700;font-family:inherit;cursor:pointer;transition:all 0.18s ease;white-space:nowrap;text-decoration:none;line-height:1.25;}
+.dpb .header-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 14px;border:1.5px solid transparent;border-radius:11px;font-size:13.5px;font-weight:700;font-family:inherit;cursor:pointer;transition:all 0.18s ease;white-space:nowrap;text-decoration:none;line-height:1.25;}
 .dpb .header-btn svg{flex-shrink:0;}
-.dpb .header-btn.btn-teal{background:linear-gradient(135deg,#0f766e 0%,#0d9488 100%);color:#fff;box-shadow:0 3px 10px rgba(15,118,110,0.26);}
-.dpb .header-btn.btn-teal:hover{background:linear-gradient(135deg,#115e59 0%,#0f766e 100%);transform:translateY(-1px);box-shadow:0 5px 14px rgba(15,118,110,0.36);}
-.dpb .header-btn.btn-nav-link{background:transparent;color:#334155;border-color:transparent;}
-.dpb .header-btn.btn-nav-link:hover,.dpb .header-btn.btn-nav-link.is-active{background:#f1f5f9;color:#1c5fa8;}
+.dpb .header-btn.btn-teal{background:linear-gradient(135deg,#0f766e 0%,#0d9488 100%);color:#fff;box-shadow:0 4px 12px -4px rgba(15,118,110,0.45);}
+.dpb .header-btn.btn-teal:hover{background:linear-gradient(135deg,#115e59 0%,#0f766e 100%);transform:translateY(-1px);box-shadow:0 6px 16px -4px rgba(15,118,110,0.5);}
 .dpb .header-btn.btn-blue-outline{background:#f8fbff;color:#1c5fa8;border-color:#bfdbfe;}
-.dpb .header-btn.btn-blue-outline:hover{background:#eaf2fb;border-color:#1c5fa8;transform:translateY(-1px);}
+.dpb .header-btn.btn-blue-outline:hover{background:#eaf2fb;border-color:#1c5fa8;}
 .dpb .header-btn.btn-gray-outline{background:#f8fafc;color:#334155;border-color:#cbd5e1;}
 .dpb .header-btn.btn-gray-outline:hover{background:#f1f5f9;border-color:#94a3b8;color:#0f172a;}
-.dpb .header-btn.btn-manage{background:#0f172a;color:#fff;border-color:#0f172a;}
-.dpb .header-btn.btn-manage:hover{background:#1e293b;transform:translateY(-1px);}
-.dpb .header-btn.btn-red{background:#dc2626;color:#fff;}
-.dpb .header-btn.btn-red:hover{background:#b91c1c;}
+/* Sleek Light-Slate Staff Chip (Replaces Harsh Solid Black Box) */
+.dpb .header-btn.btn-manage{background:#f1f5f9;color:#1e293b;border-color:#dbe4ee;padding:6px 12px 6px 8px;}
+.dpb .header-btn.btn-manage:hover,.dpb .header-btn.btn-manage.is-open{background:#e2e8f0;border-color:#cbd5e1;color:#0f172a;}
+.dpb .manage-avatar{width:24px;height:24px;border-radius:8px;background:#1c5fa8;color:#ffffff;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;flex-shrink:0;}
+.dpb .header-btn.btn-red{background:#fef2f2;color:#dc2626;border-color:#fecaca;}
+.dpb .header-btn.btn-red:hover{background:#fee2e2;color:#b91c1c;}
 
 /* Dropdown menus inside topbar */
 .dpb .nav-dropdown-wrap{position:relative;}
@@ -55,22 +63,17 @@ export const DPB_CSS = `
 .dpb .save-indicator{font-size:12.5px;color:#6b7280;white-space:nowrap;}
 
 /* ==================================================
-   ✅ MOBILE BUTTON BAR (Reference Design)
-   Shows only on mobile (< 767px)
+   ✅ MOBILE QUICK-CHIP STRIP (Compact 1-Line Scrollable Bar)
+   Shows only on mobile (< 900px) — keeps doctor panel visible immediately
    ================================================== */
-.dpb .mobile-button-bar{display:none;flex-direction:column;gap:10px;padding:12px 16px;background:#ffffff;border-bottom:1px solid #e2e6ee;}
+.dpb .mobile-button-bar{display:none;align-items:center;gap:8px;padding:9px 14px;background:#ffffff;border-bottom:1px solid #e2e8f0;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;}
+.dpb .mobile-button-bar::-webkit-scrollbar{display:none;}
 
-.dpb .mobile-button-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
-
-.dpb .mobile-action-btn{display:flex;align-items:center;justify-content:center;gap:6px;padding:12px 10px;border-radius:10px;font-size:13px;font-weight:700;font-family:'Hind Siliguri','Noto Sans Bengali',Arial,sans-serif;cursor:pointer;transition:all 0.2s ease;border:1.5px solid transparent;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
-.dpb .mobile-action-btn svg{flex-shrink:0;}
-.dpb .mobile-action-btn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.dpb .mobile-action-btn.btn-teal{background:linear-gradient(135deg,#0f766e 0%,#0d7d73 100%);color:#ffffff;box-shadow:0 3px 10px rgba(15,118,110,0.30);}
-.dpb .mobile-action-btn.btn-teal:active{transform:scale(0.97);}
-.dpb .mobile-action-btn.btn-blue-outline{background:#ffffff;color:#1c5fa8;border-color:#1c5fa8;}
-.dpb .mobile-action-btn.btn-blue-outline:active{background:#eaf2fb;}
-.dpb .mobile-action-btn.btn-gray-outline{background:#f8fafc;color:#334155;border-color:#cbd5e1;}
-.dpb .mobile-action-btn.btn-gray-outline:active{background:#f1f5f9;}
+.dpb .mobile-chip-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 13px;border-radius:999px;font-size:13px;font-weight:700;font-family:'Hind Siliguri','Noto Sans Bengali',Arial,sans-serif;cursor:pointer;transition:all 0.16s ease;border:1.5px solid #e2e8f0;background:#f8fafc;color:#334155;white-space:nowrap;flex-shrink:0;text-decoration:none;}
+.dpb .mobile-chip-btn svg{flex-shrink:0;}
+.dpb .mobile-chip-btn.is-primary{background:linear-gradient(135deg,#0f766e 0%,#0d9488 100%);color:#ffffff;border-color:transparent;box-shadow:0 3px 10px -3px rgba(15,118,110,0.45);}
+.dpb .mobile-chip-btn.is-blue{background:#eef5fc;color:#1c5fa8;border-color:#c8def5;}
+.dpb .mobile-chip-btn.is-danger{background:#fef2f2;color:#dc2626;border-color:#fecaca;}
 
 /* ==================================================
    ✅ MOBILE MENU (Hamburger Drawer)
@@ -100,10 +103,13 @@ export const DPB_CSS = `
 /* ==================================================
    ✅ PANEL SWITCHER
    ================================================== */
-.dpb .panel-switcher{display:flex;align-items:center;gap:10px;padding:10px 20px;background:#fff;border-bottom:1px solid #e2e6ee;flex-wrap:wrap;position:relative;z-index:18;}
-.dpb .panel-switcher-scroll{display:flex;gap:6px;flex-wrap:wrap;flex:1;min-width:0;}
-.dpb .panel-pill{display:flex;align-items:center;border:1px solid #e2e6ee;background:#fff;padding:5px 10px;border-radius:20px;font-size:13px;font-weight:600;color:#1f2937;cursor:pointer;transition:all 0.2s ease;gap:4px;box-shadow:0 1px 3px rgba(0,0,0,0.04);}
-.dpb .panel-pill:hover{border-color:#1c5fa8;color:#1c5fa8;transform:translateY(-1px);box-shadow:0 3px 8px rgba(28,95,168,0.15);}
+.dpb .panel-switcher{display:flex;align-items:center;gap:10px;padding:9px 22px;background:#ffffff;border-bottom:1px solid #e2e8f0;flex-wrap:wrap;position:relative;z-index:18;}
+.dpb .panel-switcher-scroll{display:flex;gap:6px;flex-wrap:wrap;flex:1;min-width:0;align-items:center;}
+.dpb .panel-pill{display:inline-flex;align-items:center;border:1px solid transparent;background:#f8fafc;padding:5px 12px;border-radius:999px;font-size:13px;font-weight:600;color:#475569;cursor:pointer;transition:all 0.16s ease;gap:5px;}
+.dpb .panel-pill:hover{border-color:#c8def5;background:#eef5fc;color:#1c5fa8;}
+.dpb .panel-pill.active{background:#1c5fa8;border-color:#1c5fa8;color:#ffffff;box-shadow:0 3px 10px -3px rgba(28,95,168,0.45);}
+.dpb .panel-pill-actions{display:none;align-items:center;gap:3px;margin-left:2px;}
+.dpb .panel-pill.active .panel-pill-actions,.dpb .panel-pill:hover .panel-pill-actions{display:inline-flex;}
 .dpb .panel-pill.active{background:#1c5fa8;color:#fff;border-color:#1c5fa8;box-shadow:0 4px 10px rgba(28,95,168,0.35);}
 .dpb .panel-pill-label{background:transparent;border:none;font-weight:600;font-size:13px;color:inherit;cursor:pointer;}
 .dpb .panel-pill-icon{background:transparent;border:none;display:flex;align-items:center;gap:2px;color:inherit;cursor:pointer;font-size:11px;font-weight:600;padding:2px 4px;border-radius:8px;}
@@ -328,28 +334,30 @@ export const DPB_CSS = `
 /* ==================================================
    ✅ RESPONSIVE — Desktop → Tablet
    ================================================== */
-@media (max-width: 1023px) {
+@media (max-width: 1120px) {
   .dpb .topbar{padding:10px 14px;gap:8px;}
   .dpb .hospital-brand-name{font-size:15.5px;}
+  .dpb .hospital-brand-sub{display:none;}
   .dpb .hospital-brand-logo{width:36px;height:36px;}
-  .dpb .topbar-actions{gap:5px;}
-  .dpb .header-btn{padding:7px 10px;font-size:12.5px;gap:5px;}
+  .dpb .pill-nav-link{padding:6px 10px;font-size:12.5px;}
+  .dpb .header-btn{padding:7px 11px;font-size:12.5px;gap:5px;}
 }
 
 /* ==================================================
-   ✅ RESPONSIVE — Mobile (< 860px)
+   ✅ RESPONSIVE — Mobile (< 920px)
    ================================================== */
-@media (max-width: 860px) {
+@media (max-width: 920px) {
   /* Show hamburger */
   .dpb .mobile-menu-btn{display:flex;}
-  /* Show mobile button bar */
+  /* Show compact 1-line quick-chip bar */
   .dpb .mobile-button-bar{display:flex;}
-  /* Hide desktop actions */
-  .dpb .topbar-actions{display:none;}
+  /* Hide desktop center pill & desktop actions */
+  .dpb .topbar-center-pill,.dpb .topbar-actions{display:none;}
   /* Compact header */
   .dpb .topbar{padding:10px 14px;gap:10px;}
-  .dpb .hospital-brand-name{font-size:16px;}
-  .dpb .hospital-brand-logo{width:40px;height:40px;}
+  .dpb .hospital-brand-name{font-size:15.5px;}
+  .dpb .hospital-brand-sub{display:block;font-size:10.5px;}
+  .dpb .hospital-brand-logo{width:38px;height:38px;}
 }
 
 @media (max-width: 640px) {
