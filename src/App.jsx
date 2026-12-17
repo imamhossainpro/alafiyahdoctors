@@ -23,6 +23,9 @@ const DiagnosticsPage = lazy(() => import('./components/diagnostics/DiagnosticsP
 const DiagnosticDetailPage = lazy(() => import('./components/diagnostics/DiagnosticDetailPage'));
 const TestDirectoryPage = lazy(() => import('./components/diagnostics/TestDirectoryPage'));
 const HealthPackagesPage = lazy(() => import('./components/diagnostics/HealthPackagesPage'));
+const OnlineReportsPage = lazy(() => import('./components/diagnostics/OnlineReportsPage'));
+const HealthBlogPage = lazy(() => import('./components/diagnostics/HealthBlogPage'));
+const HealthBlogDetailPage = lazy(() => import('./components/diagnostics/HealthBlogDetailPage'));
 
 // ✅ NEW: Chatbot Training Page (Admin)
 const TrainChatbot = lazy(() => import('./components/admin/TrainChatbot'));
@@ -92,6 +95,9 @@ function App() {
           <Route path="/diagnostics/:slug" element={<DiagnosticDetailPage />} />
           <Route path="/tests" element={<TestDirectoryPage />} />
           <Route path="/packages" element={<HealthPackagesPage />} />
+          <Route path="/reports" element={<OnlineReportsPage />} />
+          <Route path="/blog" element={<HealthBlogPage />} />
+          <Route path="/blog/:slug" element={<HealthBlogDetailPage />} />
 
           <Route path="/booking-success/:appointmentId" element={<BookingSuccess />} />
 

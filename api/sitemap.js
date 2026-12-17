@@ -12,6 +12,7 @@ import {
   getSlugForDepartment,
 } from '../src/utils/seoDepartments.js';
 import { DIAGNOSTIC_SERVICES } from '../src/data/diagnosticsData.js';
+import { DEFAULT_HEALTH_POSTS } from '../src/data/healthBlogData.js';
 
 const DEFAULT_HOSPITAL_ID = process.env.HOSPITAL_ID || 'alafiyah_main';
 const FIREBASE_PROJECT_ID = process.env.FIREBASE_PROJECT_ID || 'alafiyahdoctors';
@@ -86,13 +87,40 @@ async function loadDepartments(hospitalId) {
   return fetchDepartmentsViaRest(hospitalId);
 }
 
+async function loadHealthPostSlugs(hospitalId) {
+  const slugs = new Set(DEFAULT_HEALTH_POSTS.map((p) => p.slug));
+  try {
+    const url = `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents/hospitals/${hospitalId}/healthPosts?pageSize=100`;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 3500);
+    const res = await fetch(url, { signal: controller.signal });
+    clearTimeout(timer);
+    if (res.ok) {
+      const json = await res.json();
+      (json.documents || []).forEach((docObj) => {
+        const fields = docObj.fields || {};
+        const published = fields.published ? decodeFirestoreValue(fields.published) : true;
+        const slug = fields.slug ? decodeFirestoreValue(fields.slug) : '';
+        if (slug && published !== false) slugs.add(String(slug));
+      });
+    }
+  } catch {
+    // keep seed slugs
+  }
+  return Array.from(slugs);
+}
+
 export default async function handler(req, res) {
   const hospitalId = String(req.query?.hospitalId || DEFAULT_HOSPITAL_ID).trim();
   const today = new Date().toISOString().slice(0, 10);
 
   let departments = [];
+  let blogSlugs = DEFAULT_HEALTH_POSTS.map((p) => p.slug);
   try {
-    departments = await loadDepartments(hospitalId);
+    [departments, blogSlugs] = await Promise.all([
+      loadDepartments(hospitalId),
+      loadHealthPostSlugs(hospitalId),
+    ]);
   } catch (err) {
     console.error('❌ sitemap load error:', err.message);
   }
@@ -102,10 +130,17 @@ export default async function handler(req, res) {
     { loc: `${SITE_ORIGIN}/all-doctors`, changefreq: 'daily', priority: '0.9' },
     { loc: `${SITE_ORIGIN}/diagnostics`, changefreq: 'weekly', priority: '0.95' },
     { loc: `${SITE_ORIGIN}/tests`, changefreq: 'weekly', priority: '0.9' },
+    { loc: `${SITE_ORIGIN}/reports`, changefreq: 'weekly', priority: '0.9' },
+    { loc: `${SITE_ORIGIN}/blog`, changefreq: 'daily', priority: '0.9' },
     { loc: `${SITE_ORIGIN}/packages`, changefreq: 'weekly', priority: '0.9' },
     { loc: `${SITE_ORIGIN}/booking`, changefreq: 'daily', priority: '0.9' },
     ...DIAGNOSTIC_SERVICES.map((svc) => ({
       loc: `${SITE_ORIGIN}/diagnostics/${encodeURIComponent(svc.slug)}`,
+      changefreq: 'weekly',
+      priority: '0.85',
+    })),
+    ...blogSlugs.map((slug) => ({
+      loc: `${SITE_ORIGIN}/blog/${encodeURIComponent(slug)}`,
       changefreq: 'weekly',
       priority: '0.85',
     })),

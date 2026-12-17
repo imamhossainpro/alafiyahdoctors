@@ -6,7 +6,7 @@ import { useHospital } from '../context/HospitalContext';
 import { useAuth } from '../context/AuthContext';
 import { usePermission } from '../context/PermissionContext';
 import { db, updateDoc, doc, collection, getDocs, getDoc, onSnapshot, query, where } from '../firebase';
-import { RefreshCw, Shield, FileText, Search, FileSignature, UserCheck, BarChart3, Bot, Star, FlaskConical } from 'lucide-react';
+import { RefreshCw, Shield, FileText, Search, FileSignature, UserCheck, BarChart3, Bot, Star, FlaskConical, Megaphone } from 'lucide-react';
 import {
   updateAppointmentStatus,
   archiveAppointment,
@@ -38,6 +38,7 @@ const ProfileEditRequests = lazy(() => import('./admin/ProfileEditRequests'));
 const AnalyticsDashboard = lazy(() => import('./admin/AnalyticsDashboard'));
 const ReviewManager = lazy(() => import('./admin/ReviewManager'));
 const DiagnosticManager = lazy(() => import('./admin/DiagnosticManager'));
+const BlogManager = lazy(() => import('./admin/BlogManager'));
 const ChatbotAnalytics = lazy(() => import('./admin/ChatbotAnalytics'));
 
 // ==================================================
@@ -842,6 +843,26 @@ export default function AdminDashboard({ user: propUser }) {
             </button>
           )}
 
+          {can('dashboard.view') && (
+            <button
+              onClick={() => { setShowArchived(false); setTab('blog'); }}
+              style={{
+                padding: '8px 16px',
+                background: tab === 'blog' ? '#0d9488' : '#ffffff',
+                color: tab === 'blog' ? '#ffffff' : '#333333',
+                border: '1px solid #e2e8f0',
+                borderRadius: '5px',
+                cursor: 'pointer',
+                fontWeight: '600',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+              }}
+            >
+              <Megaphone size={14} /> ব্লগ ও নোটিশ
+            </button>
+          )}
+
           {(user?.role === 'admin' || user?.role === 'sub-admin') && (
             <button
               onClick={() => { setShowArchived(false); setTab('profile_requests'); }}
@@ -1101,6 +1122,14 @@ export default function AdminDashboard({ user: propUser }) {
               user={user}
               onPendingCountChange={setPendingDiagnosticRequests}
             />
+          </Suspense>
+        </SafeArea>
+      )}
+
+      {tab === 'blog' && can('dashboard.view') && (
+        <SafeArea>
+          <Suspense fallback={<TabLoader />}>
+            <BlogManager hospitalId={hospitalId} user={user} />
           </Suspense>
         </SafeArea>
       )}

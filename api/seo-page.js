@@ -15,6 +15,47 @@ import {
   getServiceBySlug,
   getTestsByServiceSlug,
 } from '../src/data/diagnosticsData.js';
+import { DEFAULT_HEALTH_POSTS } from '../src/data/healthBlogData.js';
+
+const FIREBASE_PROJECT_ID = process.env.VITE_FIREBASE_PROJECT_ID || 'alafiyahdoctors';
+const DEFAULT_HOSPITAL_ID = process.env.HOSPITAL_ID || 'alafiyah_main';
+
+function decodeFsVal(val) {
+  if (!val || typeof val !== 'object') return null;
+  if ('stringValue' in val) return val.stringValue;
+  if ('booleanValue' in val) return Boolean(val.booleanValue);
+  if ('integerValue' in val) return Number(val.integerValue);
+  if ('doubleValue' in val) return Number(val.doubleValue);
+  if ('timestampValue' in val) return val.timestampValue;
+  return null;
+}
+
+async function loadMergedHealthPosts() {
+  const bySlug = new Map();
+  DEFAULT_HEALTH_POSTS.forEach((p) => bySlug.set(p.slug, p));
+
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 3500);
+    const url = `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents/hospitals/${DEFAULT_HOSPITAL_ID}/healthPosts?pageSize=100`;
+    const res = await fetch(url, { signal: controller.signal });
+    clearTimeout(timer);
+    if (res.ok) {
+      const json = await res.json();
+      (json.documents || []).forEach((docObj) => {
+        const out = {};
+        for (const [k, v] of Object.entries(docObj.fields || {})) {
+          out[k] = decodeFsVal(v);
+        }
+        if (out.slug) bySlug.set(out.slug, out);
+      });
+    }
+  } catch {
+    // Fallback to seed posts cleanly
+  }
+
+  return Array.from(bySlug.values()).filter((p) => p.published !== false);
+}
 
 function esc(str) {
   return String(str || '')
@@ -95,6 +136,8 @@ function renderPage({ title, description, keywords, canonicalUrl, jsonLdList, bo
       <a href="${APP_PUBLIC_URL}/all-doctors">বিশেষজ্ঞ ডাক্তার</a> |
       <a href="${APP_PUBLIC_URL}/diagnostics">ডায়াগনস্টিক সেবা</a> |
       <a href="${APP_PUBLIC_URL}/tests">পরীক্ষার তালিকা</a> |
+      <a href="${APP_PUBLIC_URL}/reports">অনলাইন রিপোর্ট</a> |
+      <a href="${APP_PUBLIC_URL}/blog">হেলথ টিপস ও ক্যাম্প</a> |
       <a href="${APP_PUBLIC_URL}/packages">হেলথ প্যাকেজ</a>
     </nav>
   </header>
@@ -108,13 +151,123 @@ function renderPage({ title, description, keywords, canonicalUrl, jsonLdList, bo
 </html>`;
 }
 
-export default function handler(req, res) {
+export default async function handler(req, res) {
   const type = String(req.query?.type || 'diagnostics').trim();
   const slug = String(req.query?.slug || '').trim();
 
   let html = '';
 
-  if (type === 'diagnostic-detail' && slug) {
+  if (type === 'blog-post' && slug) {
+    const posts = await loadMergedHealthPosts();
+    const post = posts.find((p) => p.slug === slug);
+    if (post) {
+      const canonicalUrl = `${APP_PUBLIC_URL}/blog/${encodeURIComponent(post.slug)}`;
+      const breadcrumb = {
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'হোম', item: APP_PUBLIC_URL },
+          { '@type': 'ListItem', position: 2, name: 'হেলথ টিপস ও মেডিকেল ক্যাম্প', item: `${APP_PUBLIC_URL}/blog` },
+          { '@type': 'ListItem', position: 3, name: post.title, item: canonicalUrl },
+        ],
+      };
+      const articleSchema = {
+        '@context': 'https://schema.org',
+        '@type': post.type === 'camp' ? 'Event' : 'Article',
+        headline: post.title,
+        name: post.title,
+        description: post.excerpt,
+        inLanguage: 'bn-BD',
+        datePublished: post.publishedAt || '2026-12-15',
+        author: {
+          '@type': 'Organization',
+          name: post.authorName || 'আল-আফিয়াহ হসপিটাল অ্যান্ড ডায়াগনস্টিক সেন্টার',
+        },
+        publisher: {
+          '@type': 'Organization',
+          name: 'আল-আফিয়াহ হসপিটাল অ্যান্ড ডায়াগনস্টিক সেন্টার',
+          logo: { '@type': 'ImageObject', url: `${APP_PUBLIC_URL}/pwa-512x512.png` },
+        },
+        mainEntityOfPage: canonicalUrl,
+      };
+      const paragraphs = String(post.content || '')
+        .split(/\n{2,}/)
+        .map((blk) => `<p>${esc(blk).replace(/\n/g, '<br/>')}</p>`)
+        .join('\n');
+      const campMeta =
+        post.type === 'camp'
+          ? `<p><strong>তারিখ:</strong> ${esc(post.campDate)} | <strong>সময়:</strong> ${esc(post.campTime)} | <strong>স্থান:</strong> ${esc(post.campVenue)}</p>`
+          : '';
+      const bodyHtml = `
+        <article>
+          <p>${esc(post.category)} · ${esc(post.publishedAt)}</p>
+          <h1>${esc(post.title)}</h1>
+          <p><strong>${esc(post.excerpt)}</strong></p>
+          ${campMeta}
+          ${paragraphs}
+        </article>
+      `;
+      html = renderPage({
+        title: `${post.title} | আল-আফিয়াহ হসপিটাল, চট্টগ্রাম`,
+        description: post.excerpt,
+        keywords: post.keywords || 'health tips bangla chattogram, al-afiyah hospital bakalia',
+        canonicalUrl,
+        jsonLdList: [breadcrumb, articleSchema],
+        bodyHtml,
+      });
+    }
+  }
+
+  if (!html && type === 'blog') {
+    const posts = await loadMergedHealthPosts();
+    const canonicalUrl = `${APP_PUBLIC_URL}/blog`;
+    const title = 'বাংলা হেলথ টিপস, রোগ সচেতনতা ও মেডিকেল ক্যাম্প নোটিশ | আল-আফিয়াহ হসপিটাল';
+    const description =
+      'চট্টগ্রাম বাকলিয়ায় আল-আফিয়াহ হসপিটালের বাংলা স্বাস্থ্য পরামর্শ, ডেঙ্গু-থাইরয়েড-ডায়াবেটিস গাইড এবং ফ্রি মেডিকেল ক্যাম্প নোটিশ।';
+    const bodyHtml = `
+      <h1>বাংলা হেলথ টিপস ও মেডিকেল ক্যাম্প নোটিশ — আল-আফিয়াহ হসপিটাল</h1>
+      <p>${esc(description)}</p>
+      <ul>
+        ${posts
+          .map(
+            (p) =>
+              `<li><a href="${APP_PUBLIC_URL}/blog/${esc(p.slug)}"><strong>${esc(p.title)}</strong></a> — ${esc(p.excerpt)}</li>`
+          )
+          .join('\n')}
+      </ul>
+    `;
+    html = renderPage({
+      title,
+      description,
+      keywords:
+        'bangla health tips, medical camp chattogram bakalia, dengue thyroid diabetes bangla guide, আল-আফিয়াহ হেলথ ব্লগ',
+      canonicalUrl,
+      jsonLdList: [{ '@context': 'https://schema.org', ...HOSPITAL_SCHEMA_BASE }],
+      bodyHtml,
+    });
+  }
+
+  if (!html && type === 'reports') {
+    const canonicalUrl = `${APP_PUBLIC_URL}/reports`;
+    const title = 'অনলাইন ল্যাব রিপোর্ট ডাউনলোড | আল-আফিয়াহ হসপিটাল অ্যান্ড ডায়াগনস্টিক সেন্টার';
+    const description =
+      'চট্টগ্রাম বাকলিয়ায় আল-আফিয়াহ হসপিটাল অ্যান্ড ডায়াগনস্টিক সেন্টারের অনলাইন প্যাথলজি ও ল্যাব রিপোর্ট ডাউনলোড করুন। বেশিরভাগ রুটিন পরীক্ষার রিপোর্ট একই দিনে রাত ৮টায়।';
+    const bodyHtml = `
+      <h1>অনলাইন ল্যাব রিপোর্ট ডাউনলোড — আল-আফিয়াহ হসপিটাল</h1>
+      <p>${esc(description)}</p>
+      <p>মানি রিসিটের ইনভয়েস নম্বর দিয়ে অনলাইন রিপোর্ট দেখুন অথবা হোয়াটসঅ্যাপে সংগ্রহ করুন। হটলাইন: ০১৮৮৬-৭৭৬৫১২।</p>
+    `;
+    html = renderPage({
+      title,
+      description,
+      keywords: 'online lab report al-afiyah hospital, diagnostic report download chattogram bakalia',
+      canonicalUrl,
+      jsonLdList: [{ '@context': 'https://schema.org', ...HOSPITAL_SCHEMA_BASE }],
+      bodyHtml,
+    });
+  }
+
+  if (!html && type === 'diagnostic-detail' && slug) {
     const svc = getServiceBySlug(slug);
     if (svc) {
       const tests = getTestsByServiceSlug(svc.slug);

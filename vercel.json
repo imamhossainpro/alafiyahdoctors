@@ -133,6 +133,39 @@
       "destination": "/api/seo-page?type=packages"
     },
     {
+      "source": "/reports",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(?i).*(facebookexternalhit|facebot|meta-externalagent|whatsapp|twitterbot|telegrambot|linkedinbot|slackbot|discordbot|googlebot|bingbot|applebot|pinterest|skypeuripreview|viber).*"
+        }
+      ],
+      "destination": "/api/seo-page?type=reports"
+    },
+    {
+      "source": "/blog",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(?i).*(facebookexternalhit|facebot|meta-externalagent|whatsapp|twitterbot|telegrambot|linkedinbot|slackbot|discordbot|googlebot|bingbot|applebot|pinterest|skypeuripreview|viber).*"
+        }
+      ],
+      "destination": "/api/seo-page?type=blog"
+    },
+    {
+      "source": "/blog/:slug",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(?i).*(facebookexternalhit|facebot|meta-externalagent|whatsapp|twitterbot|telegrambot|linkedinbot|slackbot|discordbot|googlebot|bingbot|applebot|pinterest|skypeuripreview|viber).*"
+        }
+      ],
+      "destination": "/api/seo-page?type=blog-post&slug=:slug"
+    },
+    {
       "source": "/((?!api/|@|src/|node_modules/|assets/|favicon|sitemap\\.xml|robots\\.txt|llms\\.txt|.*\\.).*)",
       "destination": "/index.html"
     }

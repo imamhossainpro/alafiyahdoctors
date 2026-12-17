@@ -11,7 +11,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import {
   CalendarPlus, CalendarCheck, Users, LayoutDashboard, Settings,
   Shield, LogIn, LogOut, Menu, X, Stethoscope, Ticket,
-  ClipboardList, ChevronDown, Ban, FlaskConical, Gift, PhoneCall,
+  ClipboardList, ChevronDown, Ban, FlaskConical, Gift, PhoneCall, FileText, BookOpen,
 } from 'lucide-react';
 import NotificationBell from '../components/NotificationBell';
 import { DIAGNOSTIC_SERVICES } from '../data/diagnosticsData';
@@ -224,6 +224,20 @@ export default function Header({
                     >
                       পরীক্ষার তালিকা →
                     </Link>
+                    <Link
+                      to="/reports"
+                      onClick={() => setDiagMenuOpen(false)}
+                      style={{ fontSize: 14, fontWeight: 700, color: '#0f766e', textDecoration: 'none' }}
+                    >
+                      অনলাইন রিপোর্ট →
+                    </Link>
+                    <Link
+                      to="/blog"
+                      onClick={() => setDiagMenuOpen(false)}
+                      style={{ fontSize: 14, fontWeight: 700, color: '#b45309', textDecoration: 'none' }}
+                    >
+                      হেলথ টিপস ও ক্যাম্প →
+                    </Link>
                   </div>
                   <Link
                     to="/packages"
@@ -236,6 +250,15 @@ export default function Header({
               </div>
             )}
           </div>
+
+          <Link
+            to="/reports"
+            className="pill-nav-link"
+            onClick={closeAllDropdowns}
+          >
+            <FileText size={14} />
+            রিপোর্ট
+          </Link>
 
           <Link
             to="/packages"
@@ -627,6 +650,18 @@ export default function Header({
           </button>
 
           <button
+            className="mobile-sheet-tile is-active"
+            onClick={() => {
+              navigate('/reports');
+              setMobileMenuOpen(false);
+            }}
+            type="button"
+          >
+            <FileText size={17} />
+            অনলাইন রিপোর্ট
+          </button>
+
+          <button
             className="mobile-sheet-tile"
             onClick={() => {
               navigate('/packages');
@@ -636,6 +671,18 @@ export default function Header({
           >
             <Gift size={17} color="#b45309" />
             হেলথ প্যাকেজ
+          </button>
+
+          <button
+            className="mobile-sheet-tile"
+            onClick={() => {
+              navigate('/blog');
+              setMobileMenuOpen(false);
+            }}
+            type="button"
+          >
+            <BookOpen size={17} color="#0d9488" />
+            হেলথ টিপস ও ক্যাম্প
           </button>
 
           <a href="tel:01886776512" className="mobile-sheet-tile is-teal">

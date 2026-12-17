@@ -406,6 +406,14 @@ service cloud.firestore {
         allow read: if true;
         allow write: if isStaff(hospitalId);
       }
+
+      // ==================================================
+      // 📢 healthPosts (Bengali Health Tips Blog & Medical Camp Notices)
+      // ==================================================
+      match /healthPosts/{postId} {
+        allow read: if true;
+        allow write: if isStaff(hospitalId);
+      }
     }
 
     // ==================================================

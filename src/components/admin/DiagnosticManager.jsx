@@ -100,6 +100,8 @@ export default function DiagnosticManager({
       heroSubtitle: resolved.settings.heroSubtitle,
       reportBannerTitle: resolved.settings.reportBannerTitle,
       reportBannerText: resolved.settings.reportBannerText,
+      reportPortalUrl: resolved.settings.reportPortalUrl,
+      embedReportPortal: Boolean(resolved.settings.embedReportPortal),
       hiddenSlugs: resolved.hiddenSlugs,
       services: resolved.services,
       tests: resolved.tests,
@@ -161,6 +163,8 @@ export default function DiagnosticManager({
           heroSubtitle: resolved.settings.heroSubtitle,
           reportBannerTitle: resolved.settings.reportBannerTitle,
           reportBannerText: resolved.settings.reportBannerText,
+          reportPortalUrl: resolved.settings.reportPortalUrl,
+          embedReportPortal: Boolean(resolved.settings.embedReportPortal),
           hiddenSlugs: resolved.hiddenSlugs,
           services: resolved.services,
           tests: resolved.tests,
@@ -429,6 +433,8 @@ export default function DiagnosticManager({
       heroSubtitle: DEFAULT_DIAGNOSTIC_SETTINGS.heroSubtitle,
       reportBannerTitle: DEFAULT_DIAGNOSTIC_SETTINGS.reportBannerTitle,
       reportBannerText: DEFAULT_DIAGNOSTIC_SETTINGS.reportBannerText,
+      reportPortalUrl: DEFAULT_DIAGNOSTIC_SETTINGS.reportPortalUrl,
+      embedReportPortal: false,
       hiddenSlugs: [],
       services: DIAGNOSTIC_SERVICES,
       tests: DIAGNOSTIC_TESTS,
@@ -1501,6 +1507,28 @@ export default function DiagnosticManager({
                 onChange={(e) => markDirty((p) => ({ ...p, reportBannerText: e.target.value }))}
                 style={FIELD_STYLE}
               />
+            </div>
+
+            <div style={{ gridColumn: '1 / -1', padding: 14, borderRadius: 12, background: '#eef5fc', border: '1px solid #c8def5' }}>
+              <label style={LABEL_STYLE}>অনলাইন রিপোর্ট পোর্টাল লিংক (/reports পেজের জন্য)</label>
+              <input
+                type="url"
+                placeholder="https://report.alafiyahhospital.com অথবা http://103.121.38.138:8080/ords/f?p=ONL:ONLINE"
+                value={cms.reportPortalUrl || ''}
+                onChange={(e) => markDirty((p) => ({ ...p, reportPortalUrl: e.target.value }))}
+                style={FIELD_STYLE}
+              />
+              <label style={{ display: 'inline-flex', alignItems: 'center', gap: 7, marginTop: 10, fontSize: 13, fontWeight: 700, color: '#0f172a', cursor: 'pointer' }}>
+                <input
+                  type="checkbox"
+                  checked={Boolean(cms.embedReportPortal)}
+                  onChange={(e) => markDirty((p) => ({ ...p, embedReportPortal: e.target.checked }))}
+                />
+                লিংকটি HTTPS (https://) হলে সরাসরি /reports পেজের ভেতরে এমবেড করে দেখাও
+              </label>
+              <div style={{ fontSize: 12, color: '#475569', marginTop: 4 }}>
+                নোট: বর্তমানে HTTP লিংক নিরাপদভাবে নতুন ট্যাবে ওপেন হবে। ভবিষ্যতে HTTPS সাবডোমেইন (যেমন https://report.alafiyahhospital.com) চালু হলে এখানে বসিয়ে উপরের টিক দিলেই ওয়েবসাইটের ভেতরে এমবেড হবে।
+              </div>
             </div>
           </div>
 

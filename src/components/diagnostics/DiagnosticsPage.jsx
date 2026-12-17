@@ -183,6 +183,24 @@ export default function DiagnosticsPage() {
                   <div style={{ fontSize: 13.5, opacity: 0.9, marginTop: 4, lineHeight: 1.55 }}>
                     {reportBannerText}
                   </div>
+                  <Link
+                    to="/reports"
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 5,
+                      marginTop: 10,
+                      padding: '6px 13px',
+                      borderRadius: 999,
+                      background: 'rgba(255,255,255,0.2)',
+                      color: '#ffffff',
+                      fontSize: 12.5,
+                      fontWeight: 700,
+                      textDecoration: 'none',
+                    }}
+                  >
+                    অনলাইন রিপোর্ট দেখুন <ArrowRight size={13} />
+                  </Link>
                 </div>
               </div>
 

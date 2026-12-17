@@ -30,6 +30,8 @@ import {
   CalendarCheck,
   Users,
   ClipboardList,
+  FileText,
+  BookOpen,
   Gift,
   MessageCircle,
   CheckCircle2,
@@ -676,8 +678,14 @@ export default function DiagnosticLayout({ children }) {
             <Link to="/tests" className={`af-nav-link ${pathname === '/tests' ? 'active' : ''}`}>
               পরীক্ষার তালিকা
             </Link>
+            <Link to="/reports" className={`af-nav-link ${pathname === '/reports' ? 'active' : ''}`}>
+              অনলাইন রিপোর্ট
+            </Link>
             <Link to="/packages" className={`af-nav-link ${pathname === '/packages' ? 'active' : ''}`}>
               হেলথ প্যাকেজ
+            </Link>
+            <Link to="/blog" className={`af-nav-link ${pathname.startsWith('/blog') ? 'active' : ''}`}>
+              হেলথ টিপস
             </Link>
           </nav>
 
@@ -774,8 +782,19 @@ export default function DiagnosticLayout({ children }) {
               <Link to="/tests" className="af-sheet-tile" onClick={() => setMobileMenuOpen(false)}>
                 <ClipboardList size={17} color="#0d9488" /> পরীক্ষার তালিকা
               </Link>
+              <Link
+                to="/reports"
+                className="af-sheet-tile"
+                style={{ background: '#eef5fc', borderColor: '#c8def5', color: '#1c5fa8' }}
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                <FileText size={17} /> অনলাইন রিপোর্ট
+              </Link>
               <Link to="/packages" className="af-sheet-tile" onClick={() => setMobileMenuOpen(false)}>
                 <Gift size={17} color="#b45309" /> হেলথ প্যাকেজ
+              </Link>
+              <Link to="/blog" className="af-sheet-tile" onClick={() => setMobileMenuOpen(false)}>
+                <BookOpen size={17} color="#0d9488" /> হেলথ টিপস ও ক্যাম্প
               </Link>
               <a
                 href="tel:01886776512"
@@ -821,7 +840,9 @@ export default function DiagnosticLayout({ children }) {
                 <li><Link to="/booking">অনলাইন সিরিয়াল বুকিং</Link></li>
                 <li><Link to="/diagnostics">সকল ডায়াগনস্টিক সেবা</Link></li>
                 <li><Link to="/tests">পরীক্ষার তালিকা ও সার্চ</Link></li>
+                <li><Link to="/reports">অনলাইন ল্যাব রিপোর্ট</Link></li>
                 <li><Link to="/packages">হেলথ চেকআপ প্যাকেজ</Link></li>
+                <li><Link to="/blog">হেলথ টিপস ও ক্যাম্প নোটিশ</Link></li>
               </ul>
             </div>
 

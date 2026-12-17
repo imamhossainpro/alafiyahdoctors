@@ -31,6 +31,8 @@ export const DEFAULT_DIAGNOSTIC_SETTINGS = {
     'চট্টগ্রাম বাকলিয়ায় অটোমেটেড ল্যাবরেটরি, ডিজিটাল এক্স-রে, 4D আল্ট্রাসনোগ্রাফি, ইসিজি, ইকো ও বাসা থেকে নিরাপদ স্যাম্পল কালেকশন—সব এক ছাদের নিচে।',
   reportBannerTitle: 'একই দিনে রাত ৮টায় রিপোর্ট',
   reportBannerText: 'বেশিরভাগ রুটিন পরীক্ষার রিপোর্ট একই দিনে রাত ৮টায় প্রদান করা হয়।',
+  reportPortalUrl: 'http://103.121.38.138:8080/ords/f?p=ONL:ONLINE',
+  embedReportPortal: false,
   testPrices: {},
   packagePrices: {},
   hiddenSlugs: [],
@@ -248,6 +250,10 @@ export async function saveDiagnosticSettings(hospitalId = DEFAULT_HOSPITAL_ID, s
     heroSubtitle: String(settings?.heroSubtitle || '').trim(),
     reportBannerTitle: String(settings?.reportBannerTitle || '').trim(),
     reportBannerText: String(settings?.reportBannerText || '').trim(),
+    reportPortalUrl:
+      String(settings?.reportPortalUrl || '').trim() ||
+      DEFAULT_DIAGNOSTIC_SETTINGS.reportPortalUrl,
+    embedReportPortal: Boolean(settings?.embedReportPortal),
     testPrices: settings?.testPrices || {},
     packagePrices: settings?.packagePrices || {},
     hiddenSlugs: Array.isArray(settings?.hiddenSlugs) ? settings.hiddenSlugs : [],
