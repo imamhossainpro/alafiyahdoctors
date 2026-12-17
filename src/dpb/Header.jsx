@@ -1,13 +1,11 @@
 // src/dpb/Header.jsx
 // ==================================================
-// 🏥 Doctor Panel Builder — Header Component
+// 🏥 Doctor Panel Builder — Clean Modern Header
 // ==================================================
-// ✅ Hospital logo + name (Firestore থেকে load)
-// ✅ Desktop: All buttons visible
-// ✅ Mobile: Logo + hamburger + 4-button grid
-// ✅ Mobile hamburger: extra options drawer
-// ✅ NEW: Public "সকল ডাক্তার" link (guests + non-doctor users)
-// ✅ NEW: Chamber Override button (Admin/Sub-admin/Editor/Moderator)
+// ✅ Single-row clutter-free Desktop Header (5-6 items max)
+// ✅ 3-Column Diagnostic Services Mega-Menu
+// ✅ Unified "ম্যানেজমেন্ট ▾" dropdown for Staff/Admin tools
+// ✅ Clean 2-column Mobile Quick Bar (no nested rows) + Grouped Mobile Drawer
 // ==================================================
 import { useState, useRef, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
@@ -38,48 +36,64 @@ export default function Header({
   onGoMou,
   mobileMenuOpen,
   setMobileMenuOpen,
-  onShowOverrideModal, // ✅ নতুন প্রপ
+  onShowOverrideModal,
 }) {
   const navigate = useNavigate();
   const [diagMenuOpen, setDiagMenuOpen] = useState(false);
+  const [manageMenuOpen, setManageMenuOpen] = useState(false);
   const diagMenuRef = useRef(null);
+  const manageMenuRef = useRef(null);
 
   useEffect(() => {
     const onDocClick = (e) => {
       if (diagMenuRef.current && !diagMenuRef.current.contains(e.target)) {
         setDiagMenuOpen(false);
       }
+      if (manageMenuRef.current && !manageMenuRef.current.contains(e.target)) {
+        setManageMenuOpen(false);
+      }
     };
     document.addEventListener('mousedown', onDocClick);
     return () => document.removeEventListener('mousedown', onDocClick);
   }, []);
 
-  // ✅ "সকল ডাক্তার" only shows for guests and non-doctor users
   const showAllDoctorsLink = isGuest || !isDoctorLoggedIn;
-
-  // ✅ Permission check for Chamber Override
-  const canManageChamber = !isGuest && (isAdmin || isSubAdmin || isEditor || isModerator);
+  const isStaff = !isGuest && (isAdmin || isSubAdmin || isEditor || isModerator);
+  const canManageChamber = isStaff;
 
   const handleGoAllDoctors = () => {
     navigate('/all-doctors');
     if (setMobileMenuOpen) setMobileMenuOpen(false);
   };
 
+  const closeAllDropdowns = () => {
+    setDiagMenuOpen(false);
+    setManageMenuOpen(false);
+  };
+
   return (
     <>
       {/* ==================================================
-          TOP HEADER
+          TOP HEADER (Single Clean Row)
           ================================================== */}
       <header className="topbar no-print">
-        {/* Hospital Brand */}
-        <div className="hospital-brand">
+        {/* Hospital Brand (Clickable Home) */}
+        <button
+          type="button"
+          className="hospital-brand"
+          onClick={() => {
+            closeAllDropdowns();
+            onGoHome();
+          }}
+          title="হোমপেজে যান"
+        >
           <div className="hospital-brand-logo">
             {branding?.logo ? (
               <img
                 src={branding.logo === '/logo.png' ? '/logo-88.webp' : branding.logo}
                 alt={branding?.name ? `${branding.name} লোগো` : 'আল-আফিয়াহ হসপিটাল লোগো'}
-                width="44"
-                height="44"
+                width="40"
+                height="40"
                 decoding="async"
               />
             ) : (
@@ -89,342 +103,372 @@ export default function Header({
           <div className="hospital-brand-name">
             {branding?.name || 'আল আফিয়া হাসপাতাল'}
           </div>
-        </div>
+        </button>
 
-        {/* Right Controls: Desktop Actions + Notification Bell + Mobile Menu */}
+        {/* Right Controls: Clean Desktop Nav + Notification Bell + Mobile Hamburger */}
         <div className="topbar-right">
-        {/* Desktop Actions */}
-        <nav className="topbar-actions" aria-label="প্রধান নেভিগেশন">
-          {/* Primary: Booking */}
-          <button
-            className="header-btn btn-teal"
-            onClick={() => onSetView('booking')}
-            title="সিরিয়াল নিশ্চিত করুন"
-            type="button"
-          >
-            <CalendarPlus size={16} />
-            সিরিয়াল নিশ্চিত করুন
-          </button>
-
-          {/* Primary: Preview */}
-          <button
-            className="header-btn btn-blue-outline"
-            onClick={() => onSetView('preview')}
-            title="আজকের ডাক্তার সময়সূচি"
-            type="button"
-          >
-            <CalendarCheck size={16} />
-            আজকের ডাক্তার সময়সূচি
-          </button>
-
-          {/* ✅ NEW: Public All Doctors */}
-          {showAllDoctorsLink && (
+          <nav className="topbar-actions" aria-label="প্রধান নেভিগেশন">
+            {/* 1. Today's Schedule */}
             <button
-              className="header-btn btn-all-doctors"
-              onClick={handleGoAllDoctors}
-              title="সকল ডাক্তার"
+              className={`header-btn btn-nav-link ${activeView === 'preview' ? 'is-active' : ''}`}
+              onClick={() => {
+                closeAllDropdowns();
+                onSetView('preview');
+              }}
+              title="আজকের ডাক্তার সময়সূচি"
               type="button"
             >
-              <Users size={16} />
-              সকল ডাক্তার
-            </button>
-          )}
-
-          {/* ✅ NEW: Diagnostic Services Mega-Menu (Desktop) */}
-          <div ref={diagMenuRef} style={{ position: 'relative' }}>
-            <button
-              className="header-btn btn-blue-outline"
-              onClick={() => setDiagMenuOpen((o) => !o)}
-              title="ডায়াগনস্টিক সেবা ও পরীক্ষার তালিকা"
-              type="button"
-              aria-expanded={diagMenuOpen}
-            >
-              <FlaskConical size={16} />
-              ডায়াগনস্টিক সেবা
-              <ChevronDown size={14} />
+              <CalendarCheck size={15} />
+              আজকের ডাক্তার
             </button>
 
-            {diagMenuOpen && (
-              <div
-                style={{
-                  position: 'absolute',
-                  top: 'calc(100% + 10px)',
-                  right: 0,
-                  width: 'min(700px, calc(100vw - 32px))',
-                  background: '#ffffff',
-                  border: '1px solid #dbe7f3',
-                  borderRadius: 18,
-                  boxShadow: '0 20px 50px rgba(9, 38, 74, 0.18)',
-                  padding: 18,
-                  zIndex: 999,
-                  textAlign: 'left',
+            {/* 2. All Doctors */}
+            {showAllDoctorsLink && (
+              <button
+                className="header-btn btn-nav-link"
+                onClick={() => {
+                  closeAllDropdowns();
+                  handleGoAllDoctors();
                 }}
+                title="সকল ডাক্তার"
+                type="button"
               >
-                <div
-                  style={{
-                    display: 'grid',
-                    gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
-                    gap: 6,
-                  }}
-                >
-                  {DIAGNOSTIC_SERVICES.map((svc) => (
-                    <Link
-                      key={svc.slug}
-                      to={`/diagnostics/${svc.slug}`}
-                      onClick={() => setDiagMenuOpen(false)}
-                      style={{
-                        display: 'block',
-                        padding: '8px 10px',
-                        borderRadius: 10,
-                        textDecoration: 'none',
-                        color: '#0f172a',
-                        background: '#f8fafc',
-                      }}
-                    >
-                      <div style={{ fontSize: 13, fontWeight: 700, color: '#0b2e59', lineHeight: 1.2 }}>
-                        {svc.nameEn}
-                      </div>
-                      <div style={{ fontSize: 11, color: '#64748b', marginTop: 2 }}>
-                        {svc.nameBn}
-                      </div>
-                    </Link>
-                  ))}
-                </div>
+                <Users size={15} />
+                সকল ডাক্তার
+              </button>
+            )}
 
+            {/* 3. Diagnostic Services Mega-Menu */}
+            <div ref={diagMenuRef} className="nav-dropdown-wrap">
+              <button
+                className={`header-btn btn-nav-link ${diagMenuOpen ? 'is-active' : ''}`}
+                onClick={() => {
+                  setManageMenuOpen(false);
+                  setDiagMenuOpen((o) => !o);
+                }}
+                title="ডায়াগনস্টিক সেবা, পরীক্ষার তালিকা ও হেলথ প্যাকেজ"
+                type="button"
+                aria-expanded={diagMenuOpen}
+              >
+                <FlaskConical size={15} />
+                ডায়াগনস্টিক সেবা
+                <ChevronDown size={14} />
+              </button>
+
+              {diagMenuOpen && (
                 <div
                   style={{
-                    marginTop: 12,
-                    paddingTop: 10,
-                    borderTop: '1px solid #e2e8f0',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    flexWrap: 'wrap',
-                    gap: 12,
+                    position: 'absolute',
+                    top: 'calc(100% + 10px)',
+                    right: 0,
+                    width: 'min(700px, calc(100vw - 32px))',
+                    background: '#ffffff',
+                    border: '1px solid #dbe7f3',
+                    borderRadius: 16,
+                    boxShadow: '0 20px 50px rgba(9, 38, 74, 0.18)',
+                    padding: 16,
+                    zIndex: 999,
+                    textAlign: 'left',
                   }}
                 >
-                  <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
+                  <div
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+                      gap: 6,
+                    }}
+                  >
+                    {DIAGNOSTIC_SERVICES.map((svc) => (
+                      <Link
+                        key={svc.slug}
+                        to={`/diagnostics/${svc.slug}`}
+                        onClick={() => setDiagMenuOpen(false)}
+                        style={{
+                          display: 'block',
+                          padding: '8px 10px',
+                          borderRadius: 10,
+                          textDecoration: 'none',
+                          color: '#0f172a',
+                          background: '#f8fafc',
+                        }}
+                      >
+                        <div style={{ fontSize: 13, fontWeight: 700, color: '#0b2e59', lineHeight: 1.2 }}>
+                          {svc.nameEn}
+                        </div>
+                        <div style={{ fontSize: 11, color: '#64748b', marginTop: 2 }}>
+                          {svc.nameBn}
+                        </div>
+                      </Link>
+                    ))}
+                  </div>
+
+                  <div
+                    style={{
+                      marginTop: 12,
+                      paddingTop: 10,
+                      borderTop: '1px solid #e2e8f0',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      flexWrap: 'wrap',
+                      gap: 12,
+                    }}
+                  >
+                    <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
+                      <Link
+                        to="/diagnostics"
+                        onClick={() => setDiagMenuOpen(false)}
+                        style={{ fontSize: 13.5, fontWeight: 800, color: '#0f766e', textDecoration: 'none' }}
+                      >
+                        সকল সেবা →
+                      </Link>
+                      <Link
+                        to="/tests"
+                        onClick={() => setDiagMenuOpen(false)}
+                        style={{ fontSize: 13.5, fontWeight: 800, color: '#1c5fa8', textDecoration: 'none' }}
+                      >
+                        পরীক্ষার তালিকা →
+                      </Link>
+                    </div>
                     <Link
-                      to="/diagnostics"
+                      to="/packages"
                       onClick={() => setDiagMenuOpen(false)}
-                      style={{ fontSize: 13.5, fontWeight: 800, color: '#0f766e', textDecoration: 'none' }}
+                      style={{ fontSize: 13, fontWeight: 800, color: '#b45309', textDecoration: 'none' }}
                     >
-                      সকল সেবা →
-                    </Link>
-                    <Link
-                      to="/tests"
-                      onClick={() => setDiagMenuOpen(false)}
-                      style={{ fontSize: 13.5, fontWeight: 800, color: '#1c5fa8', textDecoration: 'none' }}
-                    >
-                      পরীক্ষার তালিকা →
+                      🎁 হেলথ চেকআপ প্যাকেজ →
                     </Link>
                   </div>
-                  <Link
-                    to="/packages"
-                    onClick={() => setDiagMenuOpen(false)}
-                    style={{ fontSize: 13, fontWeight: 800, color: '#b45309', textDecoration: 'none' }}
-                  >
-                    🎁 হেলথ চেকআপ প্যাকেজ →
-                  </Link>
                 </div>
+              )}
+            </div>
+
+            {/* 4. Primary CTA: Book Serial */}
+            <button
+              className="header-btn btn-teal"
+              onClick={() => {
+                closeAllDropdowns();
+                onSetView('booking');
+              }}
+              title="সিরিয়াল নিশ্চিত করুন"
+              type="button"
+            >
+              <CalendarPlus size={15} />
+              সিরিয়াল নিন
+            </button>
+
+            {/* 5. Role-Based Right Action (Staff Unified Dropdown / Doctor / Patient / Guest) */}
+            {isStaff ? (
+              <div ref={manageMenuRef} className="nav-dropdown-wrap">
+                <button
+                  className="header-btn btn-manage"
+                  onClick={() => {
+                    setDiagMenuOpen(false);
+                    setManageMenuOpen((o) => !o);
+                  }}
+                  type="button"
+                  aria-expanded={manageMenuOpen}
+                  title="অ্যাডমিন ও স্টাফ ম্যানেজমেন্ট মেনু"
+                >
+                  <Shield size={15} />
+                  ম্যানেজমেন্ট
+                  <ChevronDown size={14} />
+                </button>
+
+                {manageMenuOpen && (
+                  <div className="nav-dropdown-panel">
+                    <div className="nav-dropdown-label">হসপিটাল ম্যানেজমেন্ট</div>
+
+                    <button
+                      className={`nav-dropdown-item ${activeView === 'dashboard' ? 'is-active' : ''}`}
+                      onClick={() => {
+                        setManageMenuOpen(false);
+                        onSetView('dashboard');
+                      }}
+                      type="button"
+                    >
+                      <LayoutDashboard size={16} />
+                      ড্যাশবোর্ড
+                    </button>
+
+                    {isAdmin && (
+                      <button
+                        className={`nav-dropdown-item ${activeView === 'admin' ? 'is-active' : ''}`}
+                        onClick={() => {
+                          setManageMenuOpen(false);
+                          onSetView('admin');
+                        }}
+                        type="button"
+                      >
+                        <Shield size={16} />
+                        অ্যাডমিন প্যানেল
+                      </button>
+                    )}
+
+                    <button
+                      className={`nav-dropdown-item ${activeView === 'edit' ? 'is-active' : ''}`}
+                      onClick={() => {
+                        setManageMenuOpen(false);
+                        onSetView('edit');
+                      }}
+                      type="button"
+                    >
+                      <Settings size={16} />
+                      প্যানেল বিল্ডার
+                    </button>
+
+                    {(isSubAdmin || isAdmin) && (
+                      <button
+                        className={`nav-dropdown-item ${activeView === 'doctors' ? 'is-active' : ''}`}
+                        onClick={() => {
+                          setManageMenuOpen(false);
+                          onSetView('doctors');
+                        }}
+                        type="button"
+                      >
+                        <Users size={16} />
+                        ডাক্তার লিস্ট
+                      </button>
+                    )}
+
+                    {canManageChamber && onShowOverrideModal && (
+                      <button
+                        className="nav-dropdown-item is-danger"
+                        onClick={() => {
+                          setManageMenuOpen(false);
+                          onShowOverrideModal();
+                        }}
+                        type="button"
+                      >
+                        <Ban size={16} />
+                        চেম্বার ওভাররাইড
+                      </button>
+                    )}
+
+                    {isAdmin && (
+                      <button
+                        className="nav-dropdown-item"
+                        onClick={() => {
+                          setManageMenuOpen(false);
+                          onGoMou();
+                        }}
+                        type="button"
+                      >
+                        <ClipboardList size={16} />
+                        MOU প্যানেল
+                      </button>
+                    )}
+
+                    <div className="nav-dropdown-divider" />
+
+                    <button
+                      className="nav-dropdown-item"
+                      onClick={() => {
+                        setManageMenuOpen(false);
+                        onGoMyBookings();
+                      }}
+                      type="button"
+                    >
+                      <Ticket size={16} />
+                      আমার সিরিয়াল
+                    </button>
+
+                    <button
+                      className="nav-dropdown-item is-danger"
+                      onClick={() => {
+                        setManageMenuOpen(false);
+                        onLogout();
+                      }}
+                      type="button"
+                    >
+                      <LogOut size={16} />
+                      লগআউট
+                    </button>
+                  </div>
+                )}
               </div>
+            ) : !isGuest && isDoctorLoggedIn ? (
+              <>
+                <button
+                  className="header-btn btn-blue-outline"
+                  onClick={onGoDoctorDashboard}
+                  title="ডাক্তার ড্যাশবোর্ড"
+                  type="button"
+                >
+                  <Stethoscope size={15} />
+                  ড্যাশবোর্ড
+                </button>
+                <button
+                  className="header-btn btn-red"
+                  onClick={onLogout}
+                  title="লগআউট"
+                  type="button"
+                >
+                  <LogOut size={14} />
+                  লগআউট
+                </button>
+              </>
+            ) : !isGuest ? (
+              <>
+                <button
+                  className="header-btn btn-gray-outline"
+                  onClick={onGoMyBookings}
+                  title="আমার সিরিয়াল"
+                  type="button"
+                >
+                  <Ticket size={15} />
+                  আমার সিরিয়াল
+                </button>
+                <button
+                  className="header-btn btn-red"
+                  onClick={onLogout}
+                  title="লগআউট"
+                  type="button"
+                >
+                  <LogOut size={14} />
+                  লগআউট
+                </button>
+              </>
+            ) : (
+              <button
+                className="header-btn btn-gray-outline"
+                onClick={onGoLogin}
+                title="লগইন করুন"
+                type="button"
+              >
+                <LogIn size={15} />
+                লগইন
+              </button>
             )}
-          </div>
+          </nav>
 
-          {/* ✅ NEW: Diagnostics & Health Packages (Mobile Drawer) */}
+          {/* Notification Bell (Visible after login on Desktop & Mobile) */}
+          {!isGuest && user && (
+            <NotificationBell
+              user={user}
+              onOpenDashboard={() => onSetView('dashboard')}
+            />
+          )}
+
+          {/* Mobile Hamburger Button */}
           <button
-            className="mobile-nav-item"
-            onClick={() => {
-              navigate('/diagnostics');
-              setMobileMenuOpen(false);
-            }}
+            className="mobile-menu-btn"
+            onClick={() => setMobileMenuOpen(true)}
+            aria-label="মেনু খুলুন"
+            aria-expanded={mobileMenuOpen}
+            aria-controls="mobile-nav-drawer"
             type="button"
           >
-            <FlaskConical size={18} />
-            ডায়াগনস্টিক সেবা
+            <Menu size={20} aria-hidden="true" />
           </button>
-
-          <button
-            className="mobile-nav-item"
-            onClick={() => {
-              navigate('/tests');
-              setMobileMenuOpen(false);
-            }}
-            type="button"
-          >
-            <ClipboardList size={18} />
-            সকল পরীক্ষার তালিকা
-          </button>
-
-          <button
-            className="mobile-nav-item"
-            onClick={() => {
-              navigate('/packages');
-              setMobileMenuOpen(false);
-            }}
-            type="button"
-          >
-            <Gift size={18} />
-            হেলথ চেকআপ প্যাকেজ
-          </button>
-
-          {/* Panel Builder */}
-          {!isGuest && (isEditor || isModerator || isSubAdmin || isAdmin) && (
-            <button
-              className="header-btn btn-gray-outline"
-              onClick={() => onSetView('edit')}
-              title="প্যানেল বিল্ডার"
-              type="button"
-            >
-              <Settings size={16} />
-              প্যানেল বিল্ডার
-            </button>
-          )}
-
-          {/* ✅ NEW: Chamber Override (Desktop) */}
-          {canManageChamber && onShowOverrideModal && (
-            <button
-              className="header-btn"
-              onClick={onShowOverrideModal}
-              title="চেম্বার ওভাররাইড"
-              type="button"
-              style={{ background: 'linear-gradient(45deg, #dc2626, #f87171)', color: '#fff', border: 'none', fontWeight: 700 }}
-            >
-              <Ban size={16} />
-              চেম্বার ওভাররাইড
-            </button>
-          )}
-
-          {/* Doctors List */}
-          {!isGuest && (isSubAdmin || isAdmin) && (
-            <button
-              className="header-btn btn-gray-outline"
-              onClick={() => onSetView('doctors')}
-              title="ডাক্তার লিস্ট"
-              type="button"
-            >
-              <Users size={16} />
-              ডাক্তার লিস্ট
-            </button>
-          )}
-
-          {/* Dashboard */}
-          {!isGuest && (isEditor || isModerator || isSubAdmin || isAdmin) && (
-            <button
-              className="header-btn btn-gray-outline"
-              onClick={() => onSetView('dashboard')}
-              title="ড্যাশবোর্ড"
-              type="button"
-            >
-              <LayoutDashboard size={16} />
-              ড্যাশবোর্ড
-            </button>
-          )}
-
-          {/* Admin Panel */}
-          {isAdmin && (
-            <button
-              className="header-btn btn-gray-outline"
-              onClick={() => onSetView('admin')}
-              title="অ্যাডমিন প্যানেল"
-              type="button"
-            >
-              <Shield size={16} />
-              অ্যাডমিন প্যানেল
-            </button>
-          )}
-
-          {/* MOU */}
-          {isAdmin && (
-            <button
-              className="header-btn btn-gray-outline"
-              onClick={onGoMou}
-              title="MOU"
-              type="button"
-            >
-              <ClipboardList size={16} />
-              MOU
-            </button>
-          )}
-
-          {/* Doctor Dashboard (for doctors) */}
-          {!isGuest && isDoctorLoggedIn && (
-            <button
-              className="header-btn btn-gray-outline"
-              onClick={onGoDoctorDashboard}
-              title="ডাক্তার ড্যাশবোর্ড"
-              type="button"
-            >
-              <Stethoscope size={14} />
-              ড্যাশবোর্ড
-            </button>
-          )}
-
-          {/* My Bookings (for non-doctor users) */}
-          {!isGuest && !isDoctorLoggedIn && (
-            <button
-              className="header-btn btn-gray-outline"
-              onClick={onGoMyBookings}
-              title="আমার সিরিয়াল"
-              type="button"
-            >
-              <Ticket size={14} />
-              আমার সিরিয়াল
-            </button>
-          )}
-
-          {/* Login / Logout */}
-          {isGuest ? (
-            <button
-              className="header-btn btn-gray-outline"
-              onClick={onGoLogin}
-              title="লগইন করুন"
-              type="button"
-            >
-              <LogIn size={14} />
-              লগইন
-            </button>
-          ) : (
-            <button
-              className="header-btn btn-red"
-              onClick={onLogout}
-              title="লগআউট"
-              type="button"
-            >
-              <LogOut size={14} />
-              লগআউট
-            </button>
-          )}
-        </nav>
-
-        {/* ✅ Notification Bell — visible after login on BOTH Desktop & Mobile (right next to menu button) */}
-        {!isGuest && user && (
-          <NotificationBell
-            user={user}
-            onOpenDashboard={() => onSetView('dashboard')}
-          />
-        )}
-
-        {/* ✅ Mobile hamburger — OUTSIDE .topbar-actions (mobile-only) */}
-        <button
-          className="mobile-menu-btn"
-          onClick={() => setMobileMenuOpen(true)}
-          aria-label="মেনু খুলুন"
-          aria-expanded={mobileMenuOpen}
-          aria-controls="mobile-nav-drawer"
-          type="button"
-        >
-          <Menu size={20} aria-hidden="true" />
-        </button>
         </div>
       </header>
 
       {/* ==================================================
-          ✅ MOBILE BUTTON BAR (Reference Design)
-          Only visible on mobile (< 767px)
+          MOBILE QUICK ACTION BAR (Clean 2-Column Rows)
+          Only visible on mobile (< 860px)
           ================================================== */}
       <nav className="mobile-button-bar no-print" aria-label="দ্রুত নেভিগেশন">
-        {/* Row 1: Booking + Preview */}
+        {/* Row 1: Book Appointment + Today's Schedule */}
         <div className="mobile-button-row">
           <button
             className="mobile-action-btn btn-teal"
@@ -441,13 +485,23 @@ export default function Header({
             onClick={() => onSetView('preview')}
             type="button"
           >
-            <Users size={16} />
-            <span>ডাক্তার তালিকা</span>
+            <CalendarCheck size={16} />
+            <span>আজকের ডাক্তার</span>
           </button>
         </div>
 
-        {/* Row 2: All Doctors / Override + Report / Login-Logout */}
+        {/* Row 2: Diagnostics + All Doctors (or Doctor Dashboard) */}
         <div className="mobile-button-row">
+          <button
+            className="mobile-action-btn btn-blue-outline"
+            onClick={() => navigate('/diagnostics')}
+            type="button"
+          >
+            <FlaskConical size={16} />
+            <span>ডায়াগনস্টিক সেবা</span>
+            <ChevronRight size={14} />
+          </button>
+
           {showAllDoctorsLink ? (
             <button
               className="mobile-action-btn btn-gray-outline"
@@ -456,82 +510,57 @@ export default function Header({
             >
               <Users size={16} />
               <span>সকল ডাক্তার</span>
-              <ChevronRight size={14} />
             </button>
           ) : (
-            !isGuest && (isEditor || isModerator || isSubAdmin || isAdmin) && (
-              <button
-                className="mobile-action-btn btn-gray-outline"
-                onClick={() => onSetView('dashboard')}
-                type="button"
-              >
-                <ClipboardList size={16} />
-                <span>রিপোর্ট</span>
-                <ChevronDown size={14} />
-              </button>
-            )
-          )}
-
-          {/* Row 2.5: Diagnostics & Packages (Mobile Bar) */}
-          <div className="mobile-button-row" style={{ marginTop: 0 }}>
-            <button
-              className="mobile-action-btn btn-blue-outline"
-              onClick={() => navigate('/diagnostics')}
-              type="button"
-            >
-              <FlaskConical size={16} />
-              <span>ডায়াগনস্টিক সেবা</span>
-              <ChevronRight size={14} />
-            </button>
             <button
               className="mobile-action-btn btn-gray-outline"
-              onClick={() => navigate('/tests')}
+              onClick={onGoDoctorDashboard}
               type="button"
             >
-              <ClipboardList size={16} />
-              <span>পরীক্ষার তালিকা</span>
-            </button>
-          </div>
-
-          {/* ✅ NEW: Chamber Override (Mobile Bar) */}
-          {canManageChamber && onShowOverrideModal && (
-            <button
-              className="mobile-action-btn"
-              onClick={onShowOverrideModal}
-              type="button"
-              style={{ background: 'linear-gradient(45deg, #dc2626, #f87171)', color: '#fff', border: 'none' }}
-            >
-              <Ban size={16} />
-              <span>চেম্বার ওভাররাইড</span>
-            </button>
-          )}
-
-          {isGuest && (
-            <button
-              className="mobile-action-btn btn-gray-outline"
-              onClick={onGoLogin}
-              type="button"
-            >
-              <LogIn size={16} />
-              <span>লগইন</span>
-            </button>
-          )}
-
-          {!isGuest && (
-            <button
-              className="mobile-action-btn btn-gray-outline"
-              onClick={onLogout}
-              type="button"
-            >
-              <LogOut size={16} />
-              <span>লগআউট</span>
+              <Stethoscope size={16} />
+              <span>ডাক্তার ড্যাশবোর্ড</span>
             </button>
           )}
         </div>
+
+        {/* Row 3 (Staff Only): Dashboard + Chamber Override */}
+        {isStaff && (
+          <div className="mobile-button-row">
+            <button
+              className="mobile-action-btn btn-gray-outline"
+              onClick={() => onSetView('dashboard')}
+              type="button"
+            >
+              <LayoutDashboard size={16} />
+              <span>ড্যাশবোর্ড</span>
+            </button>
+
+            {canManageChamber && onShowOverrideModal ? (
+              <button
+                className="mobile-action-btn"
+                onClick={onShowOverrideModal}
+                type="button"
+                style={{ background: 'linear-gradient(45deg, #dc2626, #ef4444)', color: '#fff', border: 'none' }}
+              >
+                <Ban size={16} />
+                <span>চেম্বার ওভাররাইড</span>
+              </button>
+            ) : (
+              <button
+                className="mobile-action-btn btn-gray-outline"
+                onClick={() => onSetView('edit')}
+                type="button"
+              >
+                <Settings size={16} />
+                <span>প্যানেল বিল্ডার</span>
+              </button>
+            )}
+          </div>
+        )}
       </nav>
 
       {/* ==================================================
-          MOBILE NAVIGATION MENU (Hamburger Drawer)
+          MOBILE NAVIGATION MENU (Grouped Hamburger Drawer)
           ================================================== */}
       <div
         className={`mobile-nav-overlay ${mobileMenuOpen ? 'is-open' : ''}`}
@@ -560,7 +589,20 @@ export default function Header({
         </div>
 
         <div className="mobile-nav-items">
-          {/* ✅ NEW: All Doctors — Mobile Drawer */}
+          <div className="mobile-nav-section-label">সেবাসমূহ</div>
+
+          <button
+            className="mobile-nav-item"
+            onClick={() => {
+              onGoHome();
+              setMobileMenuOpen(false);
+            }}
+            type="button"
+          >
+            <Stethoscope size={18} />
+            হোমপেজ ও ডাক্তার তালিকা
+          </button>
+
           {showAllDoctorsLink && (
             <button
               className="mobile-nav-item"
@@ -572,7 +614,6 @@ export default function Header({
             </button>
           )}
 
-          {/* ✅ NEW: Diagnostics & Health Packages (Mobile Drawer) */}
           <button
             className="mobile-nav-item"
             onClick={() => {
@@ -609,108 +650,97 @@ export default function Header({
             হেলথ চেকআপ প্যাকেজ
           </button>
 
-          {/* Panel Builder */}
-          {!isGuest && (isEditor || isModerator || isSubAdmin || isAdmin) && (
-            <button
-              className={`mobile-nav-item ${
-                activeView === 'edit' ? 'is-active' : ''
-              }`}
-              onClick={() => {
-                onSetView('edit');
-                setMobileMenuOpen(false);
-              }}
-              type="button"
-            >
-              <Settings size={18} />
-              প্যানেল বিল্ডার
-            </button>
+          {/* Staff Management Section */}
+          {isStaff && (
+            <>
+              <div className="mobile-nav-section-label">ম্যানেজমেন্ট</div>
+
+              <button
+                className={`mobile-nav-item ${activeView === 'dashboard' ? 'is-active' : ''}`}
+                onClick={() => {
+                  onSetView('dashboard');
+                  setMobileMenuOpen(false);
+                }}
+                type="button"
+              >
+                <LayoutDashboard size={18} />
+                ড্যাশবোর্ড
+              </button>
+
+              {isAdmin && (
+                <button
+                  className={`mobile-nav-item ${activeView === 'admin' ? 'is-active' : ''}`}
+                  onClick={() => {
+                    onSetView('admin');
+                    setMobileMenuOpen(false);
+                  }}
+                  type="button"
+                >
+                  <Shield size={18} />
+                  অ্যাডমিন প্যানেল
+                </button>
+              )}
+
+              <button
+                className={`mobile-nav-item ${activeView === 'edit' ? 'is-active' : ''}`}
+                onClick={() => {
+                  onSetView('edit');
+                  setMobileMenuOpen(false);
+                }}
+                type="button"
+              >
+                <Settings size={18} />
+                প্যানেল বিল্ডার
+              </button>
+
+              {(isSubAdmin || isAdmin) && (
+                <button
+                  className={`mobile-nav-item ${activeView === 'doctors' ? 'is-active' : ''}`}
+                  onClick={() => {
+                    onSetView('doctors');
+                    setMobileMenuOpen(false);
+                  }}
+                  type="button"
+                >
+                  <Users size={18} />
+                  ডাক্তার লিস্ট
+                </button>
+              )}
+
+              {canManageChamber && onShowOverrideModal && (
+                <button
+                  className="mobile-nav-item"
+                  onClick={() => {
+                    onShowOverrideModal();
+                    setMobileMenuOpen(false);
+                  }}
+                  type="button"
+                  style={{ color: '#dc2626' }}
+                >
+                  <Ban size={18} />
+                  চেম্বার ওভাররাইড
+                </button>
+              )}
+
+              {isAdmin && (
+                <button
+                  className={`mobile-nav-item ${activeView === 'mou' ? 'is-active' : ''}`}
+                  onClick={() => {
+                    onGoMou();
+                    setMobileMenuOpen(false);
+                  }}
+                  type="button"
+                >
+                  <ClipboardList size={18} />
+                  MOU প্যানেল
+                </button>
+              )}
+            </>
           )}
 
-          {/* ✅ NEW: Chamber Override (Mobile Drawer) */}
-          {canManageChamber && onShowOverrideModal && (
-            <button
-              className="mobile-nav-item"
-              onClick={() => {
-                onShowOverrideModal();
-                setMobileMenuOpen(false);
-              }}
-              type="button"
-              style={{ color: '#dc2626' }}
-            >
-              <Ban size={18} />
-              চেম্বার ওভাররাইড
-            </button>
-          )}
+          {/* Account Section */}
+          <div className="mobile-nav-section-label">অ্যাকাউন্ট</div>
 
-          {/* Doctors List */}
-          {!isGuest && (isSubAdmin || isAdmin) && (
-            <button
-              className={`mobile-nav-item ${
-                activeView === 'doctors' ? 'is-active' : ''
-              }`}
-              onClick={() => {
-                onSetView('doctors');
-                setMobileMenuOpen(false);
-              }}
-              type="button"
-            >
-              <Users size={18} />
-              ডাক্তার লিস্ট
-            </button>
-          )}
-
-          {/* Dashboard */}
-          {!isGuest && (isEditor || isModerator || isSubAdmin || isAdmin) && (
-            <button
-              className={`mobile-nav-item ${
-                activeView === 'dashboard' ? 'is-active' : ''
-              }`}
-              onClick={() => {
-                onSetView('dashboard');
-                setMobileMenuOpen(false);
-              }}
-              type="button"
-            >
-              <LayoutDashboard size={18} />
-              ড্যাশবোর্ড
-            </button>
-          )}
-
-          {/* Admin Panel */}
-          {isAdmin && (
-            <button
-              className={`mobile-nav-item ${
-                activeView === 'admin' ? 'is-active' : ''
-              }`}
-              onClick={() => {
-                onSetView('admin');
-                setMobileMenuOpen(false);
-              }}
-              type="button"
-            >
-              <Shield size={18} />
-              অ্যাডমিন প্যানেল
-            </button>
-          )}
-
-          {/* MOU */}
-          {isAdmin && (
-            <button
-              className={`mobile-nav-item ${
-                activeView === 'mou' ? 'is-active' : ''
-              }`}
-              onClick={() => {
-                onGoMou();
-                setMobileMenuOpen(false);
-              }}
-              type="button"
-            >
-              <ClipboardList size={18} />
-              MOU
-            </button>
-          )}
-
-          {/* Doctor Dashboard */}
           {!isGuest && isDoctorLoggedIn && (
             <button
               className="mobile-nav-item"
@@ -725,7 +755,6 @@ export default function Header({
             </button>
           )}
 
-          {/* My Bookings */}
           {!isGuest && !isDoctorLoggedIn && (
             <button
               className="mobile-nav-item"
@@ -740,20 +769,6 @@ export default function Header({
             </button>
           )}
 
-          {/* Home */}
-          <button
-            className="mobile-nav-item"
-            onClick={() => {
-              onGoHome();
-              setMobileMenuOpen(false);
-            }}
-            type="button"
-          >
-            <Stethoscope size={18} />
-            হোমপেজ
-          </button>
-
-          {/* Login / Logout */}
           {isGuest ? (
             <button
               className="mobile-nav-item"

@@ -11,26 +11,42 @@ export const DPB_CSS = `
 /* ==================================================
    ✅ HEADER
    ================================================== */
-.dpb .topbar{display:flex;align-items:center;justify-content:space-between;background:#ffffff;border-bottom:1px solid #e2e6ee;padding:14px 20px;position:sticky;top:0;z-index:20;flex-wrap:wrap;gap:14px;width:100%;box-shadow:0 1px 3px rgba(15,23,42,0.04);}
+.dpb .topbar{display:flex;align-items:center;justify-content:space-between;background:#ffffff;border-bottom:1px solid #e2e8f0;padding:10px 20px;position:sticky;top:0;z-index:40;flex-wrap:nowrap;gap:12px;width:100%;box-shadow:0 1px 4px rgba(15,23,42,0.05);}
 
-.dpb .hospital-brand{display:flex;align-items:center;gap:10px;flex-shrink:0;min-width:0;}
-.dpb .hospital-brand-logo{width:44px;height:44px;border-radius:10px;background:#fff;border:1px solid #e2e6ee;display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0;}
+.dpb .hospital-brand{display:flex;align-items:center;gap:10px;flex-shrink:0;min-width:0;cursor:pointer;text-decoration:none;background:none;border:none;padding:0;text-align:left;}
+.dpb .hospital-brand-logo{width:40px;height:40px;border-radius:10px;background:#fff;border:1px solid #e2e6ee;display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0;}
 .dpb .hospital-brand-logo img{width:100%;height:100%;object-fit:contain;display:block;}
-.dpb .hospital-brand-name{font-size:19px;font-weight:800;color:#1c5fa8;letter-spacing:0.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:'Hind Siliguri','Noto Sans Bengali',Arial,sans-serif;}
+.dpb .hospital-brand-name{font-size:18px;font-weight:800;color:#1c5fa8;letter-spacing:0.1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:'Hind Siliguri','Noto Sans Bengali',Arial,sans-serif;}
 
-.dpb .topbar-right{display:flex;align-items:center;gap:10px;flex-shrink:0;}
-.dpb .topbar-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.dpb .topbar-right{display:flex;align-items:center;gap:8px;flex-shrink:0;}
+.dpb .topbar-actions{display:flex;align-items:center;gap:7px;flex-wrap:nowrap;}
 
-.dpb .header-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 18px;border:1.5px solid transparent;border-radius:10px;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer;transition:all 0.2s ease;white-space:nowrap;text-decoration:none;}
+.dpb .header-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 13px;border:1.5px solid transparent;border-radius:10px;font-size:13.5px;font-weight:700;font-family:inherit;cursor:pointer;transition:all 0.18s ease;white-space:nowrap;text-decoration:none;line-height:1.25;}
 .dpb .header-btn svg{flex-shrink:0;}
-.dpb .header-btn.btn-teal{background:linear-gradient(135deg,#0f766e 0%,#0d7d73 100%);color:#fff;box-shadow:0 3px 10px rgba(15,118,110,0.30);}
-.dpb .header-btn.btn-teal:hover{background:linear-gradient(135deg,#115e59 0%,#0f766e 100%);transform:translateY(-1px);box-shadow:0 5px 14px rgba(15,118,110,0.40);}
-.dpb .header-btn.btn-blue-outline{background:#fff;color:#1c5fa8;border-color:#1c5fa8;}
-.dpb .header-btn.btn-blue-outline:hover{background:#eaf2fb;transform:translateY(-1px);box-shadow:0 3px 10px rgba(28,95,168,0.20);}
+.dpb .header-btn.btn-teal{background:linear-gradient(135deg,#0f766e 0%,#0d9488 100%);color:#fff;box-shadow:0 3px 10px rgba(15,118,110,0.26);}
+.dpb .header-btn.btn-teal:hover{background:linear-gradient(135deg,#115e59 0%,#0f766e 100%);transform:translateY(-1px);box-shadow:0 5px 14px rgba(15,118,110,0.36);}
+.dpb .header-btn.btn-nav-link{background:transparent;color:#334155;border-color:transparent;}
+.dpb .header-btn.btn-nav-link:hover,.dpb .header-btn.btn-nav-link.is-active{background:#f1f5f9;color:#1c5fa8;}
+.dpb .header-btn.btn-blue-outline{background:#f8fbff;color:#1c5fa8;border-color:#bfdbfe;}
+.dpb .header-btn.btn-blue-outline:hover{background:#eaf2fb;border-color:#1c5fa8;transform:translateY(-1px);}
 .dpb .header-btn.btn-gray-outline{background:#f8fafc;color:#334155;border-color:#cbd5e1;}
-.dpb .header-btn.btn-gray-outline:hover{background:#f1f5f9;border-color:#94a3b8;color:#1e293b;transform:translateY(-1px);}
-.dpb .header-btn.btn-red{background:#c81e1e;color:#fff;}
-.dpb .header-btn.btn-red:hover{background:#991b1b;transform:translateY(-1px);box-shadow:0 4px 12px rgba(200,30,30,0.35);}
+.dpb .header-btn.btn-gray-outline:hover{background:#f1f5f9;border-color:#94a3b8;color:#0f172a;}
+.dpb .header-btn.btn-manage{background:#0f172a;color:#fff;border-color:#0f172a;}
+.dpb .header-btn.btn-manage:hover{background:#1e293b;transform:translateY(-1px);}
+.dpb .header-btn.btn-red{background:#dc2626;color:#fff;}
+.dpb .header-btn.btn-red:hover{background:#b91c1c;}
+
+/* Dropdown menus inside topbar */
+.dpb .nav-dropdown-wrap{position:relative;}
+.dpb .nav-dropdown-panel{position:absolute;top:calc(100% + 8px);right:0;min-width:240px;background:#ffffff;border:1px solid #dbe7f3;border-radius:14px;box-shadow:0 18px 42px rgba(9,38,74,0.16);padding:8px;z-index:999;text-align:left;}
+.dpb .nav-dropdown-label{font-size:11px;font-weight:800;color:#64748b;text-transform:uppercase;letter-spacing:0.4px;padding:6px 10px 4px;}
+.dpb .nav-dropdown-item{display:flex;align-items:center;gap:10px;width:100%;padding:9px 11px;border:none;background:transparent;border-radius:9px;font-size:13.5px;font-weight:600;color:#1e293b;text-align:left;cursor:pointer;font-family:inherit;transition:background 0.15s,color 0.15s;text-decoration:none;}
+.dpb .nav-dropdown-item:hover{background:#f1f5f9;color:#1c5fa8;}
+.dpb .nav-dropdown-item.is-active{background:#eff6ff;color:#1c5fa8;font-weight:700;}
+.dpb .nav-dropdown-item.is-danger{color:#dc2626;}
+.dpb .nav-dropdown-item.is-danger:hover{background:#fef2f2;color:#b91c1c;}
+.dpb .nav-dropdown-divider{height:1px;background:#e2e8f0;margin:6px 4px;}
+.dpb .mobile-nav-section-label{font-size:11px;font-weight:800;color:#94a3b8;letter-spacing:0.4px;padding:10px 10px 4px;margin-top:4px;}
 
 /* ✅ NEW: "সকল ডাক্তার" header button */
 .dpb .header-btn.btn-all-doctors{background:#fff;color:#0f766e;border-color:#0f766e;}
@@ -313,16 +329,17 @@ export const DPB_CSS = `
    ✅ RESPONSIVE — Desktop → Tablet
    ================================================== */
 @media (max-width: 1023px) {
-  .dpb .topbar{padding:12px 16px;gap:10px;}
-  .dpb .hospital-brand-name{font-size:16px;}
-  .dpb .hospital-brand-logo{width:40px;height:40px;}
-  .dpb .header-btn{padding:9px 14px;font-size:13px;}
+  .dpb .topbar{padding:10px 14px;gap:8px;}
+  .dpb .hospital-brand-name{font-size:15.5px;}
+  .dpb .hospital-brand-logo{width:36px;height:36px;}
+  .dpb .topbar-actions{gap:5px;}
+  .dpb .header-btn{padding:7px 10px;font-size:12.5px;gap:5px;}
 }
 
 /* ==================================================
-   ✅ RESPONSIVE — Mobile (< 767px)
+   ✅ RESPONSIVE — Mobile (< 860px)
    ================================================== */
-@media (max-width: 767px) {
+@media (max-width: 860px) {
   /* Show hamburger */
   .dpb .mobile-menu-btn{display:flex;}
   /* Show mobile button bar */
@@ -330,9 +347,9 @@ export const DPB_CSS = `
   /* Hide desktop actions */
   .dpb .topbar-actions{display:none;}
   /* Compact header */
-  .dpb .topbar{padding:12px 16px;gap:10px;}
+  .dpb .topbar{padding:10px 14px;gap:10px;}
   .dpb .hospital-brand-name{font-size:16px;}
-  .dpb .hospital-brand-logo{width:42px;height:42px;}
+  .dpb .hospital-brand-logo{width:40px;height:40px;}
 }
 
 @media (max-width: 640px) {
