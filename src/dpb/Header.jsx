@@ -123,7 +123,7 @@ export default function Header({
 
           {showAllDoctorsLink && (
             <button
-              className="pill-nav-link"
+              className={`pill-nav-link ${activeView === 'all-doctors' ? 'is-active' : ''}`}
               onClick={() => {
                 closeAllDropdowns();
                 handleGoAllDoctors();
@@ -507,7 +507,7 @@ export default function Header({
         {showAllDoctorsLink ? (
           <button
             type="button"
-            className="mnav-tab"
+            className={`mnav-tab ${activeView === 'all-doctors' ? 'is-active' : ''}`}
             onClick={handleGoAllDoctors}
           >
             <Users size={20} />
@@ -616,7 +616,7 @@ export default function Header({
 
           {showAllDoctorsLink && (
             <button
-              className="mobile-sheet-tile"
+              className={`mobile-sheet-tile ${activeView === 'all-doctors' ? 'is-active' : ''}`}
               onClick={handleGoAllDoctors}
               type="button"
             >

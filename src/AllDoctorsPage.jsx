@@ -11,17 +11,22 @@
 // ==================================================
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Users, Loader2, AlertCircle, Search, Stethoscope, ArrowLeft, Home, FlaskConical, CalendarCheck, CalendarPlus, Gift } from 'lucide-react';
+import { Users, Loader2, AlertCircle, Search, Stethoscope } from 'lucide-react';
 import { getSlugForDepartment } from './utils/seoDepartments';
 
 import hospitalBg from './assets/hospital.jpg';
 
 import { useHospital } from './context/HospitalContext';
+import { useAuth } from './context/AuthContext';
 import { trackEvent } from './firebase';
 import {
   fetchAllDoctors,
   buildDoctorSearchText,
 } from './services/allDoctorsService';
+
+import Header from './dpb/Header';
+import { DPB_CSS } from './dpb/dpb.css.js';
+import { DEFAULT_BRANDING } from './dpb/constants';
 
 import SearchBar from './components/all-doctors/SearchBar';
 import DepartmentNav from './components/all-doctors/DepartmentNav';
@@ -54,66 +59,13 @@ const ALL_DOCTORS_CSS = `
   font-family: 'Hind Siliguri', 'Noto Sans Bengali', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
 }
 
-/* ===== Top Floating Back Bar inside Hero ===== */
-.ad-topbar{
-  position:absolute;
-  top:18px;
-  left:0;
-  right:0;
-  z-index:3;
-  padding:0 20px;
-}
-.ad-topbar-inner{
-  max-width:1200px;
-  margin:0 auto;
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:10px;
-  flex-wrap:wrap;
-}
-.ad-back-btn{
-  display:inline-flex;
-  align-items:center;
-  gap:7px;
-  padding:9px 16px;
-  border-radius:12px;
-  border:1px solid rgba(255,255,255,0.28);
-  background:rgba(15,23,42,0.42);
-  backdrop-filter:blur(10px);
-  -webkit-backdrop-filter:blur(10px);
-  color:#ffffff;
-  font-size:14px;
-  font-weight:700;
-  cursor:pointer;
-  text-decoration:none;
-  transition:all 0.18s ease;
-}
-.ad-back-btn:hover{
-  background:rgba(255,255,255,0.2);
-  border-color:rgba(255,255,255,0.5);
-  transform:translateY(-1px);
-}
-.ad-topbar-links{
-  display:flex;
-  align-items:center;
-  gap:8px;
-}
-
-/* ===== Native Mobile App 5-Tab Bottom Bar on AllDoctorsPage ===== */
-.ad-bottom-nav{display:none;position:fixed;left:0;right:0;bottom:0;z-index:85;background:rgba(255,255,255,0.96);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid #e2e8f0;box-shadow:0 -6px 24px rgba(15,23,42,0.08);padding:6px 6px calc(8px + env(safe-area-inset-bottom, 0px));grid-template-columns:repeat(5, minmax(0, 1fr));align-items:end;text-align:center;}
-.ad-bnav-tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:4px 2px;color:#64748b;font-size:11px;font-weight:600;text-decoration:none;}
-.ad-bnav-tab.active{color:#1c5fa8;font-weight:800;}
-.ad-bnav-center{display:flex;flex-direction:column;align-items:center;margin-top:-22px;text-decoration:none;}
-.ad-bnav-fab{width:48px;height:48px;border-radius:16px;border:3px solid #ffffff;background:linear-gradient(135deg,#0f766e 0%,#0d9488 100%);color:#ffffff;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 20px -4px rgba(13,148,136,0.55);}
-.ad-bnav-lbl{font-size:11px;font-weight:800;color:#0f766e;margin-top:2px;line-height:1.1;}
+/* ===== Mobile bottom nav clearance for shared DPB Header ===== */
 @media (max-width:920px){
-  .ad-page{padding-bottom:calc(96px + env(safe-area-inset-bottom, 0px));}
-  .ad-bottom-nav{display:grid;}
+  .dpb.ad-page{padding-bottom:calc(96px + env(safe-area-inset-bottom, 0px));}
 }
 
 /* ===== Page shell ===== */
-.ad-page{
+.dpb.ad-page{
   min-height:100vh;
   background:#f4f7fb;
   color:#0f172a;
@@ -122,13 +74,13 @@ const ALL_DOCTORS_CSS = `
 .ad-page *{box-sizing:border-box;}
 
 /* ==================================================
-   ✅ Hero — hospital.jpg + overlay (bigger hero)
+   ✅ Hero — hospital.jpg + overlay
    ================================================== */
 .ad-hero{
   position:relative;
   color:#fff;
-  padding:98px 20px 140px;
-  min-height:420px;
+  padding:64px 20px 124px;
+  min-height:340px;
   display:flex;
   align-items:center;
   justify-content:center;
@@ -161,14 +113,14 @@ const ALL_DOCTORS_CSS = `
   border:1px solid rgba(255,255,255,0.25);
   margin-bottom:16px;
 }
-.ad-hero-title{
+.dpb.ad-page .ad-hero-title{
   margin:0 0 10px 0;
   font-size:45px;font-weight:800;letter-spacing:-0.5px;
   line-height:1.2;
   text-shadow:0 2px 10px rgba(0,0,0,0.25);
   color:#fff;
 }
-.ad-hero-sub{
+.dpb.ad-page .ad-hero-sub{
   margin:0 auto;max-width:640px;
   font-size:20px;opacity:0.95;line-height:1.7;
   text-shadow:0 1px 6px rgba(0,0,0,0.20);
@@ -271,7 +223,7 @@ const ALL_DOCTORS_CSS = `
 /* ==================================================
    ✅ Section headings — BIG font (শিশু বিভাগ, গাইনী বিভাগ, etc.)
    ================================================== */
-.ad-section-title{
+.dpb.ad-page .ad-section-title{
   display:flex;align-items:center;gap:12px;
   margin:34px 0 18px;
   font-size:28px;
@@ -439,8 +391,8 @@ const ALL_DOCTORS_CSS = `
   box-shadow:0 2px 8px rgba(15,23,42,0.04);
 }
 .ad-state-icon{font-size:56px;margin-bottom:14px;}
-.ad-state-title{font-size:18px;font-weight:800;color:#334155;margin:0 0 8px;}
-.ad-state-sub{font-size:14px;color:#94a3b8;margin:0;line-height:1.6;}
+.dpb.ad-page .ad-state-title{font-size:18px;font-weight:800;color:#334155;margin:0 0 8px;}
+.dpb.ad-page .ad-state-sub{font-size:14px;color:#94a3b8;margin:0;line-height:1.6;}
 .ad-spin{animation:ad-spin 1s linear infinite;}
 @keyframes ad-spin{to{transform:rotate(360deg);}}
 
@@ -557,24 +509,22 @@ const ALL_DOCTORS_CSS = `
    ✅ Responsive — Tablet & Mobile
    ================================================== */
 @media (max-width:1024px){
-  .ad-hero{padding:80px 20px 130px;min-height:400px;}
-  .ad-section-title{font-size:26px;}
+  .ad-hero{padding:56px 20px 115px;min-height:320px;}
+  .dpb.ad-page .ad-section-title{font-size:26px;}
 }
 
 @media (max-width:640px){
   /* Hero */
-  .ad-hero{padding:86px 16px 110px;min-height:350px;}
-  .ad-topbar{top:12px;padding:0 12px;}
-  .ad-back-btn{padding:7px 11px;font-size:12.5px;gap:5px;}
+  .ad-hero{padding:48px 16px 104px;min-height:290px;}
   .ad-hero-icon{width:56px;height:56px;}
-  .ad-hero-title{font-size:30px;}
-  .ad-hero-sub{font-size: 15px;}
+  .dpb.ad-page .ad-hero-title{font-size:30px;}
+  .dpb.ad-page .ad-hero-sub{font-size: 15px;}
 
   /* Container */
   .ad-container{padding:0 14px;}
 
   /* Section title (শিশু বিভাগ, গাইনী বিভাগ) */
-  .ad-section-title{
+  .dpb.ad-page .ad-section-title{
     font-size:22px;
     margin:26px 0 14px;
     gap:10px;
@@ -607,8 +557,10 @@ const ALL_DOCTORS_CSS = `
 export default function AllDoctorsPage() {
   const navigate = useNavigate();
   const { currentHospital } = useHospital();
+  const { user, logout } = useAuth();
   const hospitalId = currentHospital?.id || 'alafiyah_main';
 
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -616,6 +568,39 @@ export default function AllDoctorsPage() {
   const [searchText, setSearchText] = useState('');
   const [activeDeptId, setActiveDeptId] = useState('all');
   const [detailDoctor, setDetailDoctor] = useState(null);
+
+  const isGuest = !user;
+  const userRole = user?.role || '';
+  const isAdmin = userRole === 'admin';
+  const isSubAdmin = userRole === 'sub-admin';
+  const isEditor = userRole === 'editor';
+  const isModerator = userRole === 'moderator';
+  const isDoctorLoggedIn = userRole === 'doctor';
+
+  const headerBranding = useMemo(
+    () => ({
+      name: currentHospital?.name || 'আল-আফিয়াহ হসপিটাল',
+      logo: currentHospital?.logo || DEFAULT_BRANDING.logo,
+    }),
+    [currentHospital]
+  );
+
+  const handleHeaderSetView = (view) => {
+    const viewRoutes = {
+      preview: '/',
+      booking: '/booking',
+      dashboard: '/dashboard',
+      admin: '/admin',
+      edit: '/edit',
+      doctors: '/doctors',
+    };
+    navigate(viewRoutes[view] || '/');
+  };
+
+  const handleHeaderLogout = async () => {
+    await logout();
+    navigate('/');
+  };
 
   // ==================================================
   // ✅ Load data once
@@ -716,33 +701,34 @@ export default function AllDoctorsPage() {
   // ✅ Render
   // ==================================================
   return (
-    <div className="ad-page">
+    <div className="dpb ad-page">
+      <style>{DPB_CSS}</style>
       <style>{ALL_DOCTORS_CSS}</style>
+
+      {/* ============ Shared 3-Zone Header + Mobile App Nav ============ */}
+      <Header
+        branding={headerBranding}
+        user={user}
+        isGuest={isGuest}
+        isAdmin={isAdmin}
+        isSubAdmin={isSubAdmin}
+        isEditor={isEditor}
+        isModerator={isModerator}
+        isDoctorLoggedIn={isDoctorLoggedIn}
+        activeView="all-doctors"
+        onSetView={handleHeaderSetView}
+        onGoLogin={() => navigate('/login')}
+        onLogout={handleHeaderLogout}
+        onGoHome={() => navigate('/')}
+        onGoDoctorDashboard={() => navigate('/doctor')}
+        onGoMyBookings={() => navigate('/my-bookings')}
+        onGoMou={() => navigate('/mou')}
+        mobileMenuOpen={mobileMenuOpen}
+        setMobileMenuOpen={setMobileMenuOpen}
+      />
 
       {/* ============ Hero ============ */}
       <section className="ad-hero">
-        {/* Top Back & Quick Navigation Bar */}
-        <div className="ad-topbar">
-          <div className="ad-topbar-inner">
-            <button
-              type="button"
-              className="ad-back-btn"
-              onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))}
-            >
-              <ArrowLeft size={16} /> পিছনে যান
-            </button>
-
-            <div className="ad-topbar-links">
-              <Link to="/" className="ad-back-btn">
-                <Home size={15} /> হোমপেজ
-              </Link>
-              <Link to="/diagnostics" className="ad-back-btn">
-                <FlaskConical size={15} /> ডায়াগনস্টিক সেবা
-              </Link>
-            </div>
-          </div>
-        </div>
-
         <div className="ad-hero-inner">
           <div className="ad-hero-icon">
             <Users size={30} color="#fff" />
@@ -863,30 +849,6 @@ export default function AllDoctorsPage() {
           </>
         )}
       </div>
-
-      {/* ============ Native Mobile App 5-Tab Bottom Bar ============ */}
-      <nav className="ad-bottom-nav" aria-label="মোবাইল অ্যাপ নেভিগেশন">
-        <Link to="/" className="ad-bnav-tab">
-          <CalendarCheck size={20} />
-          <span>আজকের</span>
-        </Link>
-        <Link to="/all-doctors" className="ad-bnav-tab active">
-          <Users size={20} />
-          <span>ডাক্তার</span>
-        </Link>
-        <Link to="/booking" className="ad-bnav-center" aria-label="সিরিয়াল নিন">
-          <span className="ad-bnav-fab"><CalendarPlus size={22} /></span>
-          <span className="ad-bnav-lbl">সিরিয়াল</span>
-        </Link>
-        <Link to="/diagnostics" className="ad-bnav-tab">
-          <FlaskConical size={20} />
-          <span>টেস্ট</span>
-        </Link>
-        <Link to="/packages" className="ad-bnav-tab">
-          <Gift size={20} />
-          <span>প্যাকেজ</span>
-        </Link>
-      </nav>
 
       {/* ============ Detail Modal ============ */}
       {detailDoctor && (
