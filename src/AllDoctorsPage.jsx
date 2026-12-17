@@ -9,9 +9,9 @@
 // ✅ hospital.jpg hero background + overlay
 // ✅ Bengali font (Hind Siliguri + Noto Sans Bengali)
 // ==================================================
-import React, { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Users, Loader2, AlertCircle, Search, Stethoscope } from 'lucide-react';
+import { Users, Loader2, AlertCircle, Search, Stethoscope, ArrowLeft, Home, FlaskConical } from 'lucide-react';
 import { getSlugForDepartment } from './utils/seoDepartments';
 
 import hospitalBg from './assets/hospital.jpg';
@@ -51,7 +51,53 @@ const ALL_DOCTORS_CSS = `
 .ad-section-title,
 .ad-hero-title,
 .ad-hero-sub {
-  font-family: 'Hind Siliguri', 'Noto Sans Bengali', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;,
+  font-family: 'Hind Siliguri', 'Noto Sans Bengali', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+}
+
+/* ===== Top Floating Back Bar inside Hero ===== */
+.ad-topbar{
+  position:absolute;
+  top:18px;
+  left:0;
+  right:0;
+  z-index:3;
+  padding:0 20px;
+}
+.ad-topbar-inner{
+  max-width:1200px;
+  margin:0 auto;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  flex-wrap:wrap;
+}
+.ad-back-btn{
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  padding:9px 16px;
+  border-radius:12px;
+  border:1px solid rgba(255,255,255,0.28);
+  background:rgba(15,23,42,0.42);
+  backdrop-filter:blur(10px);
+  -webkit-backdrop-filter:blur(10px);
+  color:#ffffff;
+  font-size:14px;
+  font-weight:700;
+  cursor:pointer;
+  text-decoration:none;
+  transition:all 0.18s ease;
+}
+.ad-back-btn:hover{
+  background:rgba(255,255,255,0.2);
+  border-color:rgba(255,255,255,0.5);
+  transform:translateY(-1px);
+}
+.ad-topbar-links{
+  display:flex;
+  align-items:center;
+  gap:8px;
 }
 
 /* ===== Page shell ===== */
@@ -69,7 +115,7 @@ const ALL_DOCTORS_CSS = `
 .ad-hero{
   position:relative;
   color:#fff;
-  padding:90px 20px 140px;
+  padding:98px 20px 140px;
   min-height:420px;
   display:flex;
   align-items:center;
@@ -505,7 +551,9 @@ const ALL_DOCTORS_CSS = `
 
 @media (max-width:640px){
   /* Hero */
-  .ad-hero{padding:64px 16px 110px;min-height:340px;}
+  .ad-hero{padding:86px 16px 110px;min-height:350px;}
+  .ad-topbar{top:12px;padding:0 12px;}
+  .ad-back-btn{padding:7px 11px;font-size:12.5px;gap:5px;}
   .ad-hero-icon{width:56px;height:56px;}
   .ad-hero-title{font-size:30px;}
   .ad-hero-sub{font-size: 15px;}
@@ -661,6 +709,28 @@ export default function AllDoctorsPage() {
 
       {/* ============ Hero ============ */}
       <section className="ad-hero">
+        {/* Top Back & Quick Navigation Bar */}
+        <div className="ad-topbar">
+          <div className="ad-topbar-inner">
+            <button
+              type="button"
+              className="ad-back-btn"
+              onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))}
+            >
+              <ArrowLeft size={16} /> পিছনে যান
+            </button>
+
+            <div className="ad-topbar-links">
+              <Link to="/" className="ad-back-btn">
+                <Home size={15} /> হোমপেজ
+              </Link>
+              <Link to="/diagnostics" className="ad-back-btn">
+                <FlaskConical size={15} /> ডায়াগনস্টিক সেবা
+              </Link>
+            </div>
+          </div>
+        </div>
+
         <div className="ad-hero-inner">
           <div className="ad-hero-icon">
             <Users size={30} color="#fff" />

@@ -1,65 +1,66 @@
 // src/components/diagnostics/TestDirectoryPage.jsx
 // ==================================================
-// 📋 Full Searchable Diagnostic Test Directory (/tests)
+// 📋 Al-Afiyah Original Smart Test Directory (/tests)
 // ==================================================
 import { useState, useEffect, useMemo } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Search,
   AlertTriangle,
-  Plus,
   Check,
   PhoneCall,
   Home,
   SlidersHorizontal,
   ArrowRight,
-  Sparkles,
+  ArrowLeft,
+  Clock,
 } from 'lucide-react';
-import DiagnosticLayout, { HeroWave, DiagnosticBookingModal } from './DiagnosticLayout';
+import DiagnosticLayout, { DiagnosticBookingModal } from './DiagnosticLayout';
 import {
-  DIAGNOSTIC_SERVICES,
-  DIAGNOSTIC_TESTS,
-} from '../../data/diagnosticsData';
-import { getDiagnosticSettings } from '../../services/diagnosticService';
+  getDiagnosticSettings,
+  resolveDiagnosticCatalog,
+} from '../../services/diagnosticService';
 import { applyPageSEO } from '../../utils/seoMeta';
 
 export default function TestDirectoryPage() {
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [queryText, setQueryText] = useState(() => searchParams.get('q') || '');
   const [activeCategory, setActiveCategory] = useState('all');
   const [fastingOnly, setFastingOnly] = useState(false);
+  const [catalog, setCatalog] = useState(() => resolveDiagnosticCatalog());
   const [selectedTests, setSelectedTests] = useState([]);
-  const [testPrices, setTestPrices] = useState({});
   const [bookingModal, setBookingModal] = useState({ open: false, type: 'hospital_visit' });
 
   useEffect(() => {
     applyPageSEO({
       title: 'সকল ডায়াগনস্টিক পরীক্ষার তালিকা ও প্রস্তুতি | আল-আফিয়াহ হসপিটাল, চট্টগ্রাম',
       description:
-        'চট্টগ্রাম বাকলিয়ায় আল-আফিয়াহ হসপিটালের ৬৫+ ডায়াগনস্টিক পরীক্ষার পূর্ণাঙ্গ তালিকা—সার্চ করুন, খালি পেটের নিয়ম জানুন ও অনলাইনে বুক করুন।',
+        'চট্টগ্রাম বাকলিয়ায় আল-আফিয়াহ হসপিটালের ৬৫+ ডায়াগনস্টিক পরীক্ষার পূর্ণাঙ্গ তালিকা—সার্চ করুন, খালি পেটের নিয়ম জানুন ও অনলাইনে বুক করুন। বেশিরভাগ রুটিন রিপোর্ট একই দিনে রাত ৮টায়।',
       path: '/tests',
       keywords:
         'diagnostic test list chattogram, blood test bakalia, cbc lipid hba1c thyroid usg chittagong',
     });
 
     getDiagnosticSettings()
-      .then((cfg) => {
-        if (cfg?.testPrices) setTestPrices(cfg.testPrices);
-      })
+      .then((cfg) => setCatalog(resolveDiagnosticCatalog(cfg)))
       .catch(() => {});
   }, []);
 
+  const allServices = catalog.visibleServices;
+  const allTests = catalog.tests;
+
   const serviceNameMap = useMemo(() => {
     const map = {};
-    DIAGNOSTIC_SERVICES.forEach((s) => {
+    catalog.services.forEach((s) => {
       map[s.slug] = s;
     });
     return map;
-  }, []);
+  }, [catalog.services]);
 
   const filteredTests = useMemo(() => {
     const q = queryText.trim().toLowerCase();
-    return DIAGNOSTIC_TESTS.filter((t) => {
+    return allTests.filter((t) => {
       if (activeCategory !== 'all' && t.serviceSlug !== activeCategory) return false;
       if (fastingOnly && !t.fasting) return false;
       if (q) {
@@ -69,7 +70,7 @@ export default function TestDirectoryPage() {
       }
       return true;
     });
-  }, [queryText, activeCategory, fastingOnly, serviceNameMap]);
+  }, [allTests, queryText, activeCategory, fastingOnly, serviceNameMap]);
 
   const toggleTest = (name) => {
     setSelectedTests((prev) =>
@@ -79,44 +80,58 @@ export default function TestDirectoryPage() {
 
   return (
     <DiagnosticLayout>
-      {/* Curved Hero */}
-      <section className="diag-hero diag-hero--compact">
-        <div className="diag-container" style={{ position: 'relative', zIndex: 2 }}>
-          <div className="diag-breadcrumb">
-            <Link to="/">হোম</Link>
-            <span>›</span>
-            <Link to="/diagnostics">ডায়াগনস্টিক সেবা</Link>
-            <span>›</span>
-            <span className="diag-breadcrumb-cur">পরীক্ষার তালিকা</span>
+      {/* Clean Light Editorial Header + Integrated Search */}
+      <section className="af-hero af-hero--compact">
+        <div className="af-wrap">
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', marginBottom: 18 }}>
+            <button
+              type="button"
+              className="af-back-pill"
+              onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/diagnostics'))}
+            >
+              <ArrowLeft size={14} /> পিছনে যান
+            </button>
+
+            <span
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                fontSize: 13,
+                fontWeight: 700,
+                color: '#0f766e',
+                background: '#ecfdf8',
+                border: '1px solid #b8ece0',
+                padding: '5px 13px',
+                borderRadius: 999,
+              }}
+            >
+              <Clock size={14} /> বেশিরভাগ রুটিন রিপোর্ট একই দিনে রাত ৮টায়
+            </span>
           </div>
 
-          <h1>সকল পরীক্ষার তালিকা ({DIAGNOSTIC_TESTS.length}+)</h1>
-          <p className="diag-hero-lead">
-            যেকোনো পরীক্ষা নাম, বাংলা নাম বা কোড দিয়ে খুঁজুন, খালি পেটের নিয়ম জানুন এবং এক ক্লিকে বুক বা হোম স্যাম্পল রিকোয়েস্ট পাঠান।
+          <h1 style={{ fontSize: 'clamp(26px, 3.6vw, 38px)', lineHeight: 1.24, marginBottom: 8 }}>
+            সকল ডায়াগনস্টিক পরীক্ষার তালিকা ({allTests.length}+)
+          </h1>
+          <p className="af-hero-lead" style={{ maxWidth: 720 }}>
+            যেকোনো পরীক্ষা নাম, বাংলা নাম বা কোড দিয়ে খুঁজুন এবং এক বা একাধিক পরীক্ষায় টিক দিয়ে সরাসরি বুকিং বা হোম স্যাম্পল রিকোয়েস্ট পাঠান।
           </p>
-        </div>
-        <HeroWave />
-      </section>
 
-      <div className="diag-container" style={{ paddingBottom: 96 }}>
-        {/* Overlapping Floating Search & Filter Toolbar */}
-        <div className="diag-toolbar-card">
-          <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
-            <div className="diag-search-input-wrap">
-              <Search
-                size={18}
-                color="#64748b"
-                style={{ position: 'absolute', left: 15, top: '50%', transform: 'translateY(-50%)' }}
-              />
-              <input
-                type="text"
-                placeholder="পরীক্ষার নাম, বাংলা নাম বা কোড লিখুন (যেমন: CBC, থাইরয়েড, ডায়াবেটিস, USG)..."
-                value={queryText}
-                onChange={(e) => {
-                  setQueryText(e.target.value);
-                  if (searchParams.get('q')) setSearchParams({});
-                }}
-              />
+          {/* Integrated Search + Fasting Toggle */}
+          <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center', marginTop: 22 }}>
+            <div className="af-search-pill" style={{ flex: 1, minWidth: 260, marginTop: 0 }}>
+              <div className="af-search-input-row">
+                <Search size={18} color="#64748b" style={{ flexShrink: 0 }} />
+                <input
+                  type="text"
+                  placeholder="পরীক্ষার নাম, বাংলা নাম বা কোড লিখুন (যেমন: CBC, থাইরয়েড, ডায়াবেটিস, USG)..."
+                  value={queryText}
+                  onChange={(e) => {
+                    setQueryText(e.target.value);
+                    if (searchParams.get('q')) setSearchParams({});
+                  }}
+                />
+              </div>
             </div>
 
             <button
@@ -126,9 +141,9 @@ export default function TestDirectoryPage() {
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: 7,
-                padding: '11px 16px',
-                borderRadius: 12,
-                border: fastingOnly ? '1.5px solid #d97706' : '1.5px solid #cbd9df',
+                padding: '12px 18px',
+                borderRadius: 14,
+                border: fastingOnly ? '1.5px solid #d97706' : '1.5px solid #cbd5e1',
                 background: fastingOnly ? '#fef3c7' : '#ffffff',
                 color: fastingOnly ? '#92400e' : '#334155',
                 fontSize: 14,
@@ -136,118 +151,79 @@ export default function TestDirectoryPage() {
                 cursor: 'pointer',
               }}
             >
-              <SlidersHorizontal size={15} /> খালি পেটের পরীক্ষা ({DIAGNOSTIC_TESTS.filter((t) => t.fasting).length})
+              <SlidersHorizontal size={15} /> খালি পেটের পরীক্ষা ({allTests.filter((t) => t.fasting).length})
             </button>
-          </div>
 
-          {/* Category Filter Chips */}
-          <div className="diag-chip-row">
             <button
               type="button"
-              className={`diag-chip ${activeCategory === 'all' ? 'active' : ''}`}
-              onClick={() => setActiveCategory('all')}
-            >
-              সব বিভাগ ({DIAGNOSTIC_TESTS.length})
-            </button>
-            {DIAGNOSTIC_SERVICES.map((svc) => (
-              <button
-                key={svc.slug}
-                type="button"
-                className={`diag-chip ${activeCategory === svc.slug ? 'active' : ''}`}
-                onClick={() => setActiveCategory(svc.slug)}
-              >
-                {svc.nameEn}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Clean Discount & Action Strip */}
-        <div
-          style={{
-            background: '#ffffff',
-            border: '1px solid #e3ecee',
-            borderLeft: '4px solid #0d7c7b',
-            borderRadius: 16,
-            padding: '16px 20px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 14,
-            flexWrap: 'wrap',
-            marginBottom: 22,
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 14.5, color: '#334155' }}>
-            <Sparkles size={18} color="#0d7c7b" style={{ flexShrink: 0 }} />
-            <span>
-              <strong style={{ color: '#0f2433' }}>সকল পরীক্ষায় বিশেষ ডিসকাউন্ট!</strong> সঠিক মূল্য জানতে কল করুন অথবা প্রয়োজনীয় পরীক্ষা সিলেক্ট করে রিকোয়েস্ট পাঠান।
-            </span>
-          </div>
-          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-            <a
-              href="tel:01886776512"
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 6,
-                padding: '8px 15px',
-                borderRadius: 10,
-                background: '#fdf2ee',
-                color: '#c95b3c',
-                fontWeight: 700,
-                fontSize: 13.5,
-                textDecoration: 'none',
-              }}
-            >
-              <PhoneCall size={14} /> ০১৮৮৬-৭৭৬৫১২
-            </a>
-            <button
-              type="button"
+              className="af-btn-emerald"
+              style={{ padding: '12px 18px' }}
               onClick={() => setBookingModal({ open: true, type: 'home_sample' })}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 6,
-                padding: '8px 15px',
-                borderRadius: 10,
-                border: 'none',
-                background: '#0d7c7b',
-                color: '#ffffff',
-                fontWeight: 700,
-                fontSize: 13.5,
-                cursor: 'pointer',
-              }}
             >
-              <Home size={14} /> হোম স্যাম্পল বুক
+              <Home size={15} /> হোম স্যাম্পল বুক
             </button>
           </div>
         </div>
+      </section>
 
-        {/* Test Table */}
-        <div className="diag-table-card">
-          <div className="diag-table-row diag-table-head">
+      <div className="af-wrap" style={{ paddingTop: 26, paddingBottom: 96 }}>
+        {/* Category Filter Tabs */}
+        <div className="af-tabs">
+          <button
+            type="button"
+            className={`af-tab ${activeCategory === 'all' ? 'active' : ''}`}
+            onClick={() => setActiveCategory('all')}
+          >
+            সব বিভাগ ({allTests.length})
+          </button>
+          {allServices.map((svc) => (
+            <button
+              key={svc.slug}
+              type="button"
+              className={`af-tab ${activeCategory === svc.slug ? 'active' : ''}`}
+              onClick={() => setActiveCategory(svc.slug)}
+            >
+              {svc.nameEn}
+            </button>
+          ))}
+        </div>
+
+        {/* Interactive Clickable Test Directory Table */}
+        <div className="af-panel" style={{ overflow: 'hidden' }}>
+          <div className="af-dir-row af-dir-head">
+            <span />
             <span>পরীক্ষার নাম ও কোড</span>
             <span>বিভাগ</span>
             <span>নমুনা</span>
             <span>রিপোর্ট সময়</span>
-            <span style={{ textAlign: 'right' }}>নির্বাচন</span>
+            <span style={{ textAlign: 'right' }}>মূল্য / স্ট্যাটাস</span>
           </div>
 
           {filteredTests.length === 0 ? (
             <div style={{ padding: 48, textAlign: 'center', color: '#64748b', fontSize: 15 }}>
-              এই সার্চে কোনো পরীক্ষা পাওয়া যায়নি। অন্য নাম লিখে চেষ্টা করুন অথবা সরাসরি কল করুন: ০১৮৮৬-৭৭৬৫১২।
+              এই সার্চে কোনো পরীক্ষা পাওয়া যায়নি। অন্য নাম লিখে চেষ্টা করুন অথবা সরাসরি কল করুন:{' '}
+              <a href="tel:01886776512" style={{ color: '#1c5fa8', fontWeight: 700 }}>
+                ০১৮৮৬-৭৭৬৫১২
+              </a>
             </div>
           ) : (
             filteredTests.map((t) => {
               const svc = serviceNameMap[t.serviceSlug];
               const isPicked = selectedTests.includes(t.name);
-              const price = testPrices?.[t.code];
+              const price = t.price;
               return (
-                <div key={t.code} className="diag-table-row">
-                  <div>
+                <div
+                  key={t.code}
+                  className={`af-dir-row ${isPicked ? 'selected' : ''}`}
+                  onClick={() => toggleTest(t.name)}
+                >
+                  <div className={`af-checkbox ${isPicked ? 'checked' : ''}`} style={{ marginTop: 2 }}>
+                    {isPicked && <Check size={14} strokeWidth={3} />}
+                  </div>
+
+                  <div className="af-dir-col">
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                      <strong style={{ fontSize: 15, color: '#0f2433' }}>{t.name}</strong>
+                      <strong style={{ fontSize: 15, color: '#0f172a' }}>{t.name}</strong>
                       <span
                         style={{
                           fontSize: 11.5,
@@ -261,27 +237,27 @@ export default function TestDirectoryPage() {
                         {t.code}
                       </span>
                     </div>
-                    <div style={{ fontSize: 13.5, color: '#475569', marginTop: 3 }}>{t.nameBn}</div>
+                    <div style={{ fontSize: 13.5, color: '#475569', marginTop: 2 }}>{t.nameBn}</div>
                     {t.fasting && (
-                      <div style={{ marginTop: 6 }}>
-                        <span className="diag-fasting-badge">
-                          <AlertTriangle size={12} /> খালি পেটে আসতে হবে (Fasting)
+                      <div style={{ marginTop: 5 }}>
+                        <span className="af-fasting-tag">
+                          <AlertTriangle size={12} /> খালি পেটে আসতে হবে
                         </span>
                       </div>
                     )}
                   </div>
 
-                  <div>
+                  <div className="af-dir-col">
                     {svc && (
                       <Link
                         to={`/diagnostics/${svc.slug}`}
+                        onClick={(e) => e.stopPropagation()}
                         style={{
-                          fontSize: 13,
-                          fontWeight: 600,
-                          color: '#0d7c7b',
-                          background: '#ecf8f7',
-                          border: '1px solid #d2ecea',
-                          padding: '4px 11px',
+                          fontSize: 12.5,
+                          fontWeight: 700,
+                          color: svc.color || '#1c5fa8',
+                          background: `${svc.color || '#1c5fa8'}14`,
+                          padding: '4px 10px',
                           borderRadius: 999,
                           textDecoration: 'none',
                           display: 'inline-block',
@@ -292,36 +268,67 @@ export default function TestDirectoryPage() {
                     )}
                   </div>
 
-                  <div style={{ fontSize: 14, color: '#475569', fontWeight: 600 }}>{t.sample}</div>
-                  <div style={{ fontSize: 14, color: '#0d7c7b', fontWeight: 700 }}>{t.reportTime}</div>
+                  <div className="af-dir-col" style={{ fontSize: 13.5, color: '#475569', fontWeight: 600 }}>
+                    {t.sample}
+                  </div>
+                  <div className="af-dir-col" style={{ fontSize: 13.5, color: '#0f766e', fontWeight: 700 }}>
+                    {t.reportTime}
+                  </div>
 
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, justifyContent: 'flex-end' }}>
-                    {price ? <strong style={{ fontSize: 15, color: '#0a2e3d' }}>৳{price}</strong> : null}
-                    <button
-                      type="button"
-                      onClick={() => toggleTest(t.name)}
-                      className={`diag-pick-btn ${isPicked ? 'picked' : ''}`}
-                    >
-                      {isPicked ? <Check size={14} /> : <Plus size={14} />}
-                      {isPicked ? 'যুক্ত' : 'যোগ করুন'}
-                    </button>
+                  <div className="af-dir-col" style={{ textAlign: 'right' }}>
+                    {price ? (
+                      <strong style={{ fontSize: 15, color: '#0f172a' }}>৳{price}</strong>
+                    ) : (
+                      <span
+                        style={{
+                          fontSize: 12.5,
+                          fontWeight: 700,
+                          color: isPicked ? '#0f766e' : '#1c5fa8',
+                        }}
+                      >
+                        {isPicked ? 'নির্বাচিত ✓' : 'সিলেক্ট করুন'}
+                      </span>
+                    )}
                   </div>
                 </div>
               );
             })
           )}
         </div>
+
+        {/* Helpful Footer Call Strip */}
+        <div
+          style={{
+            marginTop: 22,
+            padding: '16px 20px',
+            borderRadius: 16,
+            background: '#ffffff',
+            border: '1px solid #e2e8f0',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 12,
+            flexWrap: 'wrap',
+            fontSize: 14,
+            color: '#475569',
+          }}
+        >
+          <span>তালিকায় আপনার পরীক্ষাটি খুঁজে পাচ্ছেন না? সরাসরি হটলাইনে কল করে জেনে নিন।</span>
+          <a href="tel:01886776512" className="af-btn-outline" style={{ padding: '8px 15px', fontSize: 13.5 }}>
+            <PhoneCall size={14} color="#1c5fa8" /> ০১৮৮৬-৭৭৬৫১২
+          </a>
+        </div>
       </div>
 
-      {/* Floating Cart Bar */}
+      {/* Floating Cart Dock */}
       {selectedTests.length > 0 && (
-        <div className="diag-cart-bar">
+        <div className="af-cart-dock">
           <span style={{ fontSize: 14, fontWeight: 700 }}>
             {selectedTests.length}টি পরীক্ষা নির্বাচিত
           </span>
           <button
             type="button"
-            className="diag-cta"
+            className="af-btn-emerald"
             onClick={() => setBookingModal({ open: true, type: 'hospital_visit' })}
             style={{ padding: '8px 16px' }}
           >

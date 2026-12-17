@@ -50,7 +50,7 @@ export const DIAGNOSTIC_SERVICES = [
     overview:
       'আল-আফিয়াহ হসপিটাল অ্যান্ড ডায়াগনস্টিক সেন্টারের কেন্দ্রীয় ল্যাবরেটরিতে আন্তর্জাতিক মান-নিয়ন্ত্রিত অটোমেটেড অ্যানালাইজার ও অভিজ্ঞ প্যাথলজিস্টদের তত্ত্বাবধানে সব ধরনের রুটিন ও বিশেষ পরীক্ষা অত্যন্ত নির্ভুলভাবে সম্পন্ন করা হয়।',
     preparation: 'কিছু পরীক্ষার জন্য ৮–১২ ঘণ্টা খালি পেটে (Fasting) থাকা প্রয়োজন। নিয়মিত কোনো ওষুধ খেলে স্যাম্পল দেওয়ার আগে ল্যাবে জানান।',
-    reportTime: 'বেশিরভাগ রুটিন পরীক্ষার রিপোর্ট একই দিনে (২–৬ ঘণ্টার মধ্যে) প্রদান করা হয়।',
+    reportTime: 'বেশিরভাগ রুটিন পরীক্ষার রিপোর্ট একই দিনে রাত ৮টায় প্রদান করা হয়।',
     equipment: 'ফুল্লি অটোমেটেড অ্যানালাইজার, সেন্ট্রিফিউজ ও আধুনিক ডিজিটাল মাইক্রোস্কোপি সিস্টেম।',
     icon: 'FlaskConical',
     color: '#0d9488',
@@ -68,7 +68,7 @@ export const DIAGNOSTIC_SERVICES = [
     overview:
       'রক্তশূন্যতা, জ্বর, ডেঙ্গু, ইনফেকশন কিংবা রক্ত জমাট বাঁধার সমস্যা নির্ণয়ে আমাদের হেমাটোলজি বিভাগে ৫-পার্ট অটোমেটেড হেমাটোলজি অ্যানালাইজারের মাধ্যমে দ্রুত ও নিখুঁত রিপোর্ট প্রদান করা হয়।',
     preparation: 'বেশিরভাগ হেমাটোলজি পরীক্ষার জন্য খালি পেটে আসার প্রয়োজন নেই—দিনের যেকোনো সময় নমুনা দেওয়া যায়।',
-    reportTime: 'রুটিন CBC ও ব্লাড গ্রুপ রিপোর্ট ১–৩ ঘণ্টার মধ্যে প্রদান করা হয়।',
+    reportTime: 'বেশিরভাগ রুটিন পরীক্ষার রিপোর্ট একই দিনে রাত ৮টায় প্রদান করা হয়।',
     equipment: '৫-পার্ট অটোমেটেড হেমাটোলজি অ্যানালাইজার ও কোয়াগুলেশন অ্যানালাইজার।',
     icon: 'Droplets',
     color: '#dc2626',
@@ -86,7 +86,7 @@ export const DIAGNOSTIC_SERVICES = [
     overview:
       'ডায়াবেটিস নিয়ন্ত্রণ, হার্টের ঝুঁকি (লিপিড প্রোফাইল), লিভার ও কিডনির কার্যকারিতা যাচাইয়ে আমাদের বায়োকেমিস্ট্রি ল্যাবে উচ্চ নির্ভুলতার অটোমেটেড রিএজেন্ট ব্যবহার করে পরীক্ষা করা হয়।',
     preparation: 'ফাস্টিং ব্লাড সুগার (FBS) ও লিপিড প্রোফাইলের জন্য ৮–১২ ঘণ্টা খালি পেটে (শুধু পানি পান করা যাবে) আসতে হবে।',
-    reportTime: 'রুটিন বায়োকেমিস্ট্রি রিপোর্ট ২–৫ ঘণ্টার মধ্যে (একই দিনে) পাওয়া যায়।',
+    reportTime: 'বেশিরভাগ রুটিন পরীক্ষার রিপোর্ট একই দিনে রাত ৮টায় প্রদান করা হয়।',
     equipment: 'ফুল্লি অটোমেটেড ক্লিনিক্যাল বায়োকেমিস্ট্রি ও ইলেকট্রোলাইট অ্যানালাইজার।',
     icon: 'TestTube2',
     color: '#1c5fa8',
@@ -104,7 +104,7 @@ export const DIAGNOSTIC_SERVICES = [
     overview:
       'ব্যাকটেরিয়া ও ফাঙ্গাল ইনফেকশন শনাক্তকরণ এবং কোন অ্যান্টিবায়োটিক সবচেয়ে কার্যকর তা নির্ণয়ে আমাদের মাইক্রোবায়োলজি বিভাগে জীবাণুমুক্ত পরিবেশে কালচার ও সেনসিটিভিটি পরীক্ষা করা হয়।',
     preparation: 'কালচার (C/S) পরীক্ষার আগে অ্যান্টিবায়োটিক শুরু না করে নমুনা দিলে সবচেয়ে নির্ভুল ফলাফল পাওয়া যায়।',
-    reportTime: 'রুটিন R/E রিপোর্ট ২–৩ ঘণ্টায় এবং কালচার (C/S) রিপোর্ট ৪৮–৭২ ঘণ্টার মধ্যে।',
+    reportTime: 'রুটিন R/E রিপোর্ট একই দিনে রাত ৮টায় এবং কালচার (C/S) রিপোর্ট ৪৮–৭২ ঘণ্টার মধ্যে প্রদান করা হয়।',
     equipment: 'বায়োসেফটি ক্যাবিনেট, ইনকিউবেটর ও আধুনিক কালচার মিডিয়া সিস্টেম।',
     icon: 'Microscope',
     color: '#059669',
@@ -122,7 +122,7 @@ export const DIAGNOSTIC_SERVICES = [
     overview:
       'ভাইরাল জ্বর (ডেঙ্গু NS1/IgM), হেপাটাইটিস স্ক্রিনিং, CRP, বাতরোগ (RA Factor, ASO Titre) এবং বিভিন্ন অ্যান্টিবডি পরীক্ষা নির্ভুলভাবে সম্পন্ন করা হয়।',
     preparation: 'কোনো বিশেষ প্রস্তুতির প্রয়োজন নেই। প্রয়োজনে আগের রিপোর্ট সাথে আনতে পারেন।',
-    reportTime: 'র‍্যাপিড ও সেরোলজি রিপোর্ট ১–৪ ঘণ্টার মধ্যে প্রদান করা হয়।',
+    reportTime: 'বেশিরভাগ রুটিন ও সেরোলজি পরীক্ষার রিপোর্ট একই দিনে রাত ৮টায় প্রদান করা হয়।',
     equipment: 'ইমিউনোঅ্যাসে অ্যানালাইজার ও উচ্চ-সংবেদনশীল সেরোলজি কিট।',
     icon: 'ShieldPlus',
     color: '#7c3aed',
@@ -140,7 +140,7 @@ export const DIAGNOSTIC_SERVICES = [
     overview:
       'থাইরয়েড সমস্যা, বন্ধ্যাত্ব, অনিয়মিত ঋতুস্রাব, চুল পড়া কিংবা দুর্বলতার কারণ নির্ণয়ে সব ধরনের হরমোন ও ভিটামিন পরীক্ষা উন্নত অটোমেটেড ইমিউনোঅ্যাসে মেশিনে করা হয়।',
     preparation: 'থাইরয়েডের ওষুধ খেলে সকালের ডোজ খাওয়ার আগে অথবা ডাক্তারের নির্দেশমতো নমুনা দেওয়া ভালো।',
-    reportTime: 'সাধারণত একই দিন সন্ধ্যায় অথবা ২৪ ঘণ্টার মধ্যে রিপোর্ট পাওয়া যায়।',
+    reportTime: 'বেশিরভাগ রুটিন হরমোন ও থাইরয়েড পরীক্ষার রিপোর্ট একই দিনে রাত ৮টায় প্রদান করা হয়।',
     equipment: 'উচ্চ নির্ভুলতার অটোমেটেড কেমিলুমিনেসেন্স (CLIA) হরমোন অ্যানালাইজার।',
     icon: 'Dna',
     color: '#db2777',
@@ -284,7 +284,7 @@ export const DIAGNOSTIC_SERVICES = [
     overview:
       'হাসপাতালে আসার ঝামেলা ছাড়াই এখন আপনার বাসা বা অফিস থেকে আমাদের প্রশিক্ষিত ও বিশ্বস্ত ল্যাব টেকনোলজিস্ট সম্পূর্ণ জীবাণুমুক্ত উপায়ে রক্ত, প্রস্রাব ও অন্যান্য নমুনা সংগ্রহ করবেন।',
     preparation: 'বুকিংয়ের সময় পছন্দের তারিখ, সকাল/বিকাল স্লট ও পূর্ণ ঠিকানা দিন। খালি পেটের পরীক্ষা হলে সকালের স্লট বেছে নিন।',
-    reportTime: 'ল্যাবে নমুনা পৌঁছানোর পর নির্ধারিত সময়েই রিপোর্ট সংগ্রহ বা হোয়াটসঅ্যাপে পাওয়া যাবে।',
+    reportTime: 'বেশিরভাগ রুটিন পরীক্ষার রিপোর্ট একই দিনে রাত ৮টায় প্রদান করা হয় (ল্যাব বা হোয়াটসঅ্যাপে সংগ্রহ করা যায়)।',
     equipment: 'ভ্যাকুটেইনার জীবাণুমুক্ত কালেকশন কিট ও টেম্পারেচার-কন্ট্রোলড স্যাম্পল ক্যারিয়ার।',
     icon: 'Home',
     color: '#ea580c',
@@ -300,60 +300,60 @@ export const DIAGNOSTIC_SERVICES = [
 // ==================================================
 export const DIAGNOSTIC_TESTS = [
   // Hematology
-  { code: 'HEM-001', name: 'CBC (Complete Blood Count) with ESR', nameBn: 'সিবিসি ও ইএসআর (রক্তের পূর্ণাঙ্গ পরীক্ষা)', serviceSlug: 'hematology', sample: 'Blood', fasting: false, reportTime: '২–৩ ঘণ্টা' },
-  { code: 'HEM-002', name: 'Hemoglobin (Hb%)', nameBn: 'হিমোগ্লোবিন পরীক্ষা', serviceSlug: 'hematology', sample: 'Blood', fasting: false, reportTime: '১–২ ঘণ্টা' },
-  { code: 'HEM-003', name: 'Platelet Count', nameBn: 'প্লেটলেট কাউন্ট (ডেঙ্গু/জ্বর)', serviceSlug: 'hematology', sample: 'Blood', fasting: false, reportTime: '১–২ ঘণ্টা' },
-  { code: 'HEM-004', name: 'Blood Grouping & Rh Typing', nameBn: 'রক্তের গ্রুপ নির্ণয়', serviceSlug: 'hematology', sample: 'Blood', fasting: false, reportTime: '১ ঘণ্টা' },
-  { code: 'HEM-005', name: 'Peripheral Blood Film (PBF)', nameBn: 'পেরিফেরাল ব্লাড ফিল্ম', serviceSlug: 'hematology', sample: 'Blood', fasting: false, reportTime: 'একই দিনে' },
-  { code: 'HEM-006', name: 'Prothrombin Time (PT) with INR', nameBn: 'রক্ত জমাট বাঁধার পরীক্ষা (PT/INR)', serviceSlug: 'hematology', sample: 'Blood', fasting: false, reportTime: '২–৩ ঘণ্টা' },
-  { code: 'HEM-007', name: 'APTT / BT / CT', nameBn: 'ব্লিডিং ও ক্লটিং টাইম', serviceSlug: 'hematology', sample: 'Blood', fasting: false, reportTime: '২–৩ ঘণ্টা' },
-  { code: 'HEM-008', name: 'MP (Malaria Parasite)', nameBn: 'ম্যালেরিয়া প্যারাসাইট পরীক্ষা', serviceSlug: 'hematology', sample: 'Blood', fasting: false, reportTime: '২ ঘণ্টা' },
+  { code: 'HEM-001', name: 'CBC (Complete Blood Count) with ESR', nameBn: 'সিবিসি ও ইএসআর (রক্তের পূর্ণাঙ্গ পরীক্ষা)', serviceSlug: 'hematology', sample: 'Blood', fasting: false, reportTime: 'একই দিনে রাত ৮টায়' },
+  { code: 'HEM-002', name: 'Hemoglobin (Hb%)', nameBn: 'হিমোগ্লোবিন পরীক্ষা', serviceSlug: 'hematology', sample: 'Blood', fasting: false, reportTime: 'একই দিনে রাত ৮টায়' },
+  { code: 'HEM-003', name: 'Platelet Count', nameBn: 'প্লেটলেট কাউন্ট (ডেঙ্গু/জ্বর)', serviceSlug: 'hematology', sample: 'Blood', fasting: false, reportTime: 'একই দিনে রাত ৮টায়' },
+  { code: 'HEM-004', name: 'Blood Grouping & Rh Typing', nameBn: 'রক্তের গ্রুপ নির্ণয়', serviceSlug: 'hematology', sample: 'Blood', fasting: false, reportTime: 'একই দিনে রাত ৮টায়' },
+  { code: 'HEM-005', name: 'Peripheral Blood Film (PBF)', nameBn: 'পেরিফেরাল ব্লাড ফিল্ম', serviceSlug: 'hematology', sample: 'Blood', fasting: false, reportTime: 'একই দিনে রাত ৮টায়' },
+  { code: 'HEM-006', name: 'Prothrombin Time (PT) with INR', nameBn: 'রক্ত জমাট বাঁধার পরীক্ষা (PT/INR)', serviceSlug: 'hematology', sample: 'Blood', fasting: false, reportTime: 'একই দিনে রাত ৮টায়' },
+  { code: 'HEM-007', name: 'APTT / BT / CT', nameBn: 'ব্লিডিং ও ক্লটিং টাইম', serviceSlug: 'hematology', sample: 'Blood', fasting: false, reportTime: 'একই দিনে রাত ৮টায়' },
+  { code: 'HEM-008', name: 'MP (Malaria Parasite)', nameBn: 'ম্যালেরিয়া প্যারাসাইট পরীক্ষা', serviceSlug: 'hematology', sample: 'Blood', fasting: false, reportTime: 'একই দিনে রাত ৮টায়' },
 
   // Biochemistry
-  { code: 'BIO-001', name: 'Fasting Blood Sugar (FBS)', nameBn: 'খালি পেটে ডায়াবেটিস পরীক্ষা', serviceSlug: 'biochemistry', sample: 'Blood', fasting: true, reportTime: '২ ঘণ্টা' },
-  { code: 'BIO-002', name: '2 Hours After Breakfast (2HABF)', nameBn: 'খাওয়ার ২ ঘণ্টা পর সুগার পরীক্ষা', serviceSlug: 'biochemistry', sample: 'Blood', fasting: false, reportTime: '২ ঘণ্টা' },
-  { code: 'BIO-003', name: 'Random Blood Sugar (RBS)', nameBn: 'যেকোনো সময় ব্লাড সুগার', serviceSlug: 'biochemistry', sample: 'Blood', fasting: false, reportTime: '১ ঘণ্টা' },
-  { code: 'BIO-004', name: 'HbA1c (3-Month Diabetes Average)', nameBn: 'এইচবিএওয়ানসি (৩ মাসের ডায়াবেটিস গড়)', serviceSlug: 'biochemistry', sample: 'Blood', fasting: false, reportTime: '৩–৪ ঘণ্টা' },
-  { code: 'BIO-005', name: 'OGTT (Oral Glucose Tolerance Test)', nameBn: 'গর্ভাবস্থার ডায়াবেটিস টেস্ট (OGTT)', serviceSlug: 'biochemistry', sample: 'Blood', fasting: true, reportTime: '৩–৪ ঘণ্টা' },
-  { code: 'BIO-006', name: 'Lipid Profile (Cholesterol, TG, HDL, LDL)', nameBn: 'লিপিড প্রোফাইল (রক্তের চর্বি পরীক্ষা)', serviceSlug: 'biochemistry', sample: 'Blood', fasting: true, reportTime: '৩–৪ ঘণ্টা' },
-  { code: 'BIO-007', name: 'Liver Function Test (LFT / SGPT / SGOT / Bilirubin)', nameBn: 'লিভার ফাংশন টেস্ট (জন্ডিস ও লিভার)', serviceSlug: 'biochemistry', sample: 'Blood', fasting: false, reportTime: '৩–৪ ঘণ্টা' },
-  { code: 'BIO-008', name: 'Serum Creatinine with eGFR', nameBn: 'সিরাম ক্রিয়েটিনিন (কিডনি পরীক্ষা)', serviceSlug: 'biochemistry', sample: 'Blood', fasting: false, reportTime: '২–৩ ঘণ্টা' },
-  { code: 'BIO-009', name: 'Blood Urea / BUN', nameBn: 'ব্লাড ইউরিয়া (কিডনি)', serviceSlug: 'biochemistry', sample: 'Blood', fasting: false, reportTime: '২–৩ ঘণ্টা' },
-  { code: 'BIO-010', name: 'Serum Electrolytes (Na+, K+, Cl-)', nameBn: 'সিরাম ইলেকট্রোলাইটস (লবণ পরীক্ষা)', serviceSlug: 'biochemistry', sample: 'Blood', fasting: false, reportTime: '২–৩ ঘণ্টা' },
-  { code: 'BIO-011', name: 'Serum Uric Acid', nameBn: 'ইউরিক এসিড (বাত ও গাঁটে ব্যথা)', serviceSlug: 'biochemistry', sample: 'Blood', fasting: false, reportTime: '২–৩ ঘণ্টা' },
-  { code: 'BIO-012', name: 'Serum Calcium & Phosphorus', nameBn: 'ক্যালসিয়াম ও ফসফরাস', serviceSlug: 'biochemistry', sample: 'Blood', fasting: false, reportTime: '৩ ঘণ্টা' },
-  { code: 'BIO-013', name: 'Serum Amylase & Lipase', nameBn: 'অ্যামাইলেজ ও লাইপেজ (প্যানক্রিয়াস)', serviceSlug: 'biochemistry', sample: 'Blood', fasting: false, reportTime: '৩–৪ ঘণ্টা' },
-  { code: 'BIO-014', name: 'Troponin-I (Cardiac Marker)', nameBn: 'ট্রপোনিন-আই (হার্ট অ্যাটাক পরীক্ষা)', serviceSlug: 'biochemistry', sample: 'Blood', fasting: false, reportTime: '১ ঘণ্টা' },
+  { code: 'BIO-001', name: 'Fasting Blood Sugar (FBS)', nameBn: 'খালি পেটে ডায়াবেটিস পরীক্ষা', serviceSlug: 'biochemistry', sample: 'Blood', fasting: true, reportTime: 'একই দিনে রাত ৮টায়' },
+  { code: 'BIO-002', name: '2 Hours After Breakfast (2HABF)', nameBn: 'খাওয়ার ২ ঘণ্টা পর সুগার পরীক্ষা', serviceSlug: 'biochemistry', sample: 'Blood', fasting: false, reportTime: 'একই দিনে রাত ৮টায়' },
+  { code: 'BIO-003', name: 'Random Blood Sugar (RBS)', nameBn: 'যেকোনো সময় ব্লাড সুগার', serviceSlug: 'biochemistry', sample: 'Blood', fasting: false, reportTime: 'একই দিনে রাত ৮টায়' },
+  { code: 'BIO-004', name: 'HbA1c (3-Month Diabetes Average)', nameBn: 'এইচবিএওয়ানসি (৩ মাসের ডায়াবেটিস গড়)', serviceSlug: 'biochemistry', sample: 'Blood', fasting: false, reportTime: 'একই দিনে রাত ৮টায়' },
+  { code: 'BIO-005', name: 'OGTT (Oral Glucose Tolerance Test)', nameBn: 'গর্ভাবস্থার ডায়াবেটিস টেস্ট (OGTT)', serviceSlug: 'biochemistry', sample: 'Blood', fasting: true, reportTime: 'একই দিনে রাত ৮টায়' },
+  { code: 'BIO-006', name: 'Lipid Profile (Cholesterol, TG, HDL, LDL)', nameBn: 'লিপিড প্রোফাইল (রক্তের চর্বি পরীক্ষা)', serviceSlug: 'biochemistry', sample: 'Blood', fasting: true, reportTime: 'একই দিনে রাত ৮টায়' },
+  { code: 'BIO-007', name: 'Liver Function Test (LFT / SGPT / SGOT / Bilirubin)', nameBn: 'লিভার ফাংশন টেস্ট (জন্ডিস ও লিভার)', serviceSlug: 'biochemistry', sample: 'Blood', fasting: false, reportTime: 'একই দিনে রাত ৮টায়' },
+  { code: 'BIO-008', name: 'Serum Creatinine with eGFR', nameBn: 'সিরাম ক্রিয়েটিনিন (কিডনি পরীক্ষা)', serviceSlug: 'biochemistry', sample: 'Blood', fasting: false, reportTime: 'একই দিনে রাত ৮টায়' },
+  { code: 'BIO-009', name: 'Blood Urea / BUN', nameBn: 'ব্লাড ইউরিয়া (কিডনি)', serviceSlug: 'biochemistry', sample: 'Blood', fasting: false, reportTime: 'একই দিনে রাত ৮টায়' },
+  { code: 'BIO-010', name: 'Serum Electrolytes (Na+, K+, Cl-)', nameBn: 'সিরাম ইলেকট্রোলাইটস (লবণ পরীক্ষা)', serviceSlug: 'biochemistry', sample: 'Blood', fasting: false, reportTime: 'একই দিনে রাত ৮টায়' },
+  { code: 'BIO-011', name: 'Serum Uric Acid', nameBn: 'ইউরিক এসিড (বাত ও গাঁটে ব্যথা)', serviceSlug: 'biochemistry', sample: 'Blood', fasting: false, reportTime: 'একই দিনে রাত ৮টায়' },
+  { code: 'BIO-012', name: 'Serum Calcium & Phosphorus', nameBn: 'ক্যালসিয়াম ও ফসফরাস', serviceSlug: 'biochemistry', sample: 'Blood', fasting: false, reportTime: 'একই দিনে রাত ৮টায়' },
+  { code: 'BIO-013', name: 'Serum Amylase & Lipase', nameBn: 'অ্যামাইলেজ ও লাইপেজ (প্যানক্রিয়াস)', serviceSlug: 'biochemistry', sample: 'Blood', fasting: false, reportTime: 'একই দিনে রাত ৮টায়' },
+  { code: 'BIO-014', name: 'Troponin-I (Cardiac Marker)', nameBn: 'ট্রপোনিন-আই (হার্ট অ্যাটাক পরীক্ষা)', serviceSlug: 'biochemistry', sample: 'Blood', fasting: false, reportTime: 'একই দিনে রাত ৮টা (জরুরি দ্রুত)' },
 
   // Pathology & Microbiology
-  { code: 'MIC-001', name: 'Urine R/E (Routine Examination)', nameBn: 'প্রস্রাবের রুটিন পরীক্ষা', serviceSlug: 'microbiology', sample: 'Urine', fasting: false, reportTime: '২ ঘণ্টা' },
+  { code: 'MIC-001', name: 'Urine R/E (Routine Examination)', nameBn: 'প্রস্রাবের রুটিন পরীক্ষা', serviceSlug: 'microbiology', sample: 'Urine', fasting: false, reportTime: 'একই দিনে রাত ৮টায়' },
   { code: 'MIC-002', name: 'Urine Culture & Sensitivity (C/S)', nameBn: 'প্রস্রাবের কালচার ও সেনসিটিভিটি', serviceSlug: 'microbiology', sample: 'Urine', fasting: false, reportTime: '৪৮–৭২ ঘণ্টা' },
-  { code: 'MIC-003', name: 'Stool R/E & Occult Blood', nameBn: 'পায়খানা রুটিন পরীক্ষা', serviceSlug: 'pathology', sample: 'Stool', fasting: false, reportTime: '২–৩ ঘণ্টা' },
+  { code: 'MIC-003', name: 'Stool R/E & Occult Blood', nameBn: 'পায়খানা রুটিন পরীক্ষা', serviceSlug: 'pathology', sample: 'Stool', fasting: false, reportTime: 'একই দিনে রাত ৮টায়' },
   { code: 'MIC-004', name: 'Blood Culture & Sensitivity (C/S)', nameBn: 'রক্তের কালচার পরীক্ষা', serviceSlug: 'microbiology', sample: 'Blood', fasting: false, reportTime: '৭২ ঘণ্টা' },
-  { code: 'MIC-005', name: 'Sputum for AFB / Gram Stain', nameBn: 'কফ পরীক্ষা (যক্ষ্মা ও ইনফেকশন)', serviceSlug: 'microbiology', sample: 'Sputum', fasting: false, reportTime: 'একই দিনে' },
-  { code: 'PAT-001', name: 'Semen Analysis', nameBn: 'সিমেন অ্যানালাইসিস', serviceSlug: 'pathology', sample: 'Semen', fasting: false, reportTime: '২–৩ ঘণ্টা' },
-  { code: 'PAT-002', name: 'Urine Pregnancy Test (UPT)', nameBn: 'প্রেগন্যান্সি পরীক্ষা (প্রস্রাব)', serviceSlug: 'pathology', sample: 'Urine', fasting: false, reportTime: '৩০ মিনিট' },
+  { code: 'MIC-005', name: 'Sputum for AFB / Gram Stain', nameBn: 'কফ পরীক্ষা (যক্ষ্মা ও ইনফেকশন)', serviceSlug: 'microbiology', sample: 'Sputum', fasting: false, reportTime: 'একই দিনে রাত ৮টায়' },
+  { code: 'PAT-001', name: 'Semen Analysis', nameBn: 'সিমেন অ্যানালাইসিস', serviceSlug: 'pathology', sample: 'Semen', fasting: false, reportTime: 'একই দিনে রাত ৮টায়' },
+  { code: 'PAT-002', name: 'Urine Pregnancy Test (UPT)', nameBn: 'প্রেগন্যান্সি পরীক্ষা (প্রস্রাব)', serviceSlug: 'pathology', sample: 'Urine', fasting: false, reportTime: 'একই দিনে রাত ৮টায়' },
 
   // Immunology & Serology
-  { code: 'IMM-001', name: 'Dengue NS1 Antigen', nameBn: 'ডেঙ্গু এনএস-১ অ্যান্টিজেন', serviceSlug: 'immunology-serology', sample: 'Blood', fasting: false, reportTime: '১–২ ঘণ্টা' },
-  { code: 'IMM-002', name: 'Dengue Antibody (IgM / IgG)', nameBn: 'ডেঙ্গু অ্যান্টিবডি পরীক্ষা', serviceSlug: 'immunology-serology', sample: 'Blood', fasting: false, reportTime: '১–২ ঘণ্টা' },
-  { code: 'IMM-003', name: 'HBsAg (Hepatitis B Screening)', nameBn: 'হেপাটাইটিস-বি (HBsAg) পরীক্ষা', serviceSlug: 'immunology-serology', sample: 'Blood', fasting: false, reportTime: '২ ঘণ্টা' },
-  { code: 'IMM-004', name: 'Anti-HCV (Hepatitis C)', nameBn: 'হেপাটাইটিস-সি পরীক্ষা', serviceSlug: 'immunology-serology', sample: 'Blood', fasting: false, reportTime: '২ ঘণ্টা' },
-  { code: 'IMM-005', name: 'CRP (C-Reactive Protein)', nameBn: 'সিআরপি (শরীরে প্রদাহ/ইনফেকশন)', serviceSlug: 'immunology-serology', sample: 'Blood', fasting: false, reportTime: '২ ঘণ্টা' },
-  { code: 'IMM-006', name: 'Widal Test / ICT for Typhoid', nameBn: 'টাইফয়েড জ্বরের পরীক্ষা', serviceSlug: 'immunology-serology', sample: 'Blood', fasting: false, reportTime: '২ ঘণ্টা' },
-  { code: 'IMM-007', name: 'RA Factor & ASO Titre', nameBn: 'বাতজ্বর ও আরএ ফ্যাক্টর', serviceSlug: 'immunology-serology', sample: 'Blood', fasting: false, reportTime: '২–৩ ঘণ্টা' },
-  { code: 'IMM-008', name: 'VDRL / TPHA / HIV Screening', nameBn: 'ভাইরাল ও সেরোলজি স্ক্রিনিং', serviceSlug: 'immunology-serology', sample: 'Blood', fasting: false, reportTime: '২–৩ ঘণ্টা' },
-  { code: 'IMM-009', name: 'Serum IgE (Allergy Test)', nameBn: 'এলার্জি পরীক্ষা (IgE)', serviceSlug: 'immunology-serology', sample: 'Blood', fasting: false, reportTime: 'একই দিনে' },
+  { code: 'IMM-001', name: 'Dengue NS1 Antigen', nameBn: 'ডেঙ্গু এনএস-১ অ্যান্টিজেন', serviceSlug: 'immunology-serology', sample: 'Blood', fasting: false, reportTime: 'একই দিনে রাত ৮টায়' },
+  { code: 'IMM-002', name: 'Dengue Antibody (IgM / IgG)', nameBn: 'ডেঙ্গু অ্যান্টিবডি পরীক্ষা', serviceSlug: 'immunology-serology', sample: 'Blood', fasting: false, reportTime: 'একই দিনে রাত ৮টায়' },
+  { code: 'IMM-003', name: 'HBsAg (Hepatitis B Screening)', nameBn: 'হেপাটাইটিস-বি (HBsAg) পরীক্ষা', serviceSlug: 'immunology-serology', sample: 'Blood', fasting: false, reportTime: 'একই দিনে রাত ৮টায়' },
+  { code: 'IMM-004', name: 'Anti-HCV (Hepatitis C)', nameBn: 'হেপাটাইটিস-সি পরীক্ষা', serviceSlug: 'immunology-serology', sample: 'Blood', fasting: false, reportTime: 'একই দিনে রাত ৮টায়' },
+  { code: 'IMM-005', name: 'CRP (C-Reactive Protein)', nameBn: 'সিআরপি (শরীরে প্রদাহ/ইনফেকশন)', serviceSlug: 'immunology-serology', sample: 'Blood', fasting: false, reportTime: 'একই দিনে রাত ৮টায়' },
+  { code: 'IMM-006', name: 'Widal Test / ICT for Typhoid', nameBn: 'টাইফয়েড জ্বরের পরীক্ষা', serviceSlug: 'immunology-serology', sample: 'Blood', fasting: false, reportTime: 'একই দিনে রাত ৮টায়' },
+  { code: 'IMM-007', name: 'RA Factor & ASO Titre', nameBn: 'বাতজ্বর ও আরএ ফ্যাক্টর', serviceSlug: 'immunology-serology', sample: 'Blood', fasting: false, reportTime: 'একই দিনে রাত ৮টায়' },
+  { code: 'IMM-008', name: 'VDRL / TPHA / HIV Screening', nameBn: 'ভাইরাল ও সেরোলজি স্ক্রিনিং', serviceSlug: 'immunology-serology', sample: 'Blood', fasting: false, reportTime: 'একই দিনে রাত ৮টায়' },
+  { code: 'IMM-009', name: 'Serum IgE (Allergy Test)', nameBn: 'এলার্জি পরীক্ষা (IgE)', serviceSlug: 'immunology-serology', sample: 'Blood', fasting: false, reportTime: 'একই দিনে রাত ৮টায়' },
 
   // Hormone & Thyroid
-  { code: 'HOR-001', name: 'Serum TSH (Thyroid)', nameBn: 'থাইরয়েড টিএসএইচ পরীক্ষা', serviceSlug: 'hormone-thyroid', sample: 'Blood', fasting: false, reportTime: 'একই দিনে' },
-  { code: 'HOR-002', name: 'Thyroid Profile (TSH, FT3, FT4)', nameBn: 'সম্পূর্ণ থাইরয়েড প্রোফাইল', serviceSlug: 'hormone-thyroid', sample: 'Blood', fasting: false, reportTime: 'একই দিনে' },
-  { code: 'HOR-003', name: 'Vitamin D (25-OH)', nameBn: 'ভিটামিন-ডি পরীক্ষা', serviceSlug: 'hormone-thyroid', sample: 'Blood', fasting: false, reportTime: 'একই দিনে' },
-  { code: 'HOR-004', name: 'Vitamin B12', nameBn: 'ভিটামিন বি-১২ পরীক্ষা', serviceSlug: 'hormone-thyroid', sample: 'Blood', fasting: false, reportTime: 'একই দিনে' },
-  { code: 'HOR-005', name: 'Serum Ferritin & Iron Profile', nameBn: 'আয়রন ও ফেরিটিন প্রোফাইল', serviceSlug: 'hormone-thyroid', sample: 'Blood', fasting: true, reportTime: 'একই দিনে' },
-  { code: 'HOR-006', name: 'Serum Beta-hCG (Quantitative)', nameBn: 'বিটা-এইচসিজি (প্রেগন্যান্সি হরমোন)', serviceSlug: 'hormone-thyroid', sample: 'Blood', fasting: false, reportTime: 'একই দিনে' },
-  { code: 'HOR-007', name: 'Prolactin / LH / FSH / Estrogen', nameBn: 'মহিলা ও বন্ধ্যাত্ব হরমোন পরীক্ষা', serviceSlug: 'hormone-thyroid', sample: 'Blood', fasting: false, reportTime: 'একই দিনে' },
-  { code: 'HOR-008', name: 'Serum Testosterone / PSA', nameBn: 'টেস্টোস্টেরন ও প্রোস্টেট (PSA)', serviceSlug: 'hormone-thyroid', sample: 'Blood', fasting: false, reportTime: 'একই দিনে' },
+  { code: 'HOR-001', name: 'Serum TSH (Thyroid)', nameBn: 'থাইরয়েড টিএসএইচ পরীক্ষা', serviceSlug: 'hormone-thyroid', sample: 'Blood', fasting: false, reportTime: 'একই দিনে রাত ৮টায়' },
+  { code: 'HOR-002', name: 'Thyroid Profile (TSH, FT3, FT4)', nameBn: 'সম্পূর্ণ থাইরয়েড প্রোফাইল', serviceSlug: 'hormone-thyroid', sample: 'Blood', fasting: false, reportTime: 'একই দিনে রাত ৮টায়' },
+  { code: 'HOR-003', name: 'Vitamin D (25-OH)', nameBn: 'ভিটামিন-ডি পরীক্ষা', serviceSlug: 'hormone-thyroid', sample: 'Blood', fasting: false, reportTime: 'একই দিনে রাত ৮টায়' },
+  { code: 'HOR-004', name: 'Vitamin B12', nameBn: 'ভিটামিন বি-১২ পরীক্ষা', serviceSlug: 'hormone-thyroid', sample: 'Blood', fasting: false, reportTime: 'একই দিনে রাত ৮টায়' },
+  { code: 'HOR-005', name: 'Serum Ferritin & Iron Profile', nameBn: 'আয়রন ও ফেরিটিন প্রোফাইল', serviceSlug: 'hormone-thyroid', sample: 'Blood', fasting: true, reportTime: 'একই দিনে রাত ৮টায়' },
+  { code: 'HOR-006', name: 'Serum Beta-hCG (Quantitative)', nameBn: 'বিটা-এইচসিজি (প্রেগন্যান্সি হরমোন)', serviceSlug: 'hormone-thyroid', sample: 'Blood', fasting: false, reportTime: 'একই দিনে রাত ৮টায়' },
+  { code: 'HOR-007', name: 'Prolactin / LH / FSH / Estrogen', nameBn: 'মহিলা ও বন্ধ্যাত্ব হরমোন পরীক্ষা', serviceSlug: 'hormone-thyroid', sample: 'Blood', fasting: false, reportTime: 'একই দিনে রাত ৮টায়' },
+  { code: 'HOR-008', name: 'Serum Testosterone / PSA', nameBn: 'টেস্টোস্টেরন ও প্রোস্টেট (PSA)', serviceSlug: 'hormone-thyroid', sample: 'Blood', fasting: false, reportTime: 'একই দিনে রাত ৮টায়' },
 
   // Histopathology
   { code: 'HIS-001', name: 'Biopsy (Small / Medium Specimen)', nameBn: 'টিস্যু বায়োপসি পরীক্ষা', serviceSlug: 'histopathology', sample: 'Tissue', fasting: false, reportTime: '৫–৭ দিন' },
@@ -388,7 +388,7 @@ export const DIAGNOSTIC_TESTS = [
   { code: 'END-002', name: 'Video Colonoscopy', nameBn: 'অন্ত্রের কোলনোস্কপি', serviceSlug: 'endoscopy', sample: 'Procedure', fasting: true, reportTime: '৩০–৬০ মিনিট' },
 
   // Home Sample
-  { code: 'HOM-001', name: 'Home Blood & Urine Sample Collection', nameBn: 'বাসা থেকে রক্ত ও প্রস্রাবের নমুনা সংগ্রহ', serviceSlug: 'home-sample-collection', sample: 'Home Visit', fasting: false, reportTime: 'একই দিনে' },
+  { code: 'HOM-001', name: 'Home Blood & Urine Sample Collection', nameBn: 'বাসা থেকে রক্ত ও প্রস্রাবের নমুনা সংগ্রহ', serviceSlug: 'home-sample-collection', sample: 'Home Visit', fasting: false, reportTime: 'একই দিনে রাত ৮টায়' },
 ];
 
 // ==================================================
@@ -521,7 +521,7 @@ export const DIAGNOSTIC_FAQS = [
   },
   {
     q: 'আল-আফিয়াহ হসপিটালে রিপোর্ট কতক্ষণ পর পাওয়া যায়?',
-    a: 'ইসিজি, এক্স-রে ও আল্ট্রাসনোগ্রাফি রিপোর্ট সাধারণত ১৫–৬০ মিনিটের মধ্যে এবং বেশিরভাগ রক্ত ও প্রস্রাবের রুটিন রিপোর্ট ২–৬ ঘণ্টার মধ্যে (একই দিনে) প্রদান করা হয়। কালচার (C/S) ও বায়োপসি রিপোর্টে ৩–৭ দিন সময় লাগে।',
+    a: 'বেশিরভাগ রুটিন পরীক্ষার রিপোর্ট একই দিনে রাত ৮টায় প্রদান করা হয়। এছাড়া ইসিজি, এক্স-রে ও আল্ট্রাসনোগ্রাফি রিপোর্ট দ্রুত প্রদান করা হয় এবং কালচার (C/S) ও বায়োপসি রিপোর্টে ৩–৭ দিন সময় লাগে।',
   },
   {
     q: 'বাসা থেকে রক্ত বা নমুনা সংগ্রহ (Home Sample Collection) কীভাবে বুক করবো?',

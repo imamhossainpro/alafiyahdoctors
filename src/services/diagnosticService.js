@@ -1,6 +1,6 @@
 // src/services/diagnosticService.js
 // ==================================================
-// 🧪 Diagnostic Bookings & Custom Price Settings Service
+// 🧪 Diagnostic Bookings & Full CMS Catalog Settings Service
 // ==================================================
 import {
   db,
@@ -13,10 +13,32 @@ import {
   updateDoc,
   deleteDoc,
 } from '../firebase';
+import {
+  DIAGNOSTIC_SERVICES,
+  DIAGNOSTIC_TESTS,
+  HEALTH_PACKAGES,
+  DIAGNOSTIC_FAQS,
+} from '../data/diagnosticsData';
 
 const DEFAULT_HOSPITAL_ID = 'alafiyah_main';
-const SETTINGS_CACHE_KEY = 'alafiyah_diag_settings_v1';
-const SETTINGS_CACHE_TTL_MS = 10 * 60 * 1000;
+const SETTINGS_CACHE_KEY = 'alafiyah_diag_settings_v2';
+const SETTINGS_CACHE_TTL_MS = 5 * 60 * 1000;
+
+export const DEFAULT_DIAGNOSTIC_SETTINGS = {
+  discountBannerText: 'সকল প্যাথলজি, রেডিওলজি ও হেলথ চেকআপ প্যাকেজে বিশেষ ডিসকাউন্ট',
+  heroTitle: 'নির্ভুল রোগ নির্ণয়ে আল-আফিয়াহ আধুনিক ডায়াগনস্টিক',
+  heroSubtitle:
+    'চট্টগ্রাম বাকলিয়ায় অটোমেটেড ল্যাবরেটরি, ডিজিটাল এক্স-রে, 4D আল্ট্রাসনোগ্রাফি, ইসিজি, ইকো ও বাসা থেকে নিরাপদ স্যাম্পল কালেকশন—সব এক ছাদের নিচে।',
+  reportBannerTitle: 'একই দিনে রাত ৮টায় রিপোর্ট',
+  reportBannerText: 'বেশিরভাগ রুটিন পরীক্ষার রিপোর্ট একই দিনে রাত ৮টায় প্রদান করা হয়।',
+  testPrices: {},
+  packagePrices: {},
+  hiddenSlugs: [],
+  services: null, // null => use DIAGNOSTIC_SERVICES defaults
+  tests: null, // null => use DIAGNOSTIC_TESTS defaults
+  packages: null, // null => use HEALTH_PACKAGES defaults
+  faqs: null, // null => use DIAGNOSTIC_FAQS defaults
+};
 
 function toEnglishDigits(str) {
   const bn = '০১২৩৪৫৬৭৮৯';
@@ -38,6 +60,62 @@ export function normalizeBDMobile(raw) {
 }
 
 // ==================================================
+// 🧩 Resolve Merged Diagnostic Catalog (Firestore overrides + defaults)
+// ==================================================
+export function resolveDiagnosticCatalog(rawSettings = null) {
+  const cfg = { ...DEFAULT_DIAGNOSTIC_SETTINGS, ...(rawSettings || {}) };
+  const hiddenSlugs = Array.isArray(cfg.hiddenSlugs) ? cfg.hiddenSlugs : [];
+
+  const services =
+    Array.isArray(cfg.services) && cfg.services.length > 0
+      ? cfg.services
+      : DIAGNOSTIC_SERVICES;
+
+  const visibleServices = services.filter((s) => !hiddenSlugs.includes(s.slug));
+
+  const rawTests =
+    Array.isArray(cfg.tests) && cfg.tests.length > 0 ? cfg.tests : DIAGNOSTIC_TESTS;
+
+  // Attach optional legacy testPrices map cleanly
+  const tests = rawTests.map((t) => ({
+    ...t,
+    price: t.price ?? cfg.testPrices?.[t.code] ?? '',
+  }));
+
+  const rawPackages =
+    Array.isArray(cfg.packages) && cfg.packages.length > 0
+      ? cfg.packages
+      : HEALTH_PACKAGES;
+
+  const packages = rawPackages.map((p) => ({
+    ...p,
+    price: p.price ?? cfg.packagePrices?.[p.id] ?? '',
+  }));
+
+  const faqs =
+    Array.isArray(cfg.faqs) && cfg.faqs.length > 0 ? cfg.faqs : DIAGNOSTIC_FAQS;
+
+  return {
+    settings: cfg,
+    services,
+    visibleServices,
+    tests,
+    packages,
+    faqs,
+    hiddenSlugs,
+  };
+}
+
+export function getResolvedTestsForService(tests, slug) {
+  if (slug === 'pathology') {
+    return tests.filter((t) =>
+      ['pathology', 'hematology', 'biochemistry', 'microbiology'].includes(t.serviceSlug)
+    );
+  }
+  return tests.filter((t) => t.serviceSlug === slug);
+}
+
+// ==================================================
 // 📥 Submit Public Diagnostic / Home Sample / Package Booking
 // ==================================================
 export async function submitDiagnosticBooking(
@@ -45,7 +123,7 @@ export async function submitDiagnosticBooking(
   {
     patientName,
     mobile,
-    bookingType = 'hospital_visit', // 'hospital_visit' | 'home_sample' | 'package'
+    bookingType = 'hospital_visit',
     preferredDate = '',
     preferredTime = 'সকাল (৮:০০ - ১১:০০)',
     address = '',
@@ -126,16 +204,19 @@ export async function deleteDiagnosticBooking(hospitalId = DEFAULT_HOSPITAL_ID, 
 }
 
 // ==================================================
-// ⚙️ Optional Custom Prices & Discount Settings (Cached)
+// ⚙️ Diagnostic Full CMS Settings (1 Firestore read, cached)
 // ==================================================
-export async function getDiagnosticSettings(hospitalId = DEFAULT_HOSPITAL_ID, { force = false } = {}) {
+export async function getDiagnosticSettings(
+  hospitalId = DEFAULT_HOSPITAL_ID,
+  { force = false } = {}
+) {
   if (!force && typeof localStorage !== 'undefined') {
     try {
       const raw = localStorage.getItem(SETTINGS_CACHE_KEY);
       if (raw) {
         const cached = JSON.parse(raw);
         if (cached?.ts && Date.now() - cached.ts < SETTINGS_CACHE_TTL_MS && cached.data) {
-          return cached.data;
+          return { ...DEFAULT_DIAGNOSTIC_SETTINGS, ...cached.data };
         }
       }
     } catch {
@@ -146,8 +227,8 @@ export async function getDiagnosticSettings(hospitalId = DEFAULT_HOSPITAL_ID, { 
   try {
     const snap = await getDoc(doc(db, 'hospitals', hospitalId, 'diagnosticSettings', 'data'));
     const data = snap.exists()
-      ? snap.data()
-      : { discountBannerText: 'সকল প্যাথলজি ও ডায়াগনস্টিক পরীক্ষায় আকর্ষণীয় ডিসকাউন্ট!', testPrices: {}, packagePrices: {}, hiddenSlugs: [] };
+      ? { ...DEFAULT_DIAGNOSTIC_SETTINGS, ...snap.data() }
+      : { ...DEFAULT_DIAGNOSTIC_SETTINGS };
 
     try {
       localStorage.setItem(SETTINGS_CACHE_KEY, JSON.stringify({ ts: Date.now(), data }));
@@ -156,19 +237,31 @@ export async function getDiagnosticSettings(hospitalId = DEFAULT_HOSPITAL_ID, { 
     }
     return data;
   } catch {
-    return { discountBannerText: 'সকল প্যাথলজি ও ডায়াগনস্টিক পরীক্ষায় আকর্ষণীয় ডিসকাউন্ট!', testPrices: {}, packagePrices: {}, hiddenSlugs: [] };
+    return { ...DEFAULT_DIAGNOSTIC_SETTINGS };
   }
 }
 
 export async function saveDiagnosticSettings(hospitalId = DEFAULT_HOSPITAL_ID, settings) {
   const payload = {
     discountBannerText: String(settings?.discountBannerText || '').trim(),
+    heroTitle: String(settings?.heroTitle || '').trim(),
+    heroSubtitle: String(settings?.heroSubtitle || '').trim(),
+    reportBannerTitle: String(settings?.reportBannerTitle || '').trim(),
+    reportBannerText: String(settings?.reportBannerText || '').trim(),
     testPrices: settings?.testPrices || {},
     packagePrices: settings?.packagePrices || {},
     hiddenSlugs: Array.isArray(settings?.hiddenSlugs) ? settings.hiddenSlugs : [],
+    services: Array.isArray(settings?.services) ? settings.services : null,
+    tests: Array.isArray(settings?.tests) ? settings.tests : null,
+    packages: Array.isArray(settings?.packages) ? settings.packages : null,
+    faqs: Array.isArray(settings?.faqs) ? settings.faqs : null,
     updatedAt: new Date().toISOString(),
   };
-  await setDoc(doc(db, 'hospitals', hospitalId, 'diagnosticSettings', 'data'), payload, { merge: true });
+
+  await setDoc(doc(db, 'hospitals', hospitalId, 'diagnosticSettings', 'data'), payload, {
+    merge: true,
+  });
+
   try {
     localStorage.setItem(SETTINGS_CACHE_KEY, JSON.stringify({ ts: Date.now(), data: payload }));
   } catch {
