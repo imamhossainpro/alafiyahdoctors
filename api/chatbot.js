@@ -8,6 +8,8 @@
 // ✅ Works even if FIREBASE_SERVICE_ACCOUNT is not yet configured (uses client snapshot seamlessly)
 // ✅ Friendly, positive Bangladeshi persona + multi-turn conversational serial booking
 // ==================================================
+import { DIAGNOSTIC_SERVICES, HEALTH_PACKAGES } from '../src/data/diagnosticsData.js';
+
 const DEFAULT_HOSPITAL_ID = process.env.HOSPITAL_ID || 'alafiyah_main';
 const BD_OFFSET_MS = 6 * 60 * 60 * 1000;
 const BANGLA_DAYS = ['রবিবার', 'সোমবার', 'মঙ্গলবার', 'বুধবার', 'বৃহস্পতিবার', 'শুক্রবার', 'শনিবার'];
@@ -447,6 +449,14 @@ function buildSystemInstruction(directory, websiteText, upcomingDays) {
     ? `\nআল-আফিয়াহ ওয়েবসাইট (alafiyahhospital.com) থেকে সংগৃহীত লাইভ তথ্য:\n${websiteText}\n`
     : '';
 
+  const diagnosticServiceLines = DIAGNOSTIC_SERVICES.map(
+    (s) => `- ${s.nameEn} (${s.nameBn}): ${s.shortBn} | রিপোর্ট: ${s.reportTimeBn} | প্রস্তুতি: ${s.prepBn} | লিংক: /diagnostics/${s.slug}`
+  ).join('\n');
+
+  const packageLines = HEALTH_PACKAGES.map(
+    (p) => `- ${p.titleBn} (${p.titleEn}): ${p.subtitleBn} | টেস্ট: ${p.tests.slice(0, 6).join(', ')}`
+  ).join('\n');
+
   return `আপনি "আল-আফিয়াহ কেয়ার" — চট্টগ্রাম বাকলিয়ায় অবস্থিত "আল-আফিয়াহ হসপিটাল অ্যান্ড ডায়াগনস্টিক সেন্টার"-এর একজন অত্যন্ত আন্তরিক, বিনয়ী, বন্ধুসুলভ ও পজিটিভ স্বাস্থ্য-সহায়ক।
 
 === আপনার ব্যক্তিত্ব ও আচরণ ===
@@ -470,7 +480,14 @@ function buildSystemInstruction(directory, websiteText, upcomingDays) {
 - ওয়েবসাইট: https://alafiyahhospital.com | অনলাইন সিরিয়াল: https://doctors.alafiyahhospital.com
 - ফেসবুক: https://www.facebook.com/profile.php?id=61575751396330
 - ইউটিউব: https://www.youtube.com/@AL-AFIYAH-HOSPITAL
-- সেবাসমূহ: অভিজ্ঞ বিশেষজ্ঞ চিকিৎসকদের নিয়মিত চেম্বার, আধুনিক প্যাথলজি ল্যাব, ডিজিটাল এক্স-রে, আল্ট্রাসনোগ্রাফি (USG), ইসিজি (ECG), ইকোকার্ডিওগ্রাফি (Echo) ও মানসম্মত স্বাস্থ্যসেবা।
+- সেবাসমূহ: অভিজ্ঞ বিশেষজ্ঞ চিকিৎসকদের নিয়মিত চেম্বার, আধুনিক প্যাথলজি ল্যাব, ডিজিটাল এক্স-রে, আল্ট্রাসনোগ্রাফি (USG), ইসিজি (ECG), ইকোকার্ডিওগ্রাফি (Echo), কালার ডপলার, হরমোন ও থাইরয়েড টেস্ট, হোম স্যাম্পল কালেকশন ও হেলথ চেকআপ প্যাকেজ।
+- ডায়াগনস্টিক পেজসমূহ: সকল সেবা (https://doctors.alafiyahhospital.com/diagnostics), পরীক্ষার তালিকা (https://doctors.alafiyahhospital.com/tests), হেলথ চেকআপ প্যাকেজ (https://doctors.alafiyahhospital.com/packages)।
+
+=== ডায়াগনস্টিক সেবাসমূহ (আল-আফিয়াহ ল্যাব ও ইমেজিং) ===
+${diagnosticServiceLines}
+
+=== হেলথ চেকআপ প্যাকেজ ===
+${packageLines}
 ${websiteSection}${extraNotesSection}
 === বাংলাদেশ সময় ও ক্যালেন্ডার (UTC+6) ===
 আজকের তারিখ: ${today.date} (${today.dayBn})

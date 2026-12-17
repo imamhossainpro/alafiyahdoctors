@@ -89,6 +89,50 @@
       "destination": "/api/department-preview?slug=:slug"
     },
     {
+      "source": "/diagnostics",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(?i).*(facebookexternalhit|facebot|meta-externalagent|whatsapp|twitterbot|telegrambot|linkedinbot|slackbot|discordbot|googlebot|bingbot|applebot|pinterest|skypeuripreview|viber).*"
+        }
+      ],
+      "destination": "/api/seo-page?type=diagnostics"
+    },
+    {
+      "source": "/diagnostics/:slug",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(?i).*(facebookexternalhit|facebot|meta-externalagent|whatsapp|twitterbot|telegrambot|linkedinbot|slackbot|discordbot|googlebot|bingbot|applebot|pinterest|skypeuripreview|viber).*"
+        }
+      ],
+      "destination": "/api/seo-page?type=diagnostic-detail&slug=:slug"
+    },
+    {
+      "source": "/tests",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(?i).*(facebookexternalhit|facebot|meta-externalagent|whatsapp|twitterbot|telegrambot|linkedinbot|slackbot|discordbot|googlebot|bingbot|applebot|pinterest|skypeuripreview|viber).*"
+        }
+      ],
+      "destination": "/api/seo-page?type=tests"
+    },
+    {
+      "source": "/packages",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(?i).*(facebookexternalhit|facebot|meta-externalagent|whatsapp|twitterbot|telegrambot|linkedinbot|slackbot|discordbot|googlebot|bingbot|applebot|pinterest|skypeuripreview|viber).*"
+        }
+      ],
+      "destination": "/api/seo-page?type=packages"
+    },
+    {
       "source": "/((?!api/|@|src/|node_modules/|assets/|favicon|sitemap\\.xml|robots\\.txt|llms\\.txt|.*\\.).*)",
       "destination": "/index.html"
     }

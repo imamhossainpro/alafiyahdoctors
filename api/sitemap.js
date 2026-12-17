@@ -2,7 +2,8 @@
 // ==================================================
 // 🗺️ Dynamic Google XML Sitemap (/sitemap.xml & /api/sitemap.xml)
 // ==================================================
-// ✅ Auto-includes Home, All Doctors, Booking, EVERY /department/:slug & EVERY /dr/:id
+// ✅ Auto-includes Home, All Doctors, Booking, Diagnostics, Tests, Packages,
+//    EVERY /diagnostics/:slug, EVERY /department/:slug & EVERY /dr/:id
 // ✅ Uses Firebase Admin if configured; seamlessly falls back to Firestore REST API
 // ✅ Edge-cached via Cache-Control (s-maxage=3600) — fast & zero quota waste
 // ==================================================
@@ -10,6 +11,7 @@ import {
   SITE_ORIGIN,
   getSlugForDepartment,
 } from '../src/utils/seoDepartments.js';
+import { DIAGNOSTIC_SERVICES } from '../src/data/diagnosticsData.js';
 
 const DEFAULT_HOSPITAL_ID = process.env.HOSPITAL_ID || 'alafiyah_main';
 const FIREBASE_PROJECT_ID = process.env.FIREBASE_PROJECT_ID || 'alafiyahdoctors';
@@ -98,7 +100,15 @@ export default async function handler(req, res) {
   const urls = [
     { loc: `${SITE_ORIGIN}/`, changefreq: 'daily', priority: '1.0' },
     { loc: `${SITE_ORIGIN}/all-doctors`, changefreq: 'daily', priority: '0.9' },
+    { loc: `${SITE_ORIGIN}/diagnostics`, changefreq: 'weekly', priority: '0.95' },
+    { loc: `${SITE_ORIGIN}/tests`, changefreq: 'weekly', priority: '0.9' },
+    { loc: `${SITE_ORIGIN}/packages`, changefreq: 'weekly', priority: '0.9' },
     { loc: `${SITE_ORIGIN}/booking`, changefreq: 'daily', priority: '0.9' },
+    ...DIAGNOSTIC_SERVICES.map((svc) => ({
+      loc: `${SITE_ORIGIN}/diagnostics/${encodeURIComponent(svc.slug)}`,
+      changefreq: 'weekly',
+      priority: '0.85',
+    })),
   ];
 
   const seenDeptSlugs = new Set();

@@ -3,7 +3,9 @@ Allow: /
 Disallow: /admin
 Disallow: /dashboard
 Disallow: /edit
+Disallow: /login
 Disallow: /doctor
+Disallow: /display
 Disallow: /my-bookings
 Disallow: /profile
 Disallow: /checkin

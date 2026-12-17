@@ -382,6 +382,30 @@ service cloud.firestore {
 
         allow update, delete: if isStaff(hospitalId);
       }
+
+      // ==================================================
+      // 🧪 diagnosticBookings (Public Test / Home Sample / Package Requests)
+      // ==================================================
+      match /diagnosticBookings/{bookingId} {
+        allow read, update, delete: if isStaff(hospitalId);
+
+        allow create: if request.resource.data.patientName is string
+          && request.resource.data.patientName.size() >= 2
+          && request.resource.data.patientName.size() <= 80
+          && request.resource.data.mobile is string
+          && request.resource.data.mobile.size() >= 10
+          && request.resource.data.mobile.size() <= 15
+          && request.resource.data.bookingType in ['hospital_visit', 'home_sample', 'package']
+          && request.resource.data.status == 'pending';
+      }
+
+      // ==================================================
+      // ⚙️ diagnosticSettings (Optional Prices, Discounts & Hidden Services)
+      // ==================================================
+      match /diagnosticSettings/{docId} {
+        allow read: if true;
+        allow write: if isStaff(hospitalId);
+      }
     }
 
     // ==================================================

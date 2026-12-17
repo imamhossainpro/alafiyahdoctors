@@ -15,10 +15,14 @@ const AddMobilePage = lazy(() => import('./components/AddMobilePage'));
 const UserProfile = lazy(() => import('./components/UserProfile'));
 const DoctorDashboard = lazy(() => import('./components/DoctorDashboard'));
 
-// ✅ NEW: Public All Doctors directory, Department SEO Landing & Shareable SEO Doctor Profile
+// ✅ NEW: Public All Doctors directory, Department SEO Landing, Diagnostics & Shareable SEO Doctor Profile
 const AllDoctorsPage = lazy(() => import('./AllDoctorsPage'));
 const DoctorProfilePage = lazy(() => import('./components/DoctorProfilePage'));
 const DepartmentLandingPage = lazy(() => import('./components/DepartmentLandingPage'));
+const DiagnosticsPage = lazy(() => import('./components/diagnostics/DiagnosticsPage'));
+const DiagnosticDetailPage = lazy(() => import('./components/diagnostics/DiagnosticDetailPage'));
+const TestDirectoryPage = lazy(() => import('./components/diagnostics/TestDirectoryPage'));
+const HealthPackagesPage = lazy(() => import('./components/diagnostics/HealthPackagesPage'));
 
 // ✅ NEW: Chatbot Training Page (Admin)
 const TrainChatbot = lazy(() => import('./components/admin/TrainChatbot'));
@@ -80,10 +84,14 @@ function App() {
           <Route path="/booking/:doctorId" element={<DoctorPanelBuilder />} />
           <Route path="/booking" element={<DoctorPanelBuilder />} />
 
-          {/* ✅ NEW: Public All Doctors directory, Department SEO Landing & Shareable SEO Doctor Profile */}
+          {/* ✅ NEW: Public All Doctors directory, Department SEO Landing, Diagnostics & Shareable SEO Doctor Profile */}
           <Route path="/all-doctors" element={<AllDoctorsPage />} />
           <Route path="/department/:slug" element={<DepartmentLandingPage />} />
           <Route path="/dr/:doctorId" element={<DoctorProfilePage />} />
+          <Route path="/diagnostics" element={<DiagnosticsPage />} />
+          <Route path="/diagnostics/:slug" element={<DiagnosticDetailPage />} />
+          <Route path="/tests" element={<TestDirectoryPage />} />
+          <Route path="/packages" element={<HealthPackagesPage />} />
 
           <Route path="/booking-success/:appointmentId" element={<BookingSuccess />} />
 

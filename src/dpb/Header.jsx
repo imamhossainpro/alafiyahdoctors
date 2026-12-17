@@ -9,13 +9,15 @@
 // ✅ NEW: Public "সকল ডাক্তার" link (guests + non-doctor users)
 // ✅ NEW: Chamber Override button (Admin/Sub-admin/Editor/Moderator)
 // ==================================================
-import { useNavigate } from 'react-router-dom';
+import { useState, useRef, useEffect } from 'react';
+import { useNavigate, Link } from 'react-router-dom';
 import {
   CalendarPlus, CalendarCheck, Users, LayoutDashboard, Settings,
   Shield, LogIn, LogOut, Menu, X, Stethoscope, Ticket,
-  ClipboardList, ChevronDown, ChevronRight, Ban,
+  ClipboardList, ChevronDown, ChevronRight, Ban, FlaskConical, Gift,
 } from 'lucide-react';
 import NotificationBell from '../components/NotificationBell';
+import { DIAGNOSTIC_SERVICES } from '../data/diagnosticsData';
 
 export default function Header({
   branding,
@@ -39,6 +41,18 @@ export default function Header({
   onShowOverrideModal, // ✅ নতুন প্রপ
 }) {
   const navigate = useNavigate();
+  const [diagMenuOpen, setDiagMenuOpen] = useState(false);
+  const diagMenuRef = useRef(null);
+
+  useEffect(() => {
+    const onDocClick = (e) => {
+      if (diagMenuRef.current && !diagMenuRef.current.contains(e.target)) {
+        setDiagMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onDocClick);
+    return () => document.removeEventListener('mousedown', onDocClick);
+  }, []);
 
   // ✅ "সকল ডাক্তার" only shows for guests and non-doctor users
   const showAllDoctorsLink = isGuest || !isDoctorLoggedIn;
@@ -115,6 +129,144 @@ export default function Header({
               সকল ডাক্তার
             </button>
           )}
+
+          {/* ✅ NEW: Diagnostic Services Mega-Menu (Desktop) */}
+          <div ref={diagMenuRef} style={{ position: 'relative' }}>
+            <button
+              className="header-btn btn-blue-outline"
+              onClick={() => setDiagMenuOpen((o) => !o)}
+              title="ডায়াগনস্টিক সেবা ও পরীক্ষার তালিকা"
+              type="button"
+              aria-expanded={diagMenuOpen}
+            >
+              <FlaskConical size={16} />
+              ডায়াগনস্টিক সেবা
+              <ChevronDown size={14} />
+            </button>
+
+            {diagMenuOpen && (
+              <div
+                style={{
+                  position: 'absolute',
+                  top: 'calc(100% + 10px)',
+                  right: 0,
+                  width: 'min(700px, calc(100vw - 32px))',
+                  background: '#ffffff',
+                  border: '1px solid #dbe7f3',
+                  borderRadius: 18,
+                  boxShadow: '0 20px 50px rgba(9, 38, 74, 0.18)',
+                  padding: 18,
+                  zIndex: 999,
+                  textAlign: 'left',
+                }}
+              >
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+                    gap: 6,
+                  }}
+                >
+                  {DIAGNOSTIC_SERVICES.map((svc) => (
+                    <Link
+                      key={svc.slug}
+                      to={`/diagnostics/${svc.slug}`}
+                      onClick={() => setDiagMenuOpen(false)}
+                      style={{
+                        display: 'block',
+                        padding: '8px 10px',
+                        borderRadius: 10,
+                        textDecoration: 'none',
+                        color: '#0f172a',
+                        background: '#f8fafc',
+                      }}
+                    >
+                      <div style={{ fontSize: 13, fontWeight: 700, color: '#0b2e59', lineHeight: 1.2 }}>
+                        {svc.nameEn}
+                      </div>
+                      <div style={{ fontSize: 11, color: '#64748b', marginTop: 2 }}>
+                        {svc.nameBn}
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+
+                <div
+                  style={{
+                    marginTop: 12,
+                    paddingTop: 10,
+                    borderTop: '1px solid #e2e8f0',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    flexWrap: 'wrap',
+                    gap: 12,
+                  }}
+                >
+                  <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
+                    <Link
+                      to="/diagnostics"
+                      onClick={() => setDiagMenuOpen(false)}
+                      style={{ fontSize: 13.5, fontWeight: 800, color: '#0f766e', textDecoration: 'none' }}
+                    >
+                      সকল সেবা →
+                    </Link>
+                    <Link
+                      to="/tests"
+                      onClick={() => setDiagMenuOpen(false)}
+                      style={{ fontSize: 13.5, fontWeight: 800, color: '#1c5fa8', textDecoration: 'none' }}
+                    >
+                      পরীক্ষার তালিকা →
+                    </Link>
+                  </div>
+                  <Link
+                    to="/packages"
+                    onClick={() => setDiagMenuOpen(false)}
+                    style={{ fontSize: 13, fontWeight: 800, color: '#b45309', textDecoration: 'none' }}
+                  >
+                    🎁 হেলথ চেকআপ প্যাকেজ →
+                  </Link>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* ✅ NEW: Diagnostics & Health Packages (Mobile Drawer) */}
+          <button
+            className="mobile-nav-item"
+            onClick={() => {
+              navigate('/diagnostics');
+              setMobileMenuOpen(false);
+            }}
+            type="button"
+          >
+            <FlaskConical size={18} />
+            ডায়াগনস্টিক সেবা
+          </button>
+
+          <button
+            className="mobile-nav-item"
+            onClick={() => {
+              navigate('/tests');
+              setMobileMenuOpen(false);
+            }}
+            type="button"
+          >
+            <ClipboardList size={18} />
+            সকল পরীক্ষার তালিকা
+          </button>
+
+          <button
+            className="mobile-nav-item"
+            onClick={() => {
+              navigate('/packages');
+              setMobileMenuOpen(false);
+            }}
+            type="button"
+          >
+            <Gift size={18} />
+            হেলথ চেকআপ প্যাকেজ
+          </button>
 
           {/* Panel Builder */}
           {!isGuest && (isEditor || isModerator || isSubAdmin || isAdmin) && (
@@ -320,6 +472,27 @@ export default function Header({
             )
           )}
 
+          {/* Row 2.5: Diagnostics & Packages (Mobile Bar) */}
+          <div className="mobile-button-row" style={{ marginTop: 0 }}>
+            <button
+              className="mobile-action-btn btn-blue-outline"
+              onClick={() => navigate('/diagnostics')}
+              type="button"
+            >
+              <FlaskConical size={16} />
+              <span>ডায়াগনস্টিক সেবা</span>
+              <ChevronRight size={14} />
+            </button>
+            <button
+              className="mobile-action-btn btn-gray-outline"
+              onClick={() => navigate('/tests')}
+              type="button"
+            >
+              <ClipboardList size={16} />
+              <span>পরীক্ষার তালিকা</span>
+            </button>
+          </div>
+
           {/* ✅ NEW: Chamber Override (Mobile Bar) */}
           {canManageChamber && onShowOverrideModal && (
             <button
@@ -398,6 +571,43 @@ export default function Header({
               সকল ডাক্তার
             </button>
           )}
+
+          {/* ✅ NEW: Diagnostics & Health Packages (Mobile Drawer) */}
+          <button
+            className="mobile-nav-item"
+            onClick={() => {
+              navigate('/diagnostics');
+              setMobileMenuOpen(false);
+            }}
+            type="button"
+          >
+            <FlaskConical size={18} />
+            ডায়াগনস্টিক সেবা
+          </button>
+
+          <button
+            className="mobile-nav-item"
+            onClick={() => {
+              navigate('/tests');
+              setMobileMenuOpen(false);
+            }}
+            type="button"
+          >
+            <ClipboardList size={18} />
+            সকল পরীক্ষার তালিকা
+          </button>
+
+          <button
+            className="mobile-nav-item"
+            onClick={() => {
+              navigate('/packages');
+              setMobileMenuOpen(false);
+            }}
+            type="button"
+          >
+            <Gift size={18} />
+            হেলথ চেকআপ প্যাকেজ
+          </button>
 
           {/* Panel Builder */}
           {!isGuest && (isEditor || isModerator || isSubAdmin || isAdmin) && (

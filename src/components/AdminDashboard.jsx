@@ -6,7 +6,7 @@ import { useHospital } from '../context/HospitalContext';
 import { useAuth } from '../context/AuthContext';
 import { usePermission } from '../context/PermissionContext';
 import { db, updateDoc, doc, collection, getDocs, getDoc, onSnapshot, query, where } from '../firebase';
-import { RefreshCw, Shield, FileText, Search, FileSignature, UserCheck, BarChart3, Bot, Star } from 'lucide-react';
+import { RefreshCw, Shield, FileText, Search, FileSignature, UserCheck, BarChart3, Bot, Star, FlaskConical } from 'lucide-react';
 import {
   updateAppointmentStatus,
   archiveAppointment,
@@ -37,6 +37,7 @@ const PromoManager = lazy(() => import('./admin/PromoManager'));
 const ProfileEditRequests = lazy(() => import('./admin/ProfileEditRequests'));
 const AnalyticsDashboard = lazy(() => import('./admin/AnalyticsDashboard'));
 const ReviewManager = lazy(() => import('./admin/ReviewManager'));
+const DiagnosticManager = lazy(() => import('./admin/DiagnosticManager'));
 const ChatbotAnalytics = lazy(() => import('./admin/ChatbotAnalytics'));
 
 // ==================================================
@@ -228,6 +229,7 @@ export default function AdminDashboard({ user: propUser }) {
   const [panels, setPanels] = useState([]);
   const [pendingProfileRequests, setPendingProfileRequests] = useState(0);
   const [pendingReviews, setPendingReviews] = useState(0);
+  const [pendingDiagnosticRequests, setPendingDiagnosticRequests] = useState(0);
 
   const [logUserFilter, setLogUserFilter] = useState('all');
   const [logModuleFilter, setLogModuleFilter] = useState('all');
@@ -287,8 +289,14 @@ export default function AdminDashboard({ user: propUser }) {
           where('status', '==', 'pending')
         )
       ).catch(() => null),
+      getDocs(
+        query(
+          collection(db, 'hospitals', hospitalId, 'diagnosticBookings'),
+          where('status', '==', 'pending')
+        )
+      ).catch(() => null),
     ])
-      .then(([deptSnap, panelSnap, pendingRevSnap]) => {
+      .then(([deptSnap, panelSnap, pendingRevSnap, pendingDiagSnap]) => {
         if (!mounted) return;
         const depts = deptSnap.docs
           .map((d) => ({ id: d.id, ...d.data() }))
@@ -297,6 +305,9 @@ export default function AdminDashboard({ user: propUser }) {
         setPanels(panelSnap.docs.map((d) => ({ id: d.id, ...d.data() })));
         if (pendingRevSnap) {
           setPendingReviews(pendingRevSnap.size);
+        }
+        if (pendingDiagSnap) {
+          setPendingDiagnosticRequests(pendingDiagSnap.size);
         }
       })
       .catch((err) => console.error('❌ Departments/Panels load error:', err));
@@ -799,6 +810,38 @@ export default function AdminDashboard({ user: propUser }) {
             </button>
           )}
 
+          {can('dashboard.view') && (
+            <button
+              onClick={() => { setShowArchived(false); setTab('diagnostics'); }}
+              style={{
+                padding: '8px 16px',
+                background: tab === 'diagnostics' ? '#0d9488' : '#ffffff',
+                color: tab === 'diagnostics' ? '#ffffff' : '#333333',
+                border: '1px solid #e2e8f0',
+                borderRadius: '5px',
+                cursor: 'pointer',
+                fontWeight: '600',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+              }}
+            >
+              <FlaskConical size={14} /> ডায়াগনস্টিক
+              {pendingDiagnosticRequests > 0 && (
+                <span style={{
+                  background: '#dc2626',
+                  color: '#fff',
+                  fontSize: '11px',
+                  fontWeight: 700,
+                  padding: '1px 7px',
+                  borderRadius: '999px',
+                }}>
+                  {pendingDiagnosticRequests}
+                </span>
+              )}
+            </button>
+          )}
+
           {(user?.role === 'admin' || user?.role === 'sub-admin') && (
             <button
               onClick={() => { setShowArchived(false); setTab('profile_requests'); }}
@@ -1045,6 +1088,18 @@ export default function AdminDashboard({ user: propUser }) {
               hospitalId={hospitalId}
               user={user}
               onPendingCountChange={setPendingReviews}
+            />
+          </Suspense>
+        </SafeArea>
+      )}
+
+      {tab === 'diagnostics' && can('dashboard.view') && (
+        <SafeArea>
+          <Suspense fallback={<TabLoader />}>
+            <DiagnosticManager
+              hospitalId={hospitalId}
+              user={user}
+              onPendingCountChange={setPendingDiagnosticRequests}
             />
           </Suspense>
         </SafeArea>
