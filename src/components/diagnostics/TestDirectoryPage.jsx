@@ -268,11 +268,11 @@ export default function TestDirectoryPage() {
                     )}
                   </div>
 
-                  <div className="af-dir-col" style={{ fontSize: 13.5, color: '#475569', fontWeight: 600 }}>
-                    {t.sample}
+                  <div className="af-dir-col">
+                    <span className="af-meta-pill">{t.sample}</span>
                   </div>
-                  <div className="af-dir-col" style={{ fontSize: 13.5, color: '#0f766e', fontWeight: 700 }}>
-                    {t.reportTime}
+                  <div className="af-dir-col">
+                    <span className="af-meta-pill af-meta-pill--time">{t.reportTime}</span>
                   </div>
 
                   <div className="af-dir-col" style={{ textAlign: 'right' }}>
@@ -280,13 +280,14 @@ export default function TestDirectoryPage() {
                       <strong style={{ fontSize: 15, color: '#0f172a' }}>৳{price}</strong>
                     ) : (
                       <span
-                        style={{
-                          fontSize: 12.5,
-                          fontWeight: 700,
-                          color: isPicked ? '#0f766e' : '#1c5fa8',
-                        }}
+                        className="af-row-action"
+                        style={
+                          isPicked
+                            ? { borderColor: '#0d9488', background: '#0d9488', color: '#ffffff' }
+                            : undefined
+                        }
                       >
-                        {isPicked ? 'নির্বাচিত ✓' : 'সিলেক্ট করুন'}
+                        {isPicked ? '✓ যুক্ত' : '+ যোগ'}
                       </span>
                     )}
                   </div>

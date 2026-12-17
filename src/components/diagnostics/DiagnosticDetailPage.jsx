@@ -1,6 +1,6 @@
 // src/components/diagnostics/DiagnosticDetailPage.jsx
 // ==================================================
-// 🔬 Al-Afiyah Original Service Detail Page (/diagnostics/:slug)
+// 🔬 Al-Afiyah Polished Service Detail & Interactive Test Builder (/diagnostics/:slug)
 // ==================================================
 import { useState, useEffect, useMemo } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
@@ -14,10 +14,14 @@ import {
   MessageCircle,
   Search,
   Check,
+  Plus,
   AlertTriangle,
   Share2,
   ArrowLeft,
+  ArrowRight,
+  ChevronRight,
   X,
+  Droplets,
 } from 'lucide-react';
 import DiagnosticLayout, {
   ServiceIcon,
@@ -36,6 +40,7 @@ export default function DiagnosticDetailPage() {
 
   const [catalog, setCatalog] = useState(() => resolveDiagnosticCatalog());
   const [testSearch, setTestSearch] = useState('');
+  const [listFilter, setListFilter] = useState('all'); // 'all' | 'fasting' | 'selected'
   const [selectedTestNames, setSelectedTestNames] = useState([]);
   const [bookingModal, setBookingModal] = useState({ open: false, type: 'hospital_visit' });
   const [copiedShare, setCopiedShare] = useState(false);
@@ -87,13 +92,23 @@ export default function DiagnosticDetailPage() {
     });
   }, [service]);
 
+  const fastingCount = useMemo(
+    () => allTests.filter((t) => t.fasting).length,
+    [allTests]
+  );
+
   const filteredTests = useMemo(() => {
     const q = testSearch.trim().toLowerCase();
-    if (!q) return allTests;
-    return allTests.filter((t) =>
-      `${t.name} ${t.nameBn} ${t.code} ${t.sample}`.toLowerCase().includes(q)
-    );
-  }, [allTests, testSearch]);
+    return allTests.filter((t) => {
+      if (listFilter === 'fasting' && !t.fasting) return false;
+      if (listFilter === 'selected' && !selectedTestNames.includes(t.name)) return false;
+      if (q) {
+        const hay = `${t.name} ${t.nameBn} ${t.code} ${t.sample}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [allTests, testSearch, listFilter, selectedTestNames]);
 
   const toggleTest = (testName) => {
     setSelectedTestNames((prev) =>
@@ -172,7 +187,12 @@ export default function DiagnosticDetailPage() {
               <span style={{ fontSize: 13.5, color: '#64748b' }}>› {service.nameEn}</span>
             </div>
 
-            <button type="button" onClick={handleShare} className="af-btn-outline" style={{ padding: '7px 14px', fontSize: 13.5 }}>
+            <button
+              type="button"
+              onClick={handleShare}
+              className="af-btn-outline"
+              style={{ padding: '7px 14px', fontSize: 13.5 }}
+            >
               <Share2 size={14} /> {copiedShare ? 'লিংক কপি হয়েছে!' : 'শেয়ার করুন'}
             </button>
           </div>
@@ -278,60 +298,116 @@ export default function DiagnosticDetailPage() {
           </div>
         </div>
 
-        {/* 2-Column Interactive Test Builder Workspace */}
+        {/* 2-Column Balanced Interactive Test Workspace */}
         <div className="af-detail-workspace">
-          {/* Left: Clickable Interactive Test Checklist */}
+          {/* Left: Structured Test Checklist Card */}
           <div className="af-panel" style={{ overflow: 'hidden' }}>
+            {/* Top Header + Search + Quick Sub-Filters */}
             <div
               style={{
-                padding: '20px 22px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: 14,
-                flexWrap: 'wrap',
+                padding: '20px 22px 16px',
                 background: '#f8fafc',
                 borderBottom: '1px solid #e2e8f0',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 14,
               }}
             >
-              <div>
-                <h2 style={{ fontSize: 19, marginBottom: 3 }}>
-                  উপলব্ধ পরীক্ষাসমূহ ({filteredTests.length})
-                </h2>
-                <p style={{ fontSize: 13.5, color: '#64748b' }}>
-                  প্রয়োজনীয় পরীক্ষায় ক্লিক করে সিলেক্ট করুন, ডান পাশে বুকিং লিস্ট তৈরি হবে
-                </p>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 14,
+                  flexWrap: 'wrap',
+                }}
+              >
+                <div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
+                    <h2 style={{ fontSize: 19 }}>উপলব্ধ পরীক্ষাসমূহ</h2>
+                    <span
+                      style={{
+                        fontSize: 12.5,
+                        fontWeight: 700,
+                        color: '#1c5fa8',
+                        background: '#eef5fc',
+                        border: '1px solid #c8def5',
+                        padding: '2px 10px',
+                        borderRadius: 999,
+                      }}
+                    >
+                      {filteredTests.length}টি
+                    </span>
+                  </div>
+                  <p style={{ fontSize: 13.5, color: '#64748b', marginTop: 3 }}>
+                    প্রয়োজনীয় পরীক্ষায় ক্লিক করে সিলেক্ট করুন, ডান পাশে বুকিং লিস্ট তৈরি হবে
+                  </p>
+                </div>
+
+                {allTests.length > 4 && (
+                  <div style={{ position: 'relative', minWidth: 230, flex: '0 1 250px' }}>
+                    <Search
+                      size={15}
+                      color="#64748b"
+                      style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)' }}
+                    />
+                    <input
+                      type="text"
+                      placeholder="পরীক্ষা বা কোড খুঁজুন..."
+                      value={testSearch}
+                      onChange={(e) => setTestSearch(e.target.value)}
+                      style={{
+                        width: '100%',
+                        padding: '9px 12px 9px 36px',
+                        borderRadius: 11,
+                        border: '1.5px solid #cbd5e1',
+                        fontSize: 13.5,
+                        background: '#ffffff',
+                        color: '#0f172a',
+                        outline: 'none',
+                      }}
+                    />
+                  </div>
+                )}
               </div>
 
-              {allTests.length > 4 && (
-                <div style={{ position: 'relative', minWidth: 210 }}>
-                  <Search
-                    size={15}
-                    color="#64748b"
-                    style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)' }}
-                  />
-                  <input
-                    type="text"
-                    placeholder="পরীক্ষা খুঁজুন..."
-                    value={testSearch}
-                    onChange={(e) => setTestSearch(e.target.value)}
-                    style={{
-                      width: '100%',
-                      padding: '8.5px 12px 8.5px 34px',
-                      borderRadius: 10,
-                      border: '1.5px solid #cbd5e1',
-                      fontSize: 13.5,
-                      background: '#ffffff',
-                      outline: 'none',
-                    }}
-                  />
+              {/* Clean Sub-Filter Pills */}
+              {allTests.length > 0 && (
+                <div className="af-subfilter-row">
+                  <button
+                    type="button"
+                    className={`af-subfilter-btn ${listFilter === 'all' ? 'active' : ''}`}
+                    onClick={() => setListFilter('all')}
+                  >
+                    সব ({allTests.length})
+                  </button>
+                  {fastingCount > 0 && (
+                    <button
+                      type="button"
+                      className={`af-subfilter-btn ${listFilter === 'fasting' ? 'active' : ''}`}
+                      onClick={() => setListFilter('fasting')}
+                    >
+                      খালি পেটে ({fastingCount})
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className={`af-subfilter-btn ${listFilter === 'selected' ? 'active' : ''}`}
+                    onClick={() => setListFilter('selected')}
+                  >
+                    নির্বাচিত ({selectedTestNames.length})
+                  </button>
                 </div>
               )}
             </div>
 
             {allTests.length === 0 ? (
-              <div style={{ padding: 32, textAlign: 'center', color: '#475569' }}>
+              <div style={{ padding: 36, textAlign: 'center', color: '#475569' }}>
                 এই সেবার জন্য সরাসরি ডান পাশ থেকে বুকিং করুন অথবা কল করুন: ০১৮৮৬-৭৭৬৫১২।
+              </div>
+            ) : filteredTests.length === 0 ? (
+              <div style={{ padding: 36, textAlign: 'center', color: '#64748b', fontSize: 14.5 }}>
+                এই ফিল্টারে কোনো পরীক্ষা নেই।
               </div>
             ) : (
               <div>
@@ -344,13 +420,16 @@ export default function DiagnosticDetailPage() {
                       className={`af-test-row ${isPicked ? 'selected' : ''}`}
                       onClick={() => toggleTest(t.name)}
                     >
-                      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 14, flex: 1, minWidth: 220 }}>
+                      {/* Left: Checkbox + Name + Bengali Subtitle */}
+                      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 13, flex: 1, minWidth: 210 }}>
                         <div className={`af-checkbox ${isPicked ? 'checked' : ''}`} style={{ marginTop: 2 }}>
-                          {isPicked && <Check size={14} strokeWidth={3} />}
+                          {isPicked && <Check size={13} strokeWidth={3} />}
                         </div>
-                        <div>
+                        <div style={{ minWidth: 0 }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                            <strong style={{ fontSize: 15, color: '#0f172a' }}>{t.name}</strong>
+                            <strong style={{ fontSize: 15, color: '#0f172a', lineHeight: 1.3 }}>
+                              {t.name}
+                            </strong>
                             <span
                               style={{
                                 fontSize: 11.5,
@@ -363,22 +442,36 @@ export default function DiagnosticDetailPage() {
                             >
                               {t.code}
                             </span>
+                          </div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 4 }}>
+                            <span style={{ fontSize: 13.5, color: '#475569' }}>{t.nameBn}</span>
                             {t.fasting && (
-                              <span className="af-fasting-tag">
-                                <AlertTriangle size={12} /> খালি পেটে আসতে হবে
+                              <span className="af-fasting-tag" style={{ padding: '2px 8px', fontSize: 11.5 }}>
+                                <AlertTriangle size={11} /> খালি পেটে
                               </span>
                             )}
-                          </div>
-                          <div style={{ fontSize: 13.5, color: '#475569', marginTop: 3 }}>
-                            {t.nameBn} · <span style={{ color: '#1c5fa8', fontWeight: 600 }}>নমুনা: {t.sample}</span> ·{' '}
-                            <span style={{ color: '#0d9488', fontWeight: 600 }}>রিপোর্ট: {t.reportTime}</span>
                           </div>
                         </div>
                       </div>
 
-                      {customPrice ? (
-                        <strong style={{ fontSize: 15.5, color: '#0f172a', flexShrink: 0 }}>৳{customPrice}</strong>
-                      ) : null}
+                      {/* Right: Aligned Structured Pills (Sample, Report Time, Price, Select Button) */}
+                      <div className="af-test-meta-right">
+                        <span className="af-meta-pill">
+                          <Droplets size={12} color="#64748b" /> {t.sample}
+                        </span>
+                        <span className="af-meta-pill af-meta-pill--time">
+                          <Clock size={12} color="#0f766e" /> {t.reportTime}
+                        </span>
+                        {customPrice ? (
+                          <strong style={{ fontSize: 14.5, color: '#0f172a', padding: '0 4px' }}>
+                            ৳{customPrice}
+                          </strong>
+                        ) : null}
+                        <span className="af-row-action">
+                          {isPicked ? <Check size={13} strokeWidth={3} /> : <Plus size={13} />}
+                          {isPicked ? 'যুক্ত' : 'যোগ'}
+                        </span>
+                      </div>
                     </div>
                   );
                 })}
@@ -386,23 +479,49 @@ export default function DiagnosticDetailPage() {
             )}
           </div>
 
-          {/* Right Sticky Interactive Booking Cart Sidebar */}
+          {/* Right Sticky Clean Booking Summary Sidebar */}
           <aside className="af-sidebar">
-            <div className="af-panel" style={{ padding: 24 }}>
-              <h3 style={{ fontSize: 18.5, marginBottom: 6 }}>টেস্ট বুকিং ও মূল্য জানুন</h3>
-              <p style={{ fontSize: 13.5, color: '#64748b', lineHeight: 1.6, marginBottom: 16 }}>
-                বাম পাশ থেকে পরীক্ষা সিলেক্ট করে বুক করুন—আমরা কল করে ডিসকাউন্টেড মূল্য জানিয়ে দেব।
+            <div className="af-panel" style={{ padding: 22 }}>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 10,
+                  marginBottom: 6,
+                }}
+              >
+                <h3 style={{ fontSize: 18 }}>টেস্ট বুকিং ও মূল্য</h3>
+                {selectedTestNames.length > 0 && (
+                  <span
+                    style={{
+                      fontSize: 12,
+                      fontWeight: 700,
+                      color: '#0f766e',
+                      background: '#ecfdf8',
+                      border: '1px solid #b8ece0',
+                      padding: '3px 10px',
+                      borderRadius: 999,
+                    }}
+                  >
+                    {selectedTestNames.length}টি নির্বাচিত
+                  </span>
+                )}
+              </div>
+
+              <p style={{ fontSize: 13.5, color: '#64748b', lineHeight: 1.55, marginBottom: 16 }}>
+                পরীক্ষা সিলেক্ট করে বুক করুন—আমাদের প্রতিনিধি কল করে ডিসকাউন্টেড মূল্য নিশ্চিত করবেন।
               </p>
 
-              {/* Live Selected Tests Preview inside Sidebar */}
-              {selectedTestNames.length > 0 && (
+              {/* Clean Numbered Selected List OR Empty Helper Box */}
+              {selectedTestNames.length > 0 ? (
                 <div
                   style={{
                     marginBottom: 16,
                     padding: 12,
-                    borderRadius: 12,
-                    background: '#ecfdf8',
-                    border: '1px solid #b8ece0',
+                    borderRadius: 14,
+                    background: '#f3fcf9',
+                    border: '1px solid #ccf2e7',
                   }}
                 >
                   <div
@@ -410,13 +529,13 @@ export default function DiagnosticDetailPage() {
                       display: 'flex',
                       justifyContent: 'space-between',
                       alignItems: 'center',
-                      fontSize: 13,
+                      fontSize: 12.5,
                       fontWeight: 700,
                       color: '#0f766e',
                       marginBottom: 8,
                     }}
                   >
-                    <span>নির্বাচিত পরীক্ষা ({selectedTestNames.length})</span>
+                    <span>নির্বাচিত পরীক্ষাসমূহ</span>
                     <button
                       type="button"
                       onClick={() => setSelectedTestNames([])}
@@ -432,102 +551,180 @@ export default function DiagnosticDetailPage() {
                       সব মুছুন
                     </button>
                   </div>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                    {selectedTestNames.map((name) => (
-                      <span
-                        key={name}
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: 5,
-                          fontSize: 12,
-                          fontWeight: 600,
-                          background: '#ffffff',
-                          color: '#0f172a',
-                          border: '1px solid #cbd5e1',
-                          padding: '3px 9px',
-                          borderRadius: 999,
-                        }}
-                      >
-                        {name}
-                        <X
-                          size={12}
-                          style={{ cursor: 'pointer', color: '#64748b' }}
+
+                  <div className="af-cart-list">
+                    {selectedTestNames.map((name, i) => (
+                      <div key={name} className="af-cart-item">
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+                          <span className="af-cart-num">{i + 1}</span>
+                          <span
+                            style={{
+                              fontWeight: 600,
+                              whiteSpace: 'nowrap',
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                            }}
+                            title={name}
+                          >
+                            {name}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          className="af-cart-remove"
+                          aria-label={`${name} সরান`}
                           onClick={() => toggleTest(name)}
-                        />
-                      </span>
+                        >
+                          <X size={14} />
+                        </button>
+                      </div>
                     ))}
                   </div>
                 </div>
+              ) : (
+                <div
+                  style={{
+                    marginBottom: 16,
+                    padding: '12px 14px',
+                    borderRadius: 12,
+                    background: '#f8fafc',
+                    border: '1px dashed #cbd5e1',
+                    fontSize: 13,
+                    color: '#64748b',
+                    lineHeight: 1.55,
+                  }}
+                >
+                  বাম তালিকা থেকে আপনার প্রয়োজনীয় পরীক্ষাগুলোতে ক্লিক করুন অথবা সরাসরি নিচে বুক করুন।
+                </div>
               )}
 
+              {/* Refined Button Hierarchy: 1 Primary + 2-Col Secondary Row + Subtle Hotline */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                 <button
                   type="button"
                   className="af-btn-primary"
                   onClick={() => setBookingModal({ open: true, type: 'hospital_visit' })}
-                  style={{ width: '100%', padding: '12px 16px' }}
+                  style={{ width: '100%', padding: '12.5px 16px', fontSize: 14.5 }}
                 >
-                  <CalendarCheck size={16} /> এখনই ল্যাব বুক করুন
+                  <CalendarCheck size={17} />
+                  {selectedTestNames.length > 0
+                    ? `${selectedTestNames.length}টি পরীক্ষা বুক করুন`
+                    : 'এখনই ল্যাব বুক করুন'}
                 </button>
 
-                <button
-                  type="button"
-                  className="af-btn-emerald"
-                  onClick={() => setBookingModal({ open: true, type: 'home_sample' })}
-                  style={{ width: '100%', padding: '11.5px 16px' }}
-                >
-                  <Home size={16} /> হোম স্যাম্পল কালেকশন
-                </button>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                  <button
+                    type="button"
+                    onClick={() => setBookingModal({ open: true, type: 'home_sample' })}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 6,
+                      padding: '10px 10px',
+                      borderRadius: 11,
+                      border: '1.5px solid #b8ece0',
+                      background: '#ecfdf8',
+                      color: '#0f766e',
+                      fontWeight: 700,
+                      fontSize: 13,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <Home size={15} /> হোম স্যাম্পল
+                  </button>
 
+                  <a
+                    href={`https://wa.me/8801886776512?text=${encodeURIComponent(
+                      `আসসালামু আলাইকুম! আমি আল-আফিয়াহ হসপিটালে ${service.nameEn} (${service.nameBn})${
+                        selectedTestNames.length ? ` — ${selectedTestNames.join(', ')}` : ''
+                      } সম্পর্কে জানতে চাই।`
+                    )}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 6,
+                      padding: '10px 10px',
+                      borderRadius: 11,
+                      border: '1.5px solid #bbf7d0',
+                      background: '#f0fdf4',
+                      color: '#15803d',
+                      fontWeight: 700,
+                      fontSize: 13,
+                      textDecoration: 'none',
+                    }}
+                  >
+                    <MessageCircle size={15} /> WhatsApp
+                  </a>
+                </div>
+
+                {/* Subtle Clean Hotline Bar */}
                 <a
-                  href={`https://wa.me/8801886776512?text=${encodeURIComponent(
-                    `আসসালামু আলাইকুম! আমি আল-আফিয়াহ হসপিটালে ${service.nameEn} (${service.nameBn})${
-                      selectedTestNames.length ? ` — ${selectedTestNames.join(', ')}` : ''
-                    } সম্পর্কে জানতে চাই।`
-                  )}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  href="tel:01886776512"
                   style={{
-                    width: '100%',
-                    padding: '10.5px 16px',
+                    marginTop: 4,
+                    padding: '11px 14px',
                     borderRadius: 12,
-                    background: '#f0fdf4',
-                    border: '1px solid #bbf7d0',
-                    color: '#15803d',
-                    fontWeight: 700,
-                    fontSize: 14,
-                    textDecoration: 'none',
+                    background: '#f8fafc',
+                    border: '1px solid #e2e8f0',
                     display: 'flex',
                     alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: 7,
+                    justifyContent: 'space-between',
+                    textDecoration: 'none',
+                    color: '#0f172a',
                   }}
                 >
-                  <MessageCircle size={16} /> WhatsApp-এ প্রেসক্রিপশন পাঠান
-                </a>
-
-                <a href="tel:01886776512" className="af-btn-outline" style={{ width: '100%' }}>
-                  <PhoneCall size={15} color="#1c5fa8" /> কল করুন: ০১৮৮৬-৭৭৬৫১২
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 13, color: '#475569', fontWeight: 600 }}>
+                    <PhoneCall size={15} color="#1c5fa8" /> সরাসরি হটলাইন
+                  </span>
+                  <strong style={{ fontSize: 14, color: '#1c5fa8' }}>০১৮৮৬-৭৭৬৫১২</strong>
                 </a>
               </div>
             </div>
 
-            {/* Compact Other Departments Pill Box */}
-            <div className="af-panel" style={{ padding: 20 }}>
-              <h3 style={{ fontSize: 15.5, marginBottom: 12 }}>অন্যান্য ডায়াগনস্টিক বিভাগ</h3>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 7 }}>
-                {otherServices.map((s) => (
-                  <Link
-                    key={s.slug}
-                    to={`/diagnostics/${s.slug}`}
-                    className="af-quick-tag"
-                    style={{ padding: '6px 12px', fontSize: 13 }}
-                  >
-                    {s.nameEn}
+            {/* Clean Structured "Other Departments" List */}
+            <div className="af-panel" style={{ padding: '18px 18px 14px' }}>
+              <h3 style={{ fontSize: 16, marginBottom: 10, paddingLeft: 4 }}>
+                অন্যান্য ডায়াগনস্টিক বিভাগ
+              </h3>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                {otherServices.slice(0, 7).map((s) => (
+                  <Link key={s.slug} to={`/diagnostics/${s.slug}`} className="af-dept-list-link">
+                    <div
+                      className="af-dept-list-icon"
+                      style={{ background: `${s.color}14`, color: s.color }}
+                    >
+                      <ServiceIcon name={s.icon} size={16} color={s.color} />
+                    </div>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontSize: 13.5, fontWeight: 700, lineHeight: 1.2 }}>{s.nameEn}</div>
+                      <div style={{ fontSize: 11.5, color: '#64748b', marginTop: 1 }}>{s.nameBn}</div>
+                    </div>
+                    <ChevronRight size={15} color="#94a3b8" />
                   </Link>
                 ))}
               </div>
+              <Link
+                to="/diagnostics"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 6,
+                  marginTop: 10,
+                  paddingTop: 11,
+                  borderTop: '1px solid #f1f5f9',
+                  fontSize: 13.5,
+                  fontWeight: 700,
+                  color: '#1c5fa8',
+                  textDecoration: 'none',
+                }}
+              >
+                সব {catalog.visibleServices.length}টি বিভাগ দেখুন <ArrowRight size={14} />
+              </Link>
             </div>
           </aside>
         </div>
