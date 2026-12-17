@@ -1201,7 +1201,8 @@ export default function ChatbotWidget() {
         @keyframes bounceIn { 0% { transform: scale(0); } 50% { transform: scale(1.2); } 100% { transform: scale(1); } }
         @keyframes popUpFade { 0% { opacity: 0; transform: translateY(10px) scale(0.95); } 100% { opacity: 1; transform: translateY(0) scale(1); } }
         @keyframes pulseMic { 0%, 100% { box-shadow: 0 0 0 0 rgba(220,38,38,0.4); } 50% { box-shadow: 0 0 0 7px rgba(220,38,38,0); } }
-        @media (max-width: 480px) { .chat-window { width: 100vw; height: 100dvh; right: 0 !important; bottom: 0 !important; border-radius: 0; border: none; } .chat-popup { bottom: 86px; right: 16px; } }
+        @media (max-width: 920px) { .chat-fab { bottom: max(84px, calc(env(safe-area-inset-bottom, 0px) + 84px)); right: 14px; } .chat-popup { bottom: max(144px, calc(env(safe-area-inset-bottom, 0px) + 144px)); right: 14px; } }
+        @media (max-width: 480px) { .chat-window { width: 100vw; height: 100dvh; right: 0 !important; bottom: 0 !important; border-radius: 0; border: none; } }
       `}</style>
 
       {isOpen && (

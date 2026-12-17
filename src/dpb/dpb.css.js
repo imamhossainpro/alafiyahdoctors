@@ -63,42 +63,48 @@ export const DPB_CSS = `
 .dpb .save-indicator{font-size:12.5px;color:#6b7280;white-space:nowrap;}
 
 /* ==================================================
-   ✅ MOBILE QUICK-CHIP STRIP (Compact 1-Line Scrollable Bar)
-   Shows only on mobile (< 900px) — keeps doctor panel visible immediately
+   ✅ MOBILE APP CALL PILL (Top Header Right on Mobile)
    ================================================== */
-.dpb .mobile-button-bar{display:none;align-items:center;gap:8px;padding:9px 14px;background:#ffffff;border-bottom:1px solid #e2e8f0;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;}
-.dpb .mobile-button-bar::-webkit-scrollbar{display:none;}
-
-.dpb .mobile-chip-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 13px;border-radius:999px;font-size:13px;font-weight:700;font-family:'Hind Siliguri','Noto Sans Bengali',Arial,sans-serif;cursor:pointer;transition:all 0.16s ease;border:1.5px solid #e2e8f0;background:#f8fafc;color:#334155;white-space:nowrap;flex-shrink:0;text-decoration:none;}
-.dpb .mobile-chip-btn svg{flex-shrink:0;}
-.dpb .mobile-chip-btn.is-primary{background:linear-gradient(135deg,#0f766e 0%,#0d9488 100%);color:#ffffff;border-color:transparent;box-shadow:0 3px 10px -3px rgba(15,118,110,0.45);}
-.dpb .mobile-chip-btn.is-blue{background:#eef5fc;color:#1c5fa8;border-color:#c8def5;}
-.dpb .mobile-chip-btn.is-danger{background:#fef2f2;color:#dc2626;border-color:#fecaca;}
+.dpb .mobile-call-pill{display:none;align-items:center;gap:5px;padding:7px 12px;border-radius:10px;background:#ecfdf8;border:1px solid #b8ece0;color:#0f766e;font-size:12.5px;font-weight:700;text-decoration:none;white-space:nowrap;flex-shrink:0;}
 
 /* ==================================================
-   ✅ MOBILE MENU (Hamburger Drawer)
+   ✅ NATIVE APP-STYLE 5-TAB BOTTOM NAVIGATION BAR
+   Shows only on mobile (< 920px) · Hidden in print
    ================================================== */
-.dpb .mobile-menu-btn{display:none;align-items:center;justify-content:center;width:44px;height:44px;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:10px;cursor:pointer;color:#1c5fa8;transition:all 0.2s;flex-shrink:0;}
+.dpb .mobile-app-bottom-nav{display:none;position:fixed;left:0;right:0;bottom:0;z-index:85;background:rgba(255,255,255,0.96);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid #e2e8f0;box-shadow:0 -6px 24px rgba(15,23,42,0.08);padding:6px 6px calc(8px + env(safe-area-inset-bottom, 0px));grid-template-columns:repeat(5, minmax(0, 1fr));align-items:end;text-align:center;}
+.dpb .mnav-tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:4px 2px;border:none;background:transparent;color:#64748b;font-size:11px;font-weight:600;font-family:'Hind Siliguri','Noto Sans Bengali',Arial,sans-serif;cursor:pointer;text-decoration:none;transition:color 0.15s ease;}
+.dpb .mnav-tab.is-active{color:#1c5fa8;font-weight:800;}
+.dpb .mnav-center-wrap{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;margin-top:-22px;}
+.dpb .mnav-center-fab{width:48px;height:48px;border-radius:16px;border:3px solid #ffffff;background:linear-gradient(135deg,#0f766e 0%,#0d9488 100%);color:#ffffff;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 20px -4px rgba(13,148,136,0.55);cursor:pointer;transition:transform 0.15s ease;}
+.dpb .mnav-center-fab:active{transform:scale(0.94);}
+.dpb .mnav-center-label{font-size:11px;font-weight:800;color:#0f766e;margin-top:2px;line-height:1.1;}
+
+/* ==================================================
+   ✅ APP-STYLE SLIDE-UP BOTTOM SHEET MENU
+   ================================================== */
+.dpb .mobile-menu-btn{display:none;align-items:center;justify-content:center;width:40px;height:40px;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:10px;cursor:pointer;color:#1c5fa8;transition:all 0.2s;flex-shrink:0;}
 .dpb .mobile-menu-btn:hover{background:#e2e8f0;}
 
-.dpb .mobile-nav-overlay{display:none;position:fixed;inset:0;background:rgba(15,23,42,0.5);z-index:100;}
+.dpb .mobile-nav-overlay{display:none;position:fixed;inset:0;background:rgba(15,23,42,0.5);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);z-index:110;}
 .dpb .mobile-nav-overlay.is-open{display:block;}
 
-.dpb .mobile-nav-panel{position:fixed;top:0;right:0;height:100vh;width:290px;max-width:88vw;background:#fff;z-index:101;padding:20px;box-shadow:-10px 0 30px rgba(15,23,42,0.2);transform:translateX(100%);visibility:hidden;transition:transform 0.25s ease,visibility 0.25s ease;overflow-y:auto;box-sizing:border-box;}
-.dpb .mobile-nav-panel.is-open{transform:translateX(0);visibility:visible;}
+.dpb .mobile-nav-panel{position:fixed;left:0;right:0;bottom:0;max-height:84vh;background:#ffffff;z-index:111;padding:12px 18px calc(22px + env(safe-area-inset-bottom, 0px));border-radius:24px 24px 0 0;box-shadow:0 -16px 44px rgba(15,23,42,0.22);transform:translateY(105%);visibility:hidden;transition:transform 0.26s cubic-bezier(0.22,1,0.36,1),visibility 0.26s ease;overflow-y:auto;box-sizing:border-box;}
+.dpb .mobile-nav-panel.is-open{transform:translateY(0);visibility:visible;}
+.dpb .mobile-sheet-handle{width:42px;height:4px;border-radius:999px;background:#cbd5e1;margin:0 auto 12px;}
 
-.dpb .mobile-nav-header{display:flex;align-items:center;justify-content:space-between;padding-bottom:16px;border-bottom:1px solid #e2e6ee;margin-bottom:16px;}
-.dpb .mobile-nav-title{font-size:16px;font-weight:700;color:#1c5fa8;}
-.dpb .mobile-nav-close{width:38px;height:38px;display:flex;align-items:center;justify-content:center;background:#f1f5f9;border:none;border-radius:8px;cursor:pointer;color:#475569;}
+.dpb .mobile-nav-header{display:flex;align-items:center;justify-content:space-between;padding-bottom:12px;border-bottom:1px solid #e2e8f0;margin-bottom:14px;}
+.dpb .mobile-nav-title{font-size:16.5px;font-weight:800;color:#0f172a;}
+.dpb .mobile-nav-close{width:34px;height:34px;display:flex;align-items:center;justify-content:center;background:#f1f5f9;border:none;border-radius:10px;cursor:pointer;color:#475569;}
 .dpb .mobile-nav-close:hover{background:#e2e8f0;}
 
-.dpb .mobile-nav-items{display:flex;flex-direction:column;gap:8px;}
-.dpb .mobile-nav-item{display:flex;align-items:center;gap:12px;padding:13px 14px;background:transparent;border:none;border-radius:10px;font-size:14.5px;font-weight:600;color:#475569;text-align:left;cursor:pointer;font-family:inherit;width:100%;box-sizing:border-box;}
-.dpb .mobile-nav-item:hover{background:#f1f5f9;color:#1c5fa8;}
-.dpb .mobile-nav-item.is-active{background:#1c5fa8;color:#fff;}
-.dpb .mobile-nav-item.booking-item{background:linear-gradient(135deg,#0f766e,#0d7d73);color:#fff;font-weight:700;}
-.dpb .mobile-nav-item.booking-item:hover{background:linear-gradient(135deg,#115e59,#0f766e);}
-.dpb .mobile-nav-item svg{flex-shrink:0;}
+.dpb .mobile-sheet-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;}
+.dpb .mobile-sheet-tile{display:flex;align-items:center;gap:9px;padding:12px 12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:13px;font-size:13.5px;font-weight:700;color:#1e293b;text-align:left;cursor:pointer;font-family:inherit;text-decoration:none;transition:background 0.15s,border-color 0.15s;}
+.dpb .mobile-sheet-tile:active{background:#eef5fc;border-color:#c8def5;}
+.dpb .mobile-sheet-tile.is-active{background:#eef5fc;border-color:#1c5fa8;color:#1c5fa8;}
+.dpb .mobile-sheet-tile.is-teal{background:#ecfdf8;border-color:#b8ece0;color:#0f766e;}
+.dpb .mobile-sheet-tile.is-danger{background:#fef2f2;border-color:#fecaca;color:#dc2626;}
+.dpb .mobile-sheet-tile svg{flex-shrink:0;}
+.dpb .mobile-sheet-account{margin-top:14px;padding-top:12px;border-top:1px solid #e2e8f0;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;}
 
 /* ==================================================
    ✅ PANEL SWITCHER
@@ -344,16 +350,17 @@ export const DPB_CSS = `
 }
 
 /* ==================================================
-   ✅ RESPONSIVE — Mobile (< 920px)
+   ✅ RESPONSIVE — Mobile (< 920px) Native App Shell
    ================================================== */
 @media (max-width: 920px) {
-  /* Show hamburger */
-  .dpb .mobile-menu-btn{display:flex;}
-  /* Show compact 1-line quick-chip bar */
-  .dpb .mobile-button-bar{display:flex;}
+  /* Bottom clearance so content never hides behind fixed 5-tab bar */
+  .dpb{padding-bottom:calc(82px + env(safe-area-inset-bottom, 0px));}
+  /* Show mobile call pill & 5-tab bottom bar */
+  .dpb .mobile-call-pill{display:inline-flex;}
+  .dpb .mobile-app-bottom-nav{display:grid;}
   /* Hide desktop center pill & desktop actions */
   .dpb .topbar-center-pill,.dpb .topbar-actions{display:none;}
-  /* Compact header */
+  /* Compact native-app header */
   .dpb .topbar{padding:10px 14px;gap:10px;}
   .dpb .hospital-brand-name{font-size:15.5px;}
   .dpb .hospital-brand-sub{display:block;font-size:10.5px;}

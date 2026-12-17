@@ -11,7 +11,7 @@
 // ==================================================
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Users, Loader2, AlertCircle, Search, Stethoscope, ArrowLeft, Home, FlaskConical } from 'lucide-react';
+import { Users, Loader2, AlertCircle, Search, Stethoscope, ArrowLeft, Home, FlaskConical, CalendarCheck, CalendarPlus, Gift } from 'lucide-react';
 import { getSlugForDepartment } from './utils/seoDepartments';
 
 import hospitalBg from './assets/hospital.jpg';
@@ -98,6 +98,18 @@ const ALL_DOCTORS_CSS = `
   display:flex;
   align-items:center;
   gap:8px;
+}
+
+/* ===== Native Mobile App 5-Tab Bottom Bar on AllDoctorsPage ===== */
+.ad-bottom-nav{display:none;position:fixed;left:0;right:0;bottom:0;z-index:85;background:rgba(255,255,255,0.96);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid #e2e8f0;box-shadow:0 -6px 24px rgba(15,23,42,0.08);padding:6px 6px calc(8px + env(safe-area-inset-bottom, 0px));grid-template-columns:repeat(5, minmax(0, 1fr));align-items:end;text-align:center;}
+.ad-bnav-tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:4px 2px;color:#64748b;font-size:11px;font-weight:600;text-decoration:none;}
+.ad-bnav-tab.active{color:#1c5fa8;font-weight:800;}
+.ad-bnav-center{display:flex;flex-direction:column;align-items:center;margin-top:-22px;text-decoration:none;}
+.ad-bnav-fab{width:48px;height:48px;border-radius:16px;border:3px solid #ffffff;background:linear-gradient(135deg,#0f766e 0%,#0d9488 100%);color:#ffffff;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 20px -4px rgba(13,148,136,0.55);}
+.ad-bnav-lbl{font-size:11px;font-weight:800;color:#0f766e;margin-top:2px;line-height:1.1;}
+@media (max-width:920px){
+  .ad-page{padding-bottom:calc(96px + env(safe-area-inset-bottom, 0px));}
+  .ad-bottom-nav{display:grid;}
 }
 
 /* ===== Page shell ===== */
@@ -851,6 +863,30 @@ export default function AllDoctorsPage() {
           </>
         )}
       </div>
+
+      {/* ============ Native Mobile App 5-Tab Bottom Bar ============ */}
+      <nav className="ad-bottom-nav" aria-label="মোবাইল অ্যাপ নেভিগেশন">
+        <Link to="/" className="ad-bnav-tab">
+          <CalendarCheck size={20} />
+          <span>আজকের</span>
+        </Link>
+        <Link to="/all-doctors" className="ad-bnav-tab active">
+          <Users size={20} />
+          <span>ডাক্তার</span>
+        </Link>
+        <Link to="/booking" className="ad-bnav-center" aria-label="সিরিয়াল নিন">
+          <span className="ad-bnav-fab"><CalendarPlus size={22} /></span>
+          <span className="ad-bnav-lbl">সিরিয়াল</span>
+        </Link>
+        <Link to="/diagnostics" className="ad-bnav-tab">
+          <FlaskConical size={20} />
+          <span>টেস্ট</span>
+        </Link>
+        <Link to="/packages" className="ad-bnav-tab">
+          <Gift size={20} />
+          <span>প্যাকেজ</span>
+        </Link>
+      </nav>
 
       {/* ============ Detail Modal ============ */}
       {detailDoctor && (
