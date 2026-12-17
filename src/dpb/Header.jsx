@@ -159,14 +159,14 @@ export default function Header({
                 <div
                   style={{
                     position: 'absolute',
-                    top: 'calc(100% + 10px)',
+                    top: 'calc(100% + 12px)',
                     right: 0,
-                    width: 'min(700px, calc(100vw - 32px))',
+                    width: 'min(740px, calc(100vw - 32px))',
                     background: '#ffffff',
-                    border: '1px solid #dbe7f3',
-                    borderRadius: 16,
-                    boxShadow: '0 20px 50px rgba(9, 38, 74, 0.18)',
-                    padding: 16,
+                    border: '1px solid #e3ecee',
+                    borderRadius: 20,
+                    boxShadow: '0 24px 56px -16px rgba(10, 46, 61, 0.22)',
+                    padding: 20,
                     zIndex: 999,
                     textAlign: 'left',
                   }}
@@ -175,7 +175,7 @@ export default function Header({
                     style={{
                       display: 'grid',
                       gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
-                      gap: 6,
+                      gap: 8,
                     }}
                   >
                     {DIAGNOSTIC_SERVICES.map((svc) => (
@@ -183,19 +183,17 @@ export default function Header({
                         key={svc.slug}
                         to={`/diagnostics/${svc.slug}`}
                         onClick={() => setDiagMenuOpen(false)}
+                        className="nav-dropdown-item"
                         style={{
                           display: 'block',
-                          padding: '8px 10px',
-                          borderRadius: 10,
-                          textDecoration: 'none',
-                          color: '#0f172a',
-                          background: '#f8fafc',
+                          padding: '10px 12px',
+                          borderRadius: 11,
                         }}
                       >
-                        <div style={{ fontSize: 13, fontWeight: 700, color: '#0b2e59', lineHeight: 1.2 }}>
+                        <div style={{ fontSize: 13.5, fontWeight: 700, color: '#0f2433', lineHeight: 1.25 }}>
                           {svc.nameEn}
                         </div>
-                        <div style={{ fontSize: 11, color: '#64748b', marginTop: 2 }}>
+                        <div style={{ fontSize: 12, color: '#64748b', marginTop: 2, fontWeight: 500 }}>
                           {svc.nameBn}
                         </div>
                       </Link>
@@ -204,28 +202,28 @@ export default function Header({
 
                   <div
                     style={{
-                      marginTop: 12,
-                      paddingTop: 10,
-                      borderTop: '1px solid #e2e8f0',
+                      marginTop: 14,
+                      paddingTop: 12,
+                      borderTop: '1px solid #e3ecee',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'space-between',
                       flexWrap: 'wrap',
-                      gap: 12,
+                      gap: 14,
                     }}
                   >
-                    <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
+                    <div style={{ display: 'flex', gap: 18, flexWrap: 'wrap' }}>
                       <Link
                         to="/diagnostics"
                         onClick={() => setDiagMenuOpen(false)}
-                        style={{ fontSize: 13.5, fontWeight: 800, color: '#0f766e', textDecoration: 'none' }}
+                        style={{ fontSize: 14, fontWeight: 700, color: '#0d7c7b', textDecoration: 'none' }}
                       >
                         সকল সেবা →
                       </Link>
                       <Link
                         to="/tests"
                         onClick={() => setDiagMenuOpen(false)}
-                        style={{ fontSize: 13.5, fontWeight: 800, color: '#1c5fa8', textDecoration: 'none' }}
+                        style={{ fontSize: 14, fontWeight: 700, color: '#0a2e3d', textDecoration: 'none' }}
                       >
                         পরীক্ষার তালিকা →
                       </Link>
@@ -233,9 +231,9 @@ export default function Header({
                     <Link
                       to="/packages"
                       onClick={() => setDiagMenuOpen(false)}
-                      style={{ fontSize: 13, fontWeight: 800, color: '#b45309', textDecoration: 'none' }}
+                      style={{ fontSize: 13.5, fontWeight: 700, color: '#c95b3c', textDecoration: 'none' }}
                     >
-                      🎁 হেলথ চেকআপ প্যাকেজ →
+                      হেলথ চেকআপ প্যাকেজ →
                     </Link>
                   </div>
                 </div>

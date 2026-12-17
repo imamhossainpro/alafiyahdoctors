@@ -14,8 +14,13 @@ import {
   MessageCircle,
   CheckCircle2,
   Stethoscope,
+  FlaskConical,
+  Clock,
+  ShieldCheck,
+  Gift,
 } from 'lucide-react';
 import DiagnosticLayout, {
+  HeroWave,
   ServiceIcon,
   DiagnosticBookingModal,
 } from './DiagnosticLayout';
@@ -38,7 +43,7 @@ export default function DiagnosticsPage() {
   const [bookingModalType, setBookingModalType] = useState('home_sample');
   const [hiddenSlugs, setHiddenSlugs] = useState([]);
   const [discountBanner, setDiscountBanner] = useState(
-    'সকল প্যাথলজি, রেডিওলজি ও হেলথ চেকআপ প্যাকেজে আকর্ষণীয় ডিসকাউন্ট!'
+    'সকল প্যাথলজি, রেডিওলজি ও হেলথ চেকআপ প্যাকেজে আকর্ষণীয় ডিসকাউন্ট'
   );
 
   useEffect(() => {
@@ -83,49 +88,27 @@ export default function DiagnosticsPage() {
 
   return (
     <DiagnosticLayout>
-      <style>{`
-        .dh-hero { background: linear-gradient(135deg, #072244 0%, #0f4c81 52%, #0d9488 100%); color: #fff; padding: 48px 16px 70px; position: relative; overflow: hidden; }
-        .dh-hero::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 34px; background: #f5f9fc; border-radius: 50% 50% 0 0 / 100% 100% 0 0; }
-        .dh-hero-inner { max-width: 1180px; margin: 0 auto; position: relative; z-index: 2; }
-        .dh-container { max-width: 1180px; margin: 0 auto; padding: 26px 16px 54px; display: flex; flex-direction: column; gap: 44px; }
-        .dh-search-box { display: flex; gap: 8px; background: #fff; padding: 6px; border-radius: 14px; max-width: 620px; box-shadow: 0 12px 30px rgba(7, 34, 68, 0.25); }
-        .dh-search-box input { flex: 1; min-width: 0; border: none; outline: none; padding: 10px 12px; font-size: 14.5px; font-family: inherit; color: #0f172a; }
-        .dh-search-box button { padding: 10px 18px; border-radius: 10px; border: none; background: linear-gradient(135deg, #1c5fa8, #0d9488); color: #fff; font-weight: 700; font-size: 14px; cursor: pointer; font-family: inherit; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
-        .dh-group-head { margin-bottom: 16px; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-        .dh-group-badge { display: inline-block; font-size: 11.5px; font-weight: 800; color: #0f766e; background: #ccfbf1; padding: 3px 10px; border-radius: 999px; margin-bottom: 5px; }
-        .dh-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
-        .dh-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 18px; padding: 20px; text-decoration: none; color: #0f172a; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; box-shadow: 0 3px 14px rgba(15, 23, 42, 0.04); transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s; position: relative; overflow: hidden; }
-        .dh-card:hover { transform: translateY(-4px); box-shadow: 0 14px 32px rgba(15, 76, 129, 0.12); border-color: #0d9488; }
-        .dh-card-icon { width: 48px; height: 48px; border-radius: 14px; display: flex; align-items: center; justify-content: center; }
-        .dh-organ-wrap { background: #ffffff; border: 1px solid #dbe7f3; border-radius: 22px; padding: 24px; box-shadow: 0 6px 24px rgba(15, 23, 42, 0.05); }
-        .dh-organ-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 14px 0 18px; }
-        .dh-organ-tab { padding: 8px 14px; border-radius: 999px; border: 1.5px solid #e2e8f0; background: #f8fafc; color: #334155; font-size: 13.5px; font-weight: 700; cursor: pointer; font-family: inherit; transition: all 0.15s; }
-        .dh-faq-item { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; overflow: hidden; }
-        .dh-faq-btn { width: 100%; padding: 15px 18px; background: transparent; border: none; text-align: left; display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 15px; font-weight: 700; color: #0f172a; cursor: pointer; font-family: inherit; }
-        .dh-cta-banner { background: linear-gradient(135deg, #072244 0%, #0f4c81 55%, #0d9488 100%); color: #fff; border-radius: 22px; padding: 28px 26px; display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
-        @media (max-width: 1024px) { .dh-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-        @media (max-width: 580px) { .dh-grid { grid-template-columns: 1fr; } .dh-hero { padding: 34px 16px 56px; } }
-      `}</style>
-
-      {/* Curved SEO Hero Banner */}
-      <section className="dh-hero">
-        <div className="dh-hero-inner">
-          <div style={{ fontSize: 13, color: '#bae6fd', marginBottom: 10, fontWeight: 600 }}>
-            <Link to="/" style={{ color: '#bae6fd', textDecoration: 'none' }}>হোম</Link> › ডায়াগনস্টিক সেবা
+      {/* Modern Architectural Hero */}
+      <section className="diag-hero">
+        <div className="diag-container" style={{ position: 'relative', zIndex: 2 }}>
+          <div className="diag-breadcrumb">
+            <Link to="/">হোম</Link>
+            <span>›</span>
+            <span className="diag-breadcrumb-cur">ডায়াগনস্টিক সেবা</span>
           </div>
 
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: 'rgba(255,255,255,0.14)', border: '1px solid rgba(94,234,212,0.45)', padding: '5px 13px', borderRadius: 999, fontSize: 12.5, fontWeight: 700, color: '#5eead4', marginBottom: 12 }}>
-            <Sparkles size={14} /> {discountBanner}
+          <div className="diag-hero-pill">
+            <Sparkles size={14} color="#5eead4" />
+            <span>{discountBanner}</span>
           </div>
 
-          <h1 style={{ margin: '0 0 10px', fontSize: 'clamp(26px, 4vw, 38px)', fontWeight: 800, lineHeight: 1.2 }}>
-            আল-আফিয়াহ আধুনিক ডায়াগনস্টিক সেবা
-          </h1>
-          <p style={{ margin: '0 0 22px', maxWidth: 680, fontSize: 15.5, color: '#e2e8f0', lineHeight: 1.6 }}>
+          <h1>আল-আফিয়াহ আধুনিক ডায়াগনস্টিক সেবা</h1>
+          <p className="diag-hero-lead">
             চট্টগ্রাম বাকলিয়ায় আন্তর্জাতিক মানের ল্যাবরেটরি, ডিজিটাল এক্স-রে, 4D আল্ট্রাসনোগ্রাফি, ইসিজি, ইকো ও বাসা থেকে নিরাপদ স্যাম্পল কালেকশন—নির্ভুল রিপোর্ট ও সাশ্রয়ী মূল্যে।
           </p>
 
-          <form onSubmit={handleHeroSearch} className="dh-search-box">
+          <form onSubmit={handleHeroSearch} className="diag-hero-search">
+            <Search size={19} color="#64748b" style={{ flexShrink: 0 }} />
             <input
               type="text"
               placeholder="যেকোনো পরীক্ষা খুঁজুন (যেমন: CBC, থাইরয়েড, USG, ডায়াবেটিস, এক্স-রে)..."
@@ -133,38 +116,79 @@ export default function DiagnosticsPage() {
               onChange={(e) => setSearchTerm(e.target.value)}
             />
             <button type="submit">
-              <Search size={16} /> খুঁজুন
+              খুঁজুন <ArrowRight size={16} />
             </button>
           </form>
 
-          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 18 }}>
+          <div className="diag-hero-actions">
             <button
               type="button"
+              className="diag-btn-white"
               onClick={() => {
                 setBookingModalType('home_sample');
                 setBookingModalOpen(true);
               }}
-              style={{ display: 'inline-flex', alignItems: 'center', gap: 7, padding: '10px 16px', borderRadius: 11, border: 'none', background: '#ffffff', color: '#0b2e59', fontWeight: 800, fontSize: 13.5, cursor: 'pointer', fontFamily: 'inherit' }}
             >
-              <Home size={16} color="#0d9488" /> হোম স্যাম্পল কালেকশন বুক করুন
+              <Home size={16} color="#0d7c7b" /> হোম স্যাম্পল কালেকশন বুক করুন
             </button>
-            <Link
-              to="/tests"
-              style={{ display: 'inline-flex', alignItems: 'center', gap: 7, padding: '10px 16px', borderRadius: 11, border: '1.5px solid rgba(255,255,255,0.35)', background: 'rgba(255,255,255,0.1)', color: '#fff', fontWeight: 700, fontSize: 13.5, textDecoration: 'none' }}
-            >
+            <Link to="/tests" className="diag-btn-glass">
               সকল ৬৫+ পরীক্ষার তালিকা <ArrowRight size={15} />
             </Link>
-            <Link
-              to="/packages"
-              style={{ display: 'inline-flex', alignItems: 'center', gap: 7, padding: '10px 16px', borderRadius: 11, border: '1.5px solid rgba(254,240,138,0.45)', background: 'rgba(254,240,138,0.14)', color: '#fef08a', fontWeight: 700, fontSize: 13.5, textDecoration: 'none' }}
-            >
-              🎁 হেলথ চেকআপ প্যাকেজ
+            <Link to="/packages" className="diag-btn-glass">
+              <Gift size={15} /> হেলথ চেকআপ প্যাকেজ
             </Link>
           </div>
         </div>
+        <HeroWave />
       </section>
 
-      <div className="dh-container">
+      {/* Overlapping Trust Metrics Bar */}
+      <div className="diag-container diag-stats-wrap">
+        <div className="diag-stats-grid">
+          <div className="diag-stat-item">
+            <div className="diag-stat-icon">
+              <FlaskConical size={22} />
+            </div>
+            <div>
+              <div className="diag-stat-val">১৪+ আধুনিক বিভাগ</div>
+              <div className="diag-stat-lbl">প্যাথলজি, ইমেজিং ও কার্ডিয়াক</div>
+            </div>
+          </div>
+
+          <div className="diag-stat-item">
+            <div className="diag-stat-icon">
+              <ShieldCheck size={22} />
+            </div>
+            <div>
+              <div className="diag-stat-val">৬৫+ নির্ভুল টেস্ট</div>
+              <div className="diag-stat-lbl">অটোমেটেড কোয়ালিটি ল্যাব</div>
+            </div>
+          </div>
+
+          <div className="diag-stat-item">
+            <div className="diag-stat-icon">
+              <Clock size={22} />
+            </div>
+            <div>
+              <div className="diag-stat-val">একই দিনে রিপোর্ট</div>
+              <div className="diag-stat-lbl">বেশিরভাগ রুটিন পরীক্ষা ২–৬ ঘণ্টায়</div>
+            </div>
+          </div>
+
+          <div className="diag-stat-item">
+            <div className="diag-stat-icon">
+              <Home size={22} />
+            </div>
+            <div>
+              <div className="diag-stat-val">হোম স্যাম্পল সেবা</div>
+              <div className="diag-stat-lbl">বাসা থেকে নিরাপদ নমুনা সংগ্রহ</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Main Content Stack */}
+      <div className="diag-container diag-main-stack">
         {/* 5 Grouped Diagnostic Service Sections */}
         {DIAGNOSTIC_GROUPS.map((group) => {
           const groupServices = visibleServices.filter((s) => s.group === group.id);
@@ -172,50 +196,33 @@ export default function DiagnosticsPage() {
 
           return (
             <section key={group.id}>
-              <div className="dh-group-head">
-                <div>
-                  <span className="dh-group-badge">{group.badge}</span>
-                  <h2 style={{ margin: 0, fontSize: 23, fontWeight: 800, color: '#0b2e59' }}>
-                    {group.titleBn}
-                  </h2>
-                  <p style={{ margin: '4px 0 0', fontSize: 14, color: '#64748b' }}>
-                    {group.subtitleBn}
-                  </p>
-                </div>
+              <div className="diag-section-head">
+                <div className="diag-eyebrow">{group.badge}</div>
+                <h2 className="diag-section-title">{group.titleBn}</h2>
+                <p className="diag-section-sub">{group.subtitleBn}</p>
               </div>
 
-              <div className="dh-grid">
+              <div className="diag-services-grid">
                 {groupServices.map((svc) => {
                   const testCount = getTestsByServiceSlug(svc.slug).length;
                   return (
-                    <Link key={svc.slug} to={`/diagnostics/${svc.slug}`} className="dh-card">
+                    <Link key={svc.slug} to={`/diagnostics/${svc.slug}`} className="diag-service-card">
                       <div>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, marginBottom: 14 }}>
-                          <div
-                            className="dh-card-icon"
-                            style={{ background: `${svc.color}16`, color: svc.color }}
-                          >
-                            <ServiceIcon name={svc.icon} size={23} color={svc.color} />
+                        <div className="diag-service-card-top">
+                          <div className="diag-service-icon">
+                            <ServiceIcon name={svc.icon} size={23} color="#ffffff" />
                           </div>
                           {testCount > 0 && (
-                            <span style={{ fontSize: 11.5, fontWeight: 700, color: '#475569', background: '#f1f5f9', padding: '3px 9px', borderRadius: 999 }}>
-                              {testCount}টি পরীক্ষা
-                            </span>
+                            <span className="diag-count-pill">{testCount}টি পরীক্ষা</span>
                           )}
                         </div>
 
-                        <h3 style={{ margin: '0 0 3px', fontSize: 16.5, fontWeight: 800, color: '#0f172a', lineHeight: 1.25 }}>
-                          {svc.nameEn}
-                        </h3>
-                        <div style={{ fontSize: 13, fontWeight: 700, color: svc.color, marginBottom: 8 }}>
-                          {svc.nameBn}
-                        </div>
-                        <p style={{ margin: 0, fontSize: 13.2, color: '#475569', lineHeight: 1.55 }}>
-                          {svc.shortDesc}
-                        </p>
+                        <h3 className="diag-card-en">{svc.nameEn}</h3>
+                        <div className="diag-card-bn">{svc.nameBn}</div>
+                        <p className="diag-card-desc">{svc.shortDesc}</p>
                       </div>
 
-                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 13.5, fontWeight: 800, color: '#0f766e' }}>
+                      <div className="diag-card-link">
                         বিস্তারিত দেখুন <ArrowRight size={15} />
                       </div>
                     </Link>
@@ -227,29 +234,22 @@ export default function DiagnosticsPage() {
         })}
 
         {/* Interactive Organ / Symptom Quick Explorer */}
-        <section className="dh-organ-wrap">
-          <span className="dh-group-badge">স্মার্ট গাইড</span>
-          <h2 style={{ margin: 0, fontSize: 22, fontWeight: 800, color: '#0b2e59' }}>
-            লক্ষণ বা অঙ্গ অনুযায়ী প্রয়োজনীয় পরীক্ষা জানুন
-          </h2>
-          <p style={{ margin: '4px 0 0', fontSize: 14, color: '#64748b' }}>
-            যেকোনো সমস্যা সিলেক্ট করলে সাধারণত কোন পরীক্ষাগুলো করা হয় এবং কোন বিভাগে যোগাযোগ করবেন তা দেখতে পাবেন।
+        <section className="diag-explorer">
+          <div className="diag-eyebrow">স্মার্ট গাইড</div>
+          <h2 className="diag-section-title">লক্ষণ বা অঙ্গ অনুযায়ী প্রয়োজনীয় পরীক্ষা জানুন</h2>
+          <p className="diag-section-sub">
+            যেকোনো সমস্যা বা অঙ্গ সিলেক্ট করলে সাধারণত কোন পরীক্ষাগুলো করা হয় এবং কোন বিভাগে যোগাযোগ করবেন তা দেখতে পাবেন।
           </p>
 
-          <div className="dh-organ-tabs">
+          <div className="diag-explorer-tabs">
             {ORGAN_EXPLORER.map((item) => {
               const active = item.id === activeOrgan.id;
               return (
                 <button
                   key={item.id}
                   type="button"
-                  className="dh-organ-tab"
+                  className={`diag-explorer-tab ${active ? 'active' : ''}`}
                   onClick={() => setSelectedOrgan(item.id)}
-                  style={
-                    active
-                      ? { background: item.color, color: '#fff', borderColor: item.color }
-                      : undefined
-                  }
                 >
                   {item.label}
                 </button>
@@ -257,69 +257,34 @@ export default function DiagnosticsPage() {
             })}
           </div>
 
-          <div
-            style={{
-              background: '#f8fafc',
-              borderRadius: 16,
-              padding: 18,
-              border: `1.5px solid ${activeOrgan.color}35`,
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
-              gap: 18,
-              alignItems: 'center',
-            }}
-          >
+          <div className="diag-explorer-panel">
             <div>
-              <div style={{ fontSize: 13, fontWeight: 700, color: activeOrgan.color }}>
+              <div style={{ fontSize: 13.5, fontWeight: 700, color: '#c95b3c', marginBottom: 6 }}>
                 সাধারণ লক্ষণ: {activeOrgan.symptoms}
               </div>
-              <h3 style={{ margin: '6px 0 10px', fontSize: 18, fontWeight: 800, color: '#0f172a' }}>
-                {activeOrgan.label}-এর প্রধান পরীক্ষাসমূহ:
+              <h3 style={{ fontSize: 19, fontWeight: 700, color: '#0f2433', marginBottom: 14 }}>
+                {activeOrgan.label}-এর প্রধান পরীক্ষাসমূহ
               </h3>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 9 }}>
                 {activeOrgan.keyTests.map((t) => (
-                  <span
-                    key={t}
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: 5,
-                      padding: '5px 11px',
-                      borderRadius: 9,
-                      background: '#fff',
-                      border: '1px solid #e2e8f0',
-                      fontSize: 13,
-                      fontWeight: 700,
-                      color: '#1e293b',
-                    }}
-                  >
-                    <CheckCircle2 size={14} color={activeOrgan.color} /> {t}
+                  <span key={t} className="diag-test-chip">
+                    <CheckCircle2 size={15} color="#0d7c7b" /> {t}
                   </span>
                 ))}
               </div>
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <div style={{ fontSize: 13.5, fontWeight: 700, color: '#475569' }}>
+                সংশ্লিষ্ট ডায়াগনস্টিক বিভাগ:
+              </div>
+              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
                 {activeOrgan.services.map((slug) => {
                   const s = visibleServices.find((x) => x.slug === slug);
                   if (!s) return null;
                   return (
-                    <Link
-                      key={slug}
-                      to={`/diagnostics/${slug}`}
-                      style={{
-                        padding: '8px 13px',
-                        borderRadius: 10,
-                        background: '#ffffff',
-                        border: '1px solid #cbd5e1',
-                        color: '#0b2e59',
-                        fontSize: 13,
-                        fontWeight: 700,
-                        textDecoration: 'none',
-                      }}
-                    >
-                      {s.nameEn} →
+                    <Link key={slug} to={`/diagnostics/${slug}`} className="diag-dept-chip">
+                      {s.nameEn} <ArrowRight size={14} />
                     </Link>
                   );
                 })}
@@ -329,15 +294,15 @@ export default function DiagnosticsPage() {
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
-                  gap: 6,
-                  fontSize: 13.5,
-                  fontWeight: 800,
-                  color: '#0f766e',
+                  gap: 7,
+                  fontSize: 14,
+                  fontWeight: 700,
+                  color: '#0d7c7b',
                   textDecoration: 'none',
-                  marginTop: 4,
+                  marginTop: 6,
                 }}
               >
-                <Stethoscope size={16} /> বিশেষজ্ঞ ডাক্তারের পরামর্শ নিতে ডাক্তার তালিকা দেখুন →
+                <Stethoscope size={17} /> বিশেষজ্ঞ ডাক্তারের পরামর্শ নিতে ডাক্তার তালিকা দেখুন →
               </Link>
             </div>
           </div>
@@ -345,72 +310,59 @@ export default function DiagnosticsPage() {
 
         {/* SEO FAQ Section */}
         <section>
-          <div className="dh-group-head">
-            <div>
-              <span className="dh-group-badge">সাধারণ প্রশ্নোত্তর</span>
-              <h2 style={{ margin: 0, fontSize: 22, fontWeight: 800, color: '#0b2e59' }}>
-                ডায়াগনস্টিক পরীক্ষা সম্পর্কে সাধারণ জিজ্ঞাসা (FAQ)
-              </h2>
-            </div>
+          <div className="diag-section-head">
+            <div className="diag-eyebrow">সাধারণ প্রশ্নোত্তর</div>
+            <h2 className="diag-section-title">ডায়াগনস্টিক পরীক্ষা সম্পর্কে সাধারণ জিজ্ঞাসা</h2>
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div className="diag-faq-list">
             {DIAGNOSTIC_FAQS.map((item, idx) => {
               const isOpen = openFaqIdx === idx;
               return (
-                <div key={idx} className="dh-faq-item">
+                <div key={idx} className={`diag-faq-item ${isOpen ? 'open' : ''}`}>
                   <button
                     type="button"
-                    className="dh-faq-btn"
+                    className="diag-faq-btn"
                     onClick={() => setOpenFaqIdx(isOpen ? -1 : idx)}
                     aria-expanded={isOpen}
                   >
                     <span>{item.q}</span>
                     <ChevronDown
-                      size={18}
+                      size={19}
                       style={{
                         flexShrink: 0,
                         transform: isOpen ? 'rotate(180deg)' : 'rotate(0deg)',
                         transition: 'transform 0.2s',
-                        color: '#0d9488',
+                        color: '#0d7c7b',
                       }}
                     />
                   </button>
-                  {isOpen && (
-                    <div style={{ padding: '0 18px 16px', fontSize: 14, color: '#475569', lineHeight: 1.65 }}>
-                      {item.a}
-                    </div>
-                  )}
+                  {isOpen && <div className="diag-faq-body">{item.a}</div>}
                 </div>
               );
             })}
           </div>
         </section>
 
-        {/* Bottom High-Conversion CTA Banner */}
-        <section className="dh-cta-banner">
+        {/* Bottom Consultation CTA */}
+        <section className="diag-cta-card">
           <div>
-            <h2 style={{ margin: '0 0 6px', fontSize: 22, fontWeight: 800 }}>
-              কোন পরীক্ষা দরকার বা ডিসকাউন্টেড মূল্য জানতে চান?
-            </h2>
-            <p style={{ margin: 0, fontSize: 14.5, color: '#bae6fd' }}>
-              প্রেসক্রিপশনের ছবি WhatsApp-এ পাঠান অথবা সরাসরি হটলাইনে কল করুন—আমাদের প্রতিনিধি সাথে সাথে সাহায্য করবেন।
+            <h2>কোন পরীক্ষা দরকার বা ডিসকাউন্টেড মূল্য জানতে চান?</h2>
+            <p>
+              ডাক্তারের প্রেসক্রিপশনের ছবি WhatsApp-এ পাঠান অথবা সরাসরি আমাদের হটলাইনে কল করুন—আমাদের প্রতিনিধি সাথে সাথে সাহায্য করবেন।
             </p>
           </div>
-          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-            <a
-              href="tel:01886776512"
-              style={{ display: 'inline-flex', alignItems: 'center', gap: 7, padding: '11px 18px', borderRadius: 12, background: '#ffffff', color: '#0b2e59', fontWeight: 800, fontSize: 14.5, textDecoration: 'none' }}
-            >
-              <PhoneCall size={16} color="#0d9488" /> ০১৮৮৬-৭৭৬৫১২
+          <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+            <a href="tel:01886776512" className="diag-cta">
+              <PhoneCall size={16} /> ০১৮৮৬-৭৭৬৫১২
             </a>
             <a
               href="https://wa.me/8801886776512?text=%E0%A6%86%E0%A6%B8%E0%A6%B8%E0%A6%BE%E0%A6%B2%E0%A6%BE%E0%A6%AE%E0%A7%81%20%E0%A6%86%E0%A6%B2%E0%A6%BE%E0%A6%87%E0%A6%95%E0%A7%81%E0%A6%AE!%20%E0%A6%86%E0%A6%AE%E0%A6%BF%20%E0%A6%A1%E0%A6%BE%E0%A6%AF%E0%A6%BC%E0%A6%BE%E0%A6%97%E0%A6%A8%E0%A6%B8%E0%A7%8D%E0%A6%9F%E0%A6%BF%E0%A6%95%20%E0%A6%AA%E0%A6%B0%E0%A7%80%E0%A6%95%E0%A7%8D%E0%A6%B7%E0%A6%BE%E0%A6%B0%20%E0%A6%A6%E0%A6%BE%E0%A6%AE%20%E0%A6%93%20%E0%A6%A4%E0%A6%A5%E0%A7%8D%E0%A6%AF%20%E0%A6%9C%E0%A6%BE%E0%A6%A8%E0%A6%A4%E0%A7%87%20%E0%A6%9A%E0%A6%BE%E0%A6%87%E0%A5%A4"
               target="_blank"
               rel="noopener noreferrer"
-              style={{ display: 'inline-flex', alignItems: 'center', gap: 7, padding: '11px 18px', borderRadius: 12, background: '#16a34a', color: '#fff', fontWeight: 800, fontSize: 14.5, textDecoration: 'none' }}
+              className="diag-btn-white"
             >
-              <MessageCircle size={16} /> প্রেসক্রিপশন পাঠান
+              <MessageCircle size={16} color="#15803d" /> প্রেসক্রিপশন পাঠান
             </a>
           </div>
         </section>

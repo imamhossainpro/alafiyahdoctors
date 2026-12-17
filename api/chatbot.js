@@ -450,11 +450,11 @@ function buildSystemInstruction(directory, websiteText, upcomingDays) {
     : '';
 
   const diagnosticServiceLines = DIAGNOSTIC_SERVICES.map(
-    (s) => `- ${s.nameEn} (${s.nameBn}): ${s.shortBn} | রিপোর্ট: ${s.reportTimeBn} | প্রস্তুতি: ${s.prepBn} | লিংক: /diagnostics/${s.slug}`
+    (s) => `- ${s.nameEn} (${s.nameBn}): ${s.shortDesc} | রিপোর্ট: ${s.reportTime} | প্রস্তুতি: ${s.preparation} | লিংক: /diagnostics/${s.slug}`
   ).join('\n');
 
   const packageLines = HEALTH_PACKAGES.map(
-    (p) => `- ${p.titleBn} (${p.titleEn}): ${p.subtitleBn} | টেস্ট: ${p.tests.slice(0, 6).join(', ')}`
+    (p) => `- ${p.titleBn} (${p.titleEn}): ${p.subtitle} | টেস্ট: ${p.tests.slice(0, 6).join(', ')}`
   ).join('\n');
 
   return `আপনি "আল-আফিয়াহ কেয়ার" — চট্টগ্রাম বাকলিয়ায় অবস্থিত "আল-আফিয়াহ হসপিটাল অ্যান্ড ডায়াগনস্টিক সেন্টার"-এর একজন অত্যন্ত আন্তরিক, বিনয়ী, বন্ধুসুলভ ও পজিটিভ স্বাস্থ্য-সহায়ক।
