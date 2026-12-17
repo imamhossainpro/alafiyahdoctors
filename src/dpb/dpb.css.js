@@ -368,30 +368,49 @@ export const DPB_CSS = `
 }
 
 @media (max-width: 640px) {
-  .dpb .topbar{padding:10px 14px;gap:10px;}
+  .dpb .topbar{padding:10px 12px;gap:8px;}
   .dpb .hospital-brand-name{font-size:15px;}
-  .dpb .hospital-brand-logo{width:38px;height:38px;}
-  .dpb .panel-switcher{padding:8px 14px;gap:6px;}
-  .dpb .panel-pill{font-size:12px;padding:5px 10px;}
-  .dpb .panel-pill-label{font-size:12px;}
+  .dpb .hospital-brand-logo{width:36px;height:36px;}
+  .dpb .panel-switcher{padding:8px 12px;gap:6px;flex-wrap:nowrap;}
+  .dpb .panel-switcher-scroll{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:2px;}
+  .dpb .panel-switcher-scroll::-webkit-scrollbar{display:none;}
+  .dpb .panel-pill{font-size:12.5px;padding:6px 11px;flex-shrink:0;}
+  .dpb .panel-pill-label{font-size:12.5px;white-space:nowrap;}
   .dpb .panel-pill-icon{font-size:10px;padding:1px 4px;}
-  .dpb .panel-add-btn{padding:7px 10px;font-size:12px;}
+  .dpb .panel-add-btn{padding:7px 10px;font-size:12px;flex-shrink:0;}
   .dpb .edit-panel{padding:12px;gap:12px;}
   .dpb .panel-section{padding:14px;}
+  .dpb .doctor-row{flex-wrap:wrap;align-items:flex-start;}
+  .dpb .doctor-row-specialty{max-width:100%;white-space:normal;}
   .dpb .preview-wrap{padding:10px;}
-  .dpb .preview-toolbar{gap:6px;}
+  .dpb .preview-toolbar{gap:6px;justify-content:center;}
   .dpb .preview-toolbar .btn{padding:8px 12px;font-size:12px;}
+  .dpb .poster-header{padding:14px 12px;}
+  .dpb .poster-header h1{font-size:19px;line-height:1.28;}
+  .dpb .dept-ribbon{font-size:15px;padding:5px 12px 5px 18px;min-height:30px;}
+  .dpb .dept-icon-box{width:30px;height:30px;}
+  .dpb .doctor-name{font-size:18.5px;}
+  .dpb .doctor-specialty{font-size:14px;}
+  .dpb .doctor-time-slot-item{font-size:12px;padding:4px 12px;max-width:100%;}
+  .dpb .poster-footer{padding:18px 14px 14px;gap:14px;}
+  .dpb .footer-phone-btn{font-size:14.5px;padding:9px 14px;}
+  .dpb .footer-social-btn{font-size:13px;padding:9px 14px;}
 }
 
 @media (max-width: 420px) {
-  .dpb .topbar{padding:10px 12px;gap:8px;}
+  .dpb .topbar{padding:9px 10px;gap:6px;}
+  .dpb .hospital-brand{gap:7px;}
   .dpb .hospital-brand-name{font-size:14px;}
-  .dpb .hospital-brand-logo{width:36px;height:36px;}
-  .dpb .topbar-right{gap:8px;}
-  .dpb .mobile-menu-btn{width:40px;height:40px;}
+  .dpb .hospital-brand-sub{font-size:10px;}
+  .dpb .hospital-brand-logo{width:34px;height:34px;}
+  .dpb .topbar-right{gap:6px;}
+  .dpb .mobile-call-pill{padding:6px 9px;font-size:11.5px;gap:4px;}
+  .dpb .mobile-menu-btn{width:38px;height:38px;}
+  .dpb .mobile-sheet-grid{gap:7px;}
+  .dpb .mobile-sheet-tile{padding:10px 9px;font-size:12.5px;gap:6px;}
   .dpb .mobile-action-btn{padding:10px 8px;font-size:12px;gap:4px;}
-  .dpb .panel-pill{font-size:11px;padding:4px 9px;}
-  .dpb .panel-pill-label{font-size:11px;}
+  .dpb .panel-pill{font-size:12px;padding:5px 10px;}
+  .dpb .panel-pill-label{font-size:12px;}
   .dpb .edit-panel{padding:10px;gap:10px;}
   .dpb .panel-section{padding:12px;}
 }

@@ -123,7 +123,7 @@ export default function OnlineReportsPage() {
         <div className="af-detail-workspace" style={{ paddingTop: 0, paddingBottom: 0 }}>
           {/* Left Main Report Access Card */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
-            <div className="af-panel" style={{ padding: 28 }}>
+            <div className="af-panel af-panel--pad" style={{ padding: 28 }}>
               <div style={{ display: 'flex', alignItems: 'flex-start', gap: 15, marginBottom: 20 }}>
                 <div
                   style={{
@@ -168,7 +168,7 @@ export default function OnlineReportsPage() {
                 </div>
               )}
 
-              <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
+              <div className="af-btn-row" style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
                 <a
                   href={reportUrl}
                   target="_blank"
@@ -210,12 +210,12 @@ export default function OnlineReportsPage() {
             </div>
 
             {/* 3-Step Simple Guide */}
-            <div className="af-panel" style={{ padding: 26 }}>
+            <div className="af-panel af-panel--pad" style={{ padding: 26 }}>
               <h3 style={{ fontSize: 18, marginBottom: 16 }}>কীভাবে অনলাইনে রিপোর্ট দেখবেন?</h3>
               <div
                 style={{
                   display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 190px), 1fr))',
                   gap: 14,
                 }}
               >
@@ -272,7 +272,7 @@ export default function OnlineReportsPage() {
             </div>
 
             {/* Report Delivery Schedule Table */}
-            <div className="af-panel" style={{ padding: 26 }}>
+            <div className="af-panel af-panel--pad" style={{ padding: 26 }}>
               <h3 style={{ fontSize: 18, marginBottom: 14 }}>রিপোর্ট ডেলিভারির সময়সূচি</h3>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                 {[
@@ -307,7 +307,7 @@ export default function OnlineReportsPage() {
 
           {/* Right Sticky WhatsApp Report Helper Sidebar */}
           <aside className="af-sidebar">
-            <div className="af-panel" style={{ padding: 24 }}>
+            <div className="af-panel af-panel--pad" style={{ padding: 24 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
                 <div
                   style={{

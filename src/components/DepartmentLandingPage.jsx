@@ -275,7 +275,7 @@ export default function DepartmentLandingPage() {
         .dlp-cta-all { background: rgba(255,255,255,0.14); color: #ffffff; border: 1px solid rgba(255,255,255,0.3); }
         .dlp-container { max-width: 1120px; margin: 0 auto; padding: 24px 16px 0; display: flex; flex-direction: column; gap: 24px; }
         .dlp-section-title { margin: 0 0 14px; font-size: 20px; font-weight: 800; color: #0f172a; display: flex; align-items: center; gap: 8px; }
-        .dlp-doc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 16px; }
+        .dlp-doc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 16px; }
         .dlp-doc-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 16px; box-shadow: 0 2px 10px rgba(15,23,42,0.04); display: flex; flex-direction: column; gap: 10px; transition: transform 0.18s ease, box-shadow 0.18s ease; }
         .dlp-doc-card:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(28,95,168,0.1); border-color: #bfdbfe; }
         .dlp-doc-head { display: flex; gap: 12px; align-items: flex-start; }
@@ -294,7 +294,7 @@ export default function DepartmentLandingPage() {
         .dlp-btn-profile { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 9px 10px; border-radius: 10px; background: #f0f9ff; border: 1px solid #bae6fd; color: #1c5fa8; font-size: 13px; font-weight: 700; text-decoration: none; }
         .dlp-btn-book { flex: 1.15; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 9px 12px; border-radius: 10px; background: linear-gradient(135deg, #1c5fa8, #0d9488); color: #fff; font-size: 13.5px; font-weight: 700; border: none; cursor: pointer; font-family: inherit; }
         .dlp-info-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 20px; }
-        .dlp-conditions { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+        .dlp-conditions { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 10px; }
         .dlp-cond-item { display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: #f0fdfa; border: 1px solid #ccfbf1; border-radius: 10px; font-size: 13.5px; font-weight: 600; color: #134e4a; }
         .dlp-faq-list { display: flex; flex-direction: column; gap: 10px; }
         .dlp-faq-item { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 13px 15px; }
@@ -304,7 +304,19 @@ export default function DepartmentLandingPage() {
         .dlp-dept-pill { display: inline-flex; align-items: center; gap: 6px; padding: 7px 13px; border-radius: 999px; background: #fff; border: 1px solid #cbd5e1; color: #1e293b; font-size: 13px; font-weight: 600; text-decoration: none; transition: all 0.15s; }
         .dlp-dept-pill:hover { background: #eff6ff; border-color: #1c5fa8; color: #1c5fa8; }
         .dlp-dept-count { background: #e2e8f0; color: #334155; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; }
-        @media (max-width: 540px) { .dlp-doc-grid { grid-template-columns: 1fr; } }
+        @media (max-width: 600px) {
+          .dlp-root { padding-bottom: 92px; }
+          .dlp-topbar-inner { padding: 10px 12px; }
+          .dlp-hero { padding: 22px 14px 26px; }
+          .dlp-hero p { font-size: 14px; }
+          .dlp-hero-cta { gap: 8px; }
+          .dlp-cta-btn { flex: 1 1 auto; justify-content: center; padding: 10px 12px; font-size: 13.5px; }
+          .dlp-container { padding: 18px 12px 0; gap: 18px; }
+          .dlp-doc-grid { grid-template-columns: 1fr; gap: 14px; }
+          .dlp-doc-card { padding: 14px; }
+          .dlp-doc-actions { flex-wrap: wrap; }
+          .dlp-info-card { padding: 16px; }
+        }
       `}</style>
 
       <header className="dlp-topbar">

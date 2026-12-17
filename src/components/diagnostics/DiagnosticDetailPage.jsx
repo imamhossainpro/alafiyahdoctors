@@ -214,7 +214,7 @@ export default function DiagnosticDetailPage() {
               <ServiceIcon name={service.icon} size={29} color={service.color} />
             </div>
 
-            <div style={{ flex: 1, minWidth: 260 }}>
+            <div style={{ flex: 1, minWidth: 0 }}>
               <h1 style={{ fontSize: 'clamp(26px, 3.6vw, 38px)', lineHeight: 1.24, marginBottom: 6 }}>
                 {service.nameEn}
               </h1>
@@ -345,7 +345,7 @@ export default function DiagnosticDetailPage() {
                 </div>
 
                 {allTests.length > 4 && (
-                  <div style={{ position: 'relative', minWidth: 230, flex: '0 1 250px' }}>
+                  <div style={{ position: 'relative', minWidth: 0, width: '100%', maxWidth: 280, flex: '1 1 220px' }}>
                     <Search
                       size={15}
                       color="#64748b"

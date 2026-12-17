@@ -521,7 +521,19 @@ const ALL_DOCTORS_CSS = `
   .dpb.ad-page .ad-hero-sub{font-size: 15px;}
 
   /* Container */
-  .ad-container{padding:0 14px;}
+  .ad-container{padding:0 12px;}
+  .ad-dept-nav{
+    flex-wrap:nowrap;
+    overflow-x:auto;
+    -webkit-overflow-scrolling:touch;
+    scrollbar-width:none;
+    padding:4px 0 8px;
+    margin-bottom:16px;
+  }
+  .ad-dept-nav::-webkit-scrollbar{display:none;}
+  .ad-dept-pill{flex-shrink:0;white-space:nowrap;padding:7px 13px;font-size:13px;}
+  .ad-doctor-card-actions{padding:12px 14px 14px;gap:7px;}
+  .ad-btn{padding:9px 10px;font-size:12.5px;}
 
   /* Section title (শিশু বিভাগ, গাইনী বিভাগ) */
   .dpb.ad-page .ad-section-title{

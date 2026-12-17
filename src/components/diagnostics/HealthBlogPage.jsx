@@ -111,10 +111,10 @@ export default function HealthBlogPage() {
               background: 'linear-gradient(135deg, #0f172a 0%, #1c5fa8 58%, #0d9488 100%)',
               color: '#ffffff',
               borderRadius: 24,
-              padding: '28px 30px',
+              padding: '24px 20px',
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
-              gap: 24,
+              gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))',
+              gap: 20,
               alignItems: 'center',
               boxShadow: '0 18px 40px -16px rgba(15, 23, 42, 0.35)',
             }}

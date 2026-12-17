@@ -118,8 +118,8 @@ export default function TestDirectoryPage() {
           </p>
 
           {/* Integrated Search + Fasting Toggle */}
-          <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center', marginTop: 22 }}>
-            <div className="af-search-pill" style={{ flex: 1, minWidth: 260, marginTop: 0 }}>
+          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center', marginTop: 20 }}>
+            <div className="af-search-pill" style={{ flex: '1 1 260px', minWidth: 0, width: '100%', marginTop: 0 }}>
               <div className="af-search-input-row">
                 <Search size={18} color="#64748b" style={{ flexShrink: 0 }} />
                 <input

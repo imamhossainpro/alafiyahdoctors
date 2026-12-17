@@ -32,8 +32,17 @@
   }
 }
 
+html,
 body {
   margin: 0;
+  max-width: 100%;
+  overflow-x: clip;
+  -webkit-text-size-adjust: 100%;
+}
+
+img,
+iframe {
+  max-width: 100%;
 }
 
 #root {

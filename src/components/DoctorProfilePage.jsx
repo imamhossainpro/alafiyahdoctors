@@ -456,10 +456,20 @@ export default function DoctorProfilePage() {
         .dp-input:focus { border-color: #1c5fa8; }
         @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
         @media (max-width: 600px) {
-          .dp-hero { flex-direction: column; align-items: center; text-align: center; }
+          .dp-page { padding-bottom: 92px; }
+          .dp-topbar { padding: 10px 12px; gap: 6px; }
+          .dp-nav-btn { padding: 6px 10px; font-size: 12.5px; gap: 5px; white-space: nowrap; }
+          .dp-container { padding: 14px 12px 0; gap: 14px; }
+          .dp-card { padding: 18px 16px; border-radius: 16px; }
+          .dp-hero { flex-direction: column; align-items: center; text-align: center; gap: 14px; }
+          .dp-photo, .dp-photo-placeholder { width: 96px; height: 96px; }
           .dp-badges, .dp-quals, .dp-spec, .dp-work { justify-content: center; }
-          .dp-name { font-size: 21px; }
+          .dp-name { font-size: 20.5px; }
+          .dp-actions { flex-direction: column; }
+          .dp-btn-book, .dp-btn-share { width: 100%; min-width: 0; flex: none; }
+          .dp-time-box { width: 100%; justify-content: center; flex-wrap: wrap; text-align: center; }
           .dp-review-summary { grid-template-columns: 1fr; }
+          .dp-modal { padding: 18px 16px; }
         }
       `}</style>
 

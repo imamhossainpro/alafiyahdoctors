@@ -300,11 +300,21 @@ const BookingCSS = `
   .cal-day.not-allowed:hover { background: transparent; }
 
   @media (max-width: 600px) {
-    .booking-wrapper { margin: 0; padding: 10px; }
-    .booking-card { padding: 20px; }
-    .summary-row { flex-direction: column; gap: 4px; }
+    .booking-wrapper { margin: 0; padding: 10px 10px 92px; }
+    .booking-card { padding: 18px 14px; border-radius: 16px; }
+    .booking-title { font-size: 20px; margin-bottom: 16px; }
+    .doctor-profile-card { padding: 16px 14px; margin-bottom: 18px; }
+    .doctor-profile-name { font-size: 19px; }
+    .location-status-badge { flex-wrap: wrap; justify-content: center; text-align: center; max-width: 100%; border-radius: 14px; }
+    .input, .select, .textarea { font-size: 16px; padding: 11px 12px; }
+    .doctor-option { flex-wrap: wrap; gap: 8px; padding: 11px 12px; }
+    .custom-calendar { padding: 14px 10px; border-radius: 14px; }
+    .cal-header { margin-bottom: 14px; font-size: 15px; }
+    .cal-grid, .cal-weekdays { gap: 3px; }
+    .cal-day-name { font-size: 11.5px; height: 26px; }
+    .cal-day { width: 100%; max-width: 34px; height: 32px; font-size: 12.5px; }
+    .summary-row { flex-direction: column; gap: 3px; }
     .summary-value { text-align: left; }
-    .cal-day { width: 30px; height: 30px; font-size: 12px; }
     .lightbox-close-btn { top: -46px; right: 0; width: 38px; height: 38px; }
     .lightbox-image { max-height: 68vh; border-radius: 12px; }
     .lightbox-caption { font-size: 14px; }

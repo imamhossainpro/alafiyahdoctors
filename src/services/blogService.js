@@ -13,7 +13,7 @@ import {
 import { DEFAULT_HEALTH_POSTS } from '../data/healthBlogData';
 
 const DEFAULT_HOSPITAL_ID = 'alafiyah_main';
-const BLOG_CACHE_KEY = 'alafiyah_health_posts_v1';
+const BLOG_CACHE_KEY = 'alafiyah_health_posts_v2';
 const BLOG_CACHE_TTL_MS = 5 * 60 * 1000;
 
 export function slugifyBlogTitle(raw) {

@@ -173,7 +173,7 @@ export default function HealthBlogDetailPage() {
       <div className="af-wrap">
         <div className="af-detail-workspace">
           {/* Left Article Body */}
-          <article className="af-panel" style={{ padding: '30px 28px' }}>
+          <article className="af-panel af-panel--pad" style={{ padding: '30px 28px' }}>
             {isCamp && (post.campDate || post.campVenue) && (
               <div
                 style={{
@@ -298,7 +298,7 @@ export default function HealthBlogDetailPage() {
 
           {/* Right Sticky Conversion Sidebar */}
           <aside className="af-sidebar">
-            <div className="af-panel" style={{ padding: 22 }}>
+            <div className="af-panel af-panel--pad" style={{ padding: 22 }}>
               <h3 style={{ fontSize: 18, marginBottom: 6 }}>ডাক্তারের পরামর্শ বা পরীক্ষা দরকার?</h3>
               <p style={{ fontSize: 13.5, color: '#64748b', lineHeight: 1.6, marginBottom: 16 }}>
                 আল-আফিয়াহ হসপিটাল, বাকলিয়ায় ১ মিনিটে বিশেষজ্ঞ ডাক্তারের সিরিয়াল বা ডায়াগনস্টিক টেস্ট বুক করুন।
