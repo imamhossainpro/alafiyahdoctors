@@ -9,9 +9,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { MapPin } from 'lucide-react';
 
-// ✅ Google Earth Satellite + Labels (Hybrid view) at Al-Afiyah Hospital verified coordinates
+// ✅ Clean Light-Mode Standard Road Map View at Al-Afiyah Hospital verified coordinates
 const HOSPITAL_MAP_EMBED_URL =
-  'https://maps.google.com/maps?q=22.3508119,91.8475064+(Al-Afiyah+Hospital)&t=h&z=18&ie=UTF8&iwloc=B&output=embed';
+  'https://maps.google.com/maps?q=22.3508119,91.8475064+(Al-Afiyah+Hospital)&t=m&z=16&ie=UTF8&iwloc=B&output=embed';
 
 export default function LazyHospitalMap({ variant = 'default' }) {
   const containerRef = useRef(null);
@@ -85,7 +85,7 @@ export default function LazyHospitalMap({ variant = 'default' }) {
           className={isFooter ? 'af-footer-map-placeholder' : 'footer-map-placeholder'}
           aria-label="ম্যাপ লোড হচ্ছে"
         >
-          <MapPin size={20} color={isFooter ? '#38bdf8' : '#1c5fa8'} />
+          <MapPin size={20} color="#0D7C73" />
           <span>হসপিটালের ম্যাপ লোড হচ্ছে...</span>
         </div>
       )}

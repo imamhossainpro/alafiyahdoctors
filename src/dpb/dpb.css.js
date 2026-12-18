@@ -3,10 +3,11 @@
 // 🏥 Doctor Panel Builder — All CSS
 // ==================================================
 export const DPB_CSS = `
-.dpb{font-family:'Hind Siliguri','Noto Sans Bengali',Arial,sans-serif;background:#f4f6fa;color:#1f2937;min-height:100vh;width:100%;display:flex;flex-direction:column;}
+.dpb{font-family:'Noto Sans Bengali','Inter','Hind Siliguri',Arial,sans-serif;background:#F3F7F9;color:#1f2937;min-height:100vh;width:100%;display:flex;flex-direction:column;}
 .dpb *{box-sizing:border-box;}
 .dpb h1,.dpb h2,.dpb h3,.dpb p{margin:0;padding:0;}
-.dpb button{font-family:inherit;cursor:pointer;}
+.dpb h1,.dpb h2,.dpb h3,.dpb button{font-family:'Hind Siliguri','Noto Sans Bengali','Inter',Arial,sans-serif;}
+.dpb button{cursor:pointer;}
 
 /* ==================================================
    ✅ HEADER
@@ -30,10 +31,12 @@ export const DPB_CSS = `
 .dpb .topbar-right{display:flex;align-items:center;gap:8px;flex-shrink:0;}
 .dpb .topbar-actions{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;}
 
-.dpb .header-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 14px;border:1.5px solid transparent;border-radius:11px;font-size:13.5px;font-weight:700;font-family:inherit;cursor:pointer;transition:all 0.18s ease;white-space:nowrap;text-decoration:none;line-height:1.25;}
+.dpb .header-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 14px;border:1.5px solid transparent;border-radius:9999px;font-size:13.5px;font-weight:700;font-family:'Hind Siliguri','Noto Sans Bengali','Inter',sans-serif;cursor:pointer;transition:all 0.18s ease;white-space:nowrap;text-decoration:none;line-height:1.25;}
 .dpb .header-btn svg{flex-shrink:0;}
-.dpb .header-btn.btn-teal{background:linear-gradient(135deg,#0f766e 0%,#0d9488 100%);color:#fff;box-shadow:0 4px 12px -4px rgba(15,118,110,0.45);}
-.dpb .header-btn.btn-teal:hover{background:linear-gradient(135deg,#115e59 0%,#0f766e 100%);transform:translateY(-1px);box-shadow:0 6px 16px -4px rgba(15,118,110,0.5);}
+.dpb .header-btn.btn-teal{background:#0D7C73;color:#fff;box-shadow:0 6px 16px -4px rgba(13,124,115,0.42);}
+.dpb .header-btn.btn-teal:hover{background:#0A635C;transform:translateY(-1px);box-shadow:0 8px 20px -4px rgba(13,124,115,0.5);}
+.dpb .desktop-phone-pill{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:9999px;background:#F0FAF9;border:1px solid #B8ECE0;color:#0D7C73;font-size:13px;font-weight:700;font-family:'Inter','Hind Siliguri',sans-serif;text-decoration:none;white-space:nowrap;transition:all 0.16s ease;}
+.dpb .desktop-phone-pill:hover{background:#E0F5F2;border-color:#0D7C73;}
 .dpb .header-btn.btn-blue-outline{background:#f8fbff;color:#1c5fa8;border-color:#bfdbfe;}
 .dpb .header-btn.btn-blue-outline:hover{background:#eaf2fb;border-color:#1c5fa8;}
 .dpb .header-btn.btn-gray-outline{background:#f8fafc;color:#334155;border-color:#cbd5e1;}
@@ -108,17 +111,18 @@ export const DPB_CSS = `
 .dpb .mobile-sheet-account{margin-top:14px;padding-top:12px;border-top:1px solid #e2e8f0;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;}
 
 /* ==================================================
-   ✅ PANEL SWITCHER
+   ✅ CENTERED ELEVATED DAY-OF-WEEK SEGMENTED PILL BAR
    ================================================== */
-.dpb .panel-switcher{display:flex;align-items:center;gap:10px;padding:9px 22px;background:#ffffff;border-bottom:1px solid #e2e8f0;flex-wrap:wrap;position:relative;z-index:18;}
-.dpb .panel-switcher-scroll{display:flex;gap:6px;flex-wrap:wrap;flex:1;min-width:0;align-items:center;}
-.dpb .panel-pill{display:inline-flex;align-items:center;border:1px solid transparent;background:#f8fafc;padding:5px 12px;border-radius:999px;font-size:13px;font-weight:600;color:#475569;cursor:pointer;transition:all 0.16s ease;gap:5px;}
-.dpb .panel-pill:hover{border-color:#c8def5;background:#eef5fc;color:#1c5fa8;}
-.dpb .panel-pill.active{background:#1c5fa8;border-color:#1c5fa8;color:#ffffff;box-shadow:0 3px 10px -3px rgba(28,95,168,0.45);}
+.dpb .panel-switcher{display:flex;align-items:center;justify-content:center;padding:18px 20px 6px;background:transparent;border-bottom:none;position:relative;z-index:18;width:100%;}
+.dpb .panel-switcher-scroll{display:inline-flex;align-items:center;gap:4px;padding:5px;background:#ffffff;border:1px solid #E2E8F0;border-radius:9999px;box-shadow:0 8px 24px -8px rgba(15,23,42,0.08);max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;}
+.dpb .panel-switcher-scroll::-webkit-scrollbar{display:none;}
+.dpb .panel-pill{display:inline-flex;align-items:center;justify-content:center;border:none;background:transparent;padding:8px 18px;border-radius:9999px;font-size:14px;font-weight:600;color:#475569;cursor:pointer;transition:all 0.18s ease;gap:5px;flex-shrink:0;white-space:nowrap;}
+.dpb .panel-pill:hover{background:#F0FAF9;color:#0D7C73;}
+.dpb .panel-pill.active{background:#0D7C73;color:#ffffff;font-weight:700;box-shadow:0 4px 12px -2px rgba(13,124,115,0.42);}
+.dpb .panel-pill.active:hover{background:#0A635C;color:#ffffff;}
 .dpb .panel-pill-actions{display:none;align-items:center;gap:3px;margin-left:2px;}
 .dpb .panel-pill.active .panel-pill-actions,.dpb .panel-pill:hover .panel-pill-actions{display:inline-flex;}
-.dpb .panel-pill.active{background:#1c5fa8;color:#fff;border-color:#1c5fa8;box-shadow:0 4px 10px rgba(28,95,168,0.35);}
-.dpb .panel-pill-label{background:transparent;border:none;font-weight:600;font-size:13px;color:inherit;cursor:pointer;}
+.dpb .panel-pill-label{background:transparent;border:none;font-weight:inherit;font-size:inherit;color:inherit;cursor:pointer;white-space:nowrap;}
 .dpb .panel-pill-icon{background:transparent;border:none;display:flex;align-items:center;gap:2px;color:inherit;cursor:pointer;font-size:11px;font-weight:600;padding:2px 4px;border-radius:8px;}
 .dpb .panel-pill-icon:hover{background:rgba(28,95,168,0.15);}
 .dpb .panel-pill-icon.danger-confirm{color:#dc2626;font-weight:700;}
@@ -239,10 +243,14 @@ export const DPB_CSS = `
 /* ==================================================
    ✅ PREVIEW PANEL
    ================================================== */
-.dpb .preview-wrap{max-width:1000px;margin:0 auto;padding:20px;}
-.dpb .preview-toolbar{display:flex;justify-content:flex-end;gap:10px;margin-bottom:14px;flex-wrap:wrap;}
-.dpb .preview-toolbar .btn{font-size:13px;padding:9px 18px;border-radius:12px;}
-.dpb .poster-page{background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 2px 18px rgba(15,23,42,0.08);border:1px solid #e2e6ee;}
+.dpb .preview-wrap{max-width:1040px;margin:0 auto;padding:14px 20px 36px;width:100%;}
+.dpb .preview-toolbar{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-bottom:12px;flex-wrap:wrap;}
+.dpb .preview-toolbar-label{font-size:12.5px;font-weight:700;color:#64748b;margin-right:2px;white-space:nowrap;}
+.dpb .toolbar-pill-btn{display:inline-flex;align-items:center;gap:6px;padding:6px 13px;border-radius:9999px;border:1px solid #cbd5e1;background:#ffffff;color:#334155;font-size:12.5px;font-weight:700;font-family:'Hind Siliguri','Noto Sans Bengali','Inter',sans-serif;cursor:pointer;transition:all 0.16s ease;white-space:nowrap;box-shadow:0 1px 2px rgba(15,23,42,0.04);}
+.dpb .toolbar-pill-btn:hover{border-color:#0D7C73;color:#0D7C73;background:#F0FAF9;transform:translateY(-1px);}
+.dpb .toolbar-pill-btn.is-fb{border-color:#bfdbfe;background:#eff6ff;color:#1d4ed8;}
+.dpb .toolbar-pill-btn.is-fb:hover{border-color:#1877f2;background:#1877f2;color:#ffffff;}
+.dpb .poster-page{background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 12px 32px rgba(15,23,42,0.06);border:1px solid #e2e6ee;}
 .dpb .poster-header{background:linear-gradient(120deg,#1e6bb8,#154a82);padding:20px 20px;text-align:center;}
 .dpb .poster-header h1{color:#fff;font-size:28px;font-weight:800;letter-spacing:0.3px;font-family:'Hind Siliguri','Noto Sans Bengali',Arial,sans-serif;}
 .dpb .poster-body{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;padding:20px;align-items:start;text-align:left;}
@@ -341,6 +349,10 @@ export const DPB_CSS = `
 /* ==================================================
    ✅ RESPONSIVE — Desktop → Tablet
    ================================================== */
+@media (max-width: 1280px) {
+  .dpb .desktop-phone-pill{display:none;}
+}
+
 @media (max-width: 1180px) {
   .dpb .topbar-inner{padding:10px 16px;gap:8px;}
   .dpb .hospital-brand-name{font-size:15.5px;}
@@ -373,20 +385,19 @@ export const DPB_CSS = `
   .dpb .topbar-inner{padding:10px 12px;gap:8px;}
   .dpb .hospital-brand-name{font-size:15px;}
   .dpb .hospital-brand-logo{width:36px;height:36px;}
-  .dpb .panel-switcher{padding:8px 12px;gap:6px;flex-wrap:nowrap;}
-  .dpb .panel-switcher-scroll{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:2px;}
-  .dpb .panel-switcher-scroll::-webkit-scrollbar{display:none;}
-  .dpb .panel-pill{font-size:12.5px;padding:6px 11px;flex-shrink:0;}
-  .dpb .panel-pill-label{font-size:12.5px;white-space:nowrap;}
+  .dpb .panel-switcher{padding:12px 12px 4px;justify-content:flex-start;}
+  .dpb .panel-switcher-scroll{padding:4px;gap:3px;width:100%;}
+  .dpb .panel-pill{font-size:13px;padding:7px 14px;flex-shrink:0;}
+  .dpb .panel-pill-label{font-size:13px;white-space:nowrap;}
   .dpb .panel-pill-icon{font-size:10px;padding:1px 4px;}
   .dpb .panel-add-btn{padding:7px 10px;font-size:12px;flex-shrink:0;}
   .dpb .edit-panel{padding:12px;gap:12px;}
   .dpb .panel-section{padding:14px;}
   .dpb .doctor-row{flex-wrap:wrap;align-items:flex-start;}
   .dpb .doctor-row-specialty{max-width:100%;white-space:normal;}
-  .dpb .preview-wrap{padding:10px;}
-  .dpb .preview-toolbar{gap:6px;justify-content:center;}
-  .dpb .preview-toolbar .btn{padding:8px 12px;font-size:12px;}
+  .dpb .preview-wrap{padding:10px 12px 24px;}
+  .dpb .preview-toolbar{gap:6px;justify-content:flex-start;}
+  .dpb .toolbar-pill-btn{padding:5px 11px;font-size:12px;}
   .dpb .poster-header{padding:14px 12px;}
   .dpb .poster-header h1{font-size:19px;line-height:1.28;}
   .dpb .dept-ribbon{font-size:15px;padding:5px 12px 5px 18px;min-height:30px;}

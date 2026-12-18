@@ -516,18 +516,41 @@ export function SiteFooter({ services = DIAGNOSTIC_SERVICES }) {
   const list = Array.isArray(services) && services.length > 0 ? services : DIAGNOSTIC_SERVICES;
   return (
     <footer className="af-footer no-print" data-html2canvas-ignore="true">
-      {/* Full-Screen-Width Google Earth / Location Map */}
+      {/* Clean Light-Mode Google Map + Floating Left White Info Card */}
       <div className="af-footer-map-band">
-        <LazyHospitalMap variant="footer" />
-        <a
-          href="https://maps.google.com/?q=22.3508119,91.8475064"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="af-footer-map-badge"
-        >
-          <MapPin size={14} color="#38bdf8" />
-          <span>বাকলিয়া এক্সেস রোড, চট্টগ্রাম · গুগল ম্যাপে দেখুন ↗</span>
-        </a>
+        <div className="af-footer-map-stage">
+          <LazyHospitalMap variant="footer" />
+        </div>
+
+        <div className="af-map-card-container">
+          <div className="af-map-info-card">
+            <div className="af-map-card-kicker">
+              <MapPin size={13} /> আমাদের অবস্থান
+            </div>
+            <h3 className="af-map-card-title">
+              আল-আফিয়াহ হসপিটাল অ্যান্ড ডায়াগনস্টিক সেন্টার
+            </h3>
+            <p className="af-map-card-addr">
+              বাকলিয়া এক্সেস রোড, বাকলিয়া, চট্টগ্রাম
+            </p>
+            <div className="af-map-card-phones">
+              <PhoneCall size={14} color="#0D7C73" style={{ flexShrink: 0 }} />
+              <span>
+                <a href="tel:01886776512">০১৮৮৬-৭৭৬৫১২</a> ·{' '}
+                <a href="tel:01886776513">০১৮৮৬-৭৭৬৫১৩</a>
+              </span>
+            </div>
+            <a
+              href="https://maps.google.com/?q=22.3508119,91.8475064"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="af-map-dir-btn"
+            >
+              <span>Google Maps-এ ডিরেকশন দেখুন</span>
+              <ArrowRight size={15} />
+            </a>
+          </div>
+        </div>
       </div>
 
       <div className="af-footer-body">
@@ -691,17 +714,20 @@ export default function DiagnosticLayout({ children, hideMobileBottomNav = false
 
   return (
     <div className="af-shell">
-      {/* Slim Light Utility Ribbon */}
+      {/* Solid Medical Teal Utility Ribbon (#0D7C73) */}
       <div className="af-ribbon no-print" data-html2canvas-ignore="true">
         <div className="af-ribbon-inner">
           <div className="af-ribbon-group">
             <span className="af-ribbon-item">
-              <PhoneCall size={13} color="#1c5fa8" /> হটলাইন:{' '}
+              <PhoneCall size={13} color="#A7F3D0" /> জরুরি হটলাইন:{' '}
               <a href="tel:01886776512">০১৮৮৬-৭৭৬৫১২</a> · <a href="tel:01886776513">০১৮৮৬-৭৭৬৫১৩</a>
+            </span>
+            <span className="af-ribbon-item af-ribbon-lab">
+              <Clock size={13} color="#A7F3D0" /> ২৪/৭ জরুরি ও ল্যাব সেবা
             </span>
           </div>
           <span className="af-ribbon-item">
-            <MapPin size={13} color="#1c5fa8" /> বাকলিয়া এক্সেস রোড, বাকলিয়া, চট্টগ্রাম
+            <MapPin size={13} color="#A7F3D0" /> বাকলিয়া এক্সেস রোড, বাকলিয়া, চট্টগ্রাম
           </span>
         </div>
       </div>
@@ -863,6 +889,11 @@ export default function DiagnosticLayout({ children, hideMobileBottomNav = false
           </nav>
 
           <div className="af-header-right">
+            <a href="tel:01886776512" className="af-desktop-phone-pill" title="সরাসরি কল করুন">
+              <PhoneCall size={14} />
+              <span>০১৮৮৬-৭৭৬৫১২</span>
+            </a>
+
             <button
               type="button"
               className="af-btn-primary"

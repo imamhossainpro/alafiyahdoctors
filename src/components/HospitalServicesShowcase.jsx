@@ -32,33 +32,30 @@ const CARD_META = {
     Icon: Siren,
     eyebrow: 'খোলা আছে · ২৪ ঘণ্টা',
     subtitle: 'নারী-পুরুষ পৃথক · কল: ০১৮৮৬-৭৭৬৫১৩',
-    bg: 'linear-gradient(135deg, #fef2f2 0%, #ffffff 65%)',
-    border: '#fecaca',
-    iconBg: 'linear-gradient(135deg, #991b1b 0%, #dc2626 100%)',
-    eyebrowColor: '#b91c1c',
-    dotColor: '#dc2626',
+    accentBorder: '#DC2626',
+    iconBg: 'linear-gradient(135deg, #b91c1c 0%, #dc2626 100%)',
+    eyebrowColor: '#DC2626',
+    dotColor: '#DC2626',
     pulse: true,
   },
   'maternal-women-care': {
     Icon: ShieldCheck,
     eyebrow: 'সম্পূর্ণ পর্দার সাথে',
     subtitle: 'নরমাল ও সিজারিয়ান ডেলিভারি',
-    bg: 'linear-gradient(135deg, #fdf2f8 0%, #ffffff 65%)',
-    border: '#fbcfe8',
-    iconBg: 'linear-gradient(135deg, #6b21a8 0%, #9d174d 100%)',
-    eyebrowColor: '#9d174d',
-    dotColor: '#9d174d',
+    accentBorder: '#B8256E',
+    iconBg: 'linear-gradient(135deg, #9d174d 0%, #B8256E 100%)',
+    eyebrowColor: '#B8256E',
+    dotColor: '#B8256E',
     pulse: false,
   },
   'modern-nicu-unit': {
     Icon: Baby,
     eyebrow: 'নবজাতকের নিবিড় পরিচর্যা',
     subtitle: 'ইনকিউবেটর ও ৩৬০° ফটোথেরাপি',
-    bg: 'linear-gradient(135deg, #ecfdf8 0%, #ffffff 65%)',
-    border: '#b8ece0',
-    iconBg: 'linear-gradient(135deg, #1c5fa8 0%, #0d9488 100%)',
-    eyebrowColor: '#0f766e',
-    dotColor: '#0d9488',
+    accentBorder: '#0D7C73',
+    iconBg: 'linear-gradient(135deg, #0A635C 0%, #0D7C73 100%)',
+    eyebrowColor: '#0D7C73',
+    dotColor: '#0D7C73',
     pulse: false,
   },
 };
@@ -132,34 +129,35 @@ export function EmergencyQuickStrip() {
     <div className="no-print hss-strip-root" data-html2canvas-ignore="true">
       <style>{`
         .hss-strip-root {
-          max-width: 1000px;
-          margin: 12px auto 0;
+          max-width: 1040px;
+          margin: 14px auto 0;
           padding: 0 20px;
+          width: 100%;
           box-sizing: border-box;
-          font-family: 'Hind Siliguri', 'Noto Sans Bengali', Arial, sans-serif;
+          font-family: 'Hind Siliguri', 'Noto Sans Bengali', 'Inter', Arial, sans-serif;
         }
         .hss-strip-meta {
           display: flex;
           align-items: center;
           justify-content: space-between;
           gap: 10px;
-          margin-bottom: 8px;
+          margin-bottom: 10px;
         }
         .hss-strip-label {
           display: inline-flex;
           align-items: center;
           gap: 7px;
-          font-size: 12.5px;
-          font-weight: 800;
+          font-size: 13px;
+          font-weight: 700;
           color: #475569;
         }
         .hss-strip-all-link {
           display: inline-flex;
           align-items: center;
           gap: 4px;
-          font-size: 12.5px;
+          font-size: 13px;
           font-weight: 700;
-          color: #1c5fa8;
+          color: #0D7C73;
           text-decoration: none;
         }
         .hss-strip-all-link:hover {
@@ -182,7 +180,7 @@ export function EmergencyQuickStrip() {
         .hss-cards-track {
           display: grid;
           grid-template-columns: repeat(3, minmax(0, 1fr));
-          gap: 10px;
+          gap: 14px;
         }
         .hss-cards-track::-webkit-scrollbar { display: none; }
         .hss-slide-item {
@@ -191,32 +189,36 @@ export function EmergencyQuickStrip() {
         .hss-mini-card {
           display: flex;
           align-items: center;
-          gap: 11px;
-          padding: 11px 13px;
-          border-radius: 15px;
-          border: 1.5px solid #e2e8f0;
+          gap: 14px;
+          padding: 20px;
+          border-radius: 14px;
+          background: #FFFFFF;
+          border: 1px solid #E2E8F0;
+          border-left-width: 4px;
+          border-left-style: solid;
           text-align: left;
           cursor: pointer;
           font-family: inherit;
           width: 100%;
           box-sizing: border-box;
-          box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
-          transition: transform 0.16s ease, box-shadow 0.16s ease;
+          box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+          transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
         }
         .hss-mini-card:hover {
           transform: translateY(-2px);
-          box-shadow: 0 8px 20px -8px rgba(15, 23, 42, 0.16);
+          box-shadow: 0 12px 26px -8px rgba(15, 23, 42, 0.12);
+          border-color: #CBD5E1;
         }
         .hss-mini-icon {
-          width: 42px;
-          height: 42px;
+          width: 44px;
+          height: 44px;
           border-radius: 12px;
           color: #ffffff;
           display: flex;
           align-items: center;
           justify-content: center;
           flex-shrink: 0;
-          box-shadow: 0 4px 10px -3px rgba(15, 23, 42, 0.25);
+          box-shadow: 0 4px 12px -3px rgba(15, 23, 42, 0.22);
         }
         .hss-mini-text {
           flex: 1;
@@ -226,25 +228,25 @@ export function EmergencyQuickStrip() {
           display: inline-flex;
           align-items: center;
           gap: 5px;
-          font-size: 11px;
-          font-weight: 800;
-          line-height: 1.2;
+          font-size: 11.5px;
+          font-weight: 700;
+          line-height: 1.25;
         }
         .hss-mini-title {
-          font-size: 14.5px;
-          font-weight: 800;
+          font-size: 15px;
+          font-weight: 700;
           color: #0f172a;
-          line-height: 1.25;
-          margin-top: 2px;
+          line-height: 1.3;
+          margin-top: 3px;
           white-space: nowrap;
           overflow: hidden;
           text-overflow: ellipsis;
         }
         .hss-mini-sub {
-          font-size: 12px;
-          font-weight: 600;
-          color: #475569;
-          margin-top: 1px;
+          font-size: 12.5px;
+          font-weight: 500;
+          color: #64748b;
+          margin-top: 2px;
           white-space: nowrap;
           overflow: hidden;
           text-overflow: ellipsis;
@@ -345,7 +347,7 @@ export function EmergencyQuickStrip() {
             padding: 0 1px;
           }
           .hss-mini-card {
-            padding: 12px 14px;
+            padding: 16px;
           }
           .hss-dots {
             display: flex;
@@ -386,7 +388,7 @@ export function EmergencyQuickStrip() {
                 type="button"
                 className="hss-mini-card"
                 onClick={() => setActiveService(svc)}
-                style={{ background: meta.bg, borderColor: meta.border }}
+                style={{ borderLeftColor: meta.accentBorder }}
               >
                 <div className="hss-mini-icon" style={{ background: meta.iconBg }}>
                   <Icon size={20} />

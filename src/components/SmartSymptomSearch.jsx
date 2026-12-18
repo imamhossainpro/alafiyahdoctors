@@ -52,6 +52,7 @@ function getTodayBanglaDay() {
 
 export default function SmartSymptomSearch({
   departments = [],
+  visibleDepartments = [],
   panels = [],
   activeDayName = '',
   offDoctorIds = null,
@@ -59,8 +60,26 @@ export default function SmartSymptomSearch({
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
   const [activeChipId, setActiveChipId] = useState(null);
+  const [selectedDeptId, setSelectedDeptId] = useState(null);
 
   const todayWeekday = useMemo(() => getTodayBanglaDay(), []);
+
+  // Active day's department chips with live doctor counts (falls back to all departments)
+  const deptChips = useMemo(() => {
+    const source =
+      Array.isArray(visibleDepartments) && visibleDepartments.length > 0
+        ? visibleDepartments
+        : departments;
+    return (source || [])
+      .filter((d) => Array.isArray(d?.doctors) && d.doctors.length > 0)
+      .map((d) => ({
+        id: d.id,
+        name: d.name,
+        color: d.color || '#0D7C73',
+        count: d.doctors.length,
+        doctors: d.doctors,
+      }));
+  }, [visibleDepartments, departments]);
 
   const result = useMemo(
     () =>
@@ -74,9 +93,29 @@ export default function SmartSymptomSearch({
     [query, departments, panels, todayWeekday, offDoctorIds]
   );
 
+  // Selected department chip doctors (formatted identically to search results)
+  const selectedDeptObj = useMemo(
+    () => (selectedDeptId ? deptChips.find((d) => d.id === selectedDeptId) || null : null),
+    [selectedDeptId, deptChips]
+  );
+
+  const displayedDoctors = useMemo(() => {
+    if (query.trim().length > 0) return result.doctors;
+    if (!selectedDeptObj) return [];
+    return selectedDeptObj.doctors.map((doc) => ({
+      ...doc,
+      deptName: selectedDeptObj.name,
+      deptColor: selectedDeptObj.color,
+      sitsToday: activeDayName ? activeDayName.includes(todayWeekday) : false,
+      isOffToday: offDoctorIds ? offDoctorIds.has(doc.id) : false,
+    }));
+  }, [query, result.doctors, selectedDeptObj, activeDayName, todayWeekday, offDoctorIds]);
+
   const hasQuery = query.trim().length > 0;
+  const showResults = hasQuery || Boolean(selectedDeptObj);
 
   const handleChipClick = (chip) => {
+    setSelectedDeptId(null);
     if (activeChipId === chip.id && query.trim() === chip.query) {
       setQuery('');
       setActiveChipId(null);
@@ -87,9 +126,16 @@ export default function SmartSymptomSearch({
     trackEvent('symptom_chip_click', { symptom: chip.label });
   };
 
+  const handleDeptChipClick = (deptId) => {
+    setQuery('');
+    setActiveChipId(null);
+    setSelectedDeptId((prev) => (prev === deptId ? null : deptId));
+  };
+
   const handleClear = () => {
     setQuery('');
     setActiveChipId(null);
+    setSelectedDeptId(null);
   };
 
   const handleBookClick = (e, doc) => {
@@ -148,12 +194,13 @@ export default function SmartSymptomSearch({
               onChange={(e) => {
                 setQuery(e.target.value);
                 setActiveChipId(null);
+                setSelectedDeptId(null);
               }}
               placeholder="লক্ষণ লিখুন (যেমন: জ্বর, দাঁতে ব্যথা, গাইনী, কোমর ব্যথা) বা ডাক্তারের নাম..."
               aria-label="রোগের লক্ষণ বা ডাক্তারের নাম লিখুন"
               className="af-symptom-input"
             />
-            {hasQuery && (
+            {showResults && (
               <button
                 type="button"
                 onClick={handleClear}
@@ -165,6 +212,36 @@ export default function SmartSymptomSearch({
             )}
           </div>
         </div>
+
+        {/* Department Filter Chips with Dynamic Doctor Count Badges */}
+        {deptChips.length > 0 && (
+          <div className="af-dept-filter-row" role="list" aria-label="বিভাগ অনুযায়ী ফিল্টার">
+            <button
+              type="button"
+              onClick={handleClear}
+              className={`af-dept-chip ${!showResults ? 'active' : ''}`}
+            >
+              <span>সব বিভাগ</span>
+              <span className="af-dept-chip-count">
+                {toBengaliDigits(deptChips.reduce((sum, d) => sum + d.count, 0))}
+              </span>
+            </button>
+            {deptChips.map((dept) => {
+              const isActive = selectedDeptId === dept.id && !hasQuery;
+              return (
+                <button
+                  key={dept.id}
+                  type="button"
+                  onClick={() => handleDeptChipClick(dept.id)}
+                  className={`af-dept-chip ${isActive ? 'active' : ''}`}
+                >
+                  <span>{dept.name}</span>
+                  <span className="af-dept-chip-count">{toBengaliDigits(dept.count)}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         {/* Popular 1-Tap Quick Symptom Chips */}
         <div className="af-symptom-chips-row" role="list" aria-label="জনপ্রিয় লক্ষণসমূহ">
@@ -183,10 +260,10 @@ export default function SmartSymptomSearch({
           })}
         </div>
 
-        {/* Instant Search Results Drawer */}
-        {hasQuery && (
+        {/* Instant Search / Department Filter Results Drawer */}
+        {showResults && (
           <div className="af-symptom-results">
-            {result.doctors.length === 0 ? (
+            {displayedDoctors.length === 0 ? (
               <div className="af-symptom-empty">
                 <div className="af-symptom-empty-title">
                   “{query.trim()}” এর জন্য সরাসরি কোনো ডাক্তার পাওয়া যায়নি
@@ -208,9 +285,13 @@ export default function SmartSymptomSearch({
                 {/* Recommended Department Banner */}
                 <div className="af-symptom-meta-bar">
                   <div className="af-symptom-meta-left">
-                    <Stethoscope size={15} color="#16A6A6" aria-hidden="true" />
+                    <Stethoscope size={15} color="#0D7C73" aria-hidden="true" />
                     <span>
-                      {result.matchedDepts.length > 0 ? (
+                      {selectedDeptObj && !hasQuery ? (
+                        <>
+                          নির্বাচিত বিভাগ: <strong>{selectedDeptObj.name}</strong>
+                        </>
+                      ) : result.matchedDepts.length > 0 ? (
                         <>
                           প্রস্তাবিত বিভাগ:{' '}
                           <strong>
@@ -226,7 +307,7 @@ export default function SmartSymptomSearch({
                     </span>
                   </div>
                   <div className="af-symptom-meta-right">
-                    <span>{toBengaliDigits(result.doctors.length)} জন বিশেষজ্ঞ</span>
+                    <span>{toBengaliDigits(displayedDoctors.length)} জন বিশেষজ্ঞ</span>
                     <button
                       type="button"
                       onClick={handleClear}
@@ -239,7 +320,7 @@ export default function SmartSymptomSearch({
 
                 {/* Doctor Match Grid */}
                 <div className="af-symptom-grid">
-                  {result.doctors.map((doc) => {
+                  {displayedDoctors.map((doc) => {
                     const dayForTime = doc.sitsToday
                       ? todayWeekday
                       : activeDayName || doc.days?.[0] || '';
@@ -324,22 +405,22 @@ export default function SmartSymptomSearch({
 
       <style>{`
         .af-symptom-search-wrap {
-          max-width: 1180px;
-          margin: 0 auto 14px;
-          padding: 0 14px;
-          font-family: 'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif;
+          max-width: 100%;
+          margin: 0 auto 18px;
+          padding: 0;
+          font-family: 'Hind Siliguri', 'Noto Sans Bengali', 'Inter', system-ui, sans-serif;
         }
         .af-symptom-card {
           background: #ffffff;
-          border: 1px solid #d6e6ee;
+          border: 1px solid #E2E8F0;
           border-radius: 16px;
-          padding: 13px 16px;
-          box-shadow: 0 6px 20px rgba(18, 54, 106, 0.06);
+          padding: 16px 18px;
+          box-shadow: 0 6px 24px rgba(15, 23, 42, 0.05);
         }
         .af-symptom-header {
           display: flex;
           flex-direction: column;
-          gap: 9px;
+          gap: 10px;
         }
         .af-symptom-title-row {
           display: flex;
@@ -351,36 +432,37 @@ export default function SmartSymptomSearch({
           display: inline-flex;
           align-items: center;
           gap: 5px;
-          padding: 3px 10px;
+          padding: 4px 11px;
           border-radius: 999px;
-          background: #e6f2f6;
-          color: #12366a;
+          background: #F0FAF9;
+          border: 1px solid #B8ECE0;
+          color: #0D7C73;
           font-size: 12px;
           font-weight: 700;
         }
         .af-symptom-sub {
-          font-size: 12.5px;
-          color: #4a5d73;
+          font-size: 13px;
+          color: #475569;
           font-weight: 500;
         }
         .af-symptom-input-box {
           position: relative;
           display: flex;
           align-items: center;
-          background: #f5fafa;
-          border: 1.5px solid #c5dde8;
+          background: #F8FAFC;
+          border: 1.5px solid #CBD5E1;
           border-radius: 12px;
-          transition: border-color 0.18s ease, box-shadow 0.18s ease;
+          transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
         }
         .af-symptom-input-box:focus-within {
-          border-color: #16a6a6;
+          border-color: #0D7C73;
           background: #ffffff;
-          box-shadow: 0 0 0 3px rgba(22, 166, 166, 0.14);
+          box-shadow: 0 0 0 3px rgba(13, 124, 115, 0.14);
         }
         .af-symptom-search-icon {
           position: absolute;
-          left: 13px;
-          color: #12366a;
+          left: 14px;
+          color: #0D7C73;
           pointer-events: none;
         }
         .af-symptom-input {
@@ -388,10 +470,10 @@ export default function SmartSymptomSearch({
           border: none;
           background: transparent;
           outline: none;
-          padding: 11px 40px 11px 40px;
+          padding: 12px 42px 12px 42px;
           font-size: 14.5px;
           font-weight: 600;
-          color: #12366a;
+          color: #0F172A;
           font-family: inherit;
         }
         .af-symptom-input::placeholder {
@@ -412,11 +494,66 @@ export default function SmartSymptomSearch({
           justify-content: center;
           cursor: pointer;
         }
+        /* Dynamic Department Filter Chips Row */
+        .af-dept-filter-row {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          margin-top: 12px;
+          flex-wrap: wrap;
+        }
+        .af-dept-chip {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          padding: 6px 12px;
+          border-radius: 9999px;
+          border: 1px solid #E2E8F0;
+          background: #F8FAFC;
+          color: #334155;
+          font-size: 12.5px;
+          font-weight: 700;
+          cursor: pointer;
+          font-family: inherit;
+          white-space: nowrap;
+          transition: all 0.16s ease;
+        }
+        .af-dept-chip:hover {
+          border-color: #0D7C73;
+          color: #0D7C73;
+          background: #F0FAF9;
+        }
+        .af-dept-chip.active {
+          background: #0D7C73;
+          border-color: #0D7C73;
+          color: #ffffff;
+          box-shadow: 0 4px 10px -3px rgba(13, 124, 115, 0.42);
+        }
+        .af-dept-chip-count {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          min-width: 20px;
+          height: 20px;
+          padding: 0 6px;
+          border-radius: 9999px;
+          background: #E2E8F0;
+          color: #0F172A;
+          font-size: 11px;
+          font-weight: 700;
+          font-family: 'Inter', 'Hind Siliguri', sans-serif;
+        }
+        .af-dept-chip.active .af-dept-chip-count {
+          background: rgba(255, 255, 255, 0.22);
+          color: #ffffff;
+        }
         .af-symptom-chips-row {
           display: flex;
           align-items: center;
           gap: 7px;
           margin-top: 10px;
+          padding-top: 10px;
+          border-top: 1px dashed #E2E8F0;
           overflow-x: auto;
           padding-bottom: 2px;
           scrollbar-width: none;
@@ -427,12 +564,12 @@ export default function SmartSymptomSearch({
         }
         .af-symptom-chip {
           flex-shrink: 0;
-          padding: 5.5px 12px;
+          padding: 5px 12px;
           border-radius: 999px;
-          border: 1px solid #d6e6ee;
-          background: #f5fafa;
-          color: #12366a;
-          font-size: 12.5px;
+          border: 1px solid #E2E8F0;
+          background: #FFFFFF;
+          color: #475569;
+          font-size: 12px;
           font-weight: 600;
           cursor: pointer;
           font-family: inherit;
@@ -440,13 +577,26 @@ export default function SmartSymptomSearch({
           transition: all 0.15s ease;
         }
         .af-symptom-chip:hover {
-          border-color: #16a6a6;
-          background: #e6f2f6;
+          border-color: #0D7C73;
+          color: #0D7C73;
+          background: #F0FAF9;
         }
         .af-symptom-chip.active {
-          background: #12366a;
-          border-color: #12366a;
+          background: #0D7C73;
+          border-color: #0D7C73;
           color: #ffffff;
+        }
+        @media (max-width: 640px) {
+          .af-dept-filter-row {
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            scrollbar-width: none;
+            -webkit-overflow-scrolling: touch;
+            padding-bottom: 2px;
+          }
+          .af-dept-filter-row::-webkit-scrollbar {
+            display: none;
+          }
         }
         .af-symptom-results {
           margin-top: 12px;

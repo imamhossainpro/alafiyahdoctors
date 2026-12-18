@@ -1771,44 +1771,51 @@ function PreviewPanel({ panel, panels = [], departments, checkedIds, footer, onB
 
   return (
     <main className="preview-wrap">
+      <SmartSymptomSearch
+        departments={departments}
+        visibleDepartments={visibleDepartments}
+        panels={panels}
+        activeDayName={panel?.name || ''}
+        offDoctorIds={offDoctorIds}
+      />
+
       {canExportPoster && (
-        <div className="preview-toolbar no-print">
+        <div className="preview-toolbar no-print" data-html2canvas-ignore="true">
           {onBack && (
-            <button className="btn btn-outline" onClick={onBack} style={{ marginRight: 'auto' }}>
-              <ChevronLeft size={16} /> ব্যাক টু এডিট
+            <button type="button" className="toolbar-pill-btn" onClick={onBack} style={{ marginRight: 'auto' }}>
+              <ChevronLeft size={15} /> ব্যাক টু এডিট
             </button>
           )}
-          <button className="btn btn-primary" onClick={handlePrint}>
-            <Printer size={16} /> প্রিন্ট
+          <span className="preview-toolbar-label">ডাউনলোড ও শেয়ার:</span>
+          <button type="button" className="toolbar-pill-btn" onClick={handlePrint}>
+            <Printer size={14} /> প্রিন্ট
           </button>
-          <button className="btn btn-secondary" onClick={downloadPNG}>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <button type="button" className="toolbar-pill-btn" onClick={downloadPNG}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
               <circle cx="8.5" cy="8.5" r="1.5" />
               <polyline points="21 15 16 10 5 21" />
-            </svg>{' '}PNG
+            </svg>
+            PNG
           </button>
-          <button className="btn btn-secondary" onClick={downloadPDF}>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <button type="button" className="toolbar-pill-btn" onClick={downloadPDF}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
               <polyline points="14 2 14 8 20 8" />
               <line x1="16" y1="13" x2="8" y2="13" />
               <line x1="16" y1="17" x2="8" y2="17" />
-            </svg>{' '}PDF
+            </svg>
+            PDF
           </button>
           <button
-            className="btn"
+            type="button"
+            className="toolbar-pill-btn is-fb"
             onClick={() => setShowFbPoster(true)}
-            style={{
-              background: 'linear-gradient(135deg, #1877f2 0%, #0d9488 100%)',
-              color: '#ffffff',
-              border: 'none',
-              boxShadow: '0 4px 12px rgba(24, 119, 242, 0.28)',
-            }}
           >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <path d="M22 12.06C22 6.5 17.52 2 12 2S2 6.5 2 12.06c0 5.02 3.66 9.18 8.44 9.94v-7.03H7.9v-2.91h2.54V9.84c0-2.52 1.49-3.91 3.78-3.91 1.1 0 2.24.2 2.24.2v2.47h-1.26c-1.24 0-1.63.78-1.63 1.57v1.89h2.78l-.44 2.91h-2.34V22c4.78-.76 8.43-4.92 8.43-9.94z" />
-            </svg>{' '}Facebook পোস্ট
+            </svg>
+            Facebook পোস্ট
           </button>
         </div>
       )}
@@ -1826,13 +1833,6 @@ function PreviewPanel({ panel, panels = [], departments, checkedIds, footer, onB
           />
         </Suspense>
       )}
-
-      <SmartSymptomSearch
-        departments={departments}
-        panels={panels}
-        activeDayName={panel?.name || ''}
-        offDoctorIds={offDoctorIds}
-      />
 
       <div
         id="dpb-print-area"

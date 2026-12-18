@@ -11,7 +11,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import {
   CalendarPlus, CalendarCheck, Users, LayoutDashboard, Settings,
   Shield, LogIn, LogOut, Menu, X, Stethoscope, Ticket,
-  ClipboardList, ChevronDown, Ban, FlaskConical, Gift, PhoneCall, FileText, BookOpen, Siren, ShieldCheck, Baby, MapPin,
+  ClipboardList, ChevronDown, Ban, FlaskConical, Gift, PhoneCall, FileText, BookOpen, Siren, ShieldCheck, Baby, Clock, MapPin,
 } from 'lucide-react';
 import NotificationBell from '../components/NotificationBell';
 import { DIAGNOSTIC_SERVICES } from '../data/diagnosticsData';
@@ -74,18 +74,21 @@ export default function Header({
   return (
     <>
       {/* ==================================================
-          UNIFIED DESKTOP UTILITY RIBBON (Matches DiagnosticLayout)
+          SOLID MEDICAL TEAL UTILITY RIBBON (#0D7C73)
           ================================================== */}
       <div className="af-ribbon no-print" data-html2canvas-ignore="true">
         <div className="af-ribbon-inner">
           <div className="af-ribbon-group">
             <span className="af-ribbon-item">
-              <PhoneCall size={13} color="#1c5fa8" /> হটলাইন:{' '}
+              <PhoneCall size={13} color="#A7F3D0" /> জরুরি হটলাইন:{' '}
               <a href="tel:01886776512">০১৮৮৬-৭৭৬৫১২</a> · <a href="tel:01886776513">০১৮৮৬-৭৭৬৫১৩</a>
+            </span>
+            <span className="af-ribbon-item af-ribbon-lab">
+              <Clock size={13} color="#A7F3D0" /> ২৪/৭ জরুরি ও ল্যাব সেবা
             </span>
           </div>
           <span className="af-ribbon-item">
-            <MapPin size={13} color="#1c5fa8" /> বাকলিয়া এক্সেস রোড, বাকলিয়া, চট্টগ্রাম
+            <MapPin size={13} color="#A7F3D0" /> বাকলিয়া এক্সেস রোড, বাকলিয়া, চট্টগ্রাম
           </span>
         </div>
       </div>
@@ -317,12 +320,13 @@ export default function Header({
         {/* Zone 3 (Right): Desktop Actions · Mobile Call Pill · Notification Bell */}
         <div className="topbar-right">
           <div className="topbar-actions">
+            <a href="tel:01886776512" className="desktop-phone-pill" title="সরাসরি কল করুন">
+              <PhoneCall size={14} />
+              <span>০১৮৮৬-৭৭৬৫১২</span>
+            </a>
+
             <button
               className="header-btn btn-teal"
-              style={{
-                background: 'linear-gradient(135deg, #1c5fa8 0%, #154a85 100%)',
-                boxShadow: '0 6px 16px -4px rgba(28, 95, 168, 0.36)',
-              }}
               onClick={() => {
                 closeAllDropdowns();
                 onSetView('booking');
