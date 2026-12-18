@@ -81,9 +81,10 @@
    ================================================== */
 .af-ribbon {
   background: #f1f5f9;
-  border-bottom: 1px solid var(--af-border);
-  color: var(--af-body);
+  border-bottom: 1px solid var(--af-border, #e2e8f0);
+  color: var(--af-body, #475569);
   font-size: 13px;
+  font-family: 'Hind Siliguri', 'Noto Sans Bengali', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 }
 
 .af-ribbon-inner {
@@ -112,7 +113,7 @@
 }
 
 .af-ribbon a {
-  color: var(--af-blue);
+  color: var(--af-blue, #1c5fa8);
   font-weight: 700;
   text-decoration: none;
 }
@@ -1288,10 +1289,17 @@
   gap: 36px;
 }
 
+.af-footer h4,
 .af-shell .af-footer h4 {
   color: #ffffff;
   font-size: 15.5px;
-  margin-bottom: 16px;
+  font-weight: 700;
+  margin: 0 0 16px;
+}
+
+.af-footer {
+  font-family: 'Hind Siliguri', 'Noto Sans Bengali', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  text-align: left;
 }
 
 .af-footer ul {
@@ -1322,6 +1330,27 @@
 /* ==================================================
    RESPONSIVE
    ================================================== */
+@media (max-width: 1180px) {
+  .af-header-inner {
+    padding: 10px 16px;
+    gap: 10px;
+  }
+  .af-brand-name {
+    font-size: 15.5px;
+  }
+  .af-brand-sub {
+    display: none;
+  }
+  .af-nav-link {
+    padding: 6px 10px;
+    font-size: 13px;
+  }
+  .af-btn-primary {
+    padding: 8px 13px;
+    font-size: 13px;
+  }
+}
+
 @media (max-width: 1080px) {
   .af-hero-split {
     grid-template-columns: 1fr;
@@ -1727,5 +1756,14 @@
     padding: 10px 9px;
     font-size: 12.5px;
     gap: 6px;
+  }
+}
+
+@media print {
+  .af-ribbon,
+  .af-header,
+  .af-mobile-bottom-nav,
+  .af-footer {
+    display: none !important;
   }
 }

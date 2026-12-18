@@ -11,7 +11,7 @@
 // ==================================================
 
 import { useState, useMemo, useEffect, useRef } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import {
   Baby,
   Scale,
@@ -26,15 +26,11 @@ import {
   FlaskConical,
   Sparkles,
   Info,
-  Clock,
-  MapPin,
-  CalendarPlus,
-  Menu,
   HeartPulse,
   Calculator,
   Activity,
 } from 'lucide-react';
-import FullMenuSheet from '../shared/FullMenuSheet';
+import DiagnosticLayout from './DiagnosticLayout';
 import { applyPageSEO } from '../../utils/seoMeta';
 import { toBengaliDigits } from '../../utils/timeSlots';
 
@@ -112,10 +108,8 @@ const HEALTH_TOOLS_FAQS = [
 
 export default function HealthCalculatorsPage() {
   const location = useLocation();
-  const navigate = useNavigate();
   const resultCardRef = useRef(null);
 
-  const [menuOpen, setMenuOpen] = useState(false);
   const [pulseResult, setPulseResult] = useState(false);
 
   const [activeTool, setActiveTool] = useState(() => {
@@ -443,76 +437,10 @@ export default function HealthCalculatorsPage() {
   };
 
   return (
-    <div className="hc-shell">
+    <DiagnosticLayout>
+      <div className="hc-shell">
       {/* ==================================================
-          1. SOLID MEDICAL TEAL TOP BAR (#0D7C73)
-          ================================================== */}
-      <div className="hc-topbar">
-        <div className="hc-container hc-topbar-inner">
-          <div className="hc-topbar-left">
-            <span className="hc-topbar-item">
-              <PhoneCall size={13} /> জরুরি হটলাইন:{' '}
-              <a href="tel:01886776512">০১৮৮৬-৭৭৬৫১২</a> ·{' '}
-              <a href="tel:01886776513">০১৮৮৬-৭৭৬৫১৩</a>
-            </span>
-            <span className="hc-topbar-divider" aria-hidden="true">|</span>
-            <span className="hc-topbar-item">
-              <Clock size={13} /> ২৪/৭ জরুরি ও ল্যাব সেবা · রুটিন রিপোর্ট একই দিনে রাত ৮টায়
-            </span>
-          </div>
-          <span className="hc-topbar-item hc-topbar-address">
-            <MapPin size={13} /> বাকলিয়া এক্সেস রোড, বাকলিয়া, চট্টগ্রাম
-          </span>
-        </div>
-      </div>
-
-      {/* ==================================================
-          2. CLEAN WHITE STICKY NAVBAR
-          ================================================== */}
-      <header className="hc-navbar">
-        <div className="hc-container hc-navbar-inner">
-          <Link to="/" className="hc-brand">
-            <img src="/pwa-192x192.png" alt="আল-আফিয়াহ হসপিটাল" />
-            <div style={{ minWidth: 0 }}>
-              <div className="hc-brand-name">আল-আফিয়াহ হসপিটাল</div>
-              <div className="hc-brand-sub">বাকলিয়া এক্সেস রোড, চট্টগ্রাম।</div>
-            </div>
-          </Link>
-
-          <nav className="hc-nav-links" aria-label="প্রধান নেভিগেশন">
-            <Link to="/" className="hc-nav-link">হোম</Link>
-            <Link to="/all-doctors" className="hc-nav-link">সকল ডাক্তার</Link>
-            <Link to="/diagnostics" className="hc-nav-link">ডায়াগনস্টিক</Link>
-            <Link to="/reports" className="hc-nav-link">অনলাইন রিপোর্ট</Link>
-            <Link to="/blog" className="hc-nav-link">হেলথ টিপস</Link>
-            <Link to="/health-tools" className="hc-nav-link is-active">হেলথ ক্যালকুলেটর</Link>
-          </nav>
-
-          <div className="hc-nav-actions">
-            <a href="tel:01886776512" className="hc-phone-pill">
-              <PhoneCall size={14} /> ০১৮৮৬-৭৭৬৫১২
-            </a>
-            <button
-              type="button"
-              className="hc-cta-teal"
-              onClick={() => navigate('/booking')}
-            >
-              <CalendarPlus size={15} /> সিরিয়াল নিন
-            </button>
-            <button
-              type="button"
-              className="hc-menu-btn"
-              onClick={() => setMenuOpen(true)}
-              aria-label="সকল মেনু খুলুন"
-            >
-              <Menu size={20} />
-            </button>
-          </div>
-        </div>
-      </header>
-
-      {/* ==================================================
-          3. SOFT MINT-TO-WHITE HERO WITH FAINT MEDICAL CROSS WATERMARKS
+          1. SOFT MINT-TO-WHITE HERO WITH FAINT MEDICAL CROSS WATERMARKS
           ================================================== */}
       <section className="hc-hero">
         {/* Faint medical cross (+) watermarks */}
@@ -1368,27 +1296,9 @@ export default function HealthCalculatorsPage() {
         </div>
       </main>
 
-      {/* Clean Hospital Footer */}
-      <footer className="hc-footer">
-        <div className="hc-container hc-footer-inner">
-          <div>
-            <div className="hc-footer-brand">আল-আফিয়াহ হসপিটাল অ্যান্ড ডায়াগনস্টিক সেন্টার লিঃ</div>
-            <div className="hc-footer-sub">বাকলিয়া এক্সেস রোড, বাকলিয়া, চট্টগ্রাম • ২৪/৭ জরুরি ও ল্যাব সেবা</div>
-          </div>
-          <div className="hc-footer-links">
-            <Link to="/">আজকের ডাক্তার</Link>
-            <Link to="/diagnostics">ডায়াগনস্টিক</Link>
-            <Link to="/services">২৪/৭ জরুরি ও NICU</Link>
-            <a href="tel:01886776512">কল: ০১৮৮৬-৭৭৬৫১২</a>
-          </div>
-        </div>
-      </footer>
-
-      <FullMenuSheet isOpen={menuOpen} onClose={() => setMenuOpen(false)} />
-
       <style>{`
         .hc-shell {
-          min-height: 100vh;
+          min-height: auto;
           background: #F8FAFC;
           color: #1E293B;
           font-family: 'Hind Siliguri', 'Noto Sans Bengali', system-ui, -apple-system, sans-serif;
@@ -1401,168 +1311,7 @@ export default function HealthCalculatorsPage() {
           box-sizing: border-box;
         }
 
-        /* 1. Solid Medical Teal Top Bar */
-        .hc-topbar {
-          background: #0D7C73;
-          color: #FFFFFF;
-          font-size: 13px;
-          font-weight: 500;
-        }
-        .hc-topbar-inner {
-          min-height: 40px;
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 12px;
-          flex-wrap: wrap;
-          padding-top: 6px;
-          padding-bottom: 6px;
-        }
-        .hc-topbar-left {
-          display: flex;
-          align-items: center;
-          gap: 12px;
-          flex-wrap: wrap;
-        }
-        .hc-topbar-item {
-          display: inline-flex;
-          align-items: center;
-          gap: 6px;
-        }
-        .hc-topbar a {
-          color: #FFFFFF;
-          font-weight: 700;
-          text-decoration: none;
-        }
-        .hc-topbar a:hover {
-          text-decoration: underline;
-        }
-        .hc-topbar-divider {
-          opacity: 0.45;
-        }
-
-        /* 2. Clean White Sticky Navbar */
-        .hc-navbar {
-          position: sticky;
-          top: 0;
-          z-index: 90;
-          background: rgba(255, 255, 255, 0.96);
-          backdrop-filter: blur(10px);
-          border-bottom: 1px solid #E2E8F0;
-          box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04);
-        }
-        .hc-navbar-inner {
-          min-height: 70px;
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 16px;
-        }
-        .hc-brand {
-          display: inline-flex;
-          align-items: center;
-          gap: 11px;
-          text-decoration: none;
-          min-width: 0;
-        }
-        .hc-brand img {
-          width: 44px;
-          height: 44px;
-          border-radius: 10px;
-          object-fit: contain;
-          flex-shrink: 0;
-        }
-        .hc-brand-name {
-          font-size: 17px;
-          font-weight: 700;
-          color: #0F172A;
-          line-height: 1.25;
-          white-space: nowrap;
-        }
-        .hc-brand-sub {
-          font-size: 12px;
-          font-weight: 500;
-          color: #64748B;
-          line-height: 1.2;
-          white-space: nowrap;
-        }
-        .hc-nav-links {
-          display: flex;
-          align-items: center;
-          gap: 4px;
-        }
-        .hc-nav-link {
-          padding: 8px 12px;
-          border-radius: 10px;
-          font-size: 14px;
-          font-weight: 600;
-          color: #334155;
-          text-decoration: none;
-          white-space: nowrap;
-          transition: all 0.15s ease;
-        }
-        .hc-nav-link:hover {
-          background: #F0FAF9;
-          color: #0D7C73;
-        }
-        .hc-nav-link.is-active {
-          background: #F0FAF9;
-          color: #0D7C73;
-          font-weight: 700;
-        }
-        .hc-nav-actions {
-          display: flex;
-          align-items: center;
-          gap: 10px;
-        }
-        .hc-phone-pill {
-          display: inline-flex;
-          align-items: center;
-          gap: 6px;
-          padding: 8px 14px;
-          border-radius: 999px;
-          background: #F0FAF9;
-          border: 1px solid #B9E8E2;
-          color: #0D7C73;
-          font-size: 13.5px;
-          font-weight: 700;
-          text-decoration: none;
-          white-space: nowrap;
-        }
-        .hc-cta-teal {
-          display: inline-flex;
-          align-items: center;
-          gap: 7px;
-          padding: 9px 17px;
-          border-radius: 999px;
-          border: none;
-          background: #0D7C73;
-          color: #FFFFFF;
-          font-size: 14px;
-          font-weight: 700;
-          cursor: pointer;
-          font-family: inherit;
-          white-space: nowrap;
-          box-shadow: 0 6px 16px -4px rgba(13, 124, 115, 0.38);
-          transition: background 0.16s ease;
-        }
-        .hc-cta-teal:hover {
-          background: #0A635C;
-        }
-        .hc-menu-btn {
-          display: none;
-          width: 40px;
-          height: 40px;
-          border-radius: 11px;
-          border: 1px solid #E2E8F0;
-          background: #FFFFFF;
-          color: #0F172A;
-          align-items: center;
-          justify-content: center;
-          cursor: pointer;
-        }
-
-        /* 3. Center-Aligned Mint-to-White Hero */
+        /* 1. Center-Aligned Mint-to-White Hero */
         .hc-hero {
           position: relative;
           overflow: hidden;
@@ -2229,56 +1978,7 @@ export default function HealthCalculatorsPage() {
           line-height: 1.65;
         }
 
-        /* Footer */
-        .hc-footer {
-          background: #0F172A;
-          color: #E2E8F0;
-          border-top: 4px solid #0D7C73;
-          padding: 26px 0;
-        }
-        .hc-footer-inner {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 16px;
-          flex-wrap: wrap;
-        }
-        .hc-footer-brand {
-          font-size: 16px;
-          font-weight: 700;
-          color: #FFFFFF;
-        }
-        .hc-footer-sub {
-          font-size: 13px;
-          color: #94A3B8;
-          margin-top: 3px;
-        }
-        .hc-footer-links {
-          display: flex;
-          align-items: center;
-          gap: 16px;
-          flex-wrap: wrap;
-        }
-        .hc-footer-links a {
-          color: #CBD5E1;
-          font-size: 13.5px;
-          font-weight: 600;
-          text-decoration: none;
-        }
-        .hc-footer-links a:hover {
-          color: #5EEAD4;
-        }
-
         /* Responsive Breakpoints */
-        @media (max-width: 1024px) {
-          .hc-nav-links,
-          .hc-phone-pill {
-            display: none;
-          }
-          .hc-menu-btn {
-            display: inline-flex;
-          }
-        }
         @media (max-width: 860px) {
           .hc-two-col,
           .hc-faq-grid {
@@ -2287,10 +1987,6 @@ export default function HealthCalculatorsPage() {
           .hc-tab-dock {
             grid-template-columns: 1fr;
             margin-top: -28px;
-          }
-          .hc-topbar-address,
-          .hc-topbar-divider {
-            display: none;
           }
         }
         @media (max-width: 600px) {
@@ -2307,18 +2003,12 @@ export default function HealthCalculatorsPage() {
           .hc-faq-card {
             padding: 18px;
           }
-          .hc-brand-name {
-            font-size: 15px;
-          }
-          .hc-cta-teal {
-            padding: 8px 13px;
-            font-size: 13px;
-          }
           .hc-stat-pair {
             grid-template-columns: 1fr;
           }
         }
       `}</style>
-    </div>
+      </div>
+    </DiagnosticLayout>
   );
 }

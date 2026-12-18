@@ -26,9 +26,8 @@ import {
   MessageCircle,
   ExternalLink,
   HelpCircle,
-  Menu,
 } from 'lucide-react';
-import FullMenuSheet from './shared/FullMenuSheet';
+import DiagnosticLayout from './diagnostics/DiagnosticLayout';
 import { db, collection, getDocs } from '../firebase';
 import { useHospital } from '../context/HospitalContext';
 import {
@@ -55,7 +54,6 @@ export default function DepartmentLandingPage() {
   const [panels, setPanels] = useState([]);
   const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -255,17 +253,18 @@ export default function DepartmentLandingPage() {
   )}`;
 
   return (
+    <DiagnosticLayout hideMobileBottomNav>
     <div className="dlp-root">
       <style>{`
-        .dlp-root { min-height: 100vh; background: #f8fafc; color: #0f172a; font-family: 'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif; padding-bottom: 56px; }
-        .dlp-topbar { position: sticky; top: 0; z-index: 40; background: rgba(255,255,255,0.94); backdrop-filter: blur(10px); border-bottom: 1px solid #e2e8f0; }
-        .dlp-topbar-inner { max-width: 1120px; margin: 0 auto; padding: 11px 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+        .dlp-root { min-height: auto; background: #f8fafc; color: #0f172a; font-family: 'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif; padding-bottom: 56px; }
+        .dlp-hero-actions-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
         .dlp-back-btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 9px; border: 1px solid #cbd5e1; background: #fff; color: #1e293b; font-size: 13.5px; font-weight: 700; cursor: pointer; font-family: inherit; text-decoration: none; }
         .dlp-back-btn:hover { background: #f1f5f9; }
-        .dlp-share-btn { display: inline-flex; align-items: center; gap: 5px; padding: 7px 12px; border-radius: 9px; border: 1px solid #bfdbfe; background: #eff6ff; color: #1c5fa8; font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit; }
+        .dlp-hero-ghost-btn { display: inline-flex; align-items: center; gap: 5px; padding: 6px 12px; border-radius: 9px; border: 1px solid rgba(255,255,255,0.28); background: rgba(255,255,255,0.14); color: #ffffff; font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit; text-decoration: none; transition: background 0.15s; }
+        .dlp-hero-ghost-btn:hover { background: rgba(255,255,255,0.24); }
         .dlp-hero { background: linear-gradient(135deg, #0f3a6b 0%, #1c5fa8 55%, #0d9488 100%); color: #fff; padding: 28px 16px 34px; }
         .dlp-hero-inner { max-width: 1120px; margin: 0 auto; }
-        .dlp-breadcrumb { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; font-size: 12.5px; opacity: 0.9; margin-bottom: 12px; }
+        .dlp-breadcrumb { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; font-size: 12.5px; opacity: 0.92; margin: 0; }
         .dlp-breadcrumb a { color: #dbeafe; text-decoration: none; font-weight: 600; }
         .dlp-breadcrumb a:hover { text-decoration: underline; }
         .dlp-hero-badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px; background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.28); font-size: 12.5px; font-weight: 700; margin-bottom: 10px; }
@@ -367,34 +366,26 @@ export default function DepartmentLandingPage() {
         }
       `}</style>
 
-      <header className="dlp-topbar">
-        <div className="dlp-topbar-inner">
-          <Link to="/all-doctors" className="dlp-back-btn">
-            <ArrowLeft size={15} /> সকল ডাক্তার
-          </Link>
-          <div style={{ display: 'flex', gap: 8 }}>
-            <button type="button" className="dlp-share-btn" onClick={handleShare}>
-              {copied ? <Check size={14} color="#15803d" /> : <Share2 size={14} />}
-              {copied ? 'লিংক কপি হয়েছে!' : 'শেয়ার'}
-            </button>
-            <button type="button" className="dlp-back-btn" onClick={() => setMenuOpen(true)} aria-label="সকল মেনু">
-              <Menu size={15} /> মেনু
-            </button>
-          </div>
-        </div>
-      </header>
-
-      <FullMenuSheet isOpen={menuOpen} onClose={() => setMenuOpen(false)} />
-
       <section className="dlp-hero">
         <div className="dlp-hero-inner">
-          <nav className="dlp-breadcrumb" aria-label="Breadcrumb">
-            <Link to="/">হোম</Link>
-            <ChevronRight size={13} />
-            <Link to="/all-doctors">সকল ডাক্তার</Link>
-            <ChevronRight size={13} />
-            <span>{seo.nameBn}</span>
-          </nav>
+          <div className="dlp-hero-actions-row">
+            <nav className="dlp-breadcrumb" aria-label="Breadcrumb">
+              <Link to="/">হোম</Link>
+              <ChevronRight size={13} />
+              <Link to="/all-doctors">সকল ডাক্তার</Link>
+              <ChevronRight size={13} />
+              <span>{seo.nameBn}</span>
+            </nav>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <Link to="/all-doctors" className="dlp-hero-ghost-btn">
+                <ArrowLeft size={14} /> সকল ডাক্তার
+              </Link>
+              <button type="button" className="dlp-hero-ghost-btn" onClick={handleShare}>
+                {copied ? <Check size={14} color="#86efac" /> : <Share2 size={14} />}
+                {copied ? 'লিংক কপি হয়েছে!' : 'শেয়ার'}
+              </button>
+            </div>
+          </div>
 
           <div className="dlp-hero-badge">
             <Stethoscope size={14} />
@@ -606,5 +597,6 @@ export default function DepartmentLandingPage() {
         </Link>
       </div>
     </div>
+    </DiagnosticLayout>
   );
 }

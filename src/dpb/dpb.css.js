@@ -3,7 +3,7 @@
 // 🏥 Doctor Panel Builder — All CSS
 // ==================================================
 export const DPB_CSS = `
-.dpb{font-family:'Hind Siliguri','Noto Sans Bengali',Arial,sans-serif;background:#f4f6fa;color:#1f2937;min-height:100vh;width:100%;}
+.dpb{font-family:'Hind Siliguri','Noto Sans Bengali',Arial,sans-serif;background:#f4f6fa;color:#1f2937;min-height:100vh;width:100%;display:flex;flex-direction:column;}
 .dpb *{box-sizing:border-box;}
 .dpb h1,.dpb h2,.dpb h3,.dpb p{margin:0;padding:0;}
 .dpb button{font-family:inherit;cursor:pointer;}
@@ -11,20 +11,21 @@ export const DPB_CSS = `
 /* ==================================================
    ✅ HEADER
    ================================================== */
-.dpb .topbar{display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,0.94);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid #e2e8f0;padding:10px 22px;position:sticky;top:0;z-index:40;flex-wrap:nowrap;gap:14px;width:100%;box-shadow:0 1px 4px rgba(15,23,42,0.04);}
+.dpb .topbar{background:rgba(255,255,255,0.92);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid #e2e8f0;position:sticky;top:0;z-index:60;width:100%;}
+.dpb .topbar-inner{max-width:1220px;margin:0 auto;padding:12px 24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:nowrap;gap:14px;width:100%;}
 
-.dpb .hospital-brand{display:flex;align-items:center;gap:10px;flex-shrink:1;min-width:0;cursor:pointer;text-decoration:none;background:none;border:none;padding:0;text-align:left;}
-.dpb .hospital-brand-logo{width:40px;height:40px;border-radius:11px;background:#fff;border:1px solid #e2e8f0;display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0;}
+.dpb .hospital-brand{display:flex;align-items:center;gap:11px;flex-shrink:0;min-width:0;cursor:pointer;text-decoration:none;background:none;border:none;padding:0;text-align:left;}
+.dpb .hospital-brand-logo{width:42px;height:42px;border-radius:12px;background:#fff;border:1px solid #e2e8f0;display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0;padding:2px;}
 .dpb .hospital-brand-logo img{width:100%;height:100%;object-fit:contain;display:block;}
 .dpb .hospital-brand-text{display:flex;flex-direction:column;min-width:0;}
-.dpb .hospital-brand-name{font-size:17px;font-weight:800;color:#1c5fa8;letter-spacing:0.1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2;font-family:'Hind Siliguri','Noto Sans Bengali',Arial,sans-serif;}
-.dpb .hospital-brand-sub{font-size:11.5px;font-weight:600;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2;margin-top:1px;}
+.dpb .hospital-brand-name{font-size:17px;font-weight:700;color:#1c5fa8;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2;font-family:'Hind Siliguri','Noto Sans Bengali',Arial,sans-serif;}
+.dpb .hospital-brand-sub{font-size:12px;font-weight:600;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2;margin-top:1px;}
 
-/* Center Soft Pill Nav Container (Balances Desktop 3-Zone Header) */
-.dpb .topbar-center-pill{display:inline-flex;align-items:center;gap:3px;padding:4px;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:13px;}
-.dpb .pill-nav-link{display:inline-flex;align-items:center;gap:5px;padding:7px 13px;border-radius:9px;border:none;background:transparent;color:#475569;font-size:13.5px;font-weight:700;font-family:inherit;cursor:pointer;white-space:nowrap;text-decoration:none;transition:all 0.16s ease;}
-.dpb .pill-nav-link:hover{color:#1c5fa8;background:rgba(255,255,255,0.75);}
-.dpb .pill-nav-link.is-active{background:#ffffff;color:#1c5fa8;box-shadow:0 2px 6px rgba(15,23,42,0.07);}
+/* Center Soft Pill Nav Container (Exact Match with DiagnosticLayout .af-nav-pill) */
+.dpb .topbar-center-pill{display:inline-flex;align-items:center;gap:4px;padding:4px;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:14px;}
+.dpb .pill-nav-link{display:inline-flex;align-items:center;gap:5px;padding:7px 13px;border-radius:10px;border:none;background:transparent;color:#334155;font-size:14px;font-weight:600;font-family:inherit;cursor:pointer;white-space:nowrap;text-decoration:none;transition:all 0.16s ease;}
+.dpb .pill-nav-link:hover{color:#1c5fa8;background:rgba(255,255,255,0.7);}
+.dpb .pill-nav-link.is-active{background:#ffffff;color:#1c5fa8;font-weight:700;box-shadow:0 2px 6px rgba(15,23,42,0.07);}
 
 .dpb .topbar-right{display:flex;align-items:center;gap:8px;flex-shrink:0;}
 .dpb .topbar-actions{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;}
@@ -340,19 +341,19 @@ export const DPB_CSS = `
 /* ==================================================
    ✅ RESPONSIVE — Desktop → Tablet
    ================================================== */
-@media (max-width: 1120px) {
-  .dpb .topbar{padding:10px 14px;gap:8px;}
+@media (max-width: 1180px) {
+  .dpb .topbar-inner{padding:10px 16px;gap:8px;}
   .dpb .hospital-brand-name{font-size:15.5px;}
   .dpb .hospital-brand-sub{display:none;}
-  .dpb .hospital-brand-logo{width:36px;height:36px;}
-  .dpb .pill-nav-link{padding:6px 10px;font-size:12.5px;}
+  .dpb .hospital-brand-logo{width:38px;height:38px;}
+  .dpb .pill-nav-link{padding:6px 9px;font-size:12.5px;}
   .dpb .header-btn{padding:7px 11px;font-size:12.5px;gap:5px;}
 }
 
 /* ==================================================
-   ✅ RESPONSIVE — Mobile (< 920px) Native App Shell
+   ✅ RESPONSIVE — Mobile (< 940px) Native App Shell
    ================================================== */
-@media (max-width: 920px) {
+@media (max-width: 940px) {
   /* Bottom clearance so content never hides behind fixed 5-tab bar */
   .dpb{padding-bottom:calc(82px + env(safe-area-inset-bottom, 0px));}
   /* Show mobile call pill & 5-tab bottom bar */
@@ -361,14 +362,15 @@ export const DPB_CSS = `
   /* Hide desktop center pill & desktop actions */
   .dpb .topbar-center-pill,.dpb .topbar-actions{display:none;}
   /* Compact native-app header */
-  .dpb .topbar{padding:10px 14px;gap:10px;}
+  .dpb .topbar-inner{padding:10px 14px;gap:10px;}
+  .dpb .hospital-brand{flex-shrink:1;}
   .dpb .hospital-brand-name{font-size:15.5px;}
   .dpb .hospital-brand-sub{display:block;font-size:10.5px;}
   .dpb .hospital-brand-logo{width:38px;height:38px;}
 }
 
 @media (max-width: 640px) {
-  .dpb .topbar{padding:10px 12px;gap:8px;}
+  .dpb .topbar-inner{padding:10px 12px;gap:8px;}
   .dpb .hospital-brand-name{font-size:15px;}
   .dpb .hospital-brand-logo{width:36px;height:36px;}
   .dpb .panel-switcher{padding:8px 12px;gap:6px;flex-wrap:nowrap;}
@@ -398,7 +400,7 @@ export const DPB_CSS = `
 }
 
 @media (max-width: 420px) {
-  .dpb .topbar{padding:9px 10px;gap:6px;}
+  .dpb .topbar-inner{padding:9px 10px;gap:6px;}
   .dpb .hospital-brand{gap:7px;}
   .dpb .hospital-brand-name{font-size:14px;}
   .dpb .hospital-brand-sub{font-size:10px;}
@@ -450,6 +452,7 @@ export const DPB_CSS = `
   }
 
   .dpb {
+    display: block !important;
     background: #ffffff !important;
     min-height: auto !important;
   }

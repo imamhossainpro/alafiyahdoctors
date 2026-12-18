@@ -11,10 +11,11 @@ import { useNavigate, Link } from 'react-router-dom';
 import {
   CalendarPlus, CalendarCheck, Users, LayoutDashboard, Settings,
   Shield, LogIn, LogOut, Menu, X, Stethoscope, Ticket,
-  ClipboardList, ChevronDown, Ban, FlaskConical, Gift, PhoneCall, FileText, BookOpen, Siren, ShieldCheck, Baby,
+  ClipboardList, ChevronDown, Ban, FlaskConical, Gift, PhoneCall, FileText, BookOpen, Siren, ShieldCheck, Baby, Clock, MapPin,
 } from 'lucide-react';
 import NotificationBell from '../components/NotificationBell';
 import { DIAGNOSTIC_SERVICES } from '../data/diagnosticsData';
+import '../components/diagnostics/diagnostics.css';
 
 export default function Header({
   branding,
@@ -73,9 +74,30 @@ export default function Header({
   return (
     <>
       {/* ==================================================
+          UNIFIED DESKTOP UTILITY RIBBON (Matches DiagnosticLayout)
+          ================================================== */}
+      <div className="af-ribbon no-print" data-html2canvas-ignore="true">
+        <div className="af-ribbon-inner">
+          <div className="af-ribbon-group">
+            <span className="af-ribbon-item">
+              <PhoneCall size={13} color="#1c5fa8" /> হটলাইন:{' '}
+              <a href="tel:01886776512">০১৮৮৬-৭৭৬৫১২</a> · <a href="tel:01886776513">০১৮৮৬-৭৭৬৫১৩</a>
+            </span>
+            <span className="af-ribbon-item">
+              <Clock size={13} color="#0d9488" /> ২৪/৭ জরুরি সেবা ও আধুনিক ডায়াগনস্টিক · রুটিন রিপোর্ট একই দিনে রাত ৮টায়
+            </span>
+          </div>
+          <span className="af-ribbon-item">
+            <MapPin size={13} color="#1c5fa8" /> বাকলিয়া এক্সেস রোড, বাকলিয়া, চট্টগ্রাম
+          </span>
+        </div>
+      </div>
+
+      {/* ==================================================
           3-ZONE BALANCED TOP HEADER (Desktop + Compact Mobile App Bar)
           ================================================== */}
-      <header className="topbar no-print">
+      <header className="topbar no-print" data-html2canvas-ignore="true">
+        <div className="topbar-inner">
         {/* Zone 1 (Left): Hospital Brand */}
         <button
           type="button"
@@ -107,7 +129,7 @@ export default function Header({
           </div>
         </button>
 
-        {/* Zone 2 (Center — Desktop Only): Soft Pill Navigation Bar */}
+        {/* Zone 2 (Center — Desktop Only): Unified Soft Pill Navigation Bar */}
         <nav className="topbar-center-pill" aria-label="প্রধান নেভিগেশন">
           <button
             className={`pill-nav-link ${activeView === 'preview' ? 'is-active' : ''}`}
@@ -117,8 +139,7 @@ export default function Header({
             }}
             type="button"
           >
-            <CalendarCheck size={14} />
-            আজকের ডাক্তার
+            হোম
           </button>
 
           {showAllDoctorsLink && (
@@ -130,7 +151,6 @@ export default function Header({
               }}
               type="button"
             >
-              <Users size={14} />
               সকল ডাক্তার
             </button>
           )}
@@ -146,7 +166,6 @@ export default function Header({
               type="button"
               aria-expanded={diagMenuOpen}
             >
-              <FlaskConical size={14} />
               ডায়াগনস্টিক সেবা
               <ChevronDown size={13} />
             </button>
@@ -266,12 +285,19 @@ export default function Header({
           </div>
 
           <Link
+            to="/tests"
+            className="pill-nav-link"
+            onClick={closeAllDropdowns}
+          >
+            পরীক্ষার তালিকা
+          </Link>
+
+          <Link
             to="/reports"
             className="pill-nav-link"
             onClick={closeAllDropdowns}
           >
-            <FileText size={14} />
-            রিপোর্ট
+            অনলাইন রিপোর্ট
           </Link>
 
           <Link
@@ -279,8 +305,15 @@ export default function Header({
             className="pill-nav-link"
             onClick={closeAllDropdowns}
           >
-            <Gift size={14} />
-            প্যাকেজ
+            হেলথ প্যাকেজ
+          </Link>
+
+          <Link
+            to="/blog"
+            className="pill-nav-link"
+            onClick={closeAllDropdowns}
+          >
+            হেলথ টিপস
           </Link>
         </nav>
 
@@ -289,6 +322,10 @@ export default function Header({
           <div className="topbar-actions">
             <button
               className="header-btn btn-teal"
+              style={{
+                background: 'linear-gradient(135deg, #1c5fa8 0%, #154a85 100%)',
+                boxShadow: '0 6px 16px -4px rgba(28, 95, 168, 0.36)',
+              }}
               onClick={() => {
                 closeAllDropdowns();
                 onSetView('booking');
@@ -498,6 +535,7 @@ export default function Header({
               onOpenDashboard={() => onSetView('dashboard')}
             />
           )}
+        </div>
         </div>
       </header>
 

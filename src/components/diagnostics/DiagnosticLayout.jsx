@@ -511,7 +511,135 @@ function DiagnosticBookingModalContent({
   );
 }
 
-export default function DiagnosticLayout({ children }) {
+export function SiteFooter({ services = DIAGNOSTIC_SERVICES }) {
+  const list = Array.isArray(services) && services.length > 0 ? services : DIAGNOSTIC_SERVICES;
+  return (
+    <footer className="af-footer no-print" data-html2canvas-ignore="true">
+      <div className="af-wrap">
+        <div className="af-footer-grid">
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14 }}>
+              <img
+                src="/pwa-192x192.png"
+                alt="আল-আফিয়াহ হসপিটাল"
+                style={{ width: 42, height: 42, borderRadius: 11, background: '#ffffff', padding: 3 }}
+              />
+              <div>
+                <div style={{ color: '#ffffff', fontWeight: 700, fontSize: 16.5 }}>আল-আফিয়াহ হসপিটাল</div>
+                <div style={{ color: '#38bdf8', fontSize: 12.5, fontWeight: 600 }}>অ্যান্ড ডায়াগনস্টিক সেন্টার</div>
+              </div>
+            </div>
+            <p style={{ fontSize: 14, lineHeight: 1.75, color: '#94a3b8', margin: 0 }}>
+              চট্টগ্রাম বাকলিয়ায় অভিজ্ঞ বিশেষজ্ঞ চিকিৎসকদের নিয়মিত চেম্বার এবং আধুনিক মান-নিয়ন্ত্রিত ডায়াগনস্টিক সেবা।
+            </p>
+          </div>
+
+          <div>
+            <h4>দ্রুত লিংক</h4>
+            <ul>
+              <li><Link to="/">আজকের ডক্টরস প্যানেল</Link></li>
+              <li><Link to="/all-doctors">সকল বিশেষজ্ঞ ডাক্তার</Link></li>
+              <li><Link to="/booking">অনলাইন সিরিয়াল বুকিং</Link></li>
+              <li><Link to="/diagnostics">সকল ডায়াগনস্টিক সেবা</Link></li>
+              <li><Link to="/services">২৪/৭ জরুরি, NICU ও মাতৃসেবা</Link></li>
+              <li><Link to="/tests">পরীক্ষার তালিকা ও সার্চ</Link></li>
+              <li><Link to="/reports">অনলাইন ল্যাব রিপোর্ট</Link></li>
+              <li><Link to="/packages">হেলথ চেকআপ প্যাকেজ</Link></li>
+              <li><Link to="/blog">হেলথ টিপস ও ক্যাম্প নোটিশ</Link></li>
+              <li><Link to="/health-tools">হেলথ ক্যালকুলেটর হাব</Link></li>
+            </ul>
+          </div>
+
+          <div>
+            <h4>ডায়াগনস্টিক বিভাগ</h4>
+            <ul>
+              {list.slice(0, 7).map((s) => (
+                <li key={s.slug}>
+                  <Link to={`/diagnostics/${s.slug}`}>{s.nameEn}</Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div>
+            <h4>যোগাযোগ ও সময়</h4>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10, fontSize: 14, color: '#cbd5e1' }}>
+              <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
+                <MapPin size={16} color="#38bdf8" style={{ flexShrink: 0, marginTop: 3 }} />
+                <span>বাকলিয়া এক্সেস রোড, বাকলিয়া, চট্টগ্রাম।</span>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <PhoneCall size={15} color="#38bdf8" style={{ flexShrink: 0 }} />
+                <span>
+                  <a href="tel:01886776512" style={{ color: '#ffffff', fontWeight: 700 }}>০১৮৮৬-৭৭৬৫১২</a> ·{' '}
+                  <a href="tel:01886776513" style={{ color: '#ffffff', fontWeight: 700 }}>০১৮৮৬-৭৭৬৫১৩</a>
+                </span>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <Clock size={15} color="#38bdf8" style={{ flexShrink: 0 }} />
+                <span>২৪/৭ জরুরি বিভাগ ও ডায়াগনস্টিক সহায়তা</span>
+              </div>
+              <div style={{ display: 'flex', gap: 10, marginTop: 6 }}>
+                <a
+                  href="https://www.facebook.com/profile.php?id=61575751396330"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{
+                    padding: '6px 14px',
+                    borderRadius: 9,
+                    border: '1px solid #334155',
+                    background: '#1e293b',
+                    color: '#ffffff',
+                    fontSize: 13,
+                    fontWeight: 600,
+                  }}
+                >
+                  Facebook
+                </a>
+                <a
+                  href="https://www.youtube.com/@AL-AFIYAH-HOSPITAL"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{
+                    padding: '6px 14px',
+                    borderRadius: 9,
+                    border: '1px solid #334155',
+                    background: '#1e293b',
+                    color: '#ffffff',
+                    fontSize: 13,
+                    fontWeight: 600,
+                  }}
+                >
+                  YouTube
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div
+          style={{
+            marginTop: 40,
+            paddingTop: 22,
+            borderTop: '1px solid #1e293b',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: 12,
+            fontSize: 13,
+            color: '#64748b',
+          }}
+        >
+          <span>© AlafiyahHospital. All rights reserved.</span>
+          <span>রুটিন পরীক্ষার রিপোর্ট একই দিনে রাত ৮টায় প্রদান করা হয়</span>
+        </div>
+      </div>
+    </footer>
+  );
+}
+
+export default function DiagnosticLayout({ children, hideMobileBottomNav = false }) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const { user, logout } = useAuth();
@@ -547,7 +675,7 @@ export default function DiagnosticLayout({ children }) {
   return (
     <div className="af-shell">
       {/* Slim Light Utility Ribbon */}
-      <div className="af-ribbon">
+      <div className="af-ribbon no-print" data-html2canvas-ignore="true">
         <div className="af-ribbon-inner">
           <div className="af-ribbon-group">
             <span className="af-ribbon-item">
@@ -565,7 +693,7 @@ export default function DiagnosticLayout({ children }) {
       </div>
 
       {/* Modern Sticky Pill Header */}
-      <header className="af-header">
+      <header className="af-header no-print" data-html2canvas-ignore="true">
         <div className="af-header-inner">
           <Link to="/" className="af-brand">
             <img src="/pwa-192x192.png" alt="আল-আফিয়াহ হসপিটাল" />
@@ -579,7 +707,16 @@ export default function DiagnosticLayout({ children }) {
             <Link to="/" className={`af-nav-link ${pathname === '/' ? 'active' : ''}`}>
               হোম
             </Link>
-            <Link to="/all-doctors" className={`af-nav-link ${pathname === '/all-doctors' ? 'active' : ''}`}>
+            <Link
+              to="/all-doctors"
+              className={`af-nav-link ${
+                pathname === '/all-doctors' ||
+                pathname.startsWith('/department/') ||
+                pathname.startsWith('/dr/')
+                  ? 'active'
+                  : ''
+              }`}
+            >
               সকল ডাক্তার
             </Link>
 
@@ -678,6 +815,19 @@ export default function DiagnosticLayout({ children }) {
                       >
                         হেলথ চেকআপ প্যাকেজ →
                       </Link>
+                      <Link
+                        to="/health-tools"
+                        style={{
+                          textAlign: 'center',
+                          fontSize: 13,
+                          fontWeight: 700,
+                          color: '#b8256e',
+                          textDecoration: 'none',
+                        }}
+                        onClick={() => setMegaOpen(false)}
+                      >
+                        হেলথ ক্যালকুলেটর →
+                      </Link>
                     </div>
                   </div>
                 </div>
@@ -767,46 +917,48 @@ export default function DiagnosticLayout({ children }) {
       </header>
 
       {/* Native Mobile App 5-Tab Bottom Bar */}
-      <nav className="af-mobile-bottom-nav" aria-label="মোবাইল অ্যাপ নেভিগেশন">
-        <Link to="/" className={`af-mnav-tab ${pathname === '/' ? 'active' : ''}`}>
-          <CalendarCheck size={20} />
-          <span>আজকের</span>
-        </Link>
-
-        <Link to="/all-doctors" className={`af-mnav-tab ${pathname === '/all-doctors' ? 'active' : ''}`}>
-          <Users size={20} />
-          <span>ডাক্তার</span>
-        </Link>
-
-        <div className="af-mnav-center-wrap">
-          <Link to="/booking" className="af-mnav-center-fab" aria-label="সিরিয়াল নিন">
-            <CalendarPlus size={22} />
+      {!hideMobileBottomNav && (
+        <nav className="af-mobile-bottom-nav no-print" data-html2canvas-ignore="true" aria-label="মোবাইল অ্যাপ নেভিগেশন">
+          <Link to="/" className={`af-mnav-tab ${pathname === '/' ? 'active' : ''}`}>
+            <CalendarCheck size={20} />
+            <span>আজকের</span>
           </Link>
-          <span className="af-mnav-center-lbl">সিরিয়াল</span>
-        </div>
 
-        <Link
-          to="/diagnostics"
-          className={`af-mnav-tab ${
-            pathname.startsWith('/diagnostics') || pathname === '/tests' || pathname === '/packages'
-              ? 'active'
-              : ''
-          }`}
-        >
-          <FlaskConical size={20} />
-          <span>টেস্ট</span>
-        </Link>
+          <Link to="/all-doctors" className={`af-mnav-tab ${pathname === '/all-doctors' ? 'active' : ''}`}>
+            <Users size={20} />
+            <span>ডাক্তার</span>
+          </Link>
 
-        <button
-          type="button"
-          className={`af-mnav-tab ${mobileMenuOpen ? 'active' : ''}`}
-          onClick={() => setMobileMenuOpen((o) => !o)}
-          aria-expanded={mobileMenuOpen}
-        >
-          <Menu size={20} />
-          <span>মেনু</span>
-        </button>
-      </nav>
+          <div className="af-mnav-center-wrap">
+            <Link to="/booking" className="af-mnav-center-fab" aria-label="সিরিয়াল নিন">
+              <CalendarPlus size={22} />
+            </Link>
+            <span className="af-mnav-center-lbl">সিরিয়াল</span>
+          </div>
+
+          <Link
+            to="/diagnostics"
+            className={`af-mnav-tab ${
+              pathname.startsWith('/diagnostics') || pathname === '/tests' || pathname === '/packages'
+                ? 'active'
+                : ''
+            }`}
+          >
+            <FlaskConical size={20} />
+            <span>টেস্ট</span>
+          </Link>
+
+          <button
+            type="button"
+            className={`af-mnav-tab ${mobileMenuOpen ? 'active' : ''}`}
+            onClick={() => setMobileMenuOpen((o) => !o)}
+            aria-expanded={mobileMenuOpen}
+          >
+            <Menu size={20} />
+            <span>মেনু</span>
+          </button>
+        </nav>
+      )}
 
       {/* Unified Full Slide-Up Menu Sheet (Includes All Options + Login/Staff/Account) */}
       <FullMenuSheet isOpen={mobileMenuOpen} onClose={() => setMobileMenuOpen(false)} />
@@ -815,127 +967,7 @@ export default function DiagnosticLayout({ children }) {
       <main style={{ flex: 1 }}>{children}</main>
 
       {/* Clean Minimalist Slate Footer */}
-      <footer className="af-footer">
-        <div className="af-wrap">
-          <div className="af-footer-grid">
-            <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14 }}>
-                <img
-                  src="/pwa-192x192.png"
-                  alt="আল-আফিয়াহ হসপিটাল"
-                  style={{ width: 42, height: 42, borderRadius: 11, background: '#ffffff', padding: 3 }}
-                />
-                <div>
-                  <div style={{ color: '#ffffff', fontWeight: 700, fontSize: 16.5 }}>আল-আফিয়াহ হসপিটাল</div>
-                  <div style={{ color: '#38bdf8', fontSize: 12.5, fontWeight: 600 }}>অ্যান্ড ডায়াগনস্টিক সেন্টার</div>
-                </div>
-              </div>
-              <p style={{ fontSize: 14, lineHeight: 1.75, color: '#94a3b8' }}>
-                চট্টগ্রাম বাকলিয়ায় অভিজ্ঞ বিশেষজ্ঞ চিকিৎসকদের নিয়মিত চেম্বার এবং আধুনিক মান-নিয়ন্ত্রিত ডায়াগনস্টিক সেবা।
-              </p>
-            </div>
-
-            <div>
-              <h4>দ্রুত লিংক</h4>
-              <ul>
-                <li><Link to="/">আজকের ডক্টরস প্যানেল</Link></li>
-                <li><Link to="/all-doctors">সকল বিশেষজ্ঞ ডাক্তার</Link></li>
-                <li><Link to="/booking">অনলাইন সিরিয়াল বুকিং</Link></li>
-                <li><Link to="/diagnostics">সকল ডায়াগনস্টিক সেবা</Link></li>
-                <li><Link to="/services">২৪/৭ জরুরি, NICU ও মাতৃসেবা</Link></li>
-                <li><Link to="/tests">পরীক্ষার তালিকা ও সার্চ</Link></li>
-                <li><Link to="/reports">অনলাইন ল্যাব রিপোর্ট</Link></li>
-                <li><Link to="/packages">হেলথ চেকআপ প্যাকেজ</Link></li>
-                <li><Link to="/blog">হেলথ টিপস ও ক্যাম্প নোটিশ</Link></li>
-              </ul>
-            </div>
-
-            <div>
-              <h4>ডায়াগনস্টিক বিভাগ</h4>
-              <ul>
-                {navServices.slice(0, 7).map((s) => (
-                  <li key={s.slug}>
-                    <Link to={`/diagnostics/${s.slug}`}>{s.nameEn}</Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div>
-              <h4>যোগাযোগ ও সময়</h4>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 10, fontSize: 14, color: '#cbd5e1' }}>
-                <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
-                  <MapPin size={16} color="#38bdf8" style={{ flexShrink: 0, marginTop: 3 }} />
-                  <span>বাকলিয়া এক্সেস রোড, বাকলিয়া, চট্টগ্রাম।</span>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <PhoneCall size={15} color="#38bdf8" style={{ flexShrink: 0 }} />
-                  <span>
-                    <a href="tel:01886776512" style={{ color: '#ffffff', fontWeight: 700 }}>০১৮৮৬-৭৭৬৫১২</a> ·{' '}
-                    <a href="tel:01886776513" style={{ color: '#ffffff', fontWeight: 700 }}>০১৮৮৬-৭৭৬৫১৩</a>
-                  </span>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <Clock size={15} color="#38bdf8" style={{ flexShrink: 0 }} />
-                  <span>২৪/৭ জরুরি বিভাগ ও ডায়াগনস্টিক সহায়তা</span>
-                </div>
-                <div style={{ display: 'flex', gap: 10, marginTop: 6 }}>
-                  <a
-                    href="https://www.facebook.com/profile.php?id=61575751396330"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    style={{
-                      padding: '6px 14px',
-                      borderRadius: 9,
-                      border: '1px solid #334155',
-                      background: '#1e293b',
-                      color: '#ffffff',
-                      fontSize: 13,
-                      fontWeight: 600,
-                    }}
-                  >
-                    Facebook
-                  </a>
-                  <a
-                    href="https://www.youtube.com/@AL-AFIYAH-HOSPITAL"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    style={{
-                      padding: '6px 14px',
-                      borderRadius: 9,
-                      border: '1px solid #334155',
-                      background: '#1e293b',
-                      color: '#ffffff',
-                      fontSize: 13,
-                      fontWeight: 600,
-                    }}
-                  >
-                    YouTube
-                  </a>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div
-            style={{
-              marginTop: 40,
-              paddingTop: 22,
-              borderTop: '1px solid #1e293b',
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              flexWrap: 'wrap',
-              gap: 12,
-              fontSize: 13,
-              color: '#64748b',
-            }}
-          >
-            <span>© AlafiyahHospital. All rights reserved.</span>
-            <span>রুটিন পরীক্ষার রিপোর্ট একই দিনে রাত ৮টায় প্রদান করা হয়</span>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter services={navServices} />
     </div>
   );
 }

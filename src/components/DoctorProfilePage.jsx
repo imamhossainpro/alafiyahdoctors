@@ -29,9 +29,8 @@ import {
   X,
   Loader2,
   Users,
-  Menu,
 } from 'lucide-react';
-import FullMenuSheet from './shared/FullMenuSheet';
+import DiagnosticLayout from './diagnostics/DiagnosticLayout';
 import {
   db,
   collection,
@@ -103,7 +102,6 @@ export default function DoctorProfilePage() {
   // Share UI
   const [copied, setCopied] = useState(false);
   const [showShareSheet, setShowShareSheet] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
 
   // Verified Review Modal
   const [showReviewModal, setShowReviewModal] = useState(false);
@@ -385,32 +383,37 @@ export default function DoctorProfilePage() {
 
   if (loading) {
     return (
-      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f8fafc', fontFamily: "'Hind Siliguri', sans-serif", color: '#475569', gap: 10 }}>
-        <Loader2 size={22} style={{ animation: 'spin 1s linear infinite' }} />
-        <span>ডাক্তারের প্রোফাইল লোড হচ্ছে...</span>
-        <style>{`@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`}</style>
-      </div>
+      <DiagnosticLayout>
+        <div style={{ minHeight: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f8fafc', fontFamily: "'Hind Siliguri', sans-serif", color: '#475569', gap: 10 }}>
+          <Loader2 size={22} style={{ animation: 'spin 1s linear infinite' }} />
+          <span>ডাক্তারের প্রোফাইল লোড হচ্ছে...</span>
+          <style>{`@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`}</style>
+        </div>
+      </DiagnosticLayout>
     );
   }
 
   if (notFound || !doctor) {
     return (
-      <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 24, background: '#f8fafc', fontFamily: "'Hind Siliguri', sans-serif", textAlign: 'center' }}>
-        <h2 style={{ color: '#0f172a', marginBottom: 8 }}>ডাক্তারের প্রোফাইল পাওয়া যায়নি</h2>
-        <p style={{ color: '#64748b', marginBottom: 20 }}>লিংকটি সঠিক কি না যাচাই করুন অথবা সকল ডাক্তারের তালিকা দেখুন।</p>
-        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
-          <button onClick={() => navigate('/')} style={{ padding: '10px 18px', borderRadius: 10, border: 'none', background: '#1c5fa8', color: '#fff', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>হোমপেজে যান</button>
-          <button onClick={() => navigate('/all-doctors')} style={{ padding: '10px 18px', borderRadius: 10, border: '1px solid #cbd5e1', background: '#fff', color: '#0f172a', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>সকল ডাক্তার দেখুন</button>
+      <DiagnosticLayout>
+        <div style={{ minHeight: '60vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 24, background: '#f8fafc', fontFamily: "'Hind Siliguri', sans-serif", textAlign: 'center' }}>
+          <h2 style={{ color: '#0f172a', marginBottom: 8 }}>ডাক্তারের প্রোফাইল পাওয়া যায়নি</h2>
+          <p style={{ color: '#64748b', marginBottom: 20 }}>লিংকটি সঠিক কি না যাচাই করুন অথবা সকল ডাক্তারের তালিকা দেখুন।</p>
+          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
+            <button onClick={() => navigate('/')} style={{ padding: '10px 18px', borderRadius: 10, border: 'none', background: '#1c5fa8', color: '#fff', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>হোমপেজে যান</button>
+            <button onClick={() => navigate('/all-doctors')} style={{ padding: '10px 18px', borderRadius: 10, border: '1px solid #cbd5e1', background: '#fff', color: '#0f172a', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>সকল ডাক্তার দেখুন</button>
+          </div>
         </div>
-      </div>
+      </DiagnosticLayout>
     );
   }
 
   return (
+    <DiagnosticLayout hideMobileBottomNav>
     <div className="dp-page">
       <style>{`
-        .dp-page { min-height: 100vh; background: linear-gradient(180deg, #eff6ff 0%, #f8fafc 260px); font-family: 'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif; color: #0f172a; padding-bottom: 64px; }
-        .dp-topbar { position: sticky; top: 0; z-index: 40; background: rgba(255,255,255,0.92); backdrop-filter: blur(10px); border-bottom: 1px solid #e2e8f0; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+        .dp-page { min-height: auto; background: linear-gradient(180deg, #eff6ff 0%, #f8fafc 260px); font-family: 'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif; color: #0f172a; padding-bottom: 64px; }
+        .dp-subbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
         .dp-nav-btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 10px; border: 1px solid #e2e8f0; background: #fff; color: #1e293b; font-size: 13.5px; font-weight: 700; cursor: pointer; font-family: inherit; }
         .dp-nav-btn:hover { background: #f1f5f9; }
         .dp-container { max-width: 820px; margin: 0 auto; padding: 20px 14px 0; display: flex; flex-direction: column; gap: 16px; }
@@ -523,29 +526,22 @@ export default function DoctorProfilePage() {
         }
       `}</style>
 
-      {/* Top Navigation */}
-      <div className="dp-topbar">
-        <div style={{ display: 'flex', gap: 8 }}>
-          <button type="button" className="dp-nav-btn" onClick={() => navigate('/')}>
-            <ArrowLeft size={16} /> হোম
-          </button>
-          <button type="button" className="dp-nav-btn" onClick={() => navigate('/all-doctors')}>
-            <Users size={15} /> সকল ডাক্তার
-          </button>
-        </div>
-        <div style={{ display: 'flex', gap: 7 }}>
+      <div className="dp-container">
+        {/* Inline Quick Navigation & Share */}
+        <div className="dp-subbar">
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button type="button" className="dp-nav-btn" onClick={() => navigate('/')}>
+              <ArrowLeft size={16} /> হোম
+            </button>
+            <button type="button" className="dp-nav-btn" onClick={() => navigate('/all-doctors')}>
+              <Users size={15} /> সকল ডাক্তার
+            </button>
+          </div>
           <button type="button" className="dp-nav-btn" onClick={handleNativeShare}>
             <Share2 size={15} /> শেয়ার
           </button>
-          <button type="button" className="dp-nav-btn" onClick={() => setMenuOpen(true)} aria-label="সকল মেনু">
-            <Menu size={16} /> মেনু
-          </button>
         </div>
-      </div>
 
-      <FullMenuSheet isOpen={menuOpen} onClose={() => setMenuOpen(false)} />
-
-      <div className="dp-container">
         {/* Hero Card */}
         <div className="dp-card">
           <div className="dp-hero">
@@ -953,5 +949,6 @@ export default function DoctorProfilePage() {
         </div>
       )}
     </div>
+    </DiagnosticLayout>
   );
 }

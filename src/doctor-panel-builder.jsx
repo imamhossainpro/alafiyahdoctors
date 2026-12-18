@@ -118,6 +118,7 @@ import {
 } from './services/doctorOverrideService';
 
 import SmartSymptomSearch from './components/SmartSymptomSearch';
+import { SiteFooter } from './components/diagnostics/DiagnosticLayout';
 
 const FacebookPosterModal = lazy(() => import('./dpb/FacebookPosterModal'));
 
@@ -2970,6 +2971,9 @@ export default function DoctorPanelBuilder() {
           />
         </Suspense>
       )}
+
+      {/* ✅ Unified Desktop & Site-Wide 4-Column Slate Footer (print-safe) */}
+      <SiteFooter />
     </div>
   );
 }
