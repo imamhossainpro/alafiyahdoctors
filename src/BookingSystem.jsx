@@ -56,6 +56,7 @@ import {
 import {
   captureCompleteLocation,
   buildBookingLocationPayload,
+  formatAreaThanaDistrict,
 } from './utils/locationTracker';
 
 // ==================================================
@@ -383,6 +384,34 @@ const BookingCSS = `
     text-decoration: underline;
     white-space: nowrap;
   }
+  .loc-detected-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+  }
+  .loc-detected-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 9px;
+    border-radius: 9999px;
+    background: #FFFFFF;
+    border: 1px solid #A7F3D0;
+    color: #065F46;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .loc-fields-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+  @media (max-width: 600px) {
+    .loc-fields-grid {
+      grid-template-columns: 1fr;
+    }
+  }
 
   .doctor-profile-card { background: linear-gradient(135deg, #1565C0 0%, #1976D2 50%, #2196F3 100%); border-radius: 16px; padding: 20px; margin-bottom: 24px; color: #fff; box-shadow: 0 8px 20px rgba(13,148,136,0.25); text-align: center; }
   .doctor-profile-avatar { width: 80px; height: 80px; border-radius: 50%; background: rgba(255,255,255,0.2); border: 3px solid rgba(255,255,255,0.5); margin: 0 auto 12px; display: flex; align-items: center; justify-content: center; font-size: 32px; font-weight: 800; overflow: hidden; padding: 0; transition: transform 0.2s ease, box-shadow 0.2s ease; }
@@ -532,6 +561,9 @@ export default function BookingSystem({
     age: '',
     mobile: '',
     gender: 'পুরুষ',
+    area: '',
+    thana: '',
+    district: '',
     address: '',
     referralSource: '',
     referredDoctorName: '',
@@ -590,19 +622,44 @@ export default function BookingSystem({
         setBookingLocation(location);
         setLocationStatus('captured');
 
-        const detectedArea =
-          location.summary && location.summary !== 'Unknown Location'
+        const detectedArea = location.geo?.area || '';
+        const detectedThana = location.geo?.thana || '';
+        const detectedDistrict = location.geo?.district || '';
+        const combinedAddress =
+          formatAreaThanaDistrict({
+            area: detectedArea,
+            thana: detectedThana,
+            district: detectedDistrict,
+          }) ||
+          (location.summary && location.summary !== 'Unknown Location'
             ? location.summary
-            : location.geo?.fullAddress || '';
+            : location.geo?.fullAddress || '');
 
-        if (detectedArea) {
-          setFormData((prev) => ({
+        setFormData((prev) => {
+          const nextArea = prev.area.trim() ? prev.area : detectedArea;
+          const nextThana = prev.thana.trim() ? prev.thana : detectedThana;
+          const nextDistrict = prev.district.trim() ? prev.district : detectedDistrict;
+          const nextAddress =
+            formatAreaThanaDistrict({
+              area: nextArea,
+              thana: nextThana,
+              district: nextDistrict,
+            }) ||
+            (prev.address.trim() ? prev.address : combinedAddress);
+
+          return {
             ...prev,
-            address: prev.address && prev.address.trim() ? prev.address : detectedArea,
-          }));
-        }
+            area: nextArea,
+            thana: nextThana,
+            district: nextDistrict,
+            address: nextAddress,
+          };
+        });
 
         console.log('📍 Booking location captured:', {
+          area: detectedArea,
+          thana: detectedThana,
+          district: detectedDistrict,
           summary: location.summary,
           hasGPS: true,
           distance: location.distance?.distanceText,
@@ -923,6 +980,18 @@ export default function BookingSystem({
     } else if (name === 'nameEn') {
       const cleaned = value.replace(/[^A-Za-z\s.\-']/g, '');
       setFormData((prev) => ({ ...prev, [name]: cleaned }));
+    } else if (name === 'area' || name === 'thana' || name === 'district') {
+      setFormData((prev) => {
+        const updated = { ...prev, [name]: value };
+        return {
+          ...updated,
+          address: formatAreaThanaDistrict({
+            area: updated.area,
+            thana: updated.thana,
+            district: updated.district,
+          }),
+        };
+      });
     } else {
       setFormData((prev) => ({ ...prev, [name]: value }));
     }
@@ -1082,8 +1151,12 @@ export default function BookingSystem({
         fromDoctorLink: isDirectBooking,
         isOneTimeBooking: !!selectedDoctor.isOneTime,
 
-        // Location payload
-        ...buildBookingLocationPayload(bookingLocation, formData.address),
+        // Location payload (includes area, thana/upazila, district)
+        ...buildBookingLocationPayload(bookingLocation, formData.address, {
+          area: formData.area,
+          thana: formData.thana,
+          district: formData.district,
+        }),
       };
 
       const docRef = await addDoc(
@@ -1348,20 +1421,40 @@ export default function BookingSystem({
 
           {locationStatus === 'captured' && (
             <div className="loc-success-banner" role="status">
-              <div className="loc-success-left">
-                <CheckCircle2 size={18} color="#059669" style={{ flexShrink: 0 }} />
-                <span>
-                  <strong>লোকেশন যুক্ত হয়েছে:</strong>{' '}
-                  {bookingLocation?.summary && bookingLocation.summary !== 'Unknown Location'
-                    ? bookingLocation.summary
-                    : formData.address || 'বর্তমান অবস্থান'}
-                  {bookingLocation?.distance?.distanceText &&
-                    bookingLocation.distance.distanceText !== '—' && (
-                      <span style={{ color: '#047857', fontWeight: 600 }}>
-                        {' '}· দূরত্ব {bookingLocation.distance.distanceText}
-                      </span>
-                    )}
-                </span>
+              <div className="loc-success-left" style={{ alignItems: 'flex-start' }}>
+                <CheckCircle2 size={18} color="#059669" style={{ flexShrink: 0, marginTop: 2 }} />
+                <div>
+                  <div>
+                    <strong>লোকেশন যুক্ত হয়েছে:</strong>{' '}
+                    {formatAreaThanaDistrict({
+                      area: formData.area || bookingLocation?.geo?.area || '',
+                      thana: formData.thana || bookingLocation?.geo?.thana || '',
+                      district: formData.district || bookingLocation?.geo?.district || '',
+                    }) ||
+                      (bookingLocation?.summary && bookingLocation.summary !== 'Unknown Location'
+                        ? bookingLocation.summary
+                        : 'বর্তমান অবস্থান')}
+                    {bookingLocation?.distance?.distanceText &&
+                      bookingLocation.distance.distanceText !== '—' && (
+                        <span style={{ color: '#047857', fontWeight: 600 }}>
+                          {' '}· দূরত্ব {bookingLocation.distance.distanceText}
+                        </span>
+                      )}
+                  </div>
+                  {(formData.area || formData.thana || formData.district) && (
+                    <div className="loc-detected-chips">
+                      {formData.area && (
+                        <span className="loc-detected-chip">এলাকা: {formData.area}</span>
+                      )}
+                      {formData.thana && (
+                        <span className="loc-detected-chip">থানা: {formData.thana}</span>
+                      )}
+                      {formData.district && (
+                        <span className="loc-detected-chip">জেলা: {formData.district}</span>
+                      )}
+                    </div>
+                  )}
+                </div>
               </div>
               <div className="loc-success-actions">
                 <button
@@ -1536,15 +1629,49 @@ export default function BookingSystem({
             </div>
 
             <div className="form-group">
-              <label>বর্তমান ঠিকানা (ঐচ্ছিক)</label>
-              <textarea
-                ref={addressInputRef}
-                className="textarea"
-                name="address"
-                value={formData.address}
-                onChange={handleChange}
-                placeholder="আপনার বর্তমান ঠিকানা বা এলাকার নাম লিখুন (যদি ইচ্ছা)"
-              />
+              <label>বর্তমান ঠিকানা — এলাকা, থানা ও জেলা (ঐচ্ছিক)</label>
+              <div className="loc-fields-grid">
+                <div>
+                  <label style={{ fontSize: '12px', color: '#64748b', marginBottom: 4 }}>
+                    এলাকা / গ্রাম
+                  </label>
+                  <input
+                    ref={addressInputRef}
+                    type="text"
+                    className="input"
+                    name="area"
+                    value={formData.area}
+                    onChange={handleChange}
+                    placeholder="যেমন: বাকলিয়া, চকবাজার"
+                  />
+                </div>
+                <div>
+                  <label style={{ fontSize: '12px', color: '#64748b', marginBottom: 4 }}>
+                    থানা / উপজেলা
+                  </label>
+                  <input
+                    type="text"
+                    className="input"
+                    name="thana"
+                    value={formData.thana}
+                    onChange={handleChange}
+                    placeholder="যেমন: বাকলিয়া থানা, পটিয়া"
+                  />
+                </div>
+                <div>
+                  <label style={{ fontSize: '12px', color: '#64748b', marginBottom: 4 }}>
+                    জেলা
+                  </label>
+                  <input
+                    type="text"
+                    className="input"
+                    name="district"
+                    value={formData.district}
+                    onChange={handleChange}
+                    placeholder="যেমন: চট্টগ্রাম"
+                  />
+                </div>
+              </div>
             </div>
           </div>
 
