@@ -47,6 +47,7 @@ import {
   resolveDiagnosticCatalog,
 } from '../../services/diagnosticService';
 import { getBDTodayString, getBDOffsetDateString } from '../../utils/bdDate';
+import LazyHospitalMap from '../../dpb/LazyHospitalMap';
 import './diagnostics.css';
 
 const SERVICE_ICON_MAP = {
@@ -515,7 +516,22 @@ export function SiteFooter({ services = DIAGNOSTIC_SERVICES }) {
   const list = Array.isArray(services) && services.length > 0 ? services : DIAGNOSTIC_SERVICES;
   return (
     <footer className="af-footer no-print" data-html2canvas-ignore="true">
-      <div className="af-wrap">
+      {/* Full-Screen-Width Google Earth / Location Map */}
+      <div className="af-footer-map-band">
+        <LazyHospitalMap variant="footer" />
+        <a
+          href="https://maps.google.com/?q=22.3508119,91.8475064"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="af-footer-map-badge"
+        >
+          <MapPin size={14} color="#38bdf8" />
+          <span>বাকলিয়া এক্সেস রোড, চট্টগ্রাম · গুগল ম্যাপে দেখুন ↗</span>
+        </a>
+      </div>
+
+      <div className="af-footer-body">
+        <div className="af-wrap">
         <div className="af-footer-grid">
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14 }}>
@@ -634,6 +650,7 @@ export function SiteFooter({ services = DIAGNOSTIC_SERVICES }) {
           <span>© AlafiyahHospital. All rights reserved.</span>
           <span>রুটিন পরীক্ষার রিপোর্ট একই দিনে রাত ৮টায় প্রদান করা হয়</span>
         </div>
+        </div>
       </div>
     </footer>
   );
@@ -699,7 +716,7 @@ export default function DiagnosticLayout({ children, hideMobileBottomNav = false
             <img src="/pwa-192x192.png" alt="আল-আফিয়াহ হসপিটাল" />
             <div style={{ minWidth: 0 }}>
               <div className="af-brand-name">আল-আফিয়াহ হসপিটাল</div>
-              <div className="af-brand-sub">বাকলিয়া এক্সেস রোড, চট্টগ্রাম।</div>
+              <div className="af-brand-sub">অ্যান্ড ডায়াগনস্টিক সেন্টার</div>
             </div>
           </Link>
 

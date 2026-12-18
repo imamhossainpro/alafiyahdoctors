@@ -125,7 +125,7 @@ export default function Header({
             <div className="hospital-brand-name">
               {branding?.name || 'আল-আফিয়াহ হসপিটাল'}
             </div>
-            <div className="hospital-brand-sub">বাকলিয়া এক্সেস রোড, চট্টগ্রাম।</div>
+            <div className="hospital-brand-sub">অ্যান্ড ডায়াগনস্টিক সেন্টার</div>
           </div>
         </button>
 

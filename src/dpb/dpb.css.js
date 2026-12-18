@@ -19,7 +19,7 @@ export const DPB_CSS = `
 .dpb .hospital-brand-logo img{width:100%;height:100%;object-fit:contain;display:block;}
 .dpb .hospital-brand-text{display:flex;flex-direction:column;min-width:0;}
 .dpb .hospital-brand-name{font-size:17px;font-weight:700;color:#1c5fa8;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2;font-family:'Hind Siliguri','Noto Sans Bengali',Arial,sans-serif;}
-.dpb .hospital-brand-sub{font-size:12px;font-weight:600;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2;margin-top:1px;}
+.dpb .hospital-brand-sub{font-size:12.5px;font-weight:700;color:#0284c7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2;margin-top:1px;}
 
 /* Center Soft Pill Nav Container (Exact Match with DiagnosticLayout .af-nav-pill) */
 .dpb .topbar-center-pill{display:inline-flex;align-items:center;gap:4px;padding:4px;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:14px;}

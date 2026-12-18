@@ -13,7 +13,7 @@ import { MapPin } from 'lucide-react';
 const HOSPITAL_MAP_EMBED_URL =
   'https://maps.google.com/maps?q=22.3508119,91.8475064+(Al-Afiyah+Hospital)&t=h&z=18&ie=UTF8&iwloc=B&output=embed';
 
-export default function LazyHospitalMap() {
+export default function LazyHospitalMap({ variant = 'default' }) {
   const containerRef = useRef(null);
   const [pageReady, setPageReady] = useState(false);
   const [inView, setInView] = useState(false);
@@ -73,11 +73,19 @@ export default function LazyHospitalMap() {
 
   const shouldRenderMap = pageReady && inView;
 
+  const isFooter = variant === 'footer';
+
   return (
-    <div ref={containerRef} className="footer-map-embed no-print">
+    <div
+      ref={containerRef}
+      className={isFooter ? 'af-footer-map-embed no-print' : 'footer-map-embed no-print'}
+    >
       {!iframeLoaded && (
-        <div className="footer-map-placeholder" aria-label="ম্যাপ লোড হচ্ছে">
-          <MapPin size={20} color="#1c5fa8" />
+        <div
+          className={isFooter ? 'af-footer-map-placeholder' : 'footer-map-placeholder'}
+          aria-label="ম্যাপ লোড হচ্ছে"
+        >
+          <MapPin size={20} color={isFooter ? '#38bdf8' : '#1c5fa8'} />
           <span>হসপিটালের ম্যাপ লোড হচ্ছে...</span>
         </div>
       )}

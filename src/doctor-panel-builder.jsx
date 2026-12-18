@@ -3,23 +3,7 @@
 // 🏥 Doctor Panel Builder — Full File (Fixed)
 // ==================================================
 import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
-import { useNavigate, useLocation, Navigate, Link } from 'react-router-dom';
-
-// Compact static list for crawlable footer SEO links (avoids importing 30KB FAQ catalog into homepage bundle)
-const FOOTER_SEO_DEPARTMENTS = [
-  { slug: 'medicine', nameBn: 'মেডিসিন বিভাগ' },
-  { slug: 'gynecology', nameBn: 'গাইনী ও প্রসূতি বিভাগ' },
-  { slug: 'pediatrics', nameBn: 'শিশু ও নবজাতক বিভাগ' },
-  { slug: 'cardiology', nameBn: 'হৃদরোগ বিভাগ' },
-  { slug: 'surgery', nameBn: 'সার্জারী বিভাগ' },
-  { slug: 'orthopedics', nameBn: 'অর্থোপেডিক বিভাগ' },
-  { slug: 'dermatology', nameBn: 'চর্ম ও যৌন রোগ বিভাগ' },
-  { slug: 'ent', nameBn: 'নাক-কান-গলা রোগ বিভাগ' },
-  { slug: 'dental', nameBn: 'ডেন্টাল বিভাগ' },
-  { slug: 'diabetes-hormone', nameBn: 'ডায়াবেটিস ও হরমোন বিভাগ' },
-  { slug: 'general-physician', nameBn: 'জেনারেল ফিজিশিয়ান' },
-  { slug: 'nutrition', nameBn: 'খাদ্য ও পুষ্টি বিভাগ' },
-];
+import { useNavigate, useLocation, Navigate } from 'react-router-dom';
 
 // Lightweight Firestore REST JSON value decoder (consumes index.html zero-waterfall prefetch)
 function fromFsVal(v) {
@@ -85,7 +69,6 @@ const MoUClientManager = lazy(() => import('./components/admin/MoUClientManager'
 import { DPB_CSS } from './dpb/dpb.css.js';
 import Header from './dpb/Header';
 import DoctorEntry from './dpb/DoctorEntry';
-import LazyHospitalMap from './dpb/LazyHospitalMap';
 import { EmergencyQuickStrip } from './components/HospitalServicesShowcase';
 import {
   uid,
@@ -1889,81 +1872,6 @@ function PreviewPanel({ panel, panels = [], departments, checkedIds, footer, onB
 
         {/* ✅ প্রিন্ট, PNG ও PDF-এর নিচে পরিচ্ছন্ন এন্ডিং দাগ */}
         <div className="poster-end-line" aria-hidden="true" />
-
-        <footer className="poster-footer" data-html2canvas-ignore="true">
-          {/* ১. হসপিটালের গুগল আর্থ স্যাটেলাইট ম্যাপ (পেইজ লোডের পর লেজি লোড হয়) */}
-          <div className="footer-section footer-map-section">
-            <LazyHospitalMap />
-          </div>
-
-          {/* ২. সিরিয়ালের এবং তথ্যের জন্য যোগাযোগ — ক্লিকএবল ফোন বাটন */}
-          <div className="footer-section footer-contact-box">
-            <div className="footer-contact-label">
-              {footer.contactLabel || 'সিরিয়ালের এবং তথ্যের জন্য যোগাযোগ'}
-            </div>
-            <div className="footer-phone-list">
-              {(footer.phones || []).filter((p) => String(p || '').trim()).map((p, i) => {
-                const dialNumber = String(p).replace(/[^0-9+]/g, '');
-                return (
-                  <a className="footer-phone-btn" href={`tel:${dialNumber}`} key={i}>
-                    <Phone size={17} aria-hidden="true" />
-                    <span>{p}</span>
-                  </a>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* ৩. ফেসবুক পেইজ ও ইউটিউব চ্যানেল বাটন (আইকনসহ) */}
-          <div className="footer-section footer-social-box">
-            <a
-              className="footer-social-btn btn-facebook"
-              href="https://www.facebook.com/profile.php?id=61575751396330"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <path d="M22 12.06C22 6.5 17.52 2 12 2S2 6.5 2 12.06c0 5.02 3.66 9.18 8.44 9.94v-7.03H7.9v-2.91h2.54V9.84c0-2.52 1.49-3.91 3.78-3.91 1.1 0 2.24.2 2.24.2v2.47h-1.26c-1.24 0-1.63.78-1.63 1.57v1.89h2.78l-.44 2.91h-2.34V22c4.78-.76 8.43-4.92 8.43-9.94z" />
-              </svg>
-              <span>আমাদের ফেসবুক পেইজ</span>
-            </a>
-
-            <a
-              className="footer-social-btn btn-youtube"
-              href="https://www.youtube.com/@AL-AFIYAH-HOSPITAL"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <path d="M23.5 6.2a3.01 3.01 0 0 0-2.12-2.13C19.5 3.55 12 3.55 12 3.55s-7.5 0-9.38.52A3.01 3.01 0 0 0 .5 6.2 31.3 31.3 0 0 0 0 12a31.3 31.3 0 0 0 .5 5.8 3.01 3.01 0 0 0 2.12 2.13c1.88.52 9.38.52 9.38.52s7.5 0 9.38-.52a3.01 3.01 0 0 0 2.12-2.13A31.3 31.3 0 0 0 24 12a31.3 31.3 0 0 0-.5-5.8zM9.6 15.62V8.38L15.88 12 9.6 15.62z" />
-              </svg>
-              <span>ইউটিউব চ্যানেল</span>
-            </a>
-          </div>
-
-          {/* ৪. বিভাগভিত্তিক ও দ্রুত SEO লিংক (গুগল ক্রলার ও রোগীদের দ্রুত নেভিগেশনের জন্য) */}
-          <nav className="footer-seo-nav no-print" aria-label="বিভাগসমূহ ও দ্রুত লিংক">
-            <div className="footer-seo-title">সকল বিভাগ ও অনলাইন সেবা</div>
-            <div className="footer-seo-links">
-              <Link className="footer-seo-link" to="/all-doctors">সকল বিশেষজ্ঞ ডাক্তার</Link>
-              <Link className="footer-seo-link" to="/booking">অনলাইন সিরিয়াল বুকিং</Link>
-              {FOOTER_SEO_DEPARTMENTS.map((dept) => (
-                <Link key={dept.slug} className="footer-seo-link" to={`/department/${dept.slug}`}>
-                  {dept.nameBn}
-                </Link>
-              ))}
-            </div>
-          </nav>
-
-          {/* ৫. কপিরাইট (আইকনসহ) */}
-          <div className="footer-copyright">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="10" />
-              <path d="M14.83 14.83a4 4 0 1 1 0-5.66" />
-            </svg>
-            <span>Copyright AlafiyahHospital. All rights reserved.</span>
-          </div>
-        </footer>
       </div>
     </main>
   );
