@@ -25,6 +25,8 @@ import {
 import {
   QUICK_SYMPTOM_CHIPS,
   searchDoctorsBySymptomOrQuery,
+  buildDoctorDaysMap,
+  formatDoctorDaysCompactBn,
 } from '../utils/symptomSearch';
 import {
   formatDayTimeTextBn,
@@ -50,6 +52,36 @@ function getTodayBanglaDay() {
   return days[bd.getDay()] || '';
 }
 
+function standardizeDoctorNameBn(rawName = '') {
+  return String(rawName || '')
+    .trim()
+    .replace(/ডা[ঃ:.]\s*/g, 'ডা. ')
+    .replace(/\s{2,}/g, ' ');
+}
+
+function DoctorCardAvatar({ imageUrl, name }) {
+  const [failed, setFailed] = useState(false);
+  const hasPhoto = Boolean(imageUrl && String(imageUrl).trim() && !failed);
+
+  return (
+    <div className="af-doc-avatar">
+      {hasPhoto ? (
+        <img
+          src={imageUrl}
+          alt={name || 'ডাক্তার'}
+          loading="lazy"
+          decoding="async"
+          onError={() => setFailed(true)}
+        />
+      ) : (
+        <span className="af-doc-avatar-fallback" aria-hidden="true">
+          <Stethoscope size={24} color="#0D7C73" />
+        </span>
+      )}
+    </div>
+  );
+}
+
 export default function SmartSymptomSearch({
   departments = [],
   visibleDepartments = [],
@@ -63,6 +95,7 @@ export default function SmartSymptomSearch({
   const [selectedDeptId, setSelectedDeptId] = useState(null);
 
   const todayWeekday = useMemo(() => getTodayBanglaDay(), []);
+  const doctorDaysMap = useMemo(() => buildDoctorDaysMap(panels), [panels]);
 
   // Active day's department chips with live doctor counts (falls back to all departments)
   const deptChips = useMemo(() => {
@@ -102,14 +135,23 @@ export default function SmartSymptomSearch({
   const displayedDoctors = useMemo(() => {
     if (query.trim().length > 0) return result.doctors;
     if (!selectedDeptObj) return [];
-    return selectedDeptObj.doctors.map((doc) => ({
-      ...doc,
-      deptName: selectedDeptObj.name,
-      deptColor: selectedDeptObj.color,
-      sitsToday: activeDayName ? activeDayName.includes(todayWeekday) : false,
-      isOffToday: offDoctorIds ? offDoctorIds.has(doc.id) : false,
-    }));
-  }, [query, result.doctors, selectedDeptObj, activeDayName, todayWeekday, offDoctorIds]);
+    return selectedDeptObj.doctors.map((doc) => {
+      const days = doctorDaysMap.get(doc.id) || [];
+      const sitsToday = Boolean(
+        (todayWeekday && days.includes(todayWeekday)) ||
+          (activeDayName && todayWeekday && activeDayName.includes(todayWeekday))
+      );
+      return {
+        ...doc,
+        deptName: selectedDeptObj.name,
+        deptColor: selectedDeptObj.color,
+        days,
+        daysCompactBn: formatDoctorDaysCompactBn(days),
+        sitsToday,
+        isOffToday: sitsToday && offDoctorIds ? offDoctorIds.has(doc.id) : false,
+      };
+    });
+  }, [query, result.doctors, selectedDeptObj, doctorDaysMap, activeDayName, todayWeekday, offDoctorIds]);
 
   const hasQuery = query.trim().length > 0;
   const showResults = hasQuery || Boolean(selectedDeptObj);
@@ -318,7 +360,7 @@ export default function SmartSymptomSearch({
                   </div>
                 </div>
 
-                {/* Doctor Match Grid */}
+                {/* Equal-Height 3-Column Modern SaaS Doctor Cards Grid */}
                 <div className="af-symptom-grid">
                   {displayedDoctors.map((doc) => {
                     const dayForTime = doc.sitsToday
@@ -330,26 +372,15 @@ export default function SmartSymptomSearch({
                     const bookingHref =
                       buildBookingUrl(doc.id, doc.nameEn || doc.name || '', 'direct') ||
                       `/booking/${doc.id}`;
+                    const displayName = standardizeDoctorNameBn(doc.name);
 
                     return (
-                      <article
-                        key={doc.id}
-                        className="af-symptom-doc-card"
-                        style={{ borderLeftColor: doc.deptColor || '#12366A' }}
-                      >
-                        <div className="af-symptom-doc-top">
-                          <span
-                            className="af-symptom-dept-pill"
-                            style={{
-                              backgroundColor: `${doc.deptColor || '#12366A'}14`,
-                              color: doc.deptColor || '#12366A',
-                            }}
-                          >
-                            {doc.deptName}
-                          </span>
-
+                      <article key={doc.id} className="af-symptom-doc-card">
+                        {/* Top Soft Ice-Blue Gradient Strip + Top-Right Status Pill */}
+                        <div className="af-doc-strip">
                           {doc.sitsToday && !doc.isOffToday ? (
                             <span className="af-symptom-today-pill">
+                              <span className="af-status-dot" aria-hidden="true" />
                               আজ চেম্বার আছে
                             </span>
                           ) : doc.isOffToday ? (
@@ -361,37 +392,52 @@ export default function SmartSymptomSearch({
                           ) : null}
                         </div>
 
-                        <h4 className="af-symptom-doc-name">{doc.name}</h4>
-                        {doc.quals && (
-                          <div className="af-symptom-doc-quals">{doc.quals}</div>
-                        )}
-                        {(doc.specialty || doc.spec) && (
-                          <div className="af-symptom-doc-spec">
-                            {doc.specialty || doc.spec}
+                        {/* Card Body: Overlapping Circular Photo + Dept Pill + Typography */}
+                        <div className="af-doc-body">
+                          <div className="af-doc-avatar-row">
+                            <DoctorCardAvatar imageUrl={doc.imageUrl} name={displayName} />
+                            {doc.deptName && (
+                              <span className="af-symptom-dept-pill">{doc.deptName}</span>
+                            )}
                           </div>
-                        )}
 
-                        {timeText && (
-                          <div className="af-symptom-doc-time">
-                            <Clock size={12} color="#16A6A6" />
-                            <span>সময়: {timeText}</span>
+                          <h4 className="af-symptom-doc-name">{displayName}</h4>
+
+                          {doc.quals && (
+                            <div className="af-symptom-doc-quals">{doc.quals}</div>
+                          )}
+
+                          {(doc.specialty || doc.spec) && (
+                            <div className="af-symptom-doc-spec">
+                              {doc.specialty || doc.spec}
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Unified Soft-Tinted Footer Strip (Time + Aligned Buttons) */}
+                        <div className="af-doc-footer">
+                          {timeText && (
+                            <div className="af-symptom-doc-time">
+                              <Clock size={14} color="#0D7C73" style={{ flexShrink: 0 }} />
+                              <span>সময়: {timeText}</span>
+                            </div>
+                          )}
+
+                          <div className="af-symptom-doc-actions">
+                            <a
+                              href={bookingHref}
+                              onClick={(e) => handleBookClick(e, doc)}
+                              className="af-symptom-book-btn"
+                            >
+                              <CalendarPlus size={15} /> সিরিয়াল নিন
+                            </a>
+                            <Link
+                              to={`/dr/${doc.id}`}
+                              className="af-symptom-profile-btn"
+                            >
+                              <UserRound size={14} /> প্রোফাইল
+                            </Link>
                           </div>
-                        )}
-
-                        <div className="af-symptom-doc-actions">
-                          <a
-                            href={bookingHref}
-                            onClick={(e) => handleBookClick(e, doc)}
-                            className="af-symptom-book-btn"
-                          >
-                            <CalendarPlus size={14} /> সিরিয়াল নিন
-                          </a>
-                          <Link
-                            to={`/dr/${doc.id}`}
-                            className="af-symptom-profile-btn"
-                          >
-                            <UserRound size={13} /> প্রোফাইল
-                          </Link>
                         </div>
                       </article>
                     );
@@ -494,28 +540,29 @@ export default function SmartSymptomSearch({
           justify-content: center;
           cursor: pointer;
         }
-        /* Dynamic Department Filter Chips Row */
+        /* Dynamic Department Filter Chips Row (Primary — Larger & Bolder) */
         .af-dept-filter-row {
           display: flex;
           align-items: center;
-          gap: 8px;
-          margin-top: 12px;
+          gap: 9px;
+          margin-top: 14px;
           flex-wrap: wrap;
         }
         .af-dept-chip {
           display: inline-flex;
           align-items: center;
-          gap: 6px;
-          padding: 6px 12px;
+          gap: 7px;
+          padding: 7px 14px;
           border-radius: 9999px;
-          border: 1px solid #E2E8F0;
-          background: #F8FAFC;
-          color: #334155;
-          font-size: 12.5px;
+          border: 1px solid #CBD5E1;
+          background: #FFFFFF;
+          color: #1E293B;
+          font-size: 13px;
           font-weight: 700;
           cursor: pointer;
-          font-family: inherit;
+          font-family: 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
           white-space: nowrap;
+          box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
           transition: all 0.16s ease;
         }
         .af-dept-chip:hover {
@@ -527,19 +574,19 @@ export default function SmartSymptomSearch({
           background: #0D7C73;
           border-color: #0D7C73;
           color: #ffffff;
-          box-shadow: 0 4px 10px -3px rgba(13, 124, 115, 0.42);
+          box-shadow: 0 4px 12px -3px rgba(13, 124, 115, 0.45);
         }
         .af-dept-chip-count {
           display: inline-flex;
           align-items: center;
           justify-content: center;
-          min-width: 20px;
-          height: 20px;
+          min-width: 22px;
+          height: 22px;
           padding: 0 6px;
           border-radius: 9999px;
-          background: #E2E8F0;
-          color: #0F172A;
-          font-size: 11px;
+          background: #EDF2F7;
+          color: #334155;
+          font-size: 11.5px;
           font-weight: 700;
           font-family: 'Inter', 'Hind Siliguri', sans-serif;
         }
@@ -547,13 +594,15 @@ export default function SmartSymptomSearch({
           background: rgba(255, 255, 255, 0.22);
           color: #ffffff;
         }
+
+        /* Secondary Symptom Filter Row (Lighter & Clearly Separated) */
         .af-symptom-chips-row {
           display: flex;
           align-items: center;
           gap: 7px;
-          margin-top: 10px;
-          padding-top: 10px;
-          border-top: 1px dashed #E2E8F0;
+          margin-top: 12px;
+          padding-top: 12px;
+          border-top: 1px solid #EDF2F7;
           overflow-x: auto;
           padding-bottom: 2px;
           scrollbar-width: none;
@@ -564,11 +613,11 @@ export default function SmartSymptomSearch({
         }
         .af-symptom-chip {
           flex-shrink: 0;
-          padding: 5px 12px;
+          padding: 4.5px 11px;
           border-radius: 999px;
           border: 1px solid #E2E8F0;
-          background: #FFFFFF;
-          color: #475569;
+          background: #F8FAFC;
+          color: #64748B;
           font-size: 12px;
           font-weight: 600;
           cursor: pointer;
@@ -577,7 +626,7 @@ export default function SmartSymptomSearch({
           transition: all 0.15s ease;
         }
         .af-symptom-chip:hover {
-          border-color: #0D7C73;
+          border-color: #99D5CE;
           color: #0D7C73;
           background: #F0FAF9;
         }
@@ -599,9 +648,9 @@ export default function SmartSymptomSearch({
           }
         }
         .af-symptom-results {
-          margin-top: 12px;
-          padding-top: 12px;
-          border-top: 1.5px solid #e6f2f6;
+          margin-top: 14px;
+          padding-top: 14px;
+          border-top: 1px solid #EDF2F7;
         }
         .af-symptom-meta-bar {
           display: flex;
@@ -609,9 +658,9 @@ export default function SmartSymptomSearch({
           justify-content: space-between;
           gap: 10px;
           flex-wrap: wrap;
-          margin-bottom: 10px;
-          font-size: 13px;
-          color: #12366a;
+          margin-bottom: 14px;
+          font-size: 13.5px;
+          color: #1B365D;
         }
         .af-symptom-meta-left {
           display: inline-flex;
@@ -623,146 +672,252 @@ export default function SmartSymptomSearch({
           align-items: center;
           gap: 10px;
           font-size: 12.5px;
-          color: #4a5d73;
+          color: #475569;
           font-weight: 600;
         }
         .af-symptom-close-results {
-          padding: 3px 9px;
-          border-radius: 6px;
-          border: 1px solid #cbd5e1;
-          background: #f8fafc;
+          padding: 4px 10px;
+          border-radius: 7px;
+          border: 1px solid #CBD5E1;
+          background: #FFFFFF;
           color: #334155;
           font-size: 12px;
           font-weight: 700;
           cursor: pointer;
           font-family: inherit;
         }
+        .af-symptom-close-results:hover {
+          background: #F1F5F9;
+        }
+
+        /* 1. Equal-Height Grid (3-Col Desktop, 2-Col Tablet, 1-Col Mobile) */
         .af-symptom-grid {
           display: grid;
-          grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
-          gap: 10px;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 18px;
+          align-items: stretch;
         }
         .af-symptom-doc-card {
-          background: #f5fafa;
-          border: 1px solid #d6e6ee;
-          border-left: 4px solid #12366a;
-          border-radius: 10px;
-          padding: 11px 12px;
+          background: #FFFFFF;
+          border: 1px solid #E2E8F0;
+          border-radius: 16px;
+          overflow: hidden;
           display: flex;
           flex-direction: column;
-          gap: 4px;
+          height: 100%;
+          box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+          transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
         }
-        .af-symptom-doc-top {
+        .af-symptom-doc-card:hover {
+          transform: translateY(-3px);
+          border-color: #0D7C73;
+          box-shadow: 0 14px 30px -10px rgba(15, 23, 42, 0.14);
+        }
+
+        /* 2. Top Header Strip & Overlapping Portrait Avatar */
+        .af-doc-strip {
+          height: 56px;
+          background: linear-gradient(135deg, #E6F4F7 0%, #D4EEF2 100%);
+          padding: 12px 14px;
           display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 6px;
-          flex-wrap: wrap;
-          margin-bottom: 2px;
-        }
-        .af-symptom-dept-pill {
-          font-size: 11.5px;
-          font-weight: 700;
-          padding: 2px 8px;
-          border-radius: 999px;
+          align-items: flex-start;
+          justify-content: flex-end;
+          flex-shrink: 0;
         }
         .af-symptom-today-pill {
-          font-size: 11px;
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          font-size: 11.5px;
           font-weight: 700;
-          padding: 2px 8px;
-          border-radius: 999px;
-          background: #dcfce7;
-          color: #166534;
+          padding: 4px 10px;
+          border-radius: 9999px;
+          background: #ECFDF5;
+          border: 1px solid #A7F3D0;
+          color: #047857;
+          line-height: 1.2;
+          box-shadow: 0 1px 3px rgba(4, 120, 87, 0.08);
+        }
+        .af-status-dot {
+          width: 7px;
+          height: 7px;
+          border-radius: 50%;
+          background: #10B981;
+          flex-shrink: 0;
         }
         .af-symptom-off-pill {
-          font-size: 11px;
+          font-size: 11.5px;
           font-weight: 700;
-          padding: 2px 8px;
-          border-radius: 999px;
-          background: #fee2e2;
-          color: #991b1b;
+          padding: 4px 10px;
+          border-radius: 9999px;
+          background: #FEF2F2;
+          border: 1px solid #FECACA;
+          color: #B91C1C;
+          line-height: 1.2;
         }
         .af-symptom-days-pill {
           display: inline-flex;
           align-items: center;
           gap: 4px;
-          font-size: 11px;
-          font-weight: 600;
-          padding: 2px 7px;
-          border-radius: 999px;
-          background: #e6f2f6;
-          color: #12366a;
-        }
-        .af-symptom-doc-name {
-          margin: 0;
-          font-size: 15.5px;
+          font-size: 11.5px;
           font-weight: 700;
-          color: #12366a;
-          line-height: 1.25;
+          padding: 4px 10px;
+          border-radius: 9999px;
+          background: rgba(255, 255, 255, 0.9);
+          border: 1px solid #CBD5E1;
+          color: #1B365D;
+          line-height: 1.2;
         }
-        .af-symptom-doc-quals {
-          font-size: 12px;
-          color: #334155;
-          line-height: 1.38;
+
+        .af-doc-body {
+          padding: 0 18px 16px;
+          display: flex;
+          flex-direction: column;
+          flex: 1;
         }
-        .af-symptom-doc-spec {
-          font-size: 12.5px;
-          font-weight: 700;
-          color: #0e8585;
-          line-height: 1.3;
+        .af-doc-avatar-row {
+          display: flex;
+          align-items: flex-end;
+          gap: 10px;
+          margin-top: -34px;
+          margin-bottom: 12px;
         }
-        .af-symptom-doc-time {
+        .af-doc-avatar {
+          width: 64px;
+          height: 64px;
+          border-radius: 50%;
+          border: 3px solid #FFFFFF;
+          background: #E6F4F7;
+          overflow: hidden;
+          flex-shrink: 0;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          box-shadow: 0 6px 16px rgba(15, 23, 42, 0.12);
+        }
+        .af-doc-avatar img {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          display: block;
+        }
+        .af-doc-avatar-fallback {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          width: 100%;
+          height: 100%;
+          background: linear-gradient(135deg, #E6F4F7 0%, #D4EEF2 100%);
+        }
+        .af-symptom-dept-pill {
           display: inline-flex;
           align-items: center;
-          gap: 5px;
           font-size: 12px;
           font-weight: 700;
-          color: #12366a;
-          background: #ffffff;
-          border: 1px solid #d6e6ee;
-          border-radius: 6px;
-          padding: 3px 8px;
-          margin-top: 3px;
-          align-self: flex-start;
+          padding: 4px 11px;
+          border-radius: 9999px;
+          background: #E0F2FE;
+          color: #0369A1;
+          margin-bottom: 4px;
+          line-height: 1.25;
+        }
+
+        /* 3. Card Body Typography Hierarchy */
+        .af-symptom-doc-name {
+          margin: 0 0 6px;
+          font-family: 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
+          font-size: 18.5px;
+          font-weight: 700;
+          color: #1B365D;
+          line-height: 1.3;
+        }
+        .af-symptom-doc-quals {
+          font-size: 13.5px;
+          color: #475569;
+          line-height: 1.5;
+          margin-bottom: 8px;
+        }
+        .af-symptom-doc-spec {
+          font-size: 14px;
+          font-weight: 600;
+          color: #0D7C73;
+          line-height: 1.45;
+        }
+
+        /* 4. Unified Soft-Tinted Card Footer Strip */
+        .af-doc-footer {
+          margin-top: auto;
+          background: #F8FAFC;
+          border-top: 1px solid #E2E8F0;
+          padding: 14px 18px;
+          display: flex;
+          flex-direction: column;
+          gap: 11px;
+        }
+        .af-symptom-doc-time {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          font-size: 13px;
+          font-weight: 600;
+          color: #334155;
+          line-height: 1.35;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
         }
         .af-symptom-doc-actions {
           display: flex;
           align-items: center;
-          gap: 8px;
-          margin-top: 8px;
-          padding-top: 8px;
-          border-top: 1px solid #e2eef4;
+          gap: 10px;
         }
         .af-symptom-book-btn {
           flex: 1;
           display: inline-flex;
           align-items: center;
           justify-content: center;
-          gap: 5px;
-          padding: 7px 10px;
-          border-radius: 8px;
-          background: #12366a;
-          color: #ffffff;
-          font-size: 12.5px;
+          gap: 7px;
+          padding: 10px 14px;
+          border-radius: 10px;
+          background: #1B365D;
+          color: #FFFFFF;
+          font-family: 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
+          font-size: 14px;
           font-weight: 700;
           text-decoration: none;
+          transition: background 0.16s ease, transform 0.16s ease;
+          white-space: nowrap;
         }
         .af-symptom-book-btn:hover {
-          background: #0d2850;
+          background: #122645;
+          transform: translateY(-1px);
         }
         .af-symptom-profile-btn {
           display: inline-flex;
           align-items: center;
           justify-content: center;
-          gap: 4px;
-          padding: 7px 10px;
-          border-radius: 8px;
-          background: #ffffff;
-          border: 1px solid #cbd5e1;
-          color: #12366a;
-          font-size: 12px;
+          gap: 6px;
+          padding: 10px 14px;
+          border-radius: 10px;
+          background: #FFFFFF;
+          border: 1px solid #CBD5E1;
+          color: #1E293B;
+          font-family: 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
+          font-size: 13.5px;
           font-weight: 700;
           text-decoration: none;
+          transition: background 0.16s ease, border-color 0.16s ease;
+          white-space: nowrap;
+        }
+        .af-symptom-profile-btn:hover {
+          background: #F1F5F9;
+          border-color: #94A3B8;
+        }
+        @media (max-width: 960px) {
+          .af-symptom-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 14px;
+          }
         }
         .af-symptom-empty {
           text-align: center;

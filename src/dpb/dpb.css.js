@@ -278,20 +278,24 @@ export const DPB_CSS = `
 .dpb .empty-dept-note{font-size:11.5px;color:#6b7280;font-style:italic;}
 
 /* ==================================================
-   ✅ "সিরিয়াল দিন" BUTTON
+   ✅ "সিরিয়াল নিন" (wider) + "প্রোফাইল" Side-by-Side Row
    ================================================== */
-.dpb .serial-booking-button{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin-top:14px;padding:14px 24px;background:linear-gradient(135deg,#0f766e 0%,#0d7d73 100%);color:#ffffff !important;font-size:15px;font-weight:700;font-family:'Hind Siliguri','Noto Sans Bengali',Arial,sans-serif;text-decoration:none;border:none;border-radius:12px;cursor:pointer;transition:all 0.25s cubic-bezier(0.4, 0, 0.2, 1);box-shadow:0 4px 14px rgba(15,118,110,0.30);letter-spacing:0.3px;position:relative;overflow:hidden;box-sizing:border-box;}
+.dpb .doctor-entry-actions{display:flex;align-items:stretch;gap:7px;margin-top:12px;width:100%;}
+.dpb .serial-booking-button{display:flex;align-items:center;justify-content:center;gap:6px;flex:1.85;min-width:0;margin-top:0;padding:10px 12px;background:linear-gradient(135deg,#0f766e 0%,#0d7d73 100%);color:#ffffff !important;font-size:13.5px;font-weight:700;font-family:'Hind Siliguri','Noto Sans Bengali',Arial,sans-serif;text-decoration:none;border:none;border-radius:10px;cursor:pointer;transition:all 0.25s cubic-bezier(0.4, 0, 0.2, 1);box-shadow:0 4px 12px rgba(15,118,110,0.28);letter-spacing:0.2px;position:relative;overflow:hidden;box-sizing:border-box;white-space:nowrap;}
 .dpb .serial-booking-button::before{content:'';position:absolute;top:0;left:-100%;width:100%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,0.25),transparent);transition:left 0.5s ease;}
 .dpb .serial-booking-button:hover::before{left:100%;}
-.dpb .serial-booking-button:hover{background:linear-gradient(135deg,#115e59 0%,#0f766e 100%);transform:translateY(-2px);box-shadow:0 8px 22px rgba(15,118,110,0.42);}
+.dpb .serial-booking-button:hover{background:linear-gradient(135deg,#115e59 0%,#0f766e 100%);transform:translateY(-1px);box-shadow:0 6px 18px rgba(15,118,110,0.40);}
 .dpb .serial-booking-button:active{transform:translateY(0);box-shadow:0 3px 10px rgba(13,148,136,0.30);}
-.dpb .serial-booking-button:focus-visible{outline:3px solid rgba(13,148,136,0.35);outline-offset:3px;}
+.dpb .serial-booking-button:focus-visible{outline:3px solid rgba(13,148,136,0.35);outline-offset:2px;}
 .dpb .serial-booking-button .btn-icon-left{flex-shrink:0;transition:transform 0.2s ease;}
 .dpb .serial-booking-button .btn-icon-right{flex-shrink:0;transition:transform 0.25s ease;}
-.dpb .serial-booking-button:hover .btn-icon-right{transform:translateX(4px);}
+.dpb .serial-booking-button:hover .btn-icon-right{transform:translateX(3px);}
 .dpb .serial-booking-button:hover .btn-icon-left{transform:scale(1.05);}
+.dpb .doctor-profile-btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;flex:0 0 auto;padding:10px 10px;border-radius:10px;border:1.5px solid #cbd5e1;background:#ffffff;color:#1B365D !important;font-size:12.5px;font-weight:700;font-family:'Hind Siliguri','Noto Sans Bengali',Arial,sans-serif;text-decoration:none;white-space:nowrap;transition:all 0.16s ease;box-sizing:border-box;}
+.dpb .doctor-profile-btn:hover{background:#f1f5f9;border-color:#0D7C73;color:#0D7C73 !important;transform:translateY(-1px);}
 @media (max-width: 480px) {
-  .dpb .serial-booking-button{padding:14px 20px;font-size:14.5px;border-radius:11px;gap:8px;}
+  .dpb .serial-booking-button{padding:11px 12px;font-size:14px;border-radius:10px;gap:6px;}
+  .dpb .doctor-profile-btn{padding:11px 12px;font-size:13px;border-radius:10px;}
 }
 
 /* ==================================================
@@ -444,7 +448,9 @@ export const DPB_CSS = `
   .dpb .mobile-drawer-overlay,
   .dpb .panel-switcher,
   .dpb .preview-toolbar,
+  .doctor-entry-actions,
   .serial-booking-button,
+  .doctor-profile-btn,
   .doctor-profile-link-wrap,
   .poster-footer,
   .footer-map-section,
@@ -610,7 +616,9 @@ export const DPB_CSS = `
   background: #ffffff !important;
 }
 .dpb-print-measure-host .no-print,
+.dpb-print-measure-host .doctor-entry-actions,
 .dpb-print-measure-host .serial-booking-button,
+.dpb-print-measure-host .doctor-profile-btn,
 .dpb-print-measure-host .doctor-profile-link-wrap,
 .dpb-print-measure-host .poster-footer,
 .dpb-print-measure-host .footer-map-section,
@@ -720,7 +728,9 @@ export const DPB_CSS = `
    ✅ PNG / PDF POSTER EXPORT MODE (Proportional Exact A4 Fit · 960×1358 = 1.27× 756px)
    ================================================== */
 body.generating-poster .dpb .no-print,
+body.generating-poster .dpb .doctor-entry-actions,
 body.generating-poster .dpb .serial-booking-button,
+body.generating-poster .dpb .doctor-profile-btn,
 body.generating-poster .dpb .doctor-profile-link-wrap,
 body.generating-poster .dpb .poster-footer,
 body.generating-poster .dpb .footer-map-section,

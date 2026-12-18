@@ -6,7 +6,7 @@
 // ✅ FIXED: Detailed empty-state messages for debugging
 // ✅ NEW: Added GA4 Funnel Events (Step 1, 2, 3)
 // ==================================================
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { db, doc, addDoc, collection, runTransaction, trackEvent } from './firebase';
 import {
@@ -50,6 +50,7 @@ import {
   Info,
   Ban,
   CalendarX2,
+  Lock,
 } from 'lucide-react';
 
 import {
@@ -194,11 +195,194 @@ const BookingCSS = `
   .booking-card { background: #fff; border-radius: 16px; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06); padding: 30px; border: 1px solid #e2e8f0; min-height: 500px; position: relative; }
   .booking-title { text-align: center; color: #0f766e; font-size: 24px; font-weight: 700; margin-bottom: 25px!important; font-family:'Hind Siliguri','Noto Sans Bengali',Arial,sans-serif;}
 
-  .location-status-badge { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 600; }
-  .location-status-badge.loading { background: #fef3c7; color: #92400e; }
-  .location-status-badge.captured { background: #dcfce7; color: #166534; }
-  .location-status-badge.captured.clickable { cursor: pointer; border: none; font-family: inherit; }
-  .location-status-badge.captured.clickable:hover { transform: scale(1.03); box-shadow: 0 4px 12px rgba(22, 163, 74, 0.25); }
+  /* 4-State Trustworthy Soft-Prompt Location Card */
+  .loc-soft-card {
+    background: #F0FAF9;
+    border: 1px solid #B2E2DC;
+    border-radius: 14px;
+    padding: 16px 20px;
+    margin-bottom: 22px;
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    transition: all 0.2s ease;
+  }
+  .loc-soft-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: #0D7C73;
+    color: #FFFFFF;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    box-shadow: 0 6px 14px -4px rgba(13, 124, 115, 0.4);
+  }
+  .loc-soft-content {
+    flex: 1;
+    min-width: 0;
+  }
+  .loc-soft-title {
+    margin: 0 0 4px;
+    font-family: 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
+    font-size: 15.5px;
+    font-weight: 700;
+    color: #1B365D;
+    line-height: 1.35;
+  }
+  .loc-soft-sub {
+    margin: 0 0 12px;
+    font-size: 13px;
+    color: #475569;
+    line-height: 1.55;
+  }
+  .loc-soft-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .loc-btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 16px;
+    border-radius: 9999px;
+    border: none;
+    background: #0D7C73;
+    color: #FFFFFF;
+    font-family: 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 4px 12px -3px rgba(13, 124, 115, 0.42);
+    transition: background 0.16s ease, transform 0.16s ease;
+  }
+  .loc-btn-primary:hover {
+    background: #0A635C;
+    transform: translateY(-1px);
+  }
+  .loc-btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 15px;
+    border-radius: 9999px;
+    border: 1px solid #CBD5E1;
+    background: #FFFFFF;
+    color: #334155;
+    font-family: 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease;
+  }
+  .loc-btn-secondary:hover {
+    background: #F8FAFC;
+    border-color: #94A3B8;
+  }
+  .loc-privacy-note {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    color: #64748B;
+    line-height: 1.45;
+  }
+  .loc-loading-card {
+    background: #F0FAF9;
+    border: 1px solid #B2E2DC;
+    border-radius: 14px;
+    padding: 16px 20px;
+    margin-bottom: 22px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: #0F766E;
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1.55;
+  }
+  .loc-success-banner {
+    background: #ECFDF5;
+    border: 1px solid #A7F3D0;
+    border-radius: 12px;
+    padding: 12px 16px;
+    margin-bottom: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    color: #065F46;
+    font-size: 13.5px;
+  }
+  .loc-success-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
+    min-width: 200px;
+    line-height: 1.45;
+  }
+  .loc-success-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+  .loc-edit-link {
+    background: #FFFFFF;
+    border: 1px solid #A7F3D0;
+    color: #047857;
+    border-radius: 9999px;
+    padding: 4px 12px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background 0.15s ease;
+  }
+  .loc-edit-link:hover {
+    background: #D1FAE5;
+  }
+  .loc-skipped-banner {
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+    padding: 12px 16px;
+    margin-bottom: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    color: #475569;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .loc-skipped-left {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    flex: 1;
+    min-width: 200px;
+  }
+  .loc-retry-link {
+    background: transparent;
+    border: none;
+    color: #0D7C73;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+    padding: 2px 4px;
+    text-decoration: underline;
+    white-space: nowrap;
+  }
 
   .doctor-profile-card { background: linear-gradient(135deg, #1565C0 0%, #1976D2 50%, #2196F3 100%); border-radius: 16px; padding: 20px; margin-bottom: 24px; color: #fff; box-shadow: 0 8px 20px rgba(13,148,136,0.25); text-align: center; }
   .doctor-profile-avatar { width: 80px; height: 80px; border-radius: 50%; background: rgba(255,255,255,0.2); border: 3px solid rgba(255,255,255,0.5); margin: 0 auto 12px; display: flex; align-items: center; justify-content: center; font-size: 32px; font-weight: 800; overflow: hidden; padding: 0; transition: transform 0.2s ease, box-shadow 0.2s ease; }
@@ -305,7 +489,10 @@ const BookingCSS = `
     .booking-title { font-size: 20px; margin-bottom: 16px; }
     .doctor-profile-card { padding: 16px 14px; margin-bottom: 18px; }
     .doctor-profile-name { font-size: 19px; }
-    .location-status-badge { flex-wrap: wrap; justify-content: center; text-align: center; max-width: 100%; border-radius: 14px; }
+    .loc-soft-card { padding: 14px; gap: 11px; flex-direction: column; }
+    .loc-soft-icon { width: 38px; height: 38px; }
+    .loc-soft-actions { width: 100%; }
+    .loc-btn-primary, .loc-btn-secondary { flex: 1 1 auto; }
     .input, .select, .textarea { font-size: 16px; padding: 11px 12px; }
     .doctor-option { flex-wrap: wrap; gap: 8px; padding: 11px 12px; }
     .custom-calendar { padding: 14px 10px; border-radius: 14px; }
@@ -366,9 +553,10 @@ export default function BookingSystem({
   const [showImageLightbox, setShowImageLightbox] = useState(false);
   const [showLocationDetails, setShowLocationDetails] = useState(false);
 
-  // Location
+  // Location (4-state Soft-Prompt: 'prompt' | 'loading' | 'captured' | 'skipped')
   const [bookingLocation, setBookingLocation] = useState(null);
-  const [locationStatus, setLocationStatus] = useState('idle');
+  const [locationStatus, setLocationStatus] = useState('prompt');
+  const addressInputRef = useRef(null);
 
   // ✅ Chamber OFF + one-time doctors
   const [offDoctorIds, setOffDoctorIds] = useState(new Set());
@@ -392,37 +580,52 @@ export default function BookingSystem({
   }, [preselectedDoctorId, panels]);
 
   // ==================================================
-  // ✅ Auto-capture location on page load
+  // ✅ User-Initiated Location Capture (Trustworthy Soft-Prompt — NEVER auto-called on page load)
   // ==================================================
-  useEffect(() => {
-    let mounted = true;
-
-    const captureLocation = async () => {
-      setLocationStatus('loading');
-      try {
-        const location = await captureCompleteLocation();
-        if (!mounted) return;
-
+  const handleRequestLocation = async () => {
+    setLocationStatus('loading');
+    try {
+      const location = await captureCompleteLocation();
+      if (location?.gps) {
         setBookingLocation(location);
-        setLocationStatus(location.gps ? 'captured' : 'failed');
+        setLocationStatus('captured');
+
+        const detectedArea =
+          location.summary && location.summary !== 'Unknown Location'
+            ? location.summary
+            : location.geo?.fullAddress || '';
+
+        if (detectedArea) {
+          setFormData((prev) => ({
+            ...prev,
+            address: prev.address && prev.address.trim() ? prev.address : detectedArea,
+          }));
+        }
 
         console.log('📍 Booking location captured:', {
           summary: location.summary,
-          hasGPS: !!location.gps,
+          hasGPS: true,
           distance: location.distance?.distanceText,
         });
-      } catch (err) {
-        console.warn('⚠️ Booking location capture failed:', err);
-        if (mounted) setLocationStatus('failed');
+      } else {
+        setLocationStatus('skipped');
       }
-    };
+    } catch (err) {
+      console.warn('⚠️ Booking location capture declined/failed:', err);
+      setLocationStatus('skipped');
+    }
+  };
 
-    captureLocation();
+  const handleSkipLocation = () => {
+    setLocationStatus('skipped');
+  };
 
-    return () => {
-      mounted = false;
-    };
-  }, []);
+  const handleEditAddressManual = () => {
+    if (addressInputRef.current) {
+      addressInputRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      addressInputRef.current.focus();
+    }
+  };
 
   // ==================================================
   // ✅ ESC closes modals
@@ -1097,45 +1300,96 @@ export default function BookingSystem({
             </div>
           )}
 
-          {/* ✅ Location status badge */}
-          {locationStatus !== 'idle' && (
-            <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 16 }}>
-              {locationStatus === 'loading' && (
-                <div className="location-status-badge loading">
-                  <Loader2 size={13} className="spin" />
-                  লোকেশন লোড হচ্ছে...
+          {/* ✅ 4-State Trustworthy Soft-Prompt Location Card */}
+          {locationStatus === 'prompt' && (
+            <div className="loc-soft-card" role="region" aria-label="লোকেশন অনুমতি">
+              <div className="loc-soft-icon" aria-hidden="true">
+                <MapPin size={20} />
+              </div>
+              <div className="loc-soft-content">
+                <h3 className="loc-soft-title">
+                  দ্রুত ও সঠিক বুকিংয়ের জন্য আপনার এলাকা যুক্ত করুন
+                </h3>
+                <p className="loc-soft-sub">
+                  আপনার এলাকার নাম অটো-ফিল করতে ও সঠিক সেবা নিশ্চিত করতে লোকেশন সাহায্য করে। আপনার তথ্য সম্পূর্ণ নিরাপদ।
+                </p>
+                <div className="loc-soft-actions">
+                  <button
+                    type="button"
+                    className="loc-btn-primary"
+                    onClick={handleRequestLocation}
+                  >
+                    <MapPin size={15} /> লোকেশন যুক্ত করুন
+                  </button>
+                  <button
+                    type="button"
+                    className="loc-btn-secondary"
+                    onClick={handleSkipLocation}
+                  >
+                    এখন নয়, নিজে লিখব
+                  </button>
                 </div>
-              )}
-              {locationStatus === 'captured' && bookingLocation?.geo && (
-                <button
-                  type="button"
-                  className="location-status-badge captured clickable"
-                  onClick={() => setShowLocationDetails(true)}
-                  title="বিস্তারিত দেখতে ক্লিক করুন"
-                >
-                  <MapPin size={13} />
-                  <span>{bookingLocation.summary}</span>
-                  {bookingLocation.distance?.distanceText &&
+                <div className="loc-privacy-note">
+                  <Lock size={12} style={{ flexShrink: 0 }} aria-hidden="true" />
+                  <span>আপনার লোকেশন শুধুমাত্র বুকিংয়ের সময় একবারের জন্য ব্যবহৃত হবে।</span>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {locationStatus === 'loading' && (
+            <div className="loc-loading-card" role="status" aria-live="polite">
+              <Loader2 size={20} className="spin" color="#0D7C73" style={{ flexShrink: 0 }} />
+              <span>
+                আপনার এলাকা শনাক্ত করা হচ্ছে... অনুগ্রহ করে ব্রাউজারের উপরে &apos;Allow&apos; বাটনে ক্লিক করুন।
+              </span>
+            </div>
+          )}
+
+          {locationStatus === 'captured' && (
+            <div className="loc-success-banner" role="status">
+              <div className="loc-success-left">
+                <CheckCircle2 size={18} color="#059669" style={{ flexShrink: 0 }} />
+                <span>
+                  <strong>লোকেশন যুক্ত হয়েছে:</strong>{' '}
+                  {bookingLocation?.summary && bookingLocation.summary !== 'Unknown Location'
+                    ? bookingLocation.summary
+                    : formData.address || 'বর্তমান অবস্থান'}
+                  {bookingLocation?.distance?.distanceText &&
                     bookingLocation.distance.distanceText !== '—' && (
-                      <span style={{ marginLeft: 2 }}>
-                        · 🚗 {bookingLocation.distance.distanceText}
+                      <span style={{ color: '#047857', fontWeight: 600 }}>
+                        {' '}· দূরত্ব {bookingLocation.distance.distanceText}
                       </span>
                     )}
-                  <span
-                    style={{
-                      marginLeft: 8,
-                      padding: '3px 10px',
-                      background: '#166534',
-                      color: '#fff',
-                      borderRadius: 10,
-                      fontSize: '10.5px',
-                      fontWeight: 700,
-                    }}
-                  >
-                    বিস্তারিত
-                  </span>
+                </span>
+              </div>
+              <div className="loc-success-actions">
+                <button
+                  type="button"
+                  className="loc-edit-link"
+                  onClick={handleEditAddressManual}
+                >
+                  পরিবর্তন করুন
                 </button>
-              )}
+              </div>
+            </div>
+          )}
+
+          {locationStatus === 'skipped' && (
+            <div className="loc-skipped-banner" role="status">
+              <div className="loc-skipped-left">
+                <Info size={16} color="#64748B" style={{ flexShrink: 0, marginTop: 2 }} />
+                <span>
+                  কোনো সমস্যা নেই! আপনি লোকেশন ছাড়াই বুকিং করতে পারবেন—শুধু নিচে আপনার এলাকার নামটি লিখে দিন।
+                </span>
+              </div>
+              <button
+                type="button"
+                className="loc-retry-link"
+                onClick={handleRequestLocation}
+              >
+                আবার চেষ্টা করুন
+              </button>
             </div>
           )}
 
@@ -1284,11 +1538,12 @@ export default function BookingSystem({
             <div className="form-group">
               <label>বর্তমান ঠিকানা (ঐচ্ছিক)</label>
               <textarea
+                ref={addressInputRef}
                 className="textarea"
                 name="address"
                 value={formData.address}
                 onChange={handleChange}
-                placeholder="আপনার বর্তমান ঠিকানা লিখুন (যদি ইচ্ছা)"
+                placeholder="আপনার বর্তমান ঠিকানা বা এলাকার নাম লিখুন (যদি ইচ্ছা)"
               />
             </div>
           </div>

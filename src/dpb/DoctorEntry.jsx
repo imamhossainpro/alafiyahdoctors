@@ -8,7 +8,7 @@
 // ==================================================
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { CalendarPlus, ChevronRight, Ban, CalendarDays, Loader2, Share2 } from 'lucide-react';
+import { CalendarPlus, ChevronRight, Ban, CalendarDays, Loader2, UserRound } from 'lucide-react';
 import { buildBookingUrl } from './utils';
 import { trackEvent } from '../firebase';
 import { trackMetaEvent } from '../utils/metaPixel';
@@ -128,9 +128,12 @@ export default function DoctorEntry({ doc, accentColor, isOffToday = false, dayN
         </div>
       )}
 
-      {/* ✅ Booking button + subtle profile/share link (hidden in poster print/PNG) */}
+      {/* ✅ Booking button (wider) + side-by-side Profile button (hidden in poster print/PNG) */}
       {hasValidId && (
-        <>
+        <div
+          className="doctor-entry-actions no-print"
+          data-html2canvas-ignore="true"
+        >
           <a
             href={bookingUrl}
             className="serial-booking-button no-print"
@@ -148,48 +151,33 @@ export default function DoctorEntry({ doc, accentColor, isOffToday = false, dayN
           >
             {navigating ? (
               <>
-                <Loader2 size={18} className="spin" aria-hidden="true" />
-                <span>অনুগ্রহ করে অপেক্ষা করুন...</span>
+                <Loader2 size={16} className="spin" aria-hidden="true" />
+                <span>অপেক্ষা করুন...</span>
               </>
             ) : isOffToday ? (
               <>
-                <CalendarDays size={18} className="btn-icon-left" aria-hidden="true" />
-                <span>পরবর্তী চেম্বারে সিরিয়াল দিন</span>
-                <ChevronRight size={18} className="btn-icon-right" aria-hidden="true" />
+                <CalendarDays size={16} className="btn-icon-left" aria-hidden="true" />
+                <span>পরবর্তী সিরিয়াল</span>
+                <ChevronRight size={16} className="btn-icon-right" aria-hidden="true" />
               </>
             ) : (
               <>
-                <CalendarPlus size={18} className="btn-icon-left" aria-hidden="true" />
-                <span>সিরিয়াল দিন</span>
-                <ChevronRight size={18} className="btn-icon-right" aria-hidden="true" />
+                <CalendarPlus size={16} className="btn-icon-left" aria-hidden="true" />
+                <span>সিরিয়াল নিন</span>
+                <ChevronRight size={16} className="btn-icon-right" aria-hidden="true" />
               </>
             )}
           </a>
-          <div
-            className="doctor-profile-link-wrap no-print"
+          <Link
+            to={`/dr/${doc.id}`}
+            className="doctor-profile-btn no-print"
             data-html2canvas-ignore="true"
-            style={{ marginTop: 6, display: 'flex', justifyContent: 'flex-end' }}
+            aria-label={`${doc.name} এর প্রোফাইল ও রিভিউ দেখুন`}
           >
-            <Link
-              to={`/dr/${doc.id}`}
-              aria-label={`${doc.name} এর প্রোফাইল ও রিভিউ দেখুন`}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 5,
-                fontSize: 12.5,
-                fontWeight: 600,
-                color: '#1c5fa8',
-                textDecoration: 'none',
-                padding: '3px 8px',
-                borderRadius: 6,
-                background: '#eff6ff',
-              }}
-            >
-              <Share2 size={12} aria-hidden="true" /> প্রোফাইল ও রিভিউ দেখুন
-            </Link>
-          </div>
-        </>
+            <UserRound size={14} aria-hidden="true" />
+            <span>প্রোফাইল</span>
+          </Link>
+        </div>
       )}
     </div>
   );
