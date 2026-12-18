@@ -129,6 +129,7 @@ export default async function handler(req, res) {
     { loc: `${SITE_ORIGIN}/`, changefreq: 'daily', priority: '1.0' },
     { loc: `${SITE_ORIGIN}/all-doctors`, changefreq: 'daily', priority: '0.9' },
     { loc: `${SITE_ORIGIN}/diagnostics`, changefreq: 'weekly', priority: '0.95' },
+    { loc: `${SITE_ORIGIN}/services`, changefreq: 'weekly', priority: '0.95' },
     { loc: `${SITE_ORIGIN}/tests`, changefreq: 'weekly', priority: '0.9' },
     { loc: `${SITE_ORIGIN}/reports`, changefreq: 'weekly', priority: '0.9' },
     { loc: `${SITE_ORIGIN}/blog`, changefreq: 'daily', priority: '0.9' },

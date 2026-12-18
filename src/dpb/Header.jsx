@@ -11,7 +11,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import {
   CalendarPlus, CalendarCheck, Users, LayoutDashboard, Settings,
   Shield, LogIn, LogOut, Menu, X, Stethoscope, Ticket,
-  ClipboardList, ChevronDown, Ban, FlaskConical, Gift, PhoneCall, FileText, BookOpen,
+  ClipboardList, ChevronDown, Ban, FlaskConical, Gift, PhoneCall, FileText, BookOpen, HeartPulse,
 } from 'lucide-react';
 import NotificationBell from '../components/NotificationBell';
 import { DIAGNOSTIC_SERVICES } from '../data/diagnosticsData';
@@ -237,6 +237,13 @@ export default function Header({
                       style={{ fontSize: 14, fontWeight: 700, color: '#b45309', textDecoration: 'none' }}
                     >
                       হেলথ টিপস ও ক্যাম্প →
+                    </Link>
+                    <Link
+                      to="/services"
+                      onClick={() => setDiagMenuOpen(false)}
+                      style={{ fontSize: 14, fontWeight: 700, color: '#dc2626', textDecoration: 'none' }}
+                    >
+                      ২৪/৭ জরুরি, NICU ও মাতৃসেবা →
                     </Link>
                   </div>
                   <Link
@@ -671,6 +678,18 @@ export default function Header({
           >
             <Gift size={17} color="#b45309" />
             হেলথ প্যাকেজ
+          </button>
+
+          <button
+            className="mobile-sheet-tile is-danger"
+            onClick={() => {
+              navigate('/services');
+              setMobileMenuOpen(false);
+            }}
+            type="button"
+          >
+            <HeartPulse size={17} />
+            ২৪/৭ জরুরি ও NICU
           </button>
 
           <button

@@ -842,6 +842,7 @@ export default function DiagnosticLayout({ children }) {
                 <li><Link to="/all-doctors">সকল বিশেষজ্ঞ ডাক্তার</Link></li>
                 <li><Link to="/booking">অনলাইন সিরিয়াল বুকিং</Link></li>
                 <li><Link to="/diagnostics">সকল ডায়াগনস্টিক সেবা</Link></li>
+                <li><Link to="/services">২৪/৭ জরুরি, NICU ও মাতৃসেবা</Link></li>
                 <li><Link to="/tests">পরীক্ষার তালিকা ও সার্চ</Link></li>
                 <li><Link to="/reports">অনলাইন ল্যাব রিপোর্ট</Link></li>
                 <li><Link to="/packages">হেলথ চেকআপ প্যাকেজ</Link></li>

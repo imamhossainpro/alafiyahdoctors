@@ -20,6 +20,7 @@ import {
   Ticket,
   LogIn,
   LogOut,
+  HeartPulse,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
@@ -128,6 +129,9 @@ export default function FullMenuSheet({ isOpen, onClose }) {
           </Link>
           <Link to="/diagnostics" onClick={onClose} style={tileTealStyle(pathname.startsWith('/diagnostics'))}>
             <FlaskConical size={16} /> ডায়াগনস্টিক সেবা
+          </Link>
+          <Link to="/services" onClick={onClose} style={tileRedStyle(pathname === '/services')}>
+            <HeartPulse size={16} /> ২৪/৭ জরুরি ও NICU
           </Link>
           <Link to="/tests" onClick={onClose} style={tileStyle(pathname === '/tests')}>
             <ClipboardList size={16} color="#0d9488" /> পরীক্ষার তালিকা
@@ -283,4 +287,11 @@ const tileBlueStyle = (active) => ({
   background: '#eef5fc',
   border: `1px solid ${active ? '#1c5fa8' : '#c8def5'}`,
   color: '#1c5fa8',
+});
+
+const tileRedStyle = (active) => ({
+  ...baseTile,
+  background: '#fef2f2',
+  border: `1px solid ${active ? '#dc2626' : '#fecaca'}`,
+  color: '#b91c1c',
 });

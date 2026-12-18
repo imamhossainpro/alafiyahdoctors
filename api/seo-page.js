@@ -16,6 +16,10 @@ import {
   getTestsByServiceSlug,
 } from '../src/data/diagnosticsData.js';
 import { DEFAULT_HEALTH_POSTS } from '../src/data/healthBlogData.js';
+import {
+  SIGNATURE_HOSPITAL_SERVICES,
+  HOSPITAL_SERVICES_FAQS,
+} from '../src/data/hospitalServicesData.js';
 
 const FIREBASE_PROJECT_ID = process.env.VITE_FIREBASE_PROJECT_ID || 'alafiyahdoctors';
 const DEFAULT_HOSPITAL_ID = process.env.HOSPITAL_ID || 'alafiyah_main';
@@ -244,6 +248,44 @@ export default async function handler(req, res) {
         'bangla health tips, medical camp chattogram bakalia, dengue thyroid diabetes bangla guide, আল-আফিয়াহ হেলথ ব্লগ',
       canonicalUrl,
       jsonLdList: [{ '@context': 'https://schema.org', ...HOSPITAL_SCHEMA_BASE }],
+      bodyHtml,
+    });
+  }
+
+  if (!html && type === 'services') {
+    const canonicalUrl = `${APP_PUBLIC_URL}/services`;
+    const title = '২৪/৭ জরুরি বিভাগ, আধুনিক NICU ও সম্পূর্ণ পর্দায় মা-নারী স্বাস্থ্যসেবা | আল-আফিয়াহ হসপিটাল';
+    const description =
+      'চট্টগ্রাম বাকলিয়ায় আল-আফিয়াহ হসপিটালে ২৪/৭ জরুরি চিকিৎসাসেবা ও রোড অ্যাক্সিডেন্ট ম্যানেজমেন্ট, আধুনিক NICU ইউনিট (ইনকিউবেটর ও ৩৬০° ফটোথেরাপি) এবং সম্পূর্ণ পর্দার সাথে নরমাল ও সিজারিয়ান ডেলিভারি। জরুরি কল: ০১৮৮৬-৭৭৬৫১৩।';
+    const faqSchema = {
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: HOSPITAL_SERVICES_FAQS.map((f) => ({
+        '@type': 'Question',
+        name: f.q,
+        acceptedAnswer: { '@type': 'Answer', text: f.a },
+      })),
+    };
+    const bodyHtml = `
+      <h1>২৪/৭ জরুরি বিভাগ, আধুনিক NICU ও সম্পূর্ণ পর্দায় মা-নারী স্বাস্থ্যসেবা — আল-আফিয়াহ হসপিটাল</h1>
+      <p>${esc(description)}</p>
+      ${SIGNATURE_HOSPITAL_SERVICES.map(
+        (s) => `
+        <section>
+          <h2>${esc(s.title)}</h2>
+          <p>${esc(s.description)}</p>
+          <ul>${s.features.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>
+        </section>`
+      ).join('\n')}
+      <p>জরুরি হটলাইন: ০১৮৮৬-৭৭৬৫১৩, ০১৮৯৮-৭৯২৩০৫। বাকলিয়া এক্সেস রোড, চট্টগ্রাম।</p>
+    `;
+    html = renderPage({
+      title,
+      description,
+      keywords:
+        '24/7 emergency hospital bakalia chattogram, nicu hospital chittagong, porda normal delivery hospital chattogram, al-afiyah hospital services',
+      canonicalUrl,
+      jsonLdList: [{ '@context': 'https://schema.org', ...HOSPITAL_SCHEMA_BASE }, faqSchema],
       bodyHtml,
     });
   }
