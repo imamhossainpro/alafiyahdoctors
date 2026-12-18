@@ -407,7 +407,7 @@ function DiagnosticBookingModalContent({
                     <option value="সকাল (৮:০০ - ১১:০০)">সকাল (৮:০০ - ১১:০০)</option>
                     <option value="দুপুর (১১:০০ - ২:০০)">দুপুর (১১:০০ - ২:০০)</option>
                     <option value="বিকাল (৪:০০ - ৭:০০)">বিকাল (৪:০০ - ৭:০০)</option>
-                    <option value="রাত (৭:০০ - ১০:০০)">রাত (৭:০০ - ১০:০০)</option>
+                    <option value="সন্ধ্যা / রাত (সুবিধামতো সময়)">সন্ধ্যা / রাত (সুবিধামতো সময়)</option>
                   </select>
                 </div>
               </div>
@@ -555,7 +555,7 @@ export default function DiagnosticLayout({ children }) {
               <a href="tel:01886776512">০১৮৮৬-৭৭৬৫১২</a> · <a href="tel:01886776513">০১৮৮৬-৭৭৬৫১৩</a>
             </span>
             <span className="af-ribbon-item">
-              <Clock size={13} color="#0d9488" /> প্রতিদিন সকাল ৮:০০ – রাত ১০:০০ · রুটিন রিপোর্ট রাত ৮টায়
+              <Clock size={13} color="#0d9488" /> ২৪/৭ জরুরি সেবা ও আধুনিক ডায়াগনস্টিক · রুটিন রিপোর্ট একই দিনে রাত ৮টায়
             </span>
           </div>
           <span className="af-ribbon-item">
@@ -877,7 +877,7 @@ export default function DiagnosticLayout({ children }) {
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <Clock size={15} color="#38bdf8" style={{ flexShrink: 0 }} />
-                  <span>প্রতিদিন সকাল ৮:০০ – রাত ১০:০০</span>
+                  <span>২৪/৭ জরুরি বিভাগ ও ডায়াগনস্টিক সহায়তা</span>
                 </div>
                 <div style={{ display: 'flex', gap: 10, marginTop: 6 }}>
                   <a
