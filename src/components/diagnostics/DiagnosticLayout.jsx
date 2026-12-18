@@ -569,9 +569,9 @@ export default function DiagnosticLayout({ children }) {
         <div className="af-header-inner">
           <Link to="/" className="af-brand">
             <img src="/pwa-192x192.png" alt="আল-আফিয়াহ হসপিটাল" />
-            <div>
+            <div style={{ minWidth: 0 }}>
               <div className="af-brand-name">আল-আফিয়াহ হসপিটাল</div>
-              <div className="af-brand-sub">অ্যান্ড ডায়াগনস্টিক সেন্টার</div>
+              <div className="af-brand-sub">বাকলিয়া এক্সেস রোড, চট্টগ্রাম।</div>
             </div>
           </Link>
 

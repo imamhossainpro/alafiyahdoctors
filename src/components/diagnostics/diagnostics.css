@@ -1533,19 +1533,25 @@
   .af-brand {
     gap: 8px;
     min-width: 0;
+    flex-shrink: 1;
   }
   .af-brand img {
     width: 36px;
     height: 36px;
     border-radius: 10px;
+    flex-shrink: 0;
   }
   .af-brand-name {
     font-size: 14.5px;
     white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .af-brand-sub {
     font-size: 10.5px;
     white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .af-mobile-call-pill {
     padding: 6px 10px;

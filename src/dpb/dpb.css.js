@@ -13,12 +13,12 @@ export const DPB_CSS = `
    ================================================== */
 .dpb .topbar{display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,0.94);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid #e2e8f0;padding:10px 22px;position:sticky;top:0;z-index:40;flex-wrap:nowrap;gap:14px;width:100%;box-shadow:0 1px 4px rgba(15,23,42,0.04);}
 
-.dpb .hospital-brand{display:flex;align-items:center;gap:10px;flex-shrink:0;min-width:0;cursor:pointer;text-decoration:none;background:none;border:none;padding:0;text-align:left;}
+.dpb .hospital-brand{display:flex;align-items:center;gap:10px;flex-shrink:1;min-width:0;cursor:pointer;text-decoration:none;background:none;border:none;padding:0;text-align:left;}
 .dpb .hospital-brand-logo{width:40px;height:40px;border-radius:11px;background:#fff;border:1px solid #e2e8f0;display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0;}
 .dpb .hospital-brand-logo img{width:100%;height:100%;object-fit:contain;display:block;}
 .dpb .hospital-brand-text{display:flex;flex-direction:column;min-width:0;}
 .dpb .hospital-brand-name{font-size:17px;font-weight:800;color:#1c5fa8;letter-spacing:0.1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2;font-family:'Hind Siliguri','Noto Sans Bengali',Arial,sans-serif;}
-.dpb .hospital-brand-sub{font-size:11.5px;font-weight:600;color:#64748b;white-space:nowrap;line-height:1.2;margin-top:1px;}
+.dpb .hospital-brand-sub{font-size:11.5px;font-weight:600;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2;margin-top:1px;}
 
 /* Center Soft Pill Nav Container (Balances Desktop 3-Zone Header) */
 .dpb .topbar-center-pill{display:inline-flex;align-items:center;gap:3px;padding:4px;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:13px;}
