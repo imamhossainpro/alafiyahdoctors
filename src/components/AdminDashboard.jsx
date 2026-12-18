@@ -6,7 +6,7 @@ import { useHospital } from '../context/HospitalContext';
 import { useAuth } from '../context/AuthContext';
 import { usePermission } from '../context/PermissionContext';
 import { db, updateDoc, doc, collection, getDocs, getDoc, onSnapshot, query, where } from '../firebase';
-import { RefreshCw, Shield, FileText, Search, FileSignature, UserCheck, BarChart3, Bot, Star, FlaskConical, Megaphone } from 'lucide-react';
+import { RefreshCw, Shield, FileText, Search, FileSignature, UserCheck, BarChart3, Bot, Star, FlaskConical, Megaphone, Image } from 'lucide-react';
 import {
   updateAppointmentStatus,
   archiveAppointment,
@@ -39,6 +39,7 @@ const AnalyticsDashboard = lazy(() => import('./admin/AnalyticsDashboard'));
 const ReviewManager = lazy(() => import('./admin/ReviewManager'));
 const DiagnosticManager = lazy(() => import('./admin/DiagnosticManager'));
 const BlogManager = lazy(() => import('./admin/BlogManager'));
+const SchedulePosterStudio = lazy(() => import('./admin/SchedulePosterStudio'));
 const ChatbotAnalytics = lazy(() => import('./admin/ChatbotAnalytics'));
 
 // ==================================================
@@ -887,6 +888,26 @@ export default function AdminDashboard({ user: propUser }) {
             </button>
           )}
 
+          {can('dashboard.view') && (
+            <button
+              onClick={() => { setShowArchived(false); setTab('poster_studio'); }}
+              style={{
+                padding: '8px 16px',
+                background: tab === 'poster_studio' ? '#12366A' : '#ffffff',
+                color: tab === 'poster_studio' ? '#ffffff' : '#333333',
+                border: '1px solid #e2e8f0',
+                borderRadius: '5px',
+                cursor: 'pointer',
+                fontWeight: '600',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+              }}
+            >
+              <Image size={14} /> পোস্টার স্টুডিও
+            </button>
+          )}
+
           {(user?.role === 'admin' || user?.role === 'sub-admin') && (
             <button
               onClick={() => { setShowArchived(false); setTab('profile_requests'); }}
@@ -1154,6 +1175,18 @@ export default function AdminDashboard({ user: propUser }) {
         <SafeArea>
           <Suspense fallback={<TabLoader />}>
             <BlogManager hospitalId={hospitalId} user={user} />
+          </Suspense>
+        </SafeArea>
+      )}
+
+      {tab === 'poster_studio' && can('dashboard.view') && (
+        <SafeArea>
+          <Suspense fallback={<TabLoader />}>
+            <SchedulePosterStudio
+              hospitalId={hospitalId}
+              initialDepartments={departments}
+              initialPanels={panels}
+            />
           </Suspense>
         </SafeArea>
       )}

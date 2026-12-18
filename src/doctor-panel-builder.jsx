@@ -1490,7 +1490,7 @@ function DeptHeader({ dept }) {
 // ==================================================
 // ✅ PreviewPanel (with chamber OFF + one-time doctors)
 // ==================================================
-function PreviewPanel({ panel, departments, checkedIds, footer, onBack, user }) {
+function PreviewPanel({ panel, panels = [], departments, checkedIds, footer, onBack, user }) {
   const printRef = useRef(null);
   const canExportPoster = Boolean(
     user?.approved !== false &&
@@ -1831,8 +1831,11 @@ function PreviewPanel({ panel, departments, checkedIds, footer, onBack, user }) 
         <Suspense fallback={null}>
           <FacebookPosterModal
             panel={panel}
+            panels={panels}
+            departments={departments}
             visibleDepartments={visibleDepartments}
             footer={footer}
+            hospitalId={hospitalId}
             onClose={() => setShowFbPoster(false)}
           />
         </Suspense>
@@ -2817,6 +2820,7 @@ export default function DoctorPanelBuilder() {
           <EmergencyQuickStrip />
           <PreviewPanel
             panel={activePanel}
+            panels={panels}
             departments={departments}
             checkedIds={checkedIds}
             footer={footer}
