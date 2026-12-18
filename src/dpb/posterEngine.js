@@ -33,9 +33,9 @@ export const POSTER_BRAND = {
 };
 
 // Fixed editorial vertical chrome (px) within 1080×1350 canvas
-const HEADER_HEIGHT_PX = 252;
-const FOOTER_HEIGHT_PX = 186;
-const BODY_HEIGHT_PX = POSTER_HEIGHT - HEADER_HEIGHT_PX - FOOTER_HEIGHT_PX; // 912px
+const HEADER_HEIGHT_PX = 240;
+const FOOTER_HEIGHT_PX = 214;
+const BODY_HEIGHT_PX = POSTER_HEIGHT - HEADER_HEIGHT_PX - FOOTER_HEIGHT_PX; // 896px
 
 /**
  * Curated distinct per-department visual identity (unique rich color + soft tint + vector icon key)
@@ -387,15 +387,16 @@ const EDITORIAL_TIERS = {
 };
 
 /**
- * Conservative Bengali text line counter for a given column width & font size.
- * Bengali glyphs + vowel signs (কার/ফলা) average ~0.58–0.64em width; we use 0.64em
- * conservatively so long doctor names and degrees never clip or overflow vertically.
+ * Realistic Bengali text line counter for Hind Siliguri + Noto Sans Bengali.
+ * Bengali vowel signs (কার/ফলা/হসন্ত) combine onto consonants, so average glyph advance
+ * is ~0.49em (not 0.64em). Using 0.50em packs columns tightly down to the footer without
+ * leaving large unused gaps at the bottom of the poster.
  */
 function estimateWrappedLines(text, fontSizePx, availableWidthPx) {
   const clean = String(text || '').trim();
   if (!clean) return 0;
-  const avgCharPx = fontSizePx * 0.64;
-  const charsPerLine = Math.max(10, Math.floor(availableWidthPx / avgCharPx));
+  const avgCharPx = fontSizePx * 0.5;
+  const charsPerLine = Math.max(12, Math.floor(availableWidthPx / avgCharPx));
   // Respect explicit line breaks if present
   return clean.split(/\r?\n/).reduce((sum, segment) => {
     const segLen = segment.trim().length;
@@ -407,42 +408,80 @@ function estimateWrappedLines(text, fontSizePx, availableWidthPx) {
  * Estimates the exact rendered height (px) of a single doctor entry inside a column.
  */
 export function estimateDoctorHeightPx(doc, tier, colInnerWidthPx, dayName) {
-  const textWidth = Math.max(140, colInnerWidthPx - tier.docPadX * 2);
+  const textWidth = Math.max(150, colInnerWidthPx - tier.docPadX * 2 - 4);
   let h = tier.docPadY * 2 + 2; // padding + hairline divider
 
   const nameLines = estimateWrappedLines(doc?.name || '', tier.nameSize, textWidth);
-  h += nameLines * (tier.nameSize * 1.28);
+  h += nameLines * (tier.nameSize * 1.24);
 
   if (doc?.quals) {
     const qLines = estimateWrappedLines(doc.quals, tier.qualsSize, textWidth);
-    h += 4 + qLines * (tier.qualsSize * 1.44);
+    h += 3.5 + qLines * (tier.qualsSize * 1.38);
   }
 
   const specText = doc?.specialty || doc?.spec || '';
   if (specText) {
     const sLines = estimateWrappedLines(specText, tier.specSize, textWidth);
-    h += 4 + sLines * (tier.specSize * 1.34);
+    h += 3.5 + sLines * (tier.specSize * 1.3);
   }
 
   const workText = doc?.workplace || doc?.inst || '';
   if (workText) {
     const wLines = estimateWrappedLines(workText, tier.workSize, textWidth);
-    h += 3 + wLines * (tier.workSize * 1.36);
+    h += 2.5 + wLines * (tier.workSize * 1.32);
   }
 
   const timeText = formatDayTimeTextBn(doc?.timeSlots, dayName);
   if (timeText) {
-    const tLines = estimateWrappedLines(`সময়: ${timeText}`, tier.timeSize, textWidth - tier.timePadX * 2 - 22);
-    h += 8 + tier.timePadY * 2 + tLines * (tier.timeSize * 1.32);
+    const tLines = estimateWrappedLines(
+      `সময়: ${timeText}`,
+      tier.timeSize,
+      textWidth - tier.timePadX * 2 - 22
+    );
+    h += 8 + tier.timePadY * 2 + tLines * (tier.timeSize * 1.26);
   }
 
   return Math.ceil(h);
 }
 
 function estimateDeptHeaderPx(deptName, tier, colWidthPx) {
-  const iconSpace = Math.round(tier.deptFont * 1.45) + 14;
-  const lines = estimateWrappedLines(deptName, tier.deptFont, Math.max(120, colWidthPx - tier.docPadX * 2 - iconSpace));
-  return Math.ceil(tier.deptPadY * 2 + lines * (tier.deptFont * 1.28) + 8);
+  const iconSpace = Math.round(tier.deptFont * 1.48) + 12;
+  const lines = estimateWrappedLines(
+    deptName,
+    tier.deptFont,
+    Math.max(130, colWidthPx - tier.docPadX * 2 - iconSpace)
+  );
+  return Math.ceil(tier.deptPadY * 2 + lines * (tier.deptFont * 1.24) + 4);
+}
+
+/**
+ * Computes a per-page tier boost when a page's columns don't naturally fill the
+ * vertical body height (e.g. Page 2 or lighter schedules), eliminating bottom empty gaps.
+ */
+function buildAutoFilledPageTier(baseTier, maxUsedHeightPx, targetHeightPx) {
+  if (!maxUsedHeightPx || maxUsedHeightPx >= targetHeightPx * 0.9) {
+    return baseTier;
+  }
+  const ratio = targetHeightPx / Math.max(240, maxUsedHeightPx);
+  // Boost fonts gently (up to +20%) and vertical breathing/padding more strongly (up to +48%)
+  const fontBoost = Math.min(1.2, Math.max(1, 1 + (ratio - 1) * 0.42));
+  const padBoost = Math.min(1.5, Math.max(1, 1 + (ratio - 1) * 0.85));
+  const f = (n) => Number((n * fontBoost).toFixed(1));
+  const p = (n) => Math.round(n * padBoost);
+
+  return {
+    ...baseTier,
+    deptGap: p(baseTier.deptGap),
+    deptPadY: p(baseTier.deptPadY),
+    docPadY: p(baseTier.docPadY),
+    deptFont: f(baseTier.deptFont),
+    nameSize: f(baseTier.nameSize),
+    qualsSize: f(baseTier.qualsSize),
+    specSize: f(baseTier.specSize),
+    workSize: f(baseTier.workSize),
+    timeSize: f(baseTier.timeSize),
+    timePadY: p(baseTier.timePadY),
+  };
 }
 
 /**
@@ -454,9 +493,9 @@ function packWithTier(departments, tier, dayName) {
   const usableWidth = POSTER_WIDTH - tier.bodyPadX * 2;
   const colWidthPx =
     (usableWidth - tier.colGap * (tier.colCount - 1)) / tier.colCount;
-  // Safe vertical budget with 34px safety buffer so Bengali descenders never touch footer
+  // Pack tightly right down to the footer (10px crisp bottom margin)
   const maxColHeightPx =
-    BODY_HEIGHT_PX - tier.bodyPadTop - tier.bodyPadBottom - 34;
+    BODY_HEIGHT_PX - tier.bodyPadTop - tier.bodyPadBottom - 10;
 
   const pages = [];
 
@@ -627,14 +666,25 @@ function packWithTier(departments, tier, dayName) {
     pg.columns.some((col) => col.length > 0)
   );
 
-  // If a single-page result actually only used fewer columns than tier.colCount, trim empty columns cleanly
+  // Normalize pages + auto-fill any remaining vertical space cleanly
   const normalizedPages = nonEmptyPages.map((pg, idx) => {
-    const activeCols = pg.columns.filter((col) => col.length > 0);
+    const activeCols = [];
+    const activeHeights = [];
+    pg.columns.forEach((col, cIdx) => {
+      if (col.length > 0) {
+        activeCols.push(col);
+        activeHeights.push(pg.heights[cIdx] || 0);
+      }
+    });
+    const maxUsedH = activeHeights.length > 0 ? Math.max(...activeHeights) : 0;
+    const pageTier = buildAutoFilledPageTier(tier, maxUsedH, maxColHeightPx);
     return {
       pageNumber: idx + 1,
       totalPages: nonEmptyPages.length,
       colCount: Math.max(1, activeCols.length),
       columns: activeCols.length > 0 ? activeCols : [[]],
+      pageTier,
+      fillPercent: Math.min(100, Math.round((maxUsedH / Math.max(1, maxColHeightPx)) * 100)),
       doctorCount: activeCols.reduce(
         (sum, col) =>
           sum + col.reduce((s, d) => s + (d.doctors?.length || 0), 0),
@@ -645,9 +695,20 @@ function packWithTier(departments, tier, dayName) {
 
   return {
     tier,
-    pages: normalizedPages.length > 0
-      ? normalizedPages
-      : [{ pageNumber: 1, totalPages: 1, colCount: 1, columns: [[]], doctorCount: 0 }],
+    pages:
+      normalizedPages.length > 0
+        ? normalizedPages
+        : [
+            {
+              pageNumber: 1,
+              totalPages: 1,
+              colCount: 1,
+              columns: [[]],
+              pageTier: tier,
+              fillPercent: 0,
+              doctorCount: 0,
+            },
+          ],
   };
 }
 

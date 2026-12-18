@@ -257,6 +257,7 @@ const EditorialSchedulePoster = forwardRef(function EditorialSchedulePoster(
   },
   ref
 ) {
+  const activeTier = pageData?.pageTier || tier;
   const columns = pageData?.columns || [[]];
   const colCount = pageData?.colCount || 1;
   const pageNumber = pageData?.pageNumber || 1;
@@ -285,17 +286,17 @@ const EditorialSchedulePoster = forwardRef(function EditorialSchedulePoster(
       }}
     >
       {/* ============================================================
-          1. ARCHITECTURAL EDITORIAL HEADER (252px)
+          1. ARCHITECTURAL EDITORIAL HEADER (240px)
           ============================================================ */}
       <header
         style={{
-          height: 252,
+          height: 240,
           flexShrink: 0,
           backgroundColor: POSTER_BRAND.navy,
           color: POSTER_BRAND.pureWhite,
           position: 'relative',
           overflow: 'hidden',
-          padding: '22px 38px 32px',
+          padding: '20px 36px 28px',
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'space-between',
@@ -304,7 +305,7 @@ const EditorialSchedulePoster = forwardRef(function EditorialSchedulePoster(
       >
         {/* Organic Teal Wave + Minimalist Print Accent Rings */}
         <svg
-          viewBox="0 0 1080 252"
+          viewBox="0 0 1080 240"
           preserveAspectRatio="none"
           style={{
             position: 'absolute',
@@ -317,8 +318,8 @@ const EditorialSchedulePoster = forwardRef(function EditorialSchedulePoster(
         >
           <circle
             cx="1020"
-            cy="34"
-            r="150"
+            cy="32"
+            r="146"
             fill="none"
             stroke="#16A6A6"
             strokeWidth="1.6"
@@ -326,19 +327,19 @@ const EditorialSchedulePoster = forwardRef(function EditorialSchedulePoster(
           />
           <circle
             cx="1020"
-            cy="34"
-            r="102"
+            cy="32"
+            r="98"
             fill="none"
             stroke="#FFFFFF"
             strokeWidth="1"
             opacity="0.1"
           />
           <path
-            d="M0,226 Q320,256 690,230 T1080,234 L1080,252 L0,252 Z"
+            d="M0,216 Q320,244 690,220 T1080,224 L1080,240 L0,240 Z"
             fill={POSTER_BRAND.warmWhite}
           />
           <path
-            d="M0,226 Q320,256 690,230 T1080,234"
+            d="M0,216 Q320,244 690,220 T1080,224"
             fill="none"
             stroke={POSTER_BRAND.teal}
             strokeWidth="5.5"
@@ -492,18 +493,19 @@ const EditorialSchedulePoster = forwardRef(function EditorialSchedulePoster(
       </header>
 
       {/* ============================================================
-          2. CLEAN EDITORIAL DOCTOR SCHEDULE BODY (912px)
+          2. FULL-HEIGHT EDITORIAL DOCTOR SCHEDULE BODY (896px)
           ============================================================ */}
       <main
         style={{
           flex: 1,
+          minHeight: 0,
           backgroundColor: POSTER_BRAND.warmWhite,
-          padding: `${tier.bodyPadTop}px ${tier.bodyPadX}px ${tier.bodyPadBottom}px`,
+          padding: `${activeTier.bodyPadTop}px ${activeTier.bodyPadX}px ${activeTier.bodyPadBottom}px`,
           display: 'grid',
           gridTemplateColumns: `repeat(${colCount}, minmax(0, 1fr))`,
-          gap: tier.colGap,
-          alignItems: tier.centerVertically && totalPages === 1 ? 'center' : 'start',
-          alignContent: tier.centerVertically && totalPages === 1 ? 'center' : 'start',
+          gap: activeTier.colGap,
+          alignItems: 'stretch',
+          alignContent: 'stretch',
           overflow: 'hidden',
           boxSizing: 'border-box',
         }}
@@ -521,6 +523,7 @@ const EditorialSchedulePoster = forwardRef(function EditorialSchedulePoster(
               fontFamily: HEADING_FONT,
               fontSize: 26,
               fontWeight: 700,
+              alignSelf: 'center',
             }}
           >
             নির্বাচিত দিনে কোনো ডাক্তারের সময়সূচি পাওয়া যায়নি।
@@ -532,20 +535,25 @@ const EditorialSchedulePoster = forwardRef(function EditorialSchedulePoster(
               style={{
                 display: 'flex',
                 flexDirection: 'column',
-                gap: tier.deptGap,
+                gap: activeTier.deptGap,
                 minWidth: 0,
+                height: '100%',
               }}
             >
               {colDepts.map((dept, deptIdx) => {
                 const deptTheme = resolveDepartmentTheme(dept, colIdx * 4 + deptIdx);
-                const iconBoxSize = Math.round(tier.deptFont * 1.48);
-                const iconSize = Math.round(tier.deptFont * 0.92);
+                const iconBoxSize = Math.round(activeTier.deptFont * 1.48);
+                const iconSize = Math.round(activeTier.deptFont * 0.92);
+                const docCount = (dept.doctors || []).length || 1;
 
                 return (
                   <section
                     key={`${dept.id}-${deptIdx}`}
                     style={{
                       minWidth: 0,
+                      flexGrow: docCount,
+                      display: 'flex',
+                      flexDirection: 'column',
                       backgroundColor: POSTER_BRAND.pureWhite,
                       border: `1.5px solid ${deptTheme.border}`,
                       borderRadius: 10,
@@ -556,10 +564,11 @@ const EditorialSchedulePoster = forwardRef(function EditorialSchedulePoster(
                     <div
                       style={{
                         backgroundColor: deptTheme.color,
-                        padding: `${tier.deptPadY}px ${tier.docPadX}px`,
+                        padding: `${activeTier.deptPadY}px ${activeTier.docPadX}px`,
                         display: 'flex',
                         alignItems: 'center',
                         gap: 10,
+                        flexShrink: 0,
                       }}
                     >
                       <span
@@ -586,7 +595,7 @@ const EditorialSchedulePoster = forwardRef(function EditorialSchedulePoster(
                         style={{
                           margin: 0,
                           fontFamily: HEADING_FONT,
-                          fontSize: tier.deptFont,
+                          fontSize: activeTier.deptFont,
                           fontWeight: 700,
                           color: POSTER_BRAND.pureWhite,
                           lineHeight: 1.24,
@@ -600,8 +609,15 @@ const EditorialSchedulePoster = forwardRef(function EditorialSchedulePoster(
                       </h2>
                     </div>
 
-                    {/* Clean Editorial Doctor Entries (Large Readable Fonts, Subtle Dept Accent Border) */}
-                    <div>
+                    {/* Clean Editorial Doctor Entries — Evenly Filling Full Card Height */}
+                    <div
+                      style={{
+                        flex: 1,
+                        display: 'flex',
+                        flexDirection: 'column',
+                        justifyContent: 'space-evenly',
+                      }}
+                    >
                       {(dept.doctors || []).map((doc, docIdx) => {
                         const specText = doc.specialty || doc.spec || '';
                         const workText = doc.workplace || doc.inst || '';
@@ -611,7 +627,11 @@ const EditorialSchedulePoster = forwardRef(function EditorialSchedulePoster(
                           <article
                             key={doc.id || docIdx}
                             style={{
-                              padding: `${tier.docPadY}px ${tier.docPadX}px`,
+                              flex: 1,
+                              display: 'flex',
+                              flexDirection: 'column',
+                              justifyContent: 'center',
+                              padding: `${activeTier.docPadY}px ${activeTier.docPadX}px`,
                               borderTop:
                                 docIdx === 0
                                   ? 'none'
@@ -625,7 +645,7 @@ const EditorialSchedulePoster = forwardRef(function EditorialSchedulePoster(
                             <div
                               style={{
                                 fontFamily: HEADING_FONT,
-                                fontSize: tier.nameSize,
+                                fontSize: activeTier.nameSize,
                                 fontWeight: 700,
                                 color: POSTER_BRAND.navy,
                                 lineHeight: 1.24,
@@ -641,10 +661,10 @@ const EditorialSchedulePoster = forwardRef(function EditorialSchedulePoster(
                               <div
                                 style={{
                                   fontFamily: BODY_FONT,
-                                  fontSize: tier.qualsSize,
+                                  fontSize: activeTier.qualsSize,
                                   fontWeight: 500,
                                   color: '#25364A',
-                                  lineHeight: 1.4,
+                                  lineHeight: 1.38,
                                   marginTop: 3.5,
                                   overflowWrap: 'break-word',
                                   wordBreak: 'normal',
@@ -654,15 +674,15 @@ const EditorialSchedulePoster = forwardRef(function EditorialSchedulePoster(
                               </div>
                             )}
 
-                            {/* Specialization — Distinct Department Accent / Teal */}
+                            {/* Specialization — Distinct Department Accent */}
                             {specText && (
                               <div
                                 style={{
                                   fontFamily: BODY_FONT,
-                                  fontSize: tier.specSize,
+                                  fontSize: activeTier.specSize,
                                   fontWeight: 700,
                                   color: deptTheme.color,
-                                  lineHeight: 1.32,
+                                  lineHeight: 1.3,
                                   marginTop: 3.5,
                                   overflowWrap: 'break-word',
                                   wordBreak: 'normal',
@@ -677,10 +697,10 @@ const EditorialSchedulePoster = forwardRef(function EditorialSchedulePoster(
                               <div
                                 style={{
                                   fontFamily: BODY_FONT,
-                                  fontSize: tier.workSize,
+                                  fontSize: activeTier.workSize,
                                   fontWeight: 500,
                                   color: POSTER_BRAND.muted,
-                                  lineHeight: 1.34,
+                                  lineHeight: 1.32,
                                   marginTop: 2.5,
                                   overflowWrap: 'break-word',
                                   wordBreak: 'normal',
@@ -695,25 +715,26 @@ const EditorialSchedulePoster = forwardRef(function EditorialSchedulePoster(
                               <div
                                 style={{
                                   marginTop: 8,
+                                  alignSelf: 'flex-start',
                                   display: 'inline-flex',
                                   alignItems: 'center',
                                   gap: 7,
                                   backgroundColor: deptTheme.softBg,
                                   borderLeft: `3.5px solid ${deptTheme.color}`,
                                   borderRadius: '0 6px 6px 0',
-                                  padding: `${tier.timePadY}px ${tier.timePadX}px`,
+                                  padding: `${activeTier.timePadY}px ${activeTier.timePadX}px`,
                                   maxWidth: '100%',
                                   boxSizing: 'border-box',
                                 }}
                               >
                                 <ClockVectorIcon
                                   color={deptTheme.color}
-                                  size={Math.max(13, Math.round(tier.timeSize * 0.92))}
+                                  size={Math.max(13, Math.round(activeTier.timeSize * 0.92))}
                                 />
                                 <span
                                   style={{
                                     fontFamily: BODY_FONT,
-                                    fontSize: tier.timeSize,
+                                    fontSize: activeTier.timeSize,
                                     fontWeight: 700,
                                     color: POSTER_BRAND.navy,
                                     lineHeight: 1.26,
@@ -737,24 +758,24 @@ const EditorialSchedulePoster = forwardRef(function EditorialSchedulePoster(
       </main>
 
       {/* ============================================================
-          3. ARCHITECTURAL EDITORIAL FOOTER (186px)
+          3. LARGE HIGH-IMPACT EDITORIAL FOOTER (214px)
           ============================================================ */}
       <footer
         style={{
-          height: 186,
+          height: 214,
           flexShrink: 0,
           backgroundColor: POSTER_BRAND.navy,
-          borderTop: `5.5px solid ${POSTER_BRAND.teal}`,
-          padding: '16px 34px 16px',
+          borderTop: `6px solid ${POSTER_BRAND.teal}`,
+          padding: '16px 26px',
           color: POSTER_BRAND.pureWhite,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          gap: 20,
+          gap: 16,
           boxSizing: 'border-box',
         }}
       >
-        {/* Left: Larger Hotlines + Address */}
+        {/* Left: Bigger Hotlines + Bigger Address */}
         <div
           style={{
             flex: 1,
@@ -762,42 +783,44 @@ const EditorialSchedulePoster = forwardRef(function EditorialSchedulePoster(
             display: 'flex',
             flexDirection: 'column',
             justifyContent: 'center',
-            gap: 10,
+            gap: 11,
             textAlign: 'left',
           }}
         >
           <div
             style={{
               fontFamily: HEADING_FONT,
-              fontSize: 18.5,
+              fontSize: 20.5,
               fontWeight: 700,
               color: '#FFE066',
               letterSpacing: '0.2px',
+              lineHeight: 1.2,
             }}
           >
-            সিরিয়াল ও তথ্যের জন্য যোগাযোগ করুন
+            সিরিয়াল ও তথ্যের জন্য কল করুন
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
             {phones.slice(0, 2).map((phone, idx) => (
               <div
                 key={idx}
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
-                  gap: 9,
+                  gap: 8,
                   backgroundColor: POSTER_BRAND.pureWhite,
                   color: POSTER_BRAND.navy,
-                  padding: '8px 16px',
+                  padding: '9px 13px',
                   borderRadius: 10,
                   fontFamily: HEADING_FONT,
-                  fontSize: 24.5,
+                  fontSize: 25.5,
                   fontWeight: 700,
-                  letterSpacing: '0.3px',
+                  letterSpacing: '0.25px',
                   whiteSpace: 'nowrap',
+                  boxShadow: '0 4px 12px rgba(0, 0, 0, 0.2)',
                 }}
               >
-                <PhoneVectorIcon color={POSTER_BRAND.teal} size={20} />
+                <PhoneVectorIcon color={POSTER_BRAND.teal} size={19} />
                 <span>{phone}</span>
               </div>
             ))}
@@ -807,28 +830,29 @@ const EditorialSchedulePoster = forwardRef(function EditorialSchedulePoster(
             style={{
               display: 'flex',
               alignItems: 'center',
-              gap: 7,
+              gap: 8,
               fontFamily: BODY_FONT,
-              fontSize: 16.5,
+              fontSize: 19,
               fontWeight: 600,
               color: POSTER_BRAND.softBlue,
+              lineHeight: 1.25,
             }}
           >
-            <PinVectorIcon color={POSTER_BRAND.teal} size={17} />
+            <PinVectorIcon color={POSTER_BRAND.teal} size={19} />
             <span>{POSTER_BRAND.fullAddress}</span>
           </div>
         </div>
 
-        {/* Right: Larger Online Appointment Block + Scannable QR Code */}
+        {/* Right: Bigger Online Appointment Website + Large 128×128 Scannable QR Code */}
         <div
           style={{
             display: 'flex',
             alignItems: 'center',
-            gap: 15,
-            backgroundColor: 'rgba(255, 255, 255, 0.08)',
-            border: '1.5px solid rgba(22, 166, 166, 0.6)',
-            borderRadius: 14,
-            padding: '12px 16px',
+            gap: 14,
+            backgroundColor: 'rgba(255, 255, 255, 0.09)',
+            border: '2px solid rgba(22, 166, 166, 0.68)',
+            borderRadius: 15,
+            padding: '12px 15px',
             flexShrink: 0,
             boxSizing: 'border-box',
           }}
@@ -836,11 +860,12 @@ const EditorialSchedulePoster = forwardRef(function EditorialSchedulePoster(
           <div style={{ textAlign: 'right' }}>
             <div
               style={{
-                fontFamily: BODY_FONT,
-                fontSize: 15.5,
+                fontFamily: HEADING_FONT,
+                fontSize: 18.5,
                 fontWeight: 700,
                 color: '#FFE066',
-                marginBottom: 4,
+                marginBottom: 5,
+                lineHeight: 1.2,
               }}
             >
               অনলাইন অ্যাপয়েন্টমেন্ট
@@ -851,25 +876,27 @@ const EditorialSchedulePoster = forwardRef(function EditorialSchedulePoster(
                 alignItems: 'center',
                 gap: 7,
                 fontFamily: HEADING_FONT,
-                fontSize: 22.5,
+                fontSize: 25.5,
                 fontWeight: 700,
                 color: POSTER_BRAND.pureWhite,
                 whiteSpace: 'nowrap',
+                lineHeight: 1.2,
               }}
             >
-              <GlobeVectorIcon color={POSTER_BRAND.teal} size={20} />
+              <GlobeVectorIcon color={POSTER_BRAND.teal} size={21} />
               <span>{POSTER_BRAND.bookingDomain}</span>
             </div>
             <div
               style={{
                 fontFamily: BODY_FONT,
-                fontSize: 14.5,
+                fontSize: 16.5,
                 fontWeight: 600,
                 color: POSTER_BRAND.softBlue,
-                marginTop: 4,
+                marginTop: 6,
+                lineHeight: 1.25,
               }}
             >
-              কিউআর কোড স্ক্যান করে সিরিয়াল নিন
+              QR কোড স্ক্যান করে সিরিয়াল নিন
             </div>
           </div>
 
@@ -877,19 +904,20 @@ const EditorialSchedulePoster = forwardRef(function EditorialSchedulePoster(
             <div
               style={{
                 backgroundColor: POSTER_BRAND.pureWhite,
-                padding: 7,
-                borderRadius: 10,
+                padding: 8,
+                borderRadius: 12,
                 textAlign: 'center',
                 flexShrink: 0,
                 boxSizing: 'border-box',
+                boxShadow: '0 6px 16px rgba(0, 0, 0, 0.25)',
               }}
             >
               <img
                 src={qrDataUrl}
                 alt="অনলাইন সিরিয়াল QR কোড"
                 style={{
-                  width: 96,
-                  height: 96,
+                  width: 128,
+                  height: 128,
                   display: 'block',
                 }}
               />

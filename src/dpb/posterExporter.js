@@ -143,7 +143,7 @@ export async function generateAppointmentQR(
 ) {
   const QRCode = await import('qrcode');
   return QRCode.toDataURL(url, {
-    width: 240,
+    width: 320,
     margin: 1,
     errorCorrectionLevel: 'M',
     color: {
