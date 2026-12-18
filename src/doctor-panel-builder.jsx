@@ -1249,53 +1249,26 @@ function PanelModal({ mode, initial, activeDeptCount, departments, onSave, onClo
 }
 
 // ==================================================
-// ✅ PanelSwitcher
+// ✅ PanelSwitcher (Fixed Day Tabs — No Rename / Delete / Add Day Controls)
 // ==================================================
-function PanelSwitcher({ panels, activePanelId, onSwitch, onAdd, onRename, onDelete, isReadOnly = false, canManagePanels = true }) {
-  const [confirmDeleteId, setConfirmDeleteId] = useState(null);
-
-  useEffect(() => {
-    if (!confirmDeleteId) return;
-    const t = setTimeout(() => setConfirmDeleteId(null), 3000);
-    return () => clearTimeout(t);
-  }, [confirmDeleteId]);
-
+function PanelSwitcher({ panels, activePanelId, onSwitch }) {
   return (
     <div className="panel-switcher no-print">
       <div className="panel-switcher-scroll">
         {panels.map((p) => {
           const active = p.id === activePanelId;
           return (
-            <div key={p.id} className={active ? 'panel-pill active' : 'panel-pill'}>
-              <button className="panel-pill-label" onClick={() => onSwitch(p.id)}>{p.name || 'নামহীন'}</button>
-
-              {!isReadOnly && canManagePanels && (
-                <span className="panel-pill-actions">
-                  <button className="panel-pill-icon" onClick={() => onRename(p)} title="এডিট করুন" style={{ color: active ? '#fff' : '#1c5fa8', fontWeight: 'bold' }}>
-                    <Pencil size={11} /> এডিট
-                  </button>
-
-                  {panels.length > 1 ? (
-                    <button
-                      className={confirmDeleteId === p.id ? 'panel-pill-icon danger-confirm' : 'panel-pill-icon'}
-                      onClick={() => (confirmDeleteId === p.id ? onDelete(p.id) : setConfirmDeleteId(p.id))}
-                      title="মুছুন"
-                    >
-                      {confirmDeleteId === p.id ? '✓' : <X size={11} />}
-                    </button>
-                  ) : null}
-                </span>
-              )}
-            </div>
+            <button
+              key={p.id}
+              type="button"
+              className={active ? 'panel-pill active' : 'panel-pill'}
+              onClick={() => onSwitch(p.id)}
+            >
+              <span className="panel-pill-label">{p.name || 'নামহীন'}</span>
+            </button>
           );
         })}
       </div>
-
-      {!isReadOnly && canManagePanels && (
-        <button className="btn btn-secondary panel-add-btn" onClick={onAdd}>
-          <Plus size={14} /> নতুন দিন
-        </button>
-      )}
     </div>
   );
 }
