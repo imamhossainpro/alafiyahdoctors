@@ -699,9 +699,6 @@ export default function DiagnosticLayout({ children, hideMobileBottomNav = false
               <PhoneCall size={13} color="#1c5fa8" /> হটলাইন:{' '}
               <a href="tel:01886776512">০১৮৮৬-৭৭৬৫১২</a> · <a href="tel:01886776513">০১৮৮৬-৭৭৬৫১৩</a>
             </span>
-            <span className="af-ribbon-item">
-              <Clock size={13} color="#0d9488" /> ২৪/৭ জরুরি সেবা ও আধুনিক ডায়াগনস্টিক · রুটিন রিপোর্ট একই দিনে রাত ৮টায়
-            </span>
           </div>
           <span className="af-ribbon-item">
             <MapPin size={13} color="#1c5fa8" /> বাকলিয়া এক্সেস রোড, বাকলিয়া, চট্টগ্রাম

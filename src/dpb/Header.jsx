@@ -11,7 +11,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import {
   CalendarPlus, CalendarCheck, Users, LayoutDashboard, Settings,
   Shield, LogIn, LogOut, Menu, X, Stethoscope, Ticket,
-  ClipboardList, ChevronDown, Ban, FlaskConical, Gift, PhoneCall, FileText, BookOpen, Siren, ShieldCheck, Baby, Clock, MapPin,
+  ClipboardList, ChevronDown, Ban, FlaskConical, Gift, PhoneCall, FileText, BookOpen, Siren, ShieldCheck, Baby, MapPin,
 } from 'lucide-react';
 import NotificationBell from '../components/NotificationBell';
 import { DIAGNOSTIC_SERVICES } from '../data/diagnosticsData';
@@ -82,9 +82,6 @@ export default function Header({
             <span className="af-ribbon-item">
               <PhoneCall size={13} color="#1c5fa8" /> হটলাইন:{' '}
               <a href="tel:01886776512">০১৮৮৬-৭৭৬৫১২</a> · <a href="tel:01886776513">০১৮৮৬-৭৭৬৫১৩</a>
-            </span>
-            <span className="af-ribbon-item">
-              <Clock size={13} color="#0d9488" /> ২৪/৭ জরুরি সেবা ও আধুনিক ডায়াগনস্টিক · রুটিন রিপোর্ট একই দিনে রাত ৮টায়
             </span>
           </div>
           <span className="af-ribbon-item">
