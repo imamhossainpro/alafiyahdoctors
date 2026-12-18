@@ -1628,51 +1628,65 @@ export default function BookingSystem({
               </select>
             </div>
 
-            <div className="form-group">
-              <label>বর্তমান ঠিকানা — এলাকা, থানা ও জেলা (ঐচ্ছিক)</label>
-              <div className="loc-fields-grid">
-                <div>
-                  <label style={{ fontSize: '12px', color: '#64748b', marginBottom: 4 }}>
-                    এলাকা / গ্রাম
-                  </label>
-                  <input
-                    ref={addressInputRef}
-                    type="text"
-                    className="input"
-                    name="area"
-                    value={formData.area}
-                    onChange={handleChange}
-                    placeholder="যেমন: বাকলিয়া, চকবাজার"
-                  />
-                </div>
-                <div>
-                  <label style={{ fontSize: '12px', color: '#64748b', marginBottom: 4 }}>
-                    থানা / উপজেলা
-                  </label>
-                  <input
-                    type="text"
-                    className="input"
-                    name="thana"
-                    value={formData.thana}
-                    onChange={handleChange}
-                    placeholder="যেমন: বাকলিয়া থানা, পটিয়া"
-                  />
-                </div>
-                <div>
-                  <label style={{ fontSize: '12px', color: '#64748b', marginBottom: 4 }}>
-                    জেলা
-                  </label>
-                  <input
-                    type="text"
-                    className="input"
-                    name="district"
-                    value={formData.district}
-                    onChange={handleChange}
-                    placeholder="যেমন: চট্টগ্রাম"
-                  />
+            {locationStatus === 'captured' ? (
+              <div className="form-group">
+                <label>বর্তমান ঠিকানা — এলাকা, থানা ও জেলা (ঐচ্ছিক)</label>
+                <div className="loc-fields-grid">
+                  <div>
+                    <label style={{ fontSize: '12px', color: '#64748b', marginBottom: 4 }}>
+                      এলাকা / গ্রাম
+                    </label>
+                    <input
+                      ref={addressInputRef}
+                      type="text"
+                      className="input"
+                      name="area"
+                      value={formData.area}
+                      onChange={handleChange}
+                      placeholder="যেমন: বাকলিয়া, চকবাজার"
+                    />
+                  </div>
+                  <div>
+                    <label style={{ fontSize: '12px', color: '#64748b', marginBottom: 4 }}>
+                      থানা / উপজেলা
+                    </label>
+                    <input
+                      type="text"
+                      className="input"
+                      name="thana"
+                      value={formData.thana}
+                      onChange={handleChange}
+                      placeholder="যেমন: বাকলিয়া থানা, পটিয়া"
+                    />
+                  </div>
+                  <div>
+                    <label style={{ fontSize: '12px', color: '#64748b', marginBottom: 4 }}>
+                      জেলা
+                    </label>
+                    <input
+                      type="text"
+                      className="input"
+                      name="district"
+                      value={formData.district}
+                      onChange={handleChange}
+                      placeholder="যেমন: চট্টগ্রাম"
+                    />
+                  </div>
                 </div>
               </div>
-            </div>
+            ) : (
+              <div className="form-group">
+                <label>বর্তমান ঠিকানা (ঐচ্ছিক)</label>
+                <textarea
+                  ref={addressInputRef}
+                  className="textarea"
+                  name="address"
+                  value={formData.address}
+                  onChange={handleChange}
+                  placeholder="আপনার বর্তমান ঠিকানা লিখুন (যদি ইচ্ছা)"
+                />
+              </div>
+            )}
           </div>
 
           {/* ==================== REFERRAL ==================== */}
