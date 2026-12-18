@@ -1,15 +1,17 @@
 // src/components/diagnostics/HealthCalculatorsPage.jsx
 // ==================================================
-// 🩺 Interactive Bengali Health Calculator Hub (/health-tools)
+// 🩺 Modern Medical SaaS — Interactive Bengali Health Calculator Hub (/health-tools)
 // ==================================================
-// 1. Pregnancy Due Date (EDD) & Week Tracker -> Gynae + Ultrasound CTA
-// 2. BMI & Ideal Weight Calculator (ft/in & cm) -> Nutrition/Medicine + Packages CTA
-// 3. Diabetes Risk Checker + Blood Sugar / HbA1c Reader -> Diabetes Dept + Lab CTA
-// Full Google SEO with WebApplication + FAQPage JSON-LD schema.
+// Design System:
+//  - Primary Brand: Medical Teal (#0D7C73)
+//  - Maternity/Secondary Accent: Vibrant Berry/Magenta (#B8256E)
+//  - Hero Gradient: #F0FAF9 -> #FFFFFF with faint medical cross (+) watermarks
+//  - Page Surface: #F8FAFC | Cards: #FFFFFF (16–20px radius, soft diffused shadow)
+//  - Typography: Hind Siliguri + Noto Sans Bengali (headings 1.3, body 1.6)
 // ==================================================
 
-import { useState, useMemo, useEffect } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { useState, useMemo, useEffect, useRef } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   Baby,
   Scale,
@@ -24,8 +26,15 @@ import {
   FlaskConical,
   Sparkles,
   Info,
+  Clock,
+  MapPin,
+  CalendarPlus,
+  Menu,
+  HeartPulse,
+  Calculator,
+  Activity,
 } from 'lucide-react';
-import DiagnosticLayout from './DiagnosticLayout';
+import FullMenuSheet from '../shared/FullMenuSheet';
 import { applyPageSEO } from '../../utils/seoMeta';
 import { toBengaliDigits } from '../../utils/timeSlots';
 
@@ -67,7 +76,7 @@ function formatDateBn(dateObj) {
 
 function getDefaultLmpDateStr() {
   const d = new Date();
-  d.setDate(d.getDate() - 98); // ~14 weeks ago as helpful live preview
+  d.setDate(d.getDate() - 98); // ~14 weeks ago
   const y = d.getFullYear();
   const m = String(d.getMonth() + 1).padStart(2, '0');
   const day = String(d.getDate()).padStart(2, '0');
@@ -78,23 +87,37 @@ const HEALTH_TOOLS_FAQS = [
   {
     q: 'প্রেগন্যান্সি ডিউ ডেট (EDD) কীভাবে হিসাব করা হয়?',
     a: 'শেষ মাসিকের প্রথম দিন (LMP) থেকে সাধারণত ২৮০ দিন (৪০ সপ্তাহ) যোগ করে সম্ভাব্য প্রসবের তারিখ (EDD) নির্ণয় করা হয়। মাসিক চক্র ২৮ দিনের কম বা বেশি হলে সেই অনুযায়ী দিন সমন্বয় করা হয়। তবে সঠিক তারিখ নিশ্চিত করতে প্রথম ট্রাইমেস্টারে আল্ট্রাসনোগ্রাফি (Dating Scan) সবচেয়ে নির্ভরযোগ্য।',
+    tone: 'pink',
+    icon: Baby,
   },
   {
     q: 'স্বাভাবিক BMI (বিএমআই) কত হওয়া উচিত?',
     a: 'প্রাপ্তবয়স্কদের জন্য ১৮.৫ থেকে ২৪.৯ এর মধ্যে BMI হলে তা স্বাভাবিক ওজন হিসেবে ধরা হয়। ২৫ থেকে ২৯.৯ হলে অতিরিক্ত ওজন এবং ৩০ বা তার বেশি হলে স্থূলতা (Obesity) হিসেবে বিবেচিত হয়।',
+    tone: 'teal',
+    icon: Scale,
   },
   {
     q: 'খালি পেটে ব্লাড সুগার ও HbA1c কত হলে ডায়াবেটিস ধরা হয়?',
     a: 'খালি পেটে রক্তের সুগার (FBS) ৫.৬ mmol/L এর নিচে থাকলে স্বাভাবিক, ৫.৬ থেকে ৬.৯ mmol/L হলে প্রি-ডায়াবেটিস এবং ৭.০ mmol/L বা বেশি হলে ডায়াবেটিস হতে পারে। HbA1c ৫.৭% এর নিচে স্বাভাবিক এবং ৬.৫% বা বেশি হলে ডায়াবেটিস নির্দেশ করে।',
+    tone: 'blue',
+    icon: Droplets,
   },
   {
     q: 'আল-আফিয়াহ হসপিটালে কি সম্পূর্ণ পর্দার সাথে গাইনী ও আল্ট্রাসনোগ্রাফি করা হয়?',
     a: 'হ্যাঁ, চট্টগ্রাম বাকলিয়ায় আল-আফিয়াহ হসপিটালে অভিজ্ঞ মহিলা গাইনী ও প্রসূতি বিশেষজ্ঞ এবং মহিলা সনোলজিস্টের মাধ্যমে সম্পূর্ণ পর্দার সাথে গর্ভকালীন চেকআপ, আল্ট্রাসনোগ্রাফি ও ডেলিভারি সেবা প্রদান করা হয়।',
+    tone: 'pink',
+    icon: ShieldCheck,
   },
 ];
 
 export default function HealthCalculatorsPage() {
   const location = useLocation();
+  const navigate = useNavigate();
+  const resultCardRef = useRef(null);
+
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [pulseResult, setPulseResult] = useState(false);
+
   const [activeTool, setActiveTool] = useState(() => {
     const hash = (location.hash || '').replace('#', '').toLowerCase();
     return ['pregnancy', 'bmi', 'diabetes'].includes(hash) ? hash : 'pregnancy';
@@ -161,8 +184,16 @@ export default function HealthCalculatorsPage() {
     });
   }, []);
 
+  const triggerCalculateFeedback = () => {
+    setPulseResult(true);
+    setTimeout(() => setPulseResult(false), 650);
+    if (window.innerWidth <= 900 && resultCardRef.current) {
+      resultCardRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  };
+
   // ==================================================
-  // Calculations
+  // Calculations (all existing verified Bengali logic preserved)
   // ==================================================
   const pregnancyResult = useMemo(() => {
     if (!lmpDate) return null;
@@ -184,17 +215,20 @@ export default function HealthCalculatorsPage() {
     const daysLeft = Math.max(0, Math.ceil((edd - todayMidnight) / (1000 * 60 * 60 * 24)));
     const progressPct = Math.max(0, Math.min(100, Math.round((totalGestDays / 280) * 100)));
 
+    let trimesterStep = 1;
     let trimester = '১ম ট্রাইমেস্টার (সপ্তাহ ১–১২)';
     let advice =
       'এই সময়ে অভিজ্ঞ মহিলা গাইনী চিকিৎসকের পরামর্শে ফলিক এসিড গ্রহণ, প্রাথমিক রক্তের পরীক্ষা এবং প্রথম আল্ট্রাসনোগ্রাফি (Dating Scan) করানো অত্যন্ত গুরুত্বপূর্ণ।';
     let recommendedTest = 'Dating Ultrasound (USG), CBC, Blood Group, TSH ও Urine R/E';
 
     if (weeks >= 13 && weeks <= 27) {
+      trimesterStep = 2;
       trimester = '২য় ট্রাইমেস্টার (সপ্তাহ ১৩–২৭)';
       advice =
         '১৮ থেকে ২২ সপ্তাহের মধ্যে অ্যানোমালি স্ক্যান (Anomaly Scan) এবং ২৪–২৮ সপ্তাহে গর্ভকালীন ডায়াবেটিস (OGTT) ও হিমোগ্লোবিন পরীক্ষা করানো জরুরি।';
       recommendedTest = 'Anomaly Scan USG, OGTT (ডায়াবেটিস স্ক্রিনিং) ও Hemoglobin';
     } else if (weeks >= 28) {
+      trimesterStep = 3;
       trimester = '৩য় ট্রাইমেস্টার (সপ্তাহ ২৮–৪০)';
       advice =
         'শিশুর বৃদ্ধি ও অবস্থান জানতে গ্রোথ স্ক্যান (Growth Scan), নিয়মিত রক্তচাপ পরীক্ষা এবং নিরাপদ নরমাল বা সিজারিয়ান ডেলিভারির পরিকল্পনা করে রাখুন।';
@@ -207,10 +241,10 @@ export default function HealthCalculatorsPage() {
       days,
       daysLeft,
       progressPct,
+      trimesterStep,
       trimester,
       advice,
       recommendedTest,
-      isPastDue: diffDays > 294,
     };
   }, [lmpDate, cycleLength]);
 
@@ -227,18 +261,18 @@ export default function HealthCalculatorsPage() {
     const maxIdeal = Math.round(24.9 * meters * meters);
 
     let category = 'স্বাভাবিক ওজন';
-    let color = '#15803d';
-    let bg = '#ecfdf5';
-    let border = '#86efac';
+    let color = '#0D7C73';
+    let bg = '#F0FAF9';
+    let border = '#99E0D8';
     let note =
       'অভিনন্দন! আপনার ওজন উচ্চতা অনুযায়ী স্বাভাবিক সীমার মধ্যে আছে। সুষম খাবার ও নিয়মিত হাঁটাচলা বজায় রাখুন।';
     let markerPct;
 
     if (bmi < 18.5) {
       category = 'কম ওজন (Underweight)';
-      color = '#1d4ed8';
-      bg = '#eff6ff';
-      border = '#93c5fd';
+      color = '#1D4ED8';
+      bg = '#EFF6FF';
+      border = '#BFDBFE';
       const gainNeeded = (minIdeal - weight).toFixed(1);
       note = `আপনার ওজন আদর্শ সীমার চেয়ে কিছুটা কম। প্রায় ${toBengaliDigits(gainNeeded)} কেজি স্বাস্থ্যকর ওজন বাড়াতে পুষ্টিবিদের পরামর্শ নিতে পারেন।`;
       markerPct = Math.max(6, Math.min(23, ((bmi - 12) / 6.5) * 24));
@@ -246,17 +280,17 @@ export default function HealthCalculatorsPage() {
       markerPct = 25 + ((bmi - 18.5) / 6.5) * 25;
     } else if (bmi < 30) {
       category = 'অতিরিক্ত ওজন (Overweight)';
-      color = '#b45309';
-      bg = '#fffbeb';
-      border = '#fcd34d';
+      color = '#B45309';
+      bg = '#FFFBEB';
+      border = '#FDE68A';
       const loseNeeded = (weight - maxIdeal).toFixed(1);
       note = `আপনার ওজন স্বাভাবিকের চেয়ে কিছুটা বেশি। প্রায় ${toBengaliDigits(loseNeeded)} কেজি ওজন কমালে ডায়াবেটিস ও হৃদরোগের ঝুঁকি অনেক কমে যাবে।`;
       markerPct = 50 + ((bmi - 25) / 5) * 25;
     } else {
       category = 'স্থূলতা (Obesity)';
-      color = '#b91c1c';
-      bg = '#fef2f2';
-      border = '#fca5a5';
+      color = '#B91C1C';
+      bg = '#FEF2F2';
+      border = '#FECACA';
       const loseNeeded = (weight - maxIdeal).toFixed(1);
       note = `স্থূলতা উচ্চ রক্তচাপ, ডায়াবেটিস ও ফ্যাটি লিভারের ঝুঁকি বাড়ায়। প্রায় ${toBengaliDigits(loseNeeded)} কেজি কমাতে মেডিসিন ও পুষ্টি বিশেষজ্ঞের পরামর্শ এবং লিপিড প্রোফাইল পরীক্ষা করান।`;
       markerPct = Math.min(96, 75 + ((bmi - 30) / 10) * 22);
@@ -292,29 +326,28 @@ export default function HealthCalculatorsPage() {
     if (hasSymptoms === 'yes') score += 4;
 
     let level = 'কম ঝুঁকি';
-    let color = '#15803d';
-    let bg = '#ecfdf5';
-    let border = '#86efac';
+    let color = '#0D7C73';
+    let bg = '#F0FAF9';
+    let border = '#99E0D8';
     let summary =
       'বর্তমানে আপনার ডায়াবেটিসের ঝুঁকি কম। সুস্থ থাকতে প্রতিদিন ৩০ মিনিট হাঁটুন এবং বছরে একবার রুটিন সুগার চেকআপ করুন।';
 
     if (score >= 7 && score <= 11) {
       level = 'মাঝারি ঝুঁকি (সতর্কতা প্রয়োজন)';
-      color = '#b45309';
-      bg = '#fffbeb';
-      border = '#fcd34d';
+      color = '#B45309';
+      bg = '#FFFBEB';
+      border = '#FDE68A';
       summary =
         'আপনার মাঝারি মাত্রার ডায়াবেটিস ঝুঁকি রয়েছে। শিগগিরই খালি পেটে ব্লাড সুগার (FBS) ও HbA1c পরীক্ষা করে নিশ্চিত হওয়া ভালো।';
     } else if (score >= 12) {
       level = 'উচ্চ ঝুঁকি (দ্রুত পরীক্ষা জরুরি)';
-      color = '#b91c1c';
-      bg = '#fef2f2';
-      border = '#fca5a5';
+      color = '#B91C1C';
+      bg = '#FEF2F2';
+      border = '#FECACA';
       summary =
         'আপনার ডায়াবেটিসের ঝুঁকি তুলনামূলক বেশি। দেরি না করে FBS, খাওয়ার ২ ঘণ্টা পর সুগার ও HbA1c পরীক্ষা করিয়ে ডায়াবেটিস বিশেষজ্ঞ দেখান।';
     }
 
-    // Sugar / HbA1c report interpreter
     let fbsStatus = null;
     const fbsNum = parseFloat(fbsMmol);
     if (!Number.isNaN(fbsNum) && fbsNum > 0) {
@@ -322,26 +355,26 @@ export default function HealthCalculatorsPage() {
       if (fbsNum < 3.9) {
         fbsStatus = {
           label: `লো সুগার / হাইপোগ্লাইসেমিয়া (${toBengaliDigits(mgdl)} mg/dL)`,
-          color: '#1d4ed8',
-          bg: '#eff6ff',
+          color: '#1D4ED8',
+          bg: '#EFF6FF',
         };
       } else if (fbsNum < 5.6) {
         fbsStatus = {
           label: `স্বাভাবিক (${toBengaliDigits(mgdl)} mg/dL)`,
-          color: '#15803d',
-          bg: '#ecfdf5',
+          color: '#0D7C73',
+          bg: '#F0FAF9',
         };
       } else if (fbsNum <= 6.9) {
         fbsStatus = {
           label: `প্রি-ডায়াবেটিস / বর্ডারলাইন (${toBengaliDigits(mgdl)} mg/dL)`,
-          color: '#b45309',
-          bg: '#fffbeb',
+          color: '#B45309',
+          bg: '#FFFBEB',
         };
       } else {
         fbsStatus = {
           label: `উচ্চ সুগার / ডায়াবেটিস রেঞ্জ (${toBengaliDigits(mgdl)} mg/dL)`,
-          color: '#b91c1c',
-          bg: '#fef2f2',
+          color: '#B91C1C',
+          bg: '#FEF2F2',
         };
       }
     }
@@ -352,20 +385,20 @@ export default function HealthCalculatorsPage() {
       if (hbaNum < 5.7) {
         hba1cStatus = {
           label: 'স্বাভাবিক (গত ৩ মাসের গড় সুগার নিয়ন্ত্রণে)',
-          color: '#15803d',
-          bg: '#ecfdf5',
+          color: '#0D7C73',
+          bg: '#F0FAF9',
         };
       } else if (hbaNum < 6.5) {
         hba1cStatus = {
           label: 'প্রি-ডায়াবেটিস (খাদ্যাভ্যাস ও ব্যায়াম জরুরি)',
-          color: '#b45309',
-          bg: '#fffbeb',
+          color: '#B45309',
+          bg: '#FFFBEB',
         };
       } else {
         hba1cStatus = {
           label: 'ডায়াবেটিস রেঞ্জ (ডায়াবেটিস বিশেষজ্ঞের পরামর্শ নিন)',
-          color: '#b91c1c',
-          bg: '#fef2f2',
+          color: '#B91C1C',
+          bg: '#FEF2F2',
         };
       }
     }
@@ -383,1011 +416,1909 @@ export default function HealthCalculatorsPage() {
     };
   }, [ageGroup, bellyRisk, familyHistory, dailyWalk, hasHighBp, hasSymptoms, fbsMmol, hba1cVal]);
 
+  const cycleProgressPct = Math.round(((cycleLength - 21) / (35 - 21)) * 100);
+
   const tabs = [
     {
       id: 'pregnancy',
       label: 'প্রেগন্যান্সি EDD ক্যালকুলেটর',
-      shortLabel: 'প্রেগন্যান্সি EDD',
       icon: Baby,
-      accent: '#a21c66',
     },
     {
       id: 'bmi',
       label: 'BMI ও আদর্শ ওজন',
-      shortLabel: 'BMI ও ওজন',
       icon: Scale,
-      accent: '#12366A',
     },
     {
       id: 'diabetes',
       label: 'ডায়াবেটিস ও HbA1c চেকার',
-      shortLabel: 'ডায়াবেটিস চেকার',
       icon: Droplets,
-      accent: '#0e8585',
     },
   ];
 
-  const inputStyle = {
-    width: '100%',
-    padding: '11px 14px',
-    borderRadius: 11,
-    border: '1.5px solid #cbd5e1',
-    background: '#ffffff',
-    fontSize: 15,
-    fontWeight: 600,
-    color: '#0f172a',
-    fontFamily: 'inherit',
-    boxSizing: 'border-box',
-    outline: 'none',
-  };
-
-  const labelStyle = {
-    display: 'block',
-    fontSize: 13.5,
-    fontWeight: 700,
-    color: '#12366A',
-    marginBottom: 6,
+  const faqBadgeStyles = {
+    pink: { bg: '#FDF2F7', color: '#B8256E', border: '#F9D5E5' },
+    teal: { bg: '#F0FAF9', color: '#0D7C73', border: '#B9E8E2' },
+    blue: { bg: '#F0F9FF', color: '#0369A1', border: '#BAE6FD' },
   };
 
   return (
-    <DiagnosticLayout>
-      {/* Hero Banner */}
-      <section className="af-hero">
-        <div className="af-wrap">
-          <nav className="af-breadcrumb" aria-label="Breadcrumb">
-            <Link to="/">হোম</Link>
-            <span>›</span>
-            <span>হেলথ ক্যালকুলেটর হাব</span>
+    <div className="hc-shell">
+      {/* ==================================================
+          1. SOLID MEDICAL TEAL TOP BAR (#0D7C73)
+          ================================================== */}
+      <div className="hc-topbar">
+        <div className="hc-container hc-topbar-inner">
+          <div className="hc-topbar-left">
+            <span className="hc-topbar-item">
+              <PhoneCall size={13} /> জরুরি হটলাইন:{' '}
+              <a href="tel:01886776512">০১৮৮৬-৭৭৬৫১২</a> ·{' '}
+              <a href="tel:01886776513">০১৮৮৬-৭৭৬৫১৩</a>
+            </span>
+            <span className="hc-topbar-divider" aria-hidden="true">|</span>
+            <span className="hc-topbar-item">
+              <Clock size={13} /> ২৪/৭ জরুরি ও ল্যাব সেবা · রুটিন রিপোর্ট একই দিনে রাত ৮টায়
+            </span>
+          </div>
+          <span className="hc-topbar-item hc-topbar-address">
+            <MapPin size={13} /> বাকলিয়া এক্সেস রোড, বাকলিয়া, চট্টগ্রাম
+          </span>
+        </div>
+      </div>
+
+      {/* ==================================================
+          2. CLEAN WHITE STICKY NAVBAR
+          ================================================== */}
+      <header className="hc-navbar">
+        <div className="hc-container hc-navbar-inner">
+          <Link to="/" className="hc-brand">
+            <img src="/pwa-192x192.png" alt="আল-আফিয়াহ হসপিটাল" />
+            <div style={{ minWidth: 0 }}>
+              <div className="hc-brand-name">আল-আফিয়াহ হসপিটাল</div>
+              <div className="hc-brand-sub">বাকলিয়া এক্সেস রোড, চট্টগ্রাম।</div>
+            </div>
+          </Link>
+
+          <nav className="hc-nav-links" aria-label="প্রধান নেভিগেশন">
+            <Link to="/" className="hc-nav-link">হোম</Link>
+            <Link to="/all-doctors" className="hc-nav-link">সকল ডাক্তার</Link>
+            <Link to="/diagnostics" className="hc-nav-link">ডায়াগনস্টিক</Link>
+            <Link to="/reports" className="hc-nav-link">অনলাইন রিপোর্ট</Link>
+            <Link to="/blog" className="hc-nav-link">হেলথ টিপস</Link>
+            <Link to="/health-tools" className="hc-nav-link is-active">হেলথ ক্যালকুলেটর</Link>
           </nav>
 
-          <div
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 6,
-              padding: '4px 12px',
-              borderRadius: 999,
-              background: 'rgba(255,255,255,0.16)',
-              border: '1px solid rgba(255,255,255,0.28)',
-              fontSize: 12.5,
-              fontWeight: 700,
-              color: '#fef08a',
-              marginBottom: 10,
-            }}
-          >
-            <Sparkles size={14} /> ফ্রি বাংলা স্মার্ট স্বাস্থ্য টুলস
+          <div className="hc-nav-actions">
+            <a href="tel:01886776512" className="hc-phone-pill">
+              <PhoneCall size={14} /> ০১৮৮৬-৭৭৬৫১২
+            </a>
+            <button
+              type="button"
+              className="hc-cta-teal"
+              onClick={() => navigate('/booking')}
+            >
+              <CalendarPlus size={15} /> সিরিয়াল নিন
+            </button>
+            <button
+              type="button"
+              className="hc-menu-btn"
+              onClick={() => setMenuOpen(true)}
+              aria-label="সকল মেনু খুলুন"
+            >
+              <Menu size={20} />
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* ==================================================
+          3. SOFT MINT-TO-WHITE HERO WITH FAINT MEDICAL CROSS WATERMARKS
+          ================================================== */}
+      <section className="hc-hero">
+        {/* Faint medical cross (+) watermarks */}
+        <svg className="hc-hero-watermark hc-wm-left" viewBox="0 0 120 120" aria-hidden="true">
+          <path d="M48 16h24v32h32v24H72v32H48V72H16V48h32V16z" fill="#0D7C73" />
+        </svg>
+        <svg className="hc-hero-watermark hc-wm-right" viewBox="0 0 120 120" aria-hidden="true">
+          <path d="M48 16h24v32h32v24H72v32H48V72H16V48h32V16z" fill="#0D7C73" />
+        </svg>
+        <svg className="hc-hero-watermark hc-wm-mid" viewBox="0 0 80 80" aria-hidden="true">
+          <path d="M32 10h16v22h22v16H48v22H32V48H10V32h22V10z" fill="#B8256E" />
+        </svg>
+
+        <div className="hc-container hc-hero-inner">
+          <div className="hc-hero-badge">
+            <Sparkles size={14} />
+            <span>ফ্রি ও দ্রুত স্বাস্থ্য ক্যালকুলেটর</span>
           </div>
 
-          <h1 style={{ margin: '0 0 10px', fontSize: 'clamp(24px, 4.4vw, 36px)', lineHeight: 1.24 }}>
-            ইন্টারেক্টিভ বাংলা হেলথ ক্যালকুলেটর হাব
-          </h1>
-          <p style={{ margin: 0, maxWidth: 680, opacity: 0.94, fontSize: 15.5, lineHeight: 1.55 }}>
+          <h1 className="hc-hero-title">ইন্টারেক্টিভ বাংলা হেলথ ক্যালকুলেটর হাব</h1>
+
+          <p className="hc-hero-subtitle">
             ঘরে বসেই ১ মিনিটে হিসাব করুন <strong>প্রেগন্যান্সি সম্ভাব্য তারিখ (EDD)</strong>,{' '}
             <strong>BMI ও আদর্শ ওজন</strong> এবং <strong>ডায়াবেটিস ও HbA1c ঝুঁকি</strong> — সাথে
-            সরাসরি আল-আফিয়াহ হসপিটালের বিশেষজ্ঞ পরামর্শ ও ল্যাব গাইড।
+            সরাসরি আল-আফিয়াহ হসপিটালের অভিজ্ঞ বিশেষজ্ঞ পরামর্শ ও ল্যাব গাইড।
           </p>
+
+          <div className="hc-hero-info-pill">
+            <ShieldCheck size={15} color="#0D7C73" />
+            <span>সম্পূর্ণ ফ্রি • কোনো লগইন প্রয়োজন নেই • তাৎক্ষণিক বাংলা ফলাফল</span>
+          </div>
         </div>
       </section>
 
-      {/* Main Tool Container */}
-      <div className="af-wrap af-section-stack">
-        {/* Tool Switcher Tabs */}
-        <div
-          role="tablist"
-          aria-label="স্বাস্থ্য ক্যালকুলেটর নির্বাচন"
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-            gap: 10,
-            marginBottom: 22,
-          }}
-        >
-          {tabs.map((t) => {
-            const Icon = t.icon;
-            const active = activeTool === t.id;
-            return (
-              <button
-                key={t.id}
-                role="tab"
-                type="button"
-                aria-selected={active}
-                onClick={() => setActiveTool(t.id)}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: 9,
-                  padding: '13px 16px',
-                  borderRadius: 14,
-                  border: active ? `2px solid ${t.accent}` : '1.5px solid #d6e6ee',
-                  background: active ? t.accent : '#ffffff',
-                  color: active ? '#ffffff' : '#12366A',
-                  fontSize: 14.5,
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                  fontFamily: 'inherit',
-                  boxShadow: active
-                    ? '0 10px 24px -10px rgba(18, 54, 106, 0.35)'
-                    : '0 2px 8px rgba(15, 23, 42, 0.04)',
-                  transition: 'all 0.16s ease',
-                }}
-              >
-                <Icon size={18} />
-                <span>{t.label}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* ==================================================
-            TOOL 1: PREGNANCY DUE DATE (EDD) & WEEK TRACKER
-            ================================================== */}
-        {activeTool === 'pregnancy' && (
-          <div className="hc-grid">
-            {/* Input Card */}
-            <div className="hc-card">
-              <div className="hc-card-head" style={{ borderLeftColor: '#a21c66' }}>
-                <Baby size={20} color="#a21c66" />
-                <div>
-                  <h2 className="hc-card-title">প্রেগন্যান্সি ডিউ ডেট (EDD) ক্যালকুলেটর</h2>
-                  <p className="hc-card-sub">
-                    শেষ মাসিকের প্রথম দিন (LMP) নির্বাচন করলে সম্ভাব্য ডেলিভারির তারিখ ও সপ্তাহ জানতে পারবেন
-                  </p>
-                </div>
-              </div>
-
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 16, marginTop: 18 }}>
-                <div>
-                  <label htmlFor="hc-lmp-date" style={labelStyle}>
-                    শেষ মাসিকের প্রথম দিন (LMP):
-                  </label>
-                  <input
-                    id="hc-lmp-date"
-                    type="date"
-                    value={lmpDate}
-                    onChange={(e) => setLmpDate(e.target.value)}
-                    style={inputStyle}
-                  />
-                </div>
-
-                <div>
-                  <label htmlFor="hc-cycle-len" style={labelStyle}>
-                    সাধারণ মাসিক চক্রের দৈর্ঘ্য: <strong>{toBengaliDigits(cycleLength)} দিন</strong>
-                  </label>
-                  <input
-                    id="hc-cycle-len"
-                    type="range"
-                    min="21"
-                    max="35"
-                    value={cycleLength}
-                    onChange={(e) => setCycleLength(Number(e.target.value))}
-                    style={{ width: '100%', accentColor: '#a21c66', cursor: 'pointer' }}
-                  />
-                  <div
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      fontSize: 12,
-                      color: '#64748b',
-                      marginTop: 2,
-                    }}
-                  >
-                    <span>২১ দিন</span>
-                    <span>২৮ দিন (সাধারণ)</span>
-                    <span>৩৫ দিন</span>
-                  </div>
-                </div>
-
-                {/* Porda Assurance Note */}
-                <div
-                  style={{
-                    background: '#fdf2f8',
-                    border: '1px solid #fbcfe8',
-                    borderRadius: 12,
-                    padding: '12px 14px',
-                    display: 'flex',
-                    alignItems: 'flex-start',
-                    gap: 10,
-                    fontSize: 13,
-                    color: '#831843',
-                    lineHeight: 1.5,
-                  }}
+      {/* ==================================================
+          4. MAIN CONTENT WORKSPACE (#F8FAFC)
+          ================================================== */}
+      <main className="hc-main">
+        <div className="hc-container">
+          {/* Floating Elevated White Tab Switcher Container */}
+          <div className="hc-tab-dock" role="tablist" aria-label="স্বাস্থ্য ক্যালকুলেটর নির্বাচন">
+            {tabs.map((t) => {
+              const Icon = t.icon;
+              const isActive = activeTool === t.id;
+              return (
+                <button
+                  key={t.id}
+                  role="tab"
+                  type="button"
+                  aria-selected={isActive}
+                  onClick={() => setActiveTool(t.id)}
+                  className={`hc-tab-btn ${isActive ? 'is-active' : ''}`}
                 >
-                  <ShieldCheck size={18} style={{ flexShrink: 0, marginTop: 2 }} />
+                  <Icon size={18} />
+                  <span>{t.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* ==================================================
+              TOOL 1: PREGNANCY DUE DATE (EDD) & WEEK TRACKER
+              ================================================== */}
+          {activeTool === 'pregnancy' && (
+            <div className="hc-two-col">
+              {/* Left Card: Input Form */}
+              <div className="hc-card">
+                <div className="hc-card-header">
+                  <div className="hc-icon-badge hc-icon-rose">
+                    <Baby size={22} />
+                  </div>
                   <div>
-                    <strong>সম্পূর্ণ পর্দার সাথে মা ও নারী স্বাস্থ্যসেবা:</strong> আল-আফিয়াহ হসপিটালে
-                    অভিজ্ঞ মহিলা গাইনী বিশেষজ্ঞ ও মহিলা সনোলজিস্টের তত্ত্বাবধানে গর্ভকালীন চেকআপ,
-                    আল্ট্রাসনোগ্রাফি এবং নিরাপদ নরমাল ও সিজারিয়ান ডেলিভারি করা হয়।
+                    <h2 className="hc-card-title">প্রেগন্যান্সি ডিউ ডেট (EDD) ক্যালকুলেটর</h2>
+                    <p className="hc-card-desc">
+                      শেষ মাসিকের প্রথম দিন (LMP) নির্বাচন করলে সম্ভাব্য ডেলিভারির তারিখ ও সপ্তাহ জানতে পারবেন
+                    </p>
                   </div>
                 </div>
-              </div>
-            </div>
 
-            {/* Result Card */}
-            <div className="hc-card">
-              {pregnancyResult ? (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 15 }}>
-                  <div
-                    style={{
-                      background: 'linear-gradient(135deg, #831843 0%, #a21c66 100%)',
-                      color: '#ffffff',
-                      borderRadius: 14,
-                      padding: '18px 20px',
-                    }}
-                  >
-                    <div
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: 6,
-                        fontSize: 12.5,
-                        fontWeight: 700,
-                        color: '#fbcfe8',
-                      }}
-                    >
-                      <Calendar size={14} /> সম্ভাব্য প্রসবের তারিখ (Estimated Due Date)
-                    </div>
-                    <div style={{ fontSize: 'clamp(21px, 3.6vw, 27px)', fontWeight: 800, marginTop: 6 }}>
-                      {pregnancyResult.eddFormatted}
-                    </div>
-                    <div
-                      style={{
-                        display: 'flex',
-                        flexWrap: 'wrap',
-                        gap: 10,
-                        marginTop: 12,
-                        fontSize: 13.5,
-                        fontWeight: 700,
-                      }}
-                    >
-                      <span
-                        style={{
-                          background: 'rgba(255,255,255,0.18)',
-                          padding: '4px 12px',
-                          borderRadius: 999,
-                        }}
-                      >
-                        বর্তমান সময়: {toBengaliDigits(pregnancyResult.weeks)} সপ্তাহ{' '}
-                        {toBengaliDigits(pregnancyResult.days)} দিন
-                      </span>
-                      <span
-                        style={{
-                          background: 'rgba(255,255,255,0.18)',
-                          padding: '4px 12px',
-                          borderRadius: 999,
-                        }}
-                      >
-                        {pregnancyResult.daysLeft > 0
-                          ? `আরও ${toBengaliDigits(pregnancyResult.daysLeft)} দিন বাকি`
-                          : 'সম্ভাব্য তারিখ পূর্ণ হয়েছে'}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* 40-Week Visual Progress */}
-                  <div>
-                    <div
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        fontSize: 13,
-                        fontWeight: 700,
-                        color: '#12366A',
-                        marginBottom: 6,
-                      }}
-                    >
-                      <span>{pregnancyResult.trimester}</span>
-                      <span>{toBengaliDigits(pregnancyResult.progressPct)}% সম্পন্ন</span>
-                    </div>
-                    <div
-                      style={{
-                        height: 11,
-                        borderRadius: 999,
-                        background: '#fce7f3',
-                        overflow: 'hidden',
-                      }}
-                    >
-                      <div
-                        style={{
-                          width: `${pregnancyResult.progressPct}%`,
-                          height: '100%',
-                          background: 'linear-gradient(90deg, #db2777, #a21c66)',
-                          borderRadius: 999,
-                          transition: 'width 0.3s ease',
-                        }}
+                <div className="hc-form-body">
+                  <div className="hc-field">
+                    <label htmlFor="hc-lmp-date" className="hc-label">
+                      শেষ মাসিকের প্রথম দিন (LMP)
+                    </label>
+                    <div className="hc-input-wrap">
+                      <Calendar size={17} className="hc-input-icon" />
+                      <input
+                        id="hc-lmp-date"
+                        type="date"
+                        value={lmpDate}
+                        onChange={(e) => setLmpDate(e.target.value)}
+                        className="hc-input hc-input-with-icon"
                       />
                     </div>
-                    <div
+                  </div>
+
+                  {/* Interactive Range Slider with Large Bold Value Above & Medical Teal Active Track */}
+                  <div className="hc-field">
+                    <div className="hc-slider-head">
+                      <label htmlFor="hc-cycle-len" className="hc-label" style={{ marginBottom: 0 }}>
+                        সাধারণ মাসিক চক্রের দৈর্ঘ্য
+                      </label>
+                      <span className="hc-slider-value">
+                        {toBengaliDigits(cycleLength)} দিন
+                      </span>
+                    </div>
+
+                    <input
+                      id="hc-cycle-len"
+                      type="range"
+                      min="21"
+                      max="35"
+                      value={cycleLength}
+                      onChange={(e) => setCycleLength(Number(e.target.value))}
+                      className="hc-range"
                       style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        fontSize: 11.5,
-                        color: '#64748b',
-                        marginTop: 4,
+                        background: `linear-gradient(90deg, #0D7C73 0%, #0D7C73 ${cycleProgressPct}%, #E2E8F0 ${cycleProgressPct}%, #E2E8F0 100%)`,
                       }}
-                    >
-                      <span>১ম ট্রাইমেস্টার</span>
-                      <span>২য় ট্রাইমেস্টার</span>
-                      <span>৩য় ট্রাইমেস্টার (৪০ সপ্তাহ)</span>
+                    />
+
+                    <div className="hc-slider-ticks">
+                      <span>২১ দিন</span>
+                      <span className="hc-tick-mid">২৮ দিন (সাধারণ)</span>
+                      <span>৩৫ দিন</span>
                     </div>
                   </div>
 
-                  {/* Trimester Guidance */}
-                  <div
-                    style={{
-                      background: '#f5fafa',
-                      border: '1px solid #d6e6ee',
-                      borderLeft: '4px solid #16A6A6',
-                      borderRadius: 10,
-                      padding: '12px 14px',
-                      fontSize: 13.5,
-                      lineHeight: 1.55,
-                      color: '#1e293b',
-                    }}
+                  {/* Full-width solid Teal Calculate Button */}
+                  <button
+                    type="button"
+                    onClick={triggerCalculateFeedback}
+                    className="hc-btn-calc-teal"
                   >
-                    <div style={{ fontWeight: 800, color: '#12366A', marginBottom: 4 }}>
-                      এই সময়ের প্রয়োজনীয় পরামর্শ:
-                    </div>
-                    <div>{pregnancyResult.advice}</div>
-                    <div style={{ marginTop: 7, fontSize: 12.5, color: '#0f766e', fontWeight: 700 }}>
-                      প্রস্তাবিত পরীক্ষা: {pregnancyResult.recommendedTest}
+                    <Calculator size={17} />
+                    <span>হিসাব করুন (Calculate EDD)</span>
+                  </button>
+
+                  {/* Soft Pink-Tinted Info Alert Box at Bottom */}
+                  <div className="hc-pink-alert">
+                    <ShieldCheck size={20} color="#B8256E" style={{ flexShrink: 0, marginTop: 2 }} />
+                    <div>
+                      <strong>সম্পূর্ণ পর্দার সাথে মা ও নারী স্বাস্থ্যসেবা:</strong> আল-আফিয়াহ
+                      হসপিটালে অভিজ্ঞ মহিলা গাইনী বিশেষজ্ঞ ও মহিলা সনোলজিস্টের তত্ত্বাবধানে গর্ভকালীন
+                      চেকআপ, আল্ট্রাসনোগ্রাফি এবং নিরাপদ নরমাল ও সিজারিয়ান ডেলিভারি করা হয়।
                     </div>
                   </div>
-
-                  {/* Direct Hospital CTAs */}
-                  <div className="hc-cta-row">
-                    <Link to="/department/gynecology" className="hc-btn-primary" style={{ background: '#a21c66' }}>
-                      <Stethoscope size={16} /> মহিলা গাইনী ডাক্তার দেখুন <ArrowRight size={15} />
-                    </Link>
-                    <Link to="/diagnostics/ultrasonography" className="hc-btn-outline">
-                      <FlaskConical size={15} /> আল্ট্রাসনোগ্রাফি সেবা
-                    </Link>
-                    <a href="tel:01886776512" className="hc-btn-teal">
-                      <PhoneCall size={15} /> ০১৮৮৬-৭৭৬৫১২
-                    </a>
-                  </div>
-                </div>
-              ) : (
-                <div style={{ padding: 30, textAlign: 'center', color: '#64748b' }}>
-                  সঠিক তারিখ নির্বাচন করুন।
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* ==================================================
-            TOOL 2: BMI & IDEAL WEIGHT CALCULATOR
-            ================================================== */}
-        {activeTool === 'bmi' && (
-          <div className="hc-grid">
-            <div className="hc-card">
-              <div className="hc-card-head" style={{ borderLeftColor: '#12366A' }}>
-                <Scale size={20} color="#12366A" />
-                <div>
-                  <h2 className="hc-card-title">BMI ও আদর্শ ওজন ক্যালকুলেটর</h2>
-                  <p className="hc-card-sub">
-                    আপনার উচ্চতা ও ওজন দিয়ে আদর্শ শারীরিক ওজন ও স্বাস্থ্য ঝুঁকি যাচাই করুন
-                  </p>
                 </div>
               </div>
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 15, marginTop: 18 }}>
-                {/* Unit Switch */}
-                <div style={{ display: 'flex', gap: 8 }}>
-                  <button
-                    type="button"
-                    onClick={() => setHeightUnit('ft')}
-                    style={{
-                      flex: 1,
-                      padding: '8px 12px',
-                      borderRadius: 10,
-                      border: heightUnit === 'ft' ? '1.5px solid #12366A' : '1px solid #cbd5e1',
-                      background: heightUnit === 'ft' ? '#12366A' : '#f8fafc',
-                      color: heightUnit === 'ft' ? '#ffffff' : '#334155',
-                      fontSize: 13.5,
-                      fontWeight: 700,
-                      cursor: 'pointer',
-                      fontFamily: 'inherit',
-                    }}
-                  >
-                    ফুট ও ইঞ্চি (ft / in)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setHeightUnit('cm')}
-                    style={{
-                      flex: 1,
-                      padding: '8px 12px',
-                      borderRadius: 10,
-                      border: heightUnit === 'cm' ? '1.5px solid #12366A' : '1px solid #cbd5e1',
-                      background: heightUnit === 'cm' ? '#12366A' : '#f8fafc',
-                      color: heightUnit === 'cm' ? '#ffffff' : '#334155',
-                      fontSize: 13.5,
-                      fontWeight: 700,
-                      cursor: 'pointer',
-                      fontFamily: 'inherit',
-                    }}
-                  >
-                    সেন্টিমিটার (cm)
-                  </button>
-                </div>
-
-                {heightUnit === 'ft' ? (
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-                    <div>
-                      <label htmlFor="hc-feet" style={labelStyle}>
-                        উচ্চতা (ফুট):
-                      </label>
-                      <select
-                        id="hc-feet"
-                        value={feet}
-                        onChange={(e) => setFeet(Number(e.target.value))}
-                        style={inputStyle}
-                      >
-                        {[3, 4, 5, 6, 7].map((f) => (
-                          <option key={f} value={f}>
-                            {toBengaliDigits(f)} ফুট
-                          </option>
-                        ))}
-                      </select>
+              {/* Right Card: Clean White Result Display */}
+              <div
+                ref={resultCardRef}
+                className={`hc-card ${pulseResult ? 'hc-card-pulse' : ''}`}
+              >
+                {pregnancyResult ? (
+                  <div className="hc-result-stack">
+                    {/* Soft Rose-Tinted EDD Highlight Box (#FDF2F7) with Bold Magenta Text */}
+                    <div className="hc-edd-box">
+                      <div className="hc-edd-kicker">
+                        <Calendar size={15} /> সম্ভাব্য প্রসবের তারিখ (Estimated Due Date)
+                      </div>
+                      <div className="hc-edd-date">{pregnancyResult.eddFormatted}</div>
                     </div>
-                    <div>
-                      <label htmlFor="hc-inches" style={labelStyle}>
-                        ইঞ্চি:
-                      </label>
-                      <select
-                        id="hc-inches"
-                        value={inches}
-                        onChange={(e) => setInches(Number(e.target.value))}
-                        style={inputStyle}
-                      >
-                        {Array.from({ length: 12 }, (_, i) => (
-                          <option key={i} value={i}>
-                            {toBengaliDigits(i)} ইঞ্চি
-                          </option>
-                        ))}
-                      </select>
+
+                    {/* Side-by-Side Duration & Days Remaining */}
+                    <div className="hc-stat-pair">
+                      <div className="hc-stat-tile">
+                        <span className="hc-stat-label">বর্তমান সময়কাল</span>
+                        <strong className="hc-stat-val">
+                          {toBengaliDigits(pregnancyResult.weeks)} সপ্তাহ{' '}
+                          {toBengaliDigits(pregnancyResult.days)} দিন
+                        </strong>
+                      </div>
+                      <div className="hc-stat-tile">
+                        <span className="hc-stat-label">বাকি সময়</span>
+                        <strong className="hc-stat-val hc-stat-teal">
+                          {pregnancyResult.daysLeft > 0
+                            ? `আরও ${toBengaliDigits(pregnancyResult.daysLeft)} দিন বাকি`
+                            : 'সম্ভাব্য তারিখ পূর্ণ হয়েছে'}
+                        </strong>
+                      </div>
+                    </div>
+
+                    {/* Sleek 3-Step Trimester Progress Bar */}
+                    <div className="hc-trimester-wrap">
+                      <div className="hc-trimester-top">
+                        <span className="hc-trimester-title">{pregnancyResult.trimester}</span>
+                        <span className="hc-trimester-pct">
+                          {toBengaliDigits(pregnancyResult.progressPct)}% সম্পন্ন
+                        </span>
+                      </div>
+
+                      <div className="hc-trimester-steps">
+                        {[
+                          { step: 1, label: '১ম ট্রাইমেস্টার', sub: '১–১২ সপ্তাহ' },
+                          { step: 2, label: '২য় ট্রাইমেস্টার', sub: '১৩–২৭ সপ্তাহ' },
+                          { step: 3, label: '৩য় ট্রাইমেস্টার', sub: '২৮–৪০ সপ্তাহ' },
+                        ].map((item) => {
+                          const completed = pregnancyResult.trimesterStep > item.step;
+                          const current = pregnancyResult.trimesterStep === item.step;
+                          let fillWidth = '0%';
+                          if (completed) fillWidth = '100%';
+                          else if (current) {
+                            const segPct =
+                              item.step === 1
+                                ? Math.min(100, Math.round((pregnancyResult.weeks / 12) * 100))
+                                : item.step === 2
+                                  ? Math.min(100, Math.round(((pregnancyResult.weeks - 12) / 15) * 100))
+                                  : Math.min(100, Math.round(((pregnancyResult.weeks - 27) / 13) * 100));
+                            fillWidth = `${Math.max(12, segPct)}%`;
+                          }
+                          return (
+                            <div key={item.step} className="hc-tri-col">
+                              <div className="hc-tri-track">
+                                <div
+                                  className="hc-tri-fill"
+                                  style={{
+                                    width: fillWidth,
+                                    background: current
+                                      ? '#B8256E'
+                                      : completed
+                                        ? '#0D7C73'
+                                        : 'transparent',
+                                  }}
+                                />
+                              </div>
+                              <div className={`hc-tri-label ${current ? 'is-current' : ''}`}>
+                                {item.label}
+                              </div>
+                              <div className="hc-tri-sub">{item.sub}</div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Soft Ice-Blue/Teal Medical Advice Box (#F0F9FF) */}
+                    <div className="hc-advice-box">
+                      <div className="hc-advice-title">
+                        <HeartPulse size={16} color="#0D7C73" /> এই সময়ের প্রয়োজনীয় পরামর্শ ও পরীক্ষা
+                      </div>
+                      <p className="hc-advice-text">{pregnancyResult.advice}</p>
+                      <div className="hc-advice-tests">
+                        <strong>প্রস্তাবিত পরীক্ষা:</strong> {pregnancyResult.recommendedTest}
+                      </div>
+                    </div>
+
+                    {/* 3 Clean Full-Width Vertically Stacked Action Buttons */}
+                    <div className="hc-actions-stack">
+                      <Link to="/department/gynecology" className="hc-btn-magenta-full">
+                        <Stethoscope size={17} />
+                        <span>গাইনী বিশেষজ্ঞ ডাক্তার বুকিং করুন</span>
+                        <ArrowRight size={16} />
+                      </Link>
+                      <Link to="/diagnostics/ultrasonography" className="hc-btn-teal-outline-full">
+                        <FlaskConical size={16} />
+                        <span>আল্ট্রাসনোগ্রাফি সেবা বুক করুন</span>
+                      </Link>
+                      <a href="tel:01886776512" className="hc-btn-soft-gray-full">
+                        <PhoneCall size={16} />
+                        <span>সরাসরি হটলাইন কল: ০১৮৮৬-৭৭৬৫১২</span>
+                      </a>
                     </div>
                   </div>
                 ) : (
-                  <div>
-                    <label htmlFor="hc-cm" style={labelStyle}>
-                      উচ্চতা (সেন্টিমিটার):
-                    </label>
-                    <input
-                      id="hc-cm"
-                      type="number"
-                      min="100"
-                      max="230"
-                      value={heightCm}
-                      onChange={(e) => setHeightCm(e.target.value)}
-                      style={inputStyle}
-                    />
-                  </div>
+                  <div className="hc-empty-state">সঠিক তারিখ নির্বাচন করুন।</div>
                 )}
-
-                <div>
-                  <label htmlFor="hc-weight" style={labelStyle}>
-                    আপনার বর্তমান ওজন (কেজি):
-                  </label>
-                  <input
-                    id="hc-weight"
-                    type="number"
-                    min="20"
-                    max="220"
-                    step="0.5"
-                    value={weightKg}
-                    onChange={(e) => setWeightKg(e.target.value)}
-                    style={inputStyle}
-                  />
-                </div>
               </div>
             </div>
+          )}
 
-            <div className="hc-card">
-              {bmiResult ? (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-                  <div
-                    style={{
-                      background: bmiResult.bg,
-                      border: `1.5px solid ${bmiResult.border}`,
-                      borderRadius: 14,
-                      padding: '18px 20px',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      flexWrap: 'wrap',
-                      gap: 12,
-                    }}
-                  >
-                    <div>
-                      <div style={{ fontSize: 13, fontWeight: 700, color: '#475569' }}>
-                        আপনার BMI স্কোর
-                      </div>
-                      <div style={{ fontSize: 36, fontWeight: 900, color: bmiResult.color, lineHeight: 1.15 }}>
-                        {bmiResult.bmiText}
-                      </div>
-                    </div>
-                    <div style={{ textAlign: 'right' }}>
-                      <span
-                        style={{
-                          display: 'inline-block',
-                          padding: '5px 14px',
-                          borderRadius: 999,
-                          background: bmiResult.color,
-                          color: '#ffffff',
-                          fontSize: 13.5,
-                          fontWeight: 700,
-                        }}
-                      >
-                        {bmiResult.category}
-                      </span>
-                      <div style={{ fontSize: 13, fontWeight: 700, color: '#12366A', marginTop: 8 }}>
-                        আদর্শ ওজন: {bmiResult.minIdeal} – {bmiResult.maxIdeal} কেজি
-                      </div>
-                    </div>
+          {/* ==================================================
+              TOOL 2: BMI & IDEAL WEIGHT CALCULATOR
+              ================================================== */}
+          {activeTool === 'bmi' && (
+            <div className="hc-two-col">
+              {/* Left Card */}
+              <div className="hc-card">
+                <div className="hc-card-header">
+                  <div className="hc-icon-badge hc-icon-teal">
+                    <Scale size={22} />
+                  </div>
+                  <div>
+                    <h2 className="hc-card-title">BMI ও আদর্শ ওজন ক্যালকুলেটর</h2>
+                    <p className="hc-card-desc">
+                      আপনার উচ্চতা ও ওজন দিয়ে আদর্শ শারীরিক ওজন ও স্বাস্থ্য ঝুঁকি যাচাই করুন
+                    </p>
+                  </div>
+                </div>
+
+                <div className="hc-form-body">
+                  {/* Unit Toggle */}
+                  <div className="hc-unit-toggle">
+                    <button
+                      type="button"
+                      onClick={() => setHeightUnit('ft')}
+                      className={`hc-unit-btn ${heightUnit === 'ft' ? 'is-active' : ''}`}
+                    >
+                      ফুট ও ইঞ্চি (ft / in)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setHeightUnit('cm')}
+                      className={`hc-unit-btn ${heightUnit === 'cm' ? 'is-active' : ''}`}
+                    >
+                      সেন্টিমিটার (cm)
+                    </button>
                   </div>
 
-                  {/* Visual BMI Scale Meter */}
-                  <div>
-                    <div style={{ position: 'relative', paddingTop: 14 }}>
-                      <div
-                        style={{
-                          position: 'absolute',
-                          left: `${bmiResult.markerPct}%`,
-                          top: 0,
-                          transform: 'translateX(-50%)',
-                          width: 0,
-                          height: 0,
-                          borderLeft: '7px solid transparent',
-                          borderRight: '7px solid transparent',
-                          borderTop: `10px solid ${bmiResult.color}`,
-                        }}
+                  {heightUnit === 'ft' ? (
+                    <div className="hc-inline-2">
+                      <div className="hc-field">
+                        <label htmlFor="hc-feet" className="hc-label">উচ্চতা (ফুট)</label>
+                        <select
+                          id="hc-feet"
+                          value={feet}
+                          onChange={(e) => setFeet(Number(e.target.value))}
+                          className="hc-input"
+                        >
+                          {[3, 4, 5, 6, 7].map((f) => (
+                            <option key={f} value={f}>
+                              {toBengaliDigits(f)} ফুট
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div className="hc-field">
+                        <label htmlFor="hc-inches" className="hc-label">ইঞ্চি</label>
+                        <select
+                          id="hc-inches"
+                          value={inches}
+                          onChange={(e) => setInches(Number(e.target.value))}
+                          className="hc-input"
+                        >
+                          {Array.from({ length: 12 }, (_, i) => (
+                            <option key={i} value={i}>
+                              {toBengaliDigits(i)} ইঞ্চি
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="hc-field">
+                      <label htmlFor="hc-cm" className="hc-label">উচ্চতা (সেন্টিমিটার)</label>
+                      <input
+                        id="hc-cm"
+                        type="number"
+                        min="100"
+                        max="230"
+                        value={heightCm}
+                        onChange={(e) => setHeightCm(e.target.value)}
+                        className="hc-input"
                       />
+                    </div>
+                  )}
+
+                  <div className="hc-field">
+                    <label htmlFor="hc-weight" className="hc-label">আপনার বর্তমান ওজন (কেজি)</label>
+                    <input
+                      id="hc-weight"
+                      type="number"
+                      min="20"
+                      max="220"
+                      step="0.5"
+                      value={weightKg}
+                      onChange={(e) => setWeightKg(e.target.value)}
+                      className="hc-input"
+                    />
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={triggerCalculateFeedback}
+                    className="hc-btn-calc-teal"
+                  >
+                    <Calculator size={17} />
+                    <span>BMI হিসাব করুন</span>
+                  </button>
+
+                  <div className="hc-advice-box" style={{ marginTop: 'auto' }}>
+                    <div className="hc-advice-title">
+                      <Activity size={16} color="#0D7C73" /> কেন নিয়মিত BMI পরীক্ষা জরুরি?
+                    </div>
+                    <p className="hc-advice-text" style={{ marginBottom: 0 }}>
+                      আদর্শ ওজন বজায় রাখলে ডায়াবেটিস, উচ্চ রক্তচাপ, ফ্যাটি লিভার এবং হাঁটু-কোমরের
+                      ব্যথার ঝুঁকি উল্লেখযোগ্যভাবে কমে যায়।
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Right Card */}
+              <div
+                ref={resultCardRef}
+                className={`hc-card ${pulseResult ? 'hc-card-pulse' : ''}`}
+              >
+                {bmiResult ? (
+                  <div className="hc-result-stack">
+                    <div
+                      style={{
+                        background: bmiResult.bg,
+                        border: `1px solid ${bmiResult.border}`,
+                        borderRadius: 16,
+                        padding: '18px 20px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        flexWrap: 'wrap',
+                        gap: 12,
+                      }}
+                    >
+                      <div>
+                        <div style={{ fontSize: 13, fontWeight: 700, color: '#475569' }}>
+                          আপনার BMI স্কোর
+                        </div>
+                        <div
+                          style={{
+                            fontSize: 38,
+                            fontWeight: 800,
+                            color: bmiResult.color,
+                            lineHeight: 1.15,
+                            marginTop: 2,
+                          }}
+                        >
+                          {bmiResult.bmiText}
+                        </div>
+                      </div>
+                      <div style={{ textAlign: 'right' }}>
+                        <span
+                          style={{
+                            display: 'inline-block',
+                            padding: '6px 14px',
+                            borderRadius: 999,
+                            background: bmiResult.color,
+                            color: '#FFFFFF',
+                            fontSize: 13.5,
+                            fontWeight: 700,
+                          }}
+                        >
+                          {bmiResult.category}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Side-by-Side Ideal Weight Range */}
+                    <div className="hc-stat-pair">
+                      <div className="hc-stat-tile">
+                        <span className="hc-stat-label">আদর্শ ওজন সীমা</span>
+                        <strong className="hc-stat-val hc-stat-teal">
+                          {bmiResult.minIdeal} – {bmiResult.maxIdeal} কেজি
+                        </strong>
+                      </div>
+                      <div className="hc-stat-tile">
+                        <span className="hc-stat-label">আপনার বর্তমান ওজন</span>
+                        <strong className="hc-stat-val">
+                          {toBengaliDigits(weightKg)} কেজি
+                        </strong>
+                      </div>
+                    </div>
+
+                    {/* Visual BMI Scale Meter */}
+                    <div className="hc-trimester-wrap">
+                      <div style={{ position: 'relative', paddingTop: 14 }}>
+                        <div
+                          style={{
+                            position: 'absolute',
+                            left: `${bmiResult.markerPct}%`,
+                            top: 0,
+                            transform: 'translateX(-50%)',
+                            width: 0,
+                            height: 0,
+                            borderLeft: '7px solid transparent',
+                            borderRight: '7px solid transparent',
+                            borderTop: `10px solid ${bmiResult.color}`,
+                          }}
+                        />
+                        <div
+                          style={{
+                            display: 'grid',
+                            gridTemplateColumns: '1fr 1fr 1fr 1fr',
+                            height: 12,
+                            borderRadius: 999,
+                            overflow: 'hidden',
+                            gap: 2,
+                          }}
+                        >
+                          <div style={{ background: '#3B82F6' }} />
+                          <div style={{ background: '#0D7C73' }} />
+                          <div style={{ background: '#F59E0B' }} />
+                          <div style={{ background: '#EF4444' }} />
+                        </div>
+                      </div>
                       <div
                         style={{
                           display: 'grid',
                           gridTemplateColumns: '1fr 1fr 1fr 1fr',
-                          height: 12,
-                          borderRadius: 999,
-                          overflow: 'hidden',
+                          fontSize: 12,
+                          color: '#475569',
+                          textAlign: 'center',
+                          marginTop: 7,
+                          fontWeight: 600,
                         }}
                       >
-                        <div style={{ background: '#3b82f6' }} />
-                        <div style={{ background: '#22c55e' }} />
-                        <div style={{ background: '#f59e0b' }} />
-                        <div style={{ background: '#ef4444' }} />
+                        <span>&lt;১৮.৫ কম</span>
+                        <span>১৮.৫–২৪.৯ স্বাভাবিক</span>
+                        <span>২৫–২৯.৯ বেশি</span>
+                        <span>৩০+ স্থূলতা</span>
                       </div>
                     </div>
-                    <div
-                      style={{
-                        display: 'grid',
-                        gridTemplateColumns: '1fr 1fr 1fr 1fr',
-                        fontSize: 11.5,
-                        color: '#475569',
-                        textAlign: 'center',
-                        marginTop: 5,
-                        fontWeight: 600,
-                      }}
+
+                    <div className="hc-advice-box">
+                      <div className="hc-advice-title">
+                        <HeartPulse size={16} color="#0D7C73" /> স্বাস্থ্য পরামর্শ
+                      </div>
+                      <p className="hc-advice-text" style={{ marginBottom: 0 }}>
+                        {bmiResult.note}
+                      </p>
+                    </div>
+
+                    <div className="hc-actions-stack">
+                      <Link to="/all-doctors" className="hc-btn-teal-full">
+                        <Stethoscope size={17} />
+                        <span>পুষ্টি ও মেডিসিন বিশেষজ্ঞ বুকিং করুন</span>
+                        <ArrowRight size={16} />
+                      </Link>
+                      <Link to="/packages" className="hc-btn-teal-outline-full">
+                        <FlaskConical size={16} />
+                        <span>হেলথ চেকআপ প্যাকেজ দেখুন</span>
+                      </Link>
+                      <a href="tel:01886776512" className="hc-btn-soft-gray-full">
+                        <PhoneCall size={16} />
+                        <span>সরাসরি হটলাইন কল: ০১৮৮৬-৭৭৬৫১২</span>
+                      </a>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="hc-empty-state">সঠিক উচ্চতা ও ওজন দিন।</div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* ==================================================
+              TOOL 3: DIABETES RISK & HbA1c / SUGAR CHECKER
+              ================================================== */}
+          {activeTool === 'diabetes' && (
+            <div className="hc-two-col">
+              {/* Left Card */}
+              <div className="hc-card">
+                <div className="hc-card-header">
+                  <div className="hc-icon-badge hc-icon-teal">
+                    <Droplets size={22} />
+                  </div>
+                  <div>
+                    <h2 className="hc-card-title">ডায়াবেটিস ঝুঁকি ও সুগার চেকার</h2>
+                    <p className="hc-card-desc">
+                      নিচের ৬টি প্রশ্নের উত্তর দিন অথবা আপনার সুগার/HbA1c রিপোর্টের মান যাচাই করুন
+                    </p>
+                  </div>
+                </div>
+
+                <div className="hc-form-body">
+                  <div className="hc-field">
+                    <label htmlFor="hc-age" className="hc-label">১. আপনার বয়স</label>
+                    <select
+                      id="hc-age"
+                      value={ageGroup}
+                      onChange={(e) => setAgeGroup(e.target.value)}
+                      className="hc-input"
                     >
-                      <span>&lt;১৮.৫ কম</span>
-                      <span>১৮.৫–২৪.৯ স্বাভাবিক</span>
-                      <span>২৫–২৯.৯ বেশি</span>
-                      <span>৩০+ স্থূলতা</span>
+                      <option value="under_35">৩৫ বছরের কম</option>
+                      <option value="35_44">৩৫ – ৪৪ বছর</option>
+                      <option value="45_54">৪৫ – ৫৪ বছর</option>
+                      <option value="55_plus">৫৫ বছর বা তার বেশি</option>
+                    </select>
+                  </div>
+
+                  <div className="hc-field">
+                    <label htmlFor="hc-belly" className="hc-label">২. শরীরের ওজন ও পেটের মেদ</label>
+                    <select
+                      id="hc-belly"
+                      value={bellyRisk}
+                      onChange={(e) => setBellyRisk(e.target.value)}
+                      className="hc-input"
+                    >
+                      <option value="normal">স্বাভাবিক ওজন</option>
+                      <option value="moderate">ওজন কিছুটা বেশি / সামান্য পেটের মেদ</option>
+                      <option value="high">অতিরিক্ত ওজন / বেশি পেটের মেদ</option>
+                    </select>
+                  </div>
+
+                  <div className="hc-field">
+                    <label htmlFor="hc-fam" className="hc-label">৩. পরিবারে কারও ডায়াবেটিস আছে কি?</label>
+                    <select
+                      id="hc-fam"
+                      value={familyHistory}
+                      onChange={(e) => setFamilyHistory(e.target.value)}
+                      className="hc-input"
+                    >
+                      <option value="none">না, কারও নেই</option>
+                      <option value="extended">দাদা-দাদি / নানা-নানি বা চাচা-মামার আছে</option>
+                      <option value="parents">হ্যাঁ, বাবা-মা বা ভাই-বোনের আছে</option>
+                    </select>
+                  </div>
+
+                  <div className="hc-inline-2">
+                    <div className="hc-field">
+                      <label htmlFor="hc-walk" className="hc-label">৪. দিনে ৩০ মি. হাঁটা?</label>
+                      <select
+                        id="hc-walk"
+                        value={dailyWalk}
+                        onChange={(e) => setDailyWalk(e.target.value)}
+                        className="hc-input"
+                      >
+                        <option value="yes">হ্যাঁ, নিয়মিত</option>
+                        <option value="no">না, কম হয়</option>
+                      </select>
+                    </div>
+                    <div className="hc-field">
+                      <label htmlFor="hc-bp" className="hc-label">৫. উচ্চ রক্তচাপ আছে?</label>
+                      <select
+                        id="hc-bp"
+                        value={hasHighBp}
+                        onChange={(e) => setHasHighBp(e.target.value)}
+                        className="hc-input"
+                      >
+                        <option value="no">না</option>
+                        <option value="yes">হ্যাঁ</option>
+                      </select>
                     </div>
                   </div>
 
-                  <div
-                    style={{
-                      background: '#f5fafa',
-                      border: '1px solid #d6e6ee',
-                      borderLeft: '4px solid #12366A',
-                      borderRadius: 10,
-                      padding: '12px 14px',
-                      fontSize: 13.5,
-                      lineHeight: 1.55,
-                      color: '#1e293b',
-                    }}
-                  >
-                    {bmiResult.note}
+                  <div className="hc-field">
+                    <label htmlFor="hc-sym" className="hc-label">
+                      ৬. ঘন ঘন পিপাসা, প্রস্রাব বা অকারণে দুর্বলতা লাগে কি?
+                    </label>
+                    <select
+                      id="hc-sym"
+                      value={hasSymptoms}
+                      onChange={(e) => setHasSymptoms(e.target.value)}
+                      className="hc-input"
+                    >
+                      <option value="no">না, এমন লক্ষণ নেই</option>
+                      <option value="yes">হ্যাঁ, মাঝে মাঝে বা নিয়মিত হয়</option>
+                    </select>
                   </div>
 
-                  <div className="hc-cta-row">
-                    <Link to="/all-doctors" className="hc-btn-primary">
-                      <Stethoscope size={16} /> পুষ্টি ও মেডিসিন বিশেষজ্ঞ <ArrowRight size={15} />
+                  <button
+                    type="button"
+                    onClick={triggerCalculateFeedback}
+                    className="hc-btn-calc-teal"
+                  >
+                    <Calculator size={17} />
+                    <span>ঝুঁকি যাচাই করুন</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Right Card */}
+              <div
+                ref={resultCardRef}
+                className={`hc-card ${pulseResult ? 'hc-card-pulse' : ''}`}
+              >
+                <div className="hc-result-stack">
+                  <div
+                    style={{
+                      background: diabetesResult.bg,
+                      border: `1px solid ${diabetesResult.border}`,
+                      borderRadius: 16,
+                      padding: '18px 20px',
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: 10,
+                        flexWrap: 'wrap',
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 8,
+                          fontSize: 17.5,
+                          fontWeight: 800,
+                          color: diabetesResult.color,
+                        }}
+                      >
+                        {diabetesResult.score >= 7 ? (
+                          <AlertTriangle size={20} />
+                        ) : (
+                          <CheckCircle2 size={20} />
+                        )}
+                        <span>{diabetesResult.level}</span>
+                      </div>
+                      <span
+                        style={{
+                          padding: '4px 12px',
+                          borderRadius: 999,
+                          background: '#FFFFFF',
+                          color: diabetesResult.color,
+                          border: `1px solid ${diabetesResult.border}`,
+                          fontSize: 13,
+                          fontWeight: 700,
+                        }}
+                      >
+                        স্কোর: {toBengaliDigits(diabetesResult.score)} /{' '}
+                        {toBengaliDigits(diabetesResult.maxScore)}
+                      </span>
+                    </div>
+                    <p style={{ margin: '10px 0 0', fontSize: 14, lineHeight: 1.6, color: '#334155' }}>
+                      {diabetesResult.summary}
+                    </p>
+                  </div>
+
+                  {/* Report Interpreter */}
+                  <div className="hc-advice-box">
+                    <div className="hc-advice-title">
+                      <Activity size={16} color="#0D7C73" /> ব্লাড সুগার বা HbA1c রিপোর্ট বুঝুন (ঐচ্ছিক)
+                    </div>
+                    <div className="hc-inline-2" style={{ marginTop: 10 }}>
+                      <div>
+                        <label htmlFor="hc-fbs" className="hc-label" style={{ fontSize: 12.5 }}>
+                          খালি পেটে সুগার (mmol/L)
+                        </label>
+                        <input
+                          id="hc-fbs"
+                          type="number"
+                          step="0.1"
+                          placeholder="যেমন: 6.2"
+                          value={fbsMmol}
+                          onChange={(e) => setFbsMmol(e.target.value)}
+                          className="hc-input"
+                        />
+                      </div>
+                      <div>
+                        <label htmlFor="hc-hba1c" className="hc-label" style={{ fontSize: 12.5 }}>
+                          HbA1c (%)
+                        </label>
+                        <input
+                          id="hc-hba1c"
+                          type="number"
+                          step="0.1"
+                          placeholder="যেমন: 6.4"
+                          value={hba1cVal}
+                          onChange={(e) => setHba1cVal(e.target.value)}
+                          className="hc-input"
+                        />
+                      </div>
+                    </div>
+
+                    {diabetesResult.fbsStatus && (
+                      <div
+                        style={{
+                          marginTop: 10,
+                          padding: '9px 12px',
+                          borderRadius: 10,
+                          background: diabetesResult.fbsStatus.bg,
+                          color: diabetesResult.fbsStatus.color,
+                          fontSize: 13.5,
+                          fontWeight: 700,
+                        }}
+                      >
+                        খালি পেটে সুগার (FBS): {diabetesResult.fbsStatus.label}
+                      </div>
+                    )}
+
+                    {diabetesResult.hba1cStatus && (
+                      <div
+                        style={{
+                          marginTop: 8,
+                          padding: '9px 12px',
+                          borderRadius: 10,
+                          background: diabetesResult.hba1cStatus.bg,
+                          color: diabetesResult.hba1cStatus.color,
+                          fontSize: 13.5,
+                          fontWeight: 700,
+                        }}
+                      >
+                        HbA1c স্ট্যাটাস: {diabetesResult.hba1cStatus.label}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="hc-actions-stack">
+                    <Link to="/all-doctors" className="hc-btn-teal-full">
+                      <Stethoscope size={17} />
+                      <span>ডায়াবেটিস ও হরমোন বিশেষজ্ঞ বুকিং করুন</span>
+                      <ArrowRight size={16} />
                     </Link>
-                    <Link to="/packages" className="hc-btn-outline">
-                      <FlaskConical size={15} /> হেলথ চেকআপ প্যাকেজ
+                    <Link to="/diagnostics/biochemistry" className="hc-btn-teal-outline-full">
+                      <FlaskConical size={16} />
+                      <span>FBS ও HbA1c ল্যাব টেস্ট বুক করুন</span>
                     </Link>
-                    <a href="tel:01886776512" className="hc-btn-teal">
-                      <PhoneCall size={15} /> ০১৮৮৬-৭৭৬৫১২
+                    <a href="tel:01886776512" className="hc-btn-soft-gray-full">
+                      <PhoneCall size={16} />
+                      <span>সরাসরি হটলাইন কল: ০১৮৮৬-৭৭৬৫১২</span>
                     </a>
                   </div>
                 </div>
-              ) : (
-                <div style={{ padding: 30, textAlign: 'center', color: '#64748b' }}>
-                  সঠিক উচ্চতা ও ওজন দিন।
-                </div>
-              )}
+              </div>
             </div>
+          )}
+
+          {/* Medical Disclaimer */}
+          <div className="hc-disclaimer">
+            <Info size={18} color="#0D7C73" style={{ flexShrink: 0, marginTop: 2 }} />
+            <span>
+              <strong>চিকিৎসা সতর্কতা:</strong> এই হেলথ ক্যালকুলেটরগুলো শুধুমাত্র প্রাথমিক স্বাস্থ্য
+              ধারণার জন্য। সঠিক রোগ নির্ণয়, রিপোর্ট বিশ্লেষণ ও চিকিৎসার জন্য আল-আফিয়াহ হসপিটালের
+              অভিজ্ঞ বিশেষজ্ঞ চিকিৎসকের পরামর্শ নিন।
+            </span>
           </div>
-        )}
 
-        {/* ==================================================
-            TOOL 3: DIABETES RISK & HbA1c / SUGAR CHECKER
-            ================================================== */}
-        {activeTool === 'diabetes' && (
-          <div className="hc-grid">
-            {/* Risk Quiz */}
-            <div className="hc-card">
-              <div className="hc-card-head" style={{ borderLeftColor: '#0e8585' }}>
-                <Droplets size={20} color="#0e8585" />
-                <div>
-                  <h2 className="hc-card-title">ডায়াবেটিস ঝুঁকি ও সুগার চেকার</h2>
-                  <p className="hc-card-sub">
-                    নিচের প্রশ্নগুলোর উত্তর দিন অথবা আপনার সুগার/HbA1c রিপোর্টের মান যাচাই করুন
-                  </p>
-                </div>
-              </div>
-
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 13, marginTop: 16 }}>
-                <div>
-                  <label htmlFor="hc-age" style={labelStyle}>১. আপনার বয়স:</label>
-                  <select
-                    id="hc-age"
-                    value={ageGroup}
-                    onChange={(e) => setAgeGroup(e.target.value)}
-                    style={inputStyle}
-                  >
-                    <option value="under_35">৩৫ বছরের কম</option>
-                    <option value="35_44">৩৫ – ৪৪ বছর</option>
-                    <option value="45_54">৪৫ – ৫৪ বছর</option>
-                    <option value="55_plus">৫৫ বছর বা তার বেশি</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label htmlFor="hc-belly" style={labelStyle}>২. শরীরের ওজন ও পেটের মেদ:</label>
-                  <select
-                    id="hc-belly"
-                    value={bellyRisk}
-                    onChange={(e) => setBellyRisk(e.target.value)}
-                    style={inputStyle}
-                  >
-                    <option value="normal">স্বাভাবিক ওজন</option>
-                    <option value="moderate">ওজন কিছুটা বেশি / সামান্য পেটের মেদ</option>
-                    <option value="high">অতিরিক্ত ওজন / বেশি পেটের মেদ</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label htmlFor="hc-fam" style={labelStyle}>৩. পরিবারে কারও ডায়াবেটিস আছে কি?</label>
-                  <select
-                    id="hc-fam"
-                    value={familyHistory}
-                    onChange={(e) => setFamilyHistory(e.target.value)}
-                    style={inputStyle}
-                  >
-                    <option value="none">না, কারও নেই</option>
-                    <option value="extended">দাদা-দাদি / নানা-নানি বা চাচা-মামার আছে</option>
-                    <option value="parents">হ্যাঁ, বাবা-মা বা ভাই-বোনের আছে</option>
-                  </select>
-                </div>
-
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 10 }}>
-                  <div>
-                    <label htmlFor="hc-walk" style={labelStyle}>৪. দিনে ৩০ মি. হাঁটা?</label>
-                    <select
-                      id="hc-walk"
-                      value={dailyWalk}
-                      onChange={(e) => setDailyWalk(e.target.value)}
-                      style={inputStyle}
-                    >
-                      <option value="yes">হ্যাঁ, নিয়মিত</option>
-                      <option value="no">না, কম হয়</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label htmlFor="hc-bp" style={labelStyle}>৫. উচ্চ রক্তচাপ আছে?</label>
-                    <select
-                      id="hc-bp"
-                      value={hasHighBp}
-                      onChange={(e) => setHasHighBp(e.target.value)}
-                      style={inputStyle}
-                    >
-                      <option value="no">না</option>
-                      <option value="yes">হ্যাঁ</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div>
-                  <label htmlFor="hc-sym" style={labelStyle}>
-                    ৬. ঘন ঘন পিপাসা, প্রস্রাব বা অকারণে দুর্বলতা লাগে কি?
-                  </label>
-                  <select
-                    id="hc-sym"
-                    value={hasSymptoms}
-                    onChange={(e) => setHasSymptoms(e.target.value)}
-                    style={inputStyle}
-                  >
-                    <option value="no">না, এমন লক্ষণ নেই</option>
-                    <option value="yes">হ্যাঁ, মাঝে মাঝে বা নিয়মিত হয়</option>
-                  </select>
-                </div>
-              </div>
+          {/* ==================================================
+              5. SPACIOUS 2x2 FAQ SECTION WITH TINTED ICON BADGES
+              ================================================== */}
+          <section className="hc-faq-section">
+            <div className="hc-faq-header">
+              <span className="hc-faq-kicker">রোগীদের সচরাচর প্রশ্ন</span>
+              <h2 className="hc-faq-heading">সাধারণ জিজ্ঞাসা (FAQ)</h2>
             </div>
 
-            {/* Diabetes Result + Report Reader */}
-            <div className="hc-card" style={{ display: 'flex', flexDirection: 'column', gap: 15 }}>
-              <div
-                style={{
-                  background: diabetesResult.bg,
-                  border: `1.5px solid ${diabetesResult.border}`,
-                  borderRadius: 14,
-                  padding: '16px 18px',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
-                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: 7, fontWeight: 800, fontSize: 16.5, color: diabetesResult.color }}>
-                    {diabetesResult.score >= 7 ? (
-                      <AlertTriangle size={19} />
-                    ) : (
-                      <CheckCircle2 size={19} />
-                    )}
-                    <span>{diabetesResult.level}</span>
-                  </div>
-                  <span
-                    style={{
-                      fontSize: 12.5,
-                      fontWeight: 700,
-                      padding: '3px 10px',
-                      borderRadius: 999,
-                      background: '#ffffff',
-                      color: diabetesResult.color,
-                      border: `1px solid ${diabetesResult.border}`,
-                    }}
-                  >
-                    স্কোর: {toBengaliDigits(diabetesResult.score)} / {toBengaliDigits(diabetesResult.maxScore)}
-                  </span>
-                </div>
-                <p style={{ margin: '8px 0 0', fontSize: 13.5, lineHeight: 1.55, color: '#1e293b' }}>
-                  {diabetesResult.summary}
-                </p>
-              </div>
-
-              {/* Instant Blood Sugar / HbA1c Report Reader */}
-              <div
-                style={{
-                  background: '#f5fafa',
-                  border: '1px solid #d6e6ee',
-                  borderRadius: 12,
-                  padding: '14px 16px',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 11,
-                }}
-              >
-                <div style={{ fontSize: 14.5, fontWeight: 800, color: '#12366A' }}>
-                  ব্লাড সুগার বা HbA1c রিপোর্ট বুঝুন (ঐচ্ছিক)
-                </div>
-
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-                  <div>
-                    <label htmlFor="hc-fbs" style={{ ...labelStyle, fontSize: 12.5 }}>
-                      খালি পেটে সুগার (mmol/L):
-                    </label>
-                    <input
-                      id="hc-fbs"
-                      type="number"
-                      step="0.1"
-                      placeholder="যেমন: 6.2"
-                      value={fbsMmol}
-                      onChange={(e) => setFbsMmol(e.target.value)}
-                      style={inputStyle}
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="hc-hba1c" style={{ ...labelStyle, fontSize: 12.5 }}>
-                      HbA1c (%):
-                    </label>
-                    <input
-                      id="hc-hba1c"
-                      type="number"
-                      step="0.1"
-                      placeholder="যেমন: 6.4"
-                      value={hba1cVal}
-                      onChange={(e) => setHba1cVal(e.target.value)}
-                      style={inputStyle}
-                    />
-                  </div>
-                </div>
-
-                {diabetesResult.fbsStatus && (
-                  <div
-                    style={{
-                      padding: '8px 12px',
-                      borderRadius: 8,
-                      background: diabetesResult.fbsStatus.bg,
-                      color: diabetesResult.fbsStatus.color,
-                      fontSize: 13,
-                      fontWeight: 700,
-                    }}
-                  >
-                    খালি পেটে সুগার (FBS): {diabetesResult.fbsStatus.label}
-                  </div>
-                )}
-
-                {diabetesResult.hba1cStatus && (
-                  <div
-                    style={{
-                      padding: '8px 12px',
-                      borderRadius: 8,
-                      background: diabetesResult.hba1cStatus.bg,
-                      color: diabetesResult.hba1cStatus.color,
-                      fontSize: 13,
-                      fontWeight: 700,
-                    }}
-                  >
-                    HbA1c স্ট্যাটাস: {diabetesResult.hba1cStatus.label}
-                  </div>
-                )}
-              </div>
-
-              <div className="hc-cta-row">
-                <Link to="/all-doctors" className="hc-btn-primary" style={{ background: '#0e8585' }}>
-                  <Stethoscope size={16} /> ডায়াবেটিস ও হরমোন বিশেষজ্ঞ <ArrowRight size={15} />
-                </Link>
-                <Link to="/diagnostics/biochemistry" className="hc-btn-outline">
-                  <FlaskConical size={15} /> FBS ও HbA1c ল্যাব টেস্ট
-                </Link>
-                <a href="tel:01886776512" className="hc-btn-teal">
-                  <PhoneCall size={15} /> ০১৮৮৬-৭৭৬৫১২
-                </a>
-              </div>
+            <div className="hc-faq-grid">
+              {HEALTH_TOOLS_FAQS.map((item, idx) => {
+                const Icon = item.icon;
+                const tone = faqBadgeStyles[item.tone] || faqBadgeStyles.teal;
+                return (
+                  <article key={idx} className="hc-faq-card">
+                    <div className="hc-faq-q-row">
+                      <span
+                        className="hc-faq-icon"
+                        style={{
+                          background: tone.bg,
+                          color: tone.color,
+                          border: `1px solid ${tone.border}`,
+                        }}
+                      >
+                        <Icon size={18} />
+                      </span>
+                      <h3 className="hc-faq-q">{item.q}</h3>
+                    </div>
+                    <p className="hc-faq-a">{item.a}</p>
+                  </article>
+                );
+              })}
             </div>
-          </div>
-        )}
-
-        {/* Medical Disclaimer */}
-        <div
-          style={{
-            marginTop: 22,
-            background: '#f8fafc',
-            border: '1px solid #e2e8f0',
-            borderRadius: 12,
-            padding: '12px 16px',
-            display: 'flex',
-            alignItems: 'flex-start',
-            gap: 10,
-            fontSize: 13,
-            color: '#475569',
-            lineHeight: 1.55,
-          }}
-        >
-          <Info size={17} color="#12366A" style={{ flexShrink: 0, marginTop: 2 }} />
-          <span>
-            <strong>চিকিৎসা সতর্কতা:</strong> এই হেলথ ক্যালকুলেটরগুলো শুধুমাত্র প্রাথমিক স্বাস্থ্য
-            ধারণার জন্য। সঠিক রোগ নির্ণয়, রিপোর্ট বিশ্লেষণ ও চিকিৎসার জন্য আল-আফিয়াহ হসপিটালের
-            অভিজ্ঞ বিশেষজ্ঞ চিকিৎসকের পরামর্শ নিন।
-          </span>
+          </section>
         </div>
+      </main>
 
-        {/* SEO FAQ Section */}
-        <section style={{ marginTop: 28 }}>
-          <h2 style={{ fontSize: 21, fontWeight: 800, color: '#12366A', marginBottom: 14 }}>
-            সাধারণ জিজ্ঞাসা (FAQ)
-          </h2>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 12 }}>
-            {HEALTH_TOOLS_FAQS.map((item, idx) => (
-              <div
-                key={idx}
-                style={{
-                  background: '#ffffff',
-                  border: '1px solid #d6e6ee',
-                  borderRadius: 14,
-                  padding: '16px 18px',
-                }}
-              >
-                <h3 style={{ margin: '0 0 6px', fontSize: 15.5, fontWeight: 700, color: '#12366A' }}>
-                  {item.q}
-                </h3>
-                <p style={{ margin: 0, fontSize: 13.5, color: '#334155', lineHeight: 1.6 }}>
-                  {item.a}
-                </p>
-              </div>
-            ))}
+      {/* Clean Hospital Footer */}
+      <footer className="hc-footer">
+        <div className="hc-container hc-footer-inner">
+          <div>
+            <div className="hc-footer-brand">আল-আফিয়াহ হসপিটাল অ্যান্ড ডায়াগনস্টিক সেন্টার লিঃ</div>
+            <div className="hc-footer-sub">বাকলিয়া এক্সেস রোড, বাকলিয়া, চট্টগ্রাম • ২৪/৭ জরুরি ও ল্যাব সেবা</div>
           </div>
-        </section>
-      </div>
+          <div className="hc-footer-links">
+            <Link to="/">আজকের ডাক্তার</Link>
+            <Link to="/diagnostics">ডায়াগনস্টিক</Link>
+            <Link to="/services">২৪/৭ জরুরি ও NICU</Link>
+            <a href="tel:01886776512">কল: ০১৮৮৬-৭৭৬৫১২</a>
+          </div>
+        </div>
+      </footer>
+
+      <FullMenuSheet isOpen={menuOpen} onClose={() => setMenuOpen(false)} />
 
       <style>{`
-        .hc-grid {
+        .hc-shell {
+          min-height: 100vh;
+          background: #F8FAFC;
+          color: #1E293B;
+          font-family: 'Hind Siliguri', 'Noto Sans Bengali', system-ui, -apple-system, sans-serif;
+          line-height: 1.6;
+        }
+        .hc-container {
+          max-width: 1160px;
+          margin: 0 auto;
+          padding: 0 20px;
+          box-sizing: border-box;
+        }
+
+        /* 1. Solid Medical Teal Top Bar */
+        .hc-topbar {
+          background: #0D7C73;
+          color: #FFFFFF;
+          font-size: 13px;
+          font-weight: 500;
+        }
+        .hc-topbar-inner {
+          min-height: 40px;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 12px;
+          flex-wrap: wrap;
+          padding-top: 6px;
+          padding-bottom: 6px;
+        }
+        .hc-topbar-left {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          flex-wrap: wrap;
+        }
+        .hc-topbar-item {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+        }
+        .hc-topbar a {
+          color: #FFFFFF;
+          font-weight: 700;
+          text-decoration: none;
+        }
+        .hc-topbar a:hover {
+          text-decoration: underline;
+        }
+        .hc-topbar-divider {
+          opacity: 0.45;
+        }
+
+        /* 2. Clean White Sticky Navbar */
+        .hc-navbar {
+          position: sticky;
+          top: 0;
+          z-index: 90;
+          background: rgba(255, 255, 255, 0.96);
+          backdrop-filter: blur(10px);
+          border-bottom: 1px solid #E2E8F0;
+          box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04);
+        }
+        .hc-navbar-inner {
+          min-height: 70px;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 16px;
+        }
+        .hc-brand {
+          display: inline-flex;
+          align-items: center;
+          gap: 11px;
+          text-decoration: none;
+          min-width: 0;
+        }
+        .hc-brand img {
+          width: 44px;
+          height: 44px;
+          border-radius: 10px;
+          object-fit: contain;
+          flex-shrink: 0;
+        }
+        .hc-brand-name {
+          font-size: 17px;
+          font-weight: 700;
+          color: #0F172A;
+          line-height: 1.25;
+          white-space: nowrap;
+        }
+        .hc-brand-sub {
+          font-size: 12px;
+          font-weight: 500;
+          color: #64748B;
+          line-height: 1.2;
+          white-space: nowrap;
+        }
+        .hc-nav-links {
+          display: flex;
+          align-items: center;
+          gap: 4px;
+        }
+        .hc-nav-link {
+          padding: 8px 12px;
+          border-radius: 10px;
+          font-size: 14px;
+          font-weight: 600;
+          color: #334155;
+          text-decoration: none;
+          white-space: nowrap;
+          transition: all 0.15s ease;
+        }
+        .hc-nav-link:hover {
+          background: #F0FAF9;
+          color: #0D7C73;
+        }
+        .hc-nav-link.is-active {
+          background: #F0FAF9;
+          color: #0D7C73;
+          font-weight: 700;
+        }
+        .hc-nav-actions {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+        }
+        .hc-phone-pill {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          padding: 8px 14px;
+          border-radius: 999px;
+          background: #F0FAF9;
+          border: 1px solid #B9E8E2;
+          color: #0D7C73;
+          font-size: 13.5px;
+          font-weight: 700;
+          text-decoration: none;
+          white-space: nowrap;
+        }
+        .hc-cta-teal {
+          display: inline-flex;
+          align-items: center;
+          gap: 7px;
+          padding: 9px 17px;
+          border-radius: 999px;
+          border: none;
+          background: #0D7C73;
+          color: #FFFFFF;
+          font-size: 14px;
+          font-weight: 700;
+          cursor: pointer;
+          font-family: inherit;
+          white-space: nowrap;
+          box-shadow: 0 6px 16px -4px rgba(13, 124, 115, 0.38);
+          transition: background 0.16s ease;
+        }
+        .hc-cta-teal:hover {
+          background: #0A635C;
+        }
+        .hc-menu-btn {
+          display: none;
+          width: 40px;
+          height: 40px;
+          border-radius: 11px;
+          border: 1px solid #E2E8F0;
+          background: #FFFFFF;
+          color: #0F172A;
+          align-items: center;
+          justify-content: center;
+          cursor: pointer;
+        }
+
+        /* 3. Center-Aligned Mint-to-White Hero */
+        .hc-hero {
+          position: relative;
+          overflow: hidden;
+          background: linear-gradient(180deg, #F0FAF9 0%, #FFFFFF 100%);
+          border-bottom: 1px solid #E2E8F0;
+          padding: 46px 0 66px;
+          text-align: center;
+        }
+        .hc-hero-watermark {
+          position: absolute;
+          pointer-events: none;
+          opacity: 0.045;
+        }
+        .hc-wm-left {
+          width: 170px;
+          height: 170px;
+          left: 4%;
+          top: 12px;
+        }
+        .hc-wm-right {
+          width: 210px;
+          height: 210px;
+          right: 4%;
+          bottom: -24px;
+        }
+        .hc-wm-mid {
+          width: 96px;
+          height: 96px;
+          right: 22%;
+          top: 22px;
+          opacity: 0.04;
+        }
+        .hc-hero-inner {
+          position: relative;
+          z-index: 2;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+        }
+        .hc-hero-badge {
+          display: inline-flex;
+          align-items: center;
+          gap: 7px;
+          padding: 6px 16px;
+          border-radius: 999px;
+          background: #FFFFFF;
+          border: 1px solid #B9E8E2;
+          color: #0D7C73;
+          font-size: 13px;
+          font-weight: 700;
+          box-shadow: 0 4px 12px rgba(13, 124, 115, 0.08);
+          margin-bottom: 16px;
+        }
+        .hc-hero-title {
+          margin: 0;
+          font-size: clamp(26px, 4.2vw, 40px);
+          font-weight: 800;
+          color: #0F172A;
+          line-height: 1.3;
+          letter-spacing: -0.01em;
+        }
+        .hc-hero-subtitle {
+          margin: 12px auto 0;
+          max-width: 680px;
+          font-size: 16px;
+          color: #475569;
+          line-height: 1.65;
+        }
+        .hc-hero-info-pill {
+          margin-top: 20px;
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          padding: 8px 18px;
+          border-radius: 999px;
+          background: #F8FAFC;
+          border: 1px solid #E2E8F0;
+          color: #334155;
+          font-size: 13px;
+          font-weight: 600;
+        }
+
+        /* 4. Floating Tab Switcher + Main Area */
+        .hc-main {
+          padding-bottom: 64px;
+        }
+        .hc-tab-dock {
+          max-width: 820px;
+          margin: -34px auto 28px;
+          position: relative;
+          z-index: 10;
+          background: #FFFFFF;
+          border: 1px solid #E2E8F0;
+          border-radius: 20px;
+          padding: 7px;
+          box-shadow: 0 14px 36px rgba(15, 23, 42, 0.08);
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 6px;
+        }
+        .hc-tab-btn {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 9px;
+          padding: 13px 16px;
+          border-radius: 14px;
+          border: none;
+          background: transparent;
+          color: #334155;
+          font-size: 14.5px;
+          font-weight: 700;
+          cursor: pointer;
+          font-family: inherit;
+          transition: all 0.18s ease;
+        }
+        .hc-tab-btn:hover:not(.is-active) {
+          background: #F8FAFC;
+          color: #0F172A;
+        }
+        .hc-tab-btn.is-active {
+          background: #B8256E;
+          color: #FFFFFF;
+          box-shadow: 0 8px 20px -6px rgba(184, 37, 110, 0.48);
+        }
+
+        /* 5. Equal-Height 2-Column Calculator Cards */
+        .hc-two-col {
           display: grid;
           grid-template-columns: repeat(2, minmax(0, 1fr));
-          gap: 18px;
-          align-items: start;
+          gap: 24px;
+          align-items: stretch;
         }
         .hc-card {
-          background: #ffffff;
-          border: 1px solid #d6e6ee;
-          border-radius: 18px;
-          padding: 20px 22px;
-          box-shadow: 0 8px 24px -12px rgba(18, 54, 106, 0.12);
+          background: #FFFFFF;
+          border: 1px solid #E2E8F0;
+          border-radius: 20px;
+          padding: 26px;
+          box-shadow: 0 10px 30px rgba(0, 0, 0, 0.04);
+          display: flex;
+          flex-direction: column;
+          transition: box-shadow 0.22s ease, border-color 0.22s ease;
         }
-        .hc-card-head {
+        .hc-card-pulse {
+          border-color: #0D7C73;
+          box-shadow: 0 0 0 4px rgba(13, 124, 115, 0.14), 0 14px 36px rgba(15, 23, 42, 0.08);
+        }
+        .hc-card-header {
           display: flex;
           align-items: flex-start;
-          gap: 12px;
-          padding-left: 12px;
-          border-left: 4px solid #12366A;
+          gap: 14px;
+          padding-bottom: 18px;
+          border-bottom: 1px solid #F1F5F9;
+        }
+        .hc-icon-badge {
+          width: 46px;
+          height: 46px;
+          border-radius: 14px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+        }
+        .hc-icon-rose {
+          background: #FDF2F7;
+          color: #B8256E;
+          border: 1px solid #F9D5E5;
+        }
+        .hc-icon-teal {
+          background: #F0FAF9;
+          color: #0D7C73;
+          border: 1px solid #B9E8E2;
         }
         .hc-card-title {
           margin: 0;
-          font-size: 18px;
+          font-size: 19px;
           font-weight: 800;
-          color: #12366A;
-          line-height: 1.25;
+          color: #0F172A;
+          line-height: 1.3;
         }
-        .hc-card-sub {
+        .hc-card-desc {
           margin: 4px 0 0;
-          font-size: 13px;
-          color: #4a5d73;
-          line-height: 1.45;
+          font-size: 13.5px;
+          color: #64748B;
+          line-height: 1.55;
         }
-        .hc-cta-row {
+
+        /* Form Elements */
+        .hc-form-body {
           display: flex;
+          flex-direction: column;
+          gap: 18px;
+          margin-top: 20px;
+          flex: 1;
+        }
+        .hc-field {
+          display: flex;
+          flex-direction: column;
+        }
+        .hc-label {
+          font-size: 14px;
+          font-weight: 700;
+          color: #1E293B;
+          margin-bottom: 7px;
+        }
+        .hc-input-wrap {
+          position: relative;
+        }
+        .hc-input-icon {
+          position: absolute;
+          left: 14px;
+          top: 50%;
+          transform: translateY(-50%);
+          color: #0D7C73;
+          pointer-events: none;
+        }
+        .hc-input {
+          width: 100%;
+          padding: 12px 14px;
+          border-radius: 12px;
+          border: 1.5px solid #E2E8F0;
+          background: #F8FAFC;
+          font-size: 15px;
+          font-weight: 600;
+          color: #0F172A;
+          font-family: inherit;
+          box-sizing: border-box;
+          outline: none;
+          transition: border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+        }
+        .hc-input-with-icon {
+          padding-left: 42px;
+        }
+        .hc-input:focus {
+          background: #FFFFFF;
+          border-color: #0D7C73;
+          box-shadow: 0 0 0 3px rgba(13, 124, 115, 0.12);
+        }
+
+        /* Range Slider */
+        .hc-slider-head {
+          display: flex;
+          align-items: baseline;
+          justify-content: space-between;
+          gap: 10px;
+          margin-bottom: 10px;
+        }
+        .hc-slider-value {
+          font-size: 24px;
+          font-weight: 800;
+          color: #0D7C73;
+          line-height: 1.1;
+          background: #F0FAF9;
+          padding: 4px 14px;
+          border-radius: 10px;
+          border: 1px solid #B9E8E2;
+        }
+        .hc-range {
+          -webkit-appearance: none;
+          appearance: none;
+          width: 100%;
+          height: 8px;
+          border-radius: 999px;
+          outline: none;
+          cursor: pointer;
+        }
+        .hc-range::-webkit-slider-thumb {
+          -webkit-appearance: none;
+          appearance: none;
+          width: 22px;
+          height: 22px;
+          border-radius: 50%;
+          background: #0D7C73;
+          border: 3px solid #FFFFFF;
+          box-shadow: 0 3px 10px rgba(13, 124, 115, 0.42);
+          cursor: pointer;
+        }
+        .hc-range::-moz-range-thumb {
+          width: 22px;
+          height: 22px;
+          border-radius: 50%;
+          background: #0D7C73;
+          border: 3px solid #FFFFFF;
+          box-shadow: 0 3px 10px rgba(13, 124, 115, 0.42);
+          cursor: pointer;
+        }
+        .hc-slider-ticks {
+          display: flex;
+          justify-content: space-between;
+          font-size: 12.5px;
+          color: #64748B;
+          font-weight: 600;
+          margin-top: 8px;
+        }
+        .hc-tick-mid {
+          color: #0D7C73;
+          font-weight: 700;
+        }
+
+        .hc-btn-calc-teal {
+          width: 100%;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+          padding: 13px 18px;
+          border-radius: 13px;
+          border: none;
+          background: #0D7C73;
+          color: #FFFFFF;
+          font-size: 15px;
+          font-weight: 700;
+          cursor: pointer;
+          font-family: inherit;
+          box-shadow: 0 8px 20px -6px rgba(13, 124, 115, 0.45);
+          transition: background 0.16s ease, transform 0.12s ease;
+        }
+        .hc-btn-calc-teal:hover {
+          background: #0A635C;
+        }
+        .hc-btn-calc-teal:active {
+          transform: scale(0.99);
+        }
+
+        .hc-pink-alert {
+          margin-top: auto;
+          background: #FDF2F7;
+          border: 1px solid #F9D5E5;
+          border-radius: 14px;
+          padding: 14px 16px;
+          display: flex;
+          align-items: flex-start;
+          gap: 11px;
+          font-size: 13.5px;
+          color: #831843;
+          line-height: 1.6;
+        }
+
+        /* Unit Toggle & Inline Pairs */
+        .hc-unit-toggle {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 8px;
+          background: #F1F5F9;
+          padding: 4px;
+          border-radius: 12px;
+        }
+        .hc-unit-btn {
+          padding: 9px 12px;
+          border-radius: 9px;
+          border: none;
+          background: transparent;
+          color: #475569;
+          font-size: 13.5px;
+          font-weight: 700;
+          cursor: pointer;
+          font-family: inherit;
+          transition: all 0.15s ease;
+        }
+        .hc-unit-btn.is-active {
+          background: #FFFFFF;
+          color: #0D7C73;
+          box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+        }
+        .hc-inline-2 {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 12px;
+        }
+
+        /* Right Result Display */
+        .hc-result-stack {
+          display: flex;
+          flex-direction: column;
+          gap: 16px;
+          flex: 1;
+        }
+        .hc-edd-box {
+          background: #FDF2F7;
+          border: 1px solid #F9D5E5;
+          border-radius: 16px;
+          padding: 18px 20px;
+          text-align: center;
+        }
+        .hc-edd-kicker {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          font-size: 13px;
+          font-weight: 700;
+          color: #9D174D;
+        }
+        .hc-edd-date {
+          font-size: clamp(22px, 3vw, 29px);
+          font-weight: 800;
+          color: #B8256E;
+          line-height: 1.3;
+          margin-top: 6px;
+        }
+        .hc-stat-pair {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 12px;
+        }
+        .hc-stat-tile {
+          background: #F8FAFC;
+          border: 1px solid #E2E8F0;
+          border-radius: 14px;
+          padding: 13px 15px;
+          display: flex;
+          flex-direction: column;
+          gap: 3px;
+        }
+        .hc-stat-label {
+          font-size: 12.5px;
+          font-weight: 600;
+          color: #64748B;
+        }
+        .hc-stat-val {
+          font-size: 17px;
+          font-weight: 800;
+          color: #0F172A;
+          line-height: 1.3;
+        }
+        .hc-stat-teal {
+          color: #0D7C73;
+        }
+
+        /* Sleek 3-Step Trimester Bar */
+        .hc-trimester-wrap {
+          background: #F8FAFC;
+          border: 1px solid #E2E8F0;
+          border-radius: 14px;
+          padding: 14px 16px;
+        }
+        .hc-trimester-top {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 8px;
+          margin-bottom: 11px;
+        }
+        .hc-trimester-title {
+          font-size: 13.5px;
+          font-weight: 700;
+          color: #0F172A;
+        }
+        .hc-trimester-pct {
+          font-size: 12.5px;
+          font-weight: 700;
+          color: #B8256E;
+          background: #FDF2F7;
+          padding: 2px 10px;
+          border-radius: 999px;
+        }
+        .hc-trimester-steps {
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 8px;
+        }
+        .hc-tri-col {
+          display: flex;
+          flex-direction: column;
+          gap: 4px;
+        }
+        .hc-tri-track {
+          height: 8px;
+          border-radius: 999px;
+          background: #E2E8F0;
+          overflow: hidden;
+        }
+        .hc-tri-fill {
+          height: 100%;
+          border-radius: 999px;
+          transition: width 0.3s ease;
+        }
+        .hc-tri-label {
+          font-size: 12px;
+          font-weight: 700;
+          color: #475569;
+        }
+        .hc-tri-label.is-current {
+          color: #B8256E;
+        }
+        .hc-tri-sub {
+          font-size: 11px;
+          color: #64748B;
+        }
+
+        /* Medical Advice Box (#F0F9FF) */
+        .hc-advice-box {
+          background: #F0F9FF;
+          border: 1px solid #BAE6FD;
+          border-left: 4px solid #0D7C73;
+          border-radius: 12px;
+          padding: 14px 16px;
+        }
+        .hc-advice-title {
+          display: inline-flex;
+          align-items: center;
+          gap: 7px;
+          font-size: 14px;
+          font-weight: 800;
+          color: #0F172A;
+          margin-bottom: 5px;
+        }
+        .hc-advice-text {
+          margin: 0 0 8px;
+          font-size: 13.5px;
+          color: #334155;
+          line-height: 1.6;
+        }
+        .hc-advice-tests {
+          font-size: 13px;
+          color: #0D7C73;
+          line-height: 1.5;
+        }
+
+        /* Vertically Stacked Full-Width Action Buttons */
+        .hc-actions-stack {
+          margin-top: auto;
+          display: flex;
+          flex-direction: column;
+          gap: 10px;
+          padding-top: 4px;
+        }
+        .hc-btn-magenta-full,
+        .hc-btn-teal-full,
+        .hc-btn-teal-outline-full,
+        .hc-btn-soft-gray-full {
+          width: 100%;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+          padding: 12.5px 18px;
+          border-radius: 13px;
+          font-size: 14.5px;
+          font-weight: 700;
+          text-decoration: none;
+          box-sizing: border-box;
+          transition: all 0.16s ease;
+        }
+        .hc-btn-magenta-full {
+          background: #B8256E;
+          color: #FFFFFF;
+          box-shadow: 0 8px 20px -6px rgba(184, 37, 110, 0.45);
+        }
+        .hc-btn-magenta-full:hover {
+          background: #9B1D5B;
+        }
+        .hc-btn-teal-full {
+          background: #0D7C73;
+          color: #FFFFFF;
+          box-shadow: 0 8px 20px -6px rgba(13, 124, 115, 0.45);
+        }
+        .hc-btn-teal-full:hover {
+          background: #0A635C;
+        }
+        .hc-btn-teal-outline-full {
+          background: #FFFFFF;
+          border: 1.5px solid #0D7C73;
+          color: #0D7C73;
+        }
+        .hc-btn-teal-outline-full:hover {
+          background: #F0FAF9;
+        }
+        .hc-btn-soft-gray-full {
+          background: #F1F5F9;
+          border: 1px solid #E2E8F0;
+          color: #1E293B;
+        }
+        .hc-btn-soft-gray-full:hover {
+          background: #E2E8F0;
+        }
+
+        .hc-empty-state {
+          padding: 40px 20px;
+          text-align: center;
+          color: #64748B;
+          font-size: 14.5px;
+        }
+
+        /* Disclaimer */
+        .hc-disclaimer {
+          margin-top: 24px;
+          background: #FFFFFF;
+          border: 1px solid #E2E8F0;
+          border-radius: 16px;
+          padding: 14px 18px;
+          display: flex;
+          align-items: flex-start;
+          gap: 11px;
+          font-size: 13.5px;
+          color: #475569;
+          line-height: 1.6;
+        }
+
+        /* 6. Spacious 2x2 FAQ Grid */
+        .hc-faq-section {
+          margin-top: 44px;
+        }
+        .hc-faq-header {
+          text-align: center;
+          margin-bottom: 24px;
+        }
+        .hc-faq-kicker {
+          display: inline-block;
+          font-size: 12.5px;
+          font-weight: 700;
+          color: #0D7C73;
+          background: #F0FAF9;
+          border: 1px solid #B9E8E2;
+          padding: 4px 13px;
+          border-radius: 999px;
+          margin-bottom: 8px;
+        }
+        .hc-faq-heading {
+          margin: 0;
+          font-size: clamp(22px, 3vw, 28px);
+          font-weight: 800;
+          color: #0F172A;
+          line-height: 1.3;
+        }
+        .hc-faq-grid {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 20px;
+        }
+        .hc-faq-card {
+          background: #FFFFFF;
+          border: 1px solid #E2E8F0;
+          border-radius: 18px;
+          padding: 24px;
+          box-shadow: 0 10px 30px rgba(0, 0, 0, 0.04);
+        }
+        .hc-faq-q-row {
+          display: flex;
+          align-items: flex-start;
+          gap: 13px;
+          margin-bottom: 10px;
+        }
+        .hc-faq-icon {
+          width: 38px;
+          height: 38px;
+          border-radius: 11px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+        }
+        .hc-faq-q {
+          margin: 0;
+          font-size: 16px;
+          font-weight: 700;
+          color: #0F172A;
+          line-height: 1.4;
+          padding-top: 2px;
+        }
+        .hc-faq-a {
+          margin: 0;
+          font-size: 14px;
+          color: #475569;
+          line-height: 1.65;
+        }
+
+        /* Footer */
+        .hc-footer {
+          background: #0F172A;
+          color: #E2E8F0;
+          border-top: 4px solid #0D7C73;
+          padding: 26px 0;
+        }
+        .hc-footer-inner {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 16px;
           flex-wrap: wrap;
-          gap: 9px;
-          padding-top: 6px;
         }
-        .hc-btn-primary {
-          display: inline-flex;
-          align-items: center;
-          gap: 6px;
-          padding: 10px 16px;
-          border-radius: 10px;
-          background: #12366A;
-          color: #ffffff;
-          font-size: 13.5px;
+        .hc-footer-brand {
+          font-size: 16px;
           font-weight: 700;
+          color: #FFFFFF;
+        }
+        .hc-footer-sub {
+          font-size: 13px;
+          color: #94A3B8;
+          margin-top: 3px;
+        }
+        .hc-footer-links {
+          display: flex;
+          align-items: center;
+          gap: 16px;
+          flex-wrap: wrap;
+        }
+        .hc-footer-links a {
+          color: #CBD5E1;
+          font-size: 13.5px;
+          font-weight: 600;
           text-decoration: none;
         }
-        .hc-btn-outline {
-          display: inline-flex;
-          align-items: center;
-          gap: 6px;
-          padding: 10px 14px;
-          border-radius: 10px;
-          background: #f5fafa;
-          border: 1.5px solid #cbd5e1;
-          color: #12366A;
-          font-size: 13.5px;
-          font-weight: 700;
-          text-decoration: none;
+        .hc-footer-links a:hover {
+          color: #5EEAD4;
         }
-        .hc-btn-teal {
-          display: inline-flex;
-          align-items: center;
-          gap: 6px;
-          padding: 10px 14px;
-          border-radius: 10px;
-          background: #16A6A6;
-          color: #ffffff;
-          font-size: 13.5px;
-          font-weight: 700;
-          text-decoration: none;
+
+        /* Responsive Breakpoints */
+        @media (max-width: 1024px) {
+          .hc-nav-links,
+          .hc-phone-pill {
+            display: none;
+          }
+          .hc-menu-btn {
+            display: inline-flex;
+          }
         }
-        @media (max-width: 820px) {
-          .hc-grid {
+        @media (max-width: 860px) {
+          .hc-two-col,
+          .hc-faq-grid {
             grid-template-columns: 1fr;
           }
+          .hc-tab-dock {
+            grid-template-columns: 1fr;
+            margin-top: -28px;
+          }
+          .hc-topbar-address,
+          .hc-topbar-divider {
+            display: none;
+          }
+        }
+        @media (max-width: 600px) {
+          .hc-container {
+            padding: 0 14px;
+          }
+          .hc-hero {
+            padding: 32px 0 52px;
+          }
           .hc-card {
-            padding: 16px;
+            padding: 18px;
+            border-radius: 16px;
+          }
+          .hc-faq-card {
+            padding: 18px;
+          }
+          .hc-brand-name {
+            font-size: 15px;
+          }
+          .hc-cta-teal {
+            padding: 8px 13px;
+            font-size: 13px;
+          }
+          .hc-stat-pair {
+            grid-template-columns: 1fr;
           }
         }
       `}</style>
-    </DiagnosticLayout>
+    </div>
   );
 }
