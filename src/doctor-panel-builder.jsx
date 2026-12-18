@@ -86,7 +86,7 @@ import { DPB_CSS } from './dpb/dpb.css.js';
 import Header from './dpb/Header';
 import DoctorEntry from './dpb/DoctorEntry';
 import LazyHospitalMap from './dpb/LazyHospitalMap';
-import HospitalServicesShowcase, { EmergencyQuickStrip } from './components/HospitalServicesShowcase';
+import { EmergencyQuickStrip } from './components/HospitalServicesShowcase';
 import {
   uid,
   buildBookingUrl,
@@ -2849,7 +2849,6 @@ export default function DoctorPanelBuilder() {
             footer={footer}
             user={user}
           />
-          <HospitalServicesShowcase />
         </>
       )}
 

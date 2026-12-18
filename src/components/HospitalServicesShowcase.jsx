@@ -1,10 +1,12 @@
 // src/components/HospitalServicesShowcase.jsx
 // ==================================================
-// 🏥 Homepage Signature Hospital Services Spotlight (No Online Booking)
+// 🏥 Option 1: Slim 3-Card Quick Highlight Strip + Click-to-Open Detail Modal
 // ==================================================
-// ✅ Strictly .no-print & outside poster ref — NEVER appears in Print/PNG/PDF
-// ✅ Direct Call (01886-776513 / 01898-792305), WhatsApp Info & Google Maps Route
+// ✅ Sits cleanly right ABOVE the Doctors Panel (~72px desktop · horizontal swipe on mobile)
+// ✅ Strictly .no-print & data-html2canvas-ignore — NEVER appears in Print / PDF / PNG
+// ✅ ZERO online booking forms — Direct Call (01886-776513 / 01898-792305), WhatsApp & Map
 // ==================================================
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import {
   PhoneCall,
@@ -15,6 +17,8 @@ import {
   Baby,
   Siren,
   CheckCircle2,
+  X,
+  Stethoscope,
 } from 'lucide-react';
 import {
   SIGNATURE_HOSPITAL_SERVICES,
@@ -22,424 +26,496 @@ import {
   HOSPITAL_WHATSAPP_SERVICE,
 } from '../data/hospitalServicesData';
 
-const ICON_BY_ID = {
-  'emergency-24-7': Siren,
-  'maternal-women-care': ShieldCheck,
-  'modern-nicu-unit': Baby,
+const CARD_META = {
+  'emergency-24-7': {
+    Icon: Siren,
+    eyebrow: 'খোলা আছে · ২৪ ঘণ্টা',
+    subtitle: 'নারী-পুরুষ পৃথক · ০১৮৮৬-৭৭৬৫১৩',
+    bg: 'linear-gradient(135deg, #fef2f2 0%, #ffffff 65%)',
+    border: '#fecaca',
+    iconBg: 'linear-gradient(135deg, #991b1b 0%, #dc2626 100%)',
+    eyebrowColor: '#b91c1c',
+    pulse: true,
+  },
+  'maternal-women-care': {
+    Icon: ShieldCheck,
+    eyebrow: 'সম্পূর্ণ পর্দার সাথে',
+    subtitle: 'নরমাল ও সিজারিয়ান ডেলিভারি',
+    bg: 'linear-gradient(135deg, #fdf2f8 0%, #ffffff 65%)',
+    border: '#fbcfe8',
+    iconBg: 'linear-gradient(135deg, #6b21a8 0%, #9d174d 100%)',
+    eyebrowColor: '#9d174d',
+    pulse: false,
+  },
+  'modern-nicu-unit': {
+    Icon: Baby,
+    eyebrow: 'নবজাতকের নিবিড় পরিচর্যা',
+    subtitle: 'ইনকিউবেটর ও ৩৬০° ফটোথেরাপি',
+    bg: 'linear-gradient(135deg, #ecfdf8 0%, #ffffff 65%)',
+    border: '#b8ece0',
+    iconBg: 'linear-gradient(135deg, #1c5fa8 0%, #0d9488 100%)',
+    eyebrowColor: '#0f766e',
+    pulse: false,
+  },
 };
 
 export function EmergencyQuickStrip() {
+  const [activeService, setActiveService] = useState(null);
+
+  useEffect(() => {
+    if (!activeService) return undefined;
+    const onKey = (e) => {
+      if (e.key === 'Escape') setActiveService(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [activeService]);
+
   return (
-    <div className="no-print hss-strip-wrap" data-html2canvas-ignore="true">
+    <div className="no-print hss-strip-root" data-html2canvas-ignore="true">
       <style>{`
-        .hss-strip-wrap {
+        .hss-strip-root {
           max-width: 1000px;
           margin: 12px auto 0;
           padding: 0 20px;
           box-sizing: border-box;
+          font-family: 'Hind Siliguri', 'Noto Sans Bengali', Arial, sans-serif;
         }
-        .hss-strip {
+        .hss-strip-meta {
           display: flex;
           align-items: center;
           justify-content: space-between;
           gap: 10px;
-          flex-wrap: wrap;
-          padding: 9px 14px;
-          border-radius: 13px;
-          background: linear-gradient(90deg, #fef2f2 0%, #eff6ff 55%, #ecfdf8 100%);
-          border: 1px solid #dbeafe;
-          box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
-          font-family: 'Hind Siliguri', 'Noto Sans Bengali', Arial, sans-serif;
+          margin-bottom: 8px;
         }
-        .hss-strip-left {
-          display: flex;
+        .hss-strip-label {
+          display: inline-flex;
           align-items: center;
-          gap: 8px;
-          flex-wrap: wrap;
-          font-size: 13.5px;
-          font-weight: 700;
-          color: #0f172a;
+          gap: 7px;
+          font-size: 12.5px;
+          font-weight: 800;
+          color: #475569;
         }
-        .hss-pulse-dot {
-          width: 9px;
-          height: 9px;
+        .hss-strip-swipe-hint {
+          display: none;
+          font-size: 11.5px;
+          font-weight: 700;
+          color: #0f766e;
+        }
+        .hss-strip-all-link {
+          display: inline-flex;
+          align-items: center;
+          gap: 4px;
+          font-size: 12.5px;
+          font-weight: 700;
+          color: #1c5fa8;
+          text-decoration: none;
+        }
+        .hss-strip-all-link:hover {
+          text-decoration: underline;
+        }
+        .hss-pulse {
+          width: 8px;
+          height: 8px;
           border-radius: 50%;
           background: #dc2626;
           box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.55);
-          animation: hssPulse 1.8s infinite;
+          animation: hssPulseDot 1.8s infinite;
           flex-shrink: 0;
         }
-        @keyframes hssPulse {
+        @keyframes hssPulseDot {
           0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.55); }
           70% { box-shadow: 0 0 0 7px rgba(220, 38, 38, 0); }
           100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); }
         }
-        .hss-strip-actions {
+        .hss-cards-track {
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 10px;
+        }
+        .hss-cards-track::-webkit-scrollbar { display: none; }
+        .hss-mini-card {
           display: flex;
           align-items: center;
-          gap: 8px;
-          flex-wrap: wrap;
+          gap: 11px;
+          padding: 11px 12px;
+          border-radius: 15px;
+          border: 1.5px solid #e2e8f0;
+          text-align: left;
+          cursor: pointer;
+          font-family: inherit;
+          width: 100%;
+          box-sizing: border-box;
+          box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+          transition: transform 0.16s ease, box-shadow 0.16s ease;
         }
-        .hss-strip-link {
+        .hss-mini-card:hover {
+          transform: translateY(-2px);
+          box-shadow: 0 8px 20px -8px rgba(15, 23, 42, 0.16);
+        }
+        .hss-mini-icon {
+          width: 42px;
+          height: 42px;
+          border-radius: 12px;
+          color: #ffffff;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+          box-shadow: 0 4px 10px -3px rgba(15, 23, 42, 0.25);
+        }
+        .hss-mini-text {
+          flex: 1;
+          min-width: 0;
+        }
+        .hss-mini-eyebrow {
           display: inline-flex;
           align-items: center;
           gap: 5px;
-          padding: 5px 11px;
-          border-radius: 999px;
-          font-size: 12.5px;
-          font-weight: 700;
-          text-decoration: none;
+          font-size: 11px;
+          font-weight: 800;
+          line-height: 1.2;
+        }
+        .hss-mini-title {
+          font-size: 14px;
+          font-weight: 800;
+          color: #0f172a;
+          line-height: 1.25;
+          margin-top: 2px;
           white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
         }
-        .hss-strip-link.call {
-          background: #dc2626;
-          color: #ffffff;
+        .hss-mini-sub {
+          font-size: 11.5px;
+          font-weight: 600;
+          color: #475569;
+          margin-top: 1px;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
         }
-        .hss-strip-link.more {
+        .hss-mini-arrow {
+          flex-shrink: 0;
+          transition: transform 0.16s ease;
+        }
+        .hss-mini-card:hover .hss-mini-arrow {
+          transform: translateX(3px);
+        }
+
+        /* Quick Detail Modal */
+        .hss-modal-overlay {
+          position: fixed;
+          inset: 0;
+          z-index: 1200;
+          background: rgba(15, 23, 42, 0.6);
+          backdrop-filter: blur(4px);
+          -webkit-backdrop-filter: blur(4px);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 14px;
+        }
+        .hss-modal-card {
           background: #ffffff;
-          color: #1c5fa8;
-          border: 1px solid #bfdbfe;
+          width: 100%;
+          max-width: 540px;
+          max-height: 88vh;
+          border-radius: 20px;
+          overflow: hidden;
+          display: flex;
+          flex-direction: column;
+          box-shadow: 0 24px 60px rgba(15, 23, 42, 0.34);
+          font-family: 'Hind Siliguri', 'Noto Sans Bengali', Arial, sans-serif;
         }
-        @media (max-width: 640px) {
-          .hss-strip-wrap { padding: 0 10px; margin-top: 8px; }
-          .hss-strip { padding: 9px 11px; gap: 8px; }
-          .hss-strip-left { font-size: 12.5px; }
+        .hss-modal-head {
+          padding: 20px 22px 18px;
+          color: #ffffff;
+          display: flex;
+          align-items: flex-start;
+          justify-content: space-between;
+          gap: 12px;
+        }
+        .hss-modal-body {
+          padding: 18px 20px 20px;
+          overflow-y: auto;
+          display: flex;
+          flex-direction: column;
+          gap: 14px;
+        }
+        .hss-modal-grid {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 8px;
+        }
+        @media (max-width: 768px) {
+          .hss-strip-root { padding: 0 10px; margin-top: 8px; }
+          .hss-strip-all-link { display: none; }
+          .hss-strip-swipe-hint { display: inline-block; }
+          .hss-cards-track {
+            display: flex;
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+            scroll-snap-type: x mandatory;
+            padding-bottom: 4px;
+          }
+          .hss-mini-card {
+            min-width: 252px;
+            flex: 0 0 auto;
+            scroll-snap-align: start;
+          }
+        }
+        @media (max-width: 520px) {
+          .hss-modal-grid { grid-template-columns: 1fr; }
+          .hss-modal-head { padding: 16px 16px 14px; }
+          .hss-modal-body { padding: 14px 16px 16px; }
         }
       `}</style>
-      <div className="hss-strip">
-        <div className="hss-strip-left">
-          <span className="hss-pulse-dot" aria-hidden="true" />
-          <span>২৪/৭ ইমার্জেন্সি ও আধুনিক NICU চালু</span>
-          <span style={{ color: '#cbd5e1' }}>·</span>
-          <span style={{ color: '#9d174d' }}>সম্পূর্ণ পর্দায় মা ও নারী স্বাস্থ্যসেবা</span>
-        </div>
-        <div className="hss-strip-actions">
-          <a href="tel:01886776513" className="hss-strip-link call">
-            <PhoneCall size={12} /> ০১৮৮৬-৭৭৬৫১৩
-          </a>
-          <Link to="/services" className="hss-strip-link more">
-            বিস্তারিত দেখুন <ArrowRight size={12} />
-          </Link>
-        </div>
+
+      <div className="hss-strip-meta">
+        <span className="hss-strip-label">
+          <span className="hss-pulse" aria-hidden="true" />
+          আমাদের বিশেষায়িত ২৪/৭ হাসপাতাল সেবা — ক্লিক করে বিস্তারিত দেখুন
+        </span>
+        <Link to="/services" className="hss-strip-all-link">
+          সব বিস্তারিত <ArrowRight size={13} />
+        </Link>
+        <span className="hss-strip-swipe-hint">← সোয়াইপ করুন →</span>
       </div>
+
+      <div className="hss-cards-track">
+        {SIGNATURE_HOSPITAL_SERVICES.map((svc) => {
+          const meta = CARD_META[svc.id] || CARD_META['emergency-24-7'];
+          const Icon = meta.Icon;
+          return (
+            <button
+              key={svc.id}
+              type="button"
+              className="hss-mini-card"
+              onClick={() => setActiveService(svc)}
+              style={{ background: meta.bg, borderColor: meta.border }}
+            >
+              <div className="hss-mini-icon" style={{ background: meta.iconBg }}>
+                <Icon size={20} />
+              </div>
+              <div className="hss-mini-text">
+                <div className="hss-mini-eyebrow" style={{ color: meta.eyebrowColor }}>
+                  {meta.pulse && <span className="hss-pulse" style={{ width: 6, height: 6 }} />}
+                  <span>{meta.eyebrow}</span>
+                </div>
+                <div className="hss-mini-title">{svc.shortTitle}</div>
+                <div className="hss-mini-sub">{meta.subtitle}</div>
+              </div>
+              <ArrowRight size={16} color={meta.eyebrowColor} className="hss-mini-arrow" />
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Quick Detail Popup Modal (No Online Booking Form — Direct Call / WhatsApp / Map) */}
+      {activeService && (
+        <div
+          className="hss-modal-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-label={activeService.title}
+          onClick={() => setActiveService(null)}
+        >
+          <div className="hss-modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="hss-modal-head" style={{ background: activeService.gradient }}>
+              <div style={{ minWidth: 0 }}>
+                <span
+                  style={{
+                    display: 'inline-block',
+                    fontSize: 11.5,
+                    fontWeight: 700,
+                    padding: '3px 10px',
+                    borderRadius: 999,
+                    background: 'rgba(255,255,255,0.2)',
+                    marginBottom: 8,
+                  }}
+                >
+                  {activeService.badge}
+                </span>
+                <h3 style={{ margin: 0, fontSize: 18.5, fontWeight: 800, color: '#ffffff', lineHeight: 1.3 }}>
+                  {activeService.title}
+                </h3>
+                <p style={{ margin: '4px 0 0', fontSize: 12.5, color: 'rgba(255,255,255,0.9)', lineHeight: 1.5 }}>
+                  {activeService.tagline}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveService(null)}
+                aria-label="বন্ধ করুন"
+                style={{
+                  width: 34,
+                  height: 34,
+                  borderRadius: 10,
+                  border: 'none',
+                  background: 'rgba(255,255,255,0.2)',
+                  color: '#ffffff',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer',
+                  flexShrink: 0,
+                }}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="hss-modal-body">
+              <div className="hss-modal-grid">
+                {activeService.features.map((feat) => (
+                  <div
+                    key={feat}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'flex-start',
+                      gap: 7,
+                      padding: '9px 11px',
+                      borderRadius: 11,
+                      background: activeService.softBg,
+                      border: `1px solid ${activeService.border}`,
+                      fontSize: 13,
+                      fontWeight: 600,
+                      color: '#0f172a',
+                      lineHeight: 1.45,
+                    }}
+                  >
+                    <CheckCircle2
+                      size={15}
+                      color={activeService.accent}
+                      style={{ flexShrink: 0, marginTop: 2 }}
+                    />
+                    <span>{feat}</span>
+                  </div>
+                ))}
+              </div>
+
+              <div
+                style={{
+                  paddingTop: 12,
+                  borderTop: '1px solid #e2e8f0',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 8,
+                }}
+              >
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                  <a
+                    href="tel:01886776513"
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 6,
+                      padding: '11px 12px',
+                      borderRadius: 11,
+                      background: activeService.accent,
+                      color: '#ffffff',
+                      fontSize: 13.5,
+                      fontWeight: 700,
+                      textDecoration: 'none',
+                    }}
+                  >
+                    <PhoneCall size={14} /> ০১৮৮৬-৭৭৬৫১৩
+                  </a>
+                  <a
+                    href="tel:01898792305"
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 6,
+                      padding: '11px 12px',
+                      borderRadius: 11,
+                      background: '#f8fafc',
+                      border: '1.5px solid #cbd5e1',
+                      color: '#0f172a',
+                      fontSize: 13.5,
+                      fontWeight: 700,
+                      textDecoration: 'none',
+                    }}
+                  >
+                    <PhoneCall size={14} color={activeService.accent} /> ০১৮৯৮-৭৯২৩০৫
+                  </a>
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                  <a
+                    href={`https://wa.me/${HOSPITAL_WHATSAPP_SERVICE}?text=${encodeURIComponent(
+                      activeService.whatsappText
+                    )}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 6,
+                      padding: '10px 10px',
+                      borderRadius: 11,
+                      background: '#f0fdf4',
+                      border: '1px solid #bbf7d0',
+                      color: '#15803d',
+                      fontSize: 13,
+                      fontWeight: 700,
+                      textDecoration: 'none',
+                    }}
+                  >
+                    <MessageCircle size={14} /> WhatsApp তথ্য
+                  </a>
+                  <a
+                    href={HOSPITAL_MAPS_DIRECTIONS_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 6,
+                      padding: '10px 10px',
+                      borderRadius: 11,
+                      background: '#eef5fc',
+                      border: '1px solid #c8def5',
+                      color: '#1c5fa8',
+                      fontSize: 13,
+                      fontWeight: 700,
+                      textDecoration: 'none',
+                    }}
+                  >
+                    <MapPin size={14} /> গুগল ম্যাপ রুট
+                  </a>
+                </div>
+
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, paddingTop: 4, flexWrap: 'wrap' }}>
+                  <Link
+                    to={activeService.relatedDoctorLink}
+                    onClick={() => setActiveService(null)}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12.5, fontWeight: 700, color: '#475569', textDecoration: 'none' }}
+                  >
+                    <Stethoscope size={14} color="#1c5fa8" /> {activeService.relatedDoctorLabel}
+                  </Link>
+                  <Link
+                    to={`/services#${activeService.id}`}
+                    onClick={() => setActiveService(null)}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12.5, fontWeight: 700, color: '#0d9488', textDecoration: 'none' }}
+                  >
+                    সম্পূর্ণ পেজ দেখুন <ArrowRight size={13} />
+                  </Link>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
 
-export default function HospitalServicesShowcase() {
-  return (
-    <section
-      className="no-print hss-root"
-      data-html2canvas-ignore="true"
-      aria-label="আল-আফিয়াহ বিশেষ হাসপাতাল সেবাসমূহ"
-    >
-      <style>{`
-        .hss-root {
-          max-width: 1000px;
-          margin: 4px auto 28px;
-          padding: 0 20px;
-          box-sizing: border-box;
-          font-family: 'Hind Siliguri', 'Noto Sans Bengali', Arial, sans-serif;
-        }
-        .hss-box {
-          background: #ffffff;
-          border: 1px solid #e2e8f0;
-          border-radius: 18px;
-          padding: 24px 22px;
-          box-shadow: 0 4px 22px rgba(15, 23, 42, 0.06);
-        }
-        .hss-head {
-          display: flex;
-          align-items: flex-end;
-          justify-content: space-between;
-          gap: 14px;
-          flex-wrap: wrap;
-          margin-bottom: 18px;
-        }
-        .hss-kicker {
-          display: inline-flex;
-          align-items: center;
-          gap: 6px;
-          padding: 3px 11px;
-          border-radius: 999px;
-          background: #eef5fc;
-          border: 1px solid #c8def5;
-          color: #1c5fa8;
-          font-size: 12px;
-          font-weight: 700;
-          margin-bottom: 6px;
-        }
-        .hss-head h2 {
-          font-size: 22px;
-          font-weight: 800;
-          color: #0f172a;
-          line-height: 1.3;
-          margin: 0 !important;
-        }
-        .hss-head p {
-          font-size: 13.5px;
-          color: #64748b;
-          margin-top: 4px !important;
-        }
-        .hss-all-btn {
-          display: inline-flex;
-          align-items: center;
-          gap: 6px;
-          padding: 8px 14px;
-          border-radius: 10px;
-          border: 1.5px solid #cbd5e1;
-          background: #f8fafc;
-          color: #0f172a;
-          font-size: 13px;
-          font-weight: 700;
-          text-decoration: none;
-          white-space: nowrap;
-        }
-        .hss-all-btn:hover {
-          border-color: #1c5fa8;
-          color: #1c5fa8;
-          background: #eef5fc;
-        }
-        .hss-grid {
-          display: grid;
-          grid-template-columns: repeat(3, minmax(0, 1fr));
-          gap: 16px;
-        }
-        .hss-card {
-          background: #ffffff;
-          border: 1.5px solid #e2e8f0;
-          border-radius: 16px;
-          overflow: hidden;
-          display: flex;
-          flex-direction: column;
-          justify-content: space-between;
-          transition: transform 0.2s ease, box-shadow 0.2s ease;
-        }
-        .hss-card:hover {
-          transform: translateY(-3px);
-          box-shadow: 0 12px 26px -10px rgba(15, 23, 42, 0.14);
-        }
-        .hss-card-top {
-          padding: 16px 16px 14px;
-          color: #ffffff;
-        }
-        .hss-card-badge {
-          display: inline-flex;
-          align-items: center;
-          gap: 6px;
-          padding: 3px 10px;
-          border-radius: 999px;
-          background: rgba(255, 255, 255, 0.18);
-          border: 1px solid rgba(255, 255, 255, 0.28);
-          font-size: 11.5px;
-          font-weight: 700;
-          margin-bottom: 10px;
-        }
-        .hss-card-top h3 {
-          font-size: 17.5px;
-          font-weight: 800;
-          color: #ffffff;
-          line-height: 1.3;
-          margin: 0 !important;
-        }
-        .hss-card-top p {
-          font-size: 12.5px;
-          color: rgba(255, 255, 255, 0.9);
-          margin-top: 4px !important;
-          line-height: 1.45;
-        }
-        .hss-card-body {
-          padding: 14px 16px 16px;
-          display: flex;
-          flex-direction: column;
-          justify-content: space-between;
-          gap: 14px;
-          flex: 1;
-        }
-        .hss-list {
-          list-style: none;
-          padding: 0;
-          margin: 0;
-          display: flex;
-          flex-direction: column;
-          gap: 7px;
-        }
-        .hss-list li {
-          display: flex;
-          align-items: flex-start;
-          gap: 7px;
-          font-size: 13px;
-          color: #334155;
-          line-height: 1.45;
-        }
-        .hss-card-actions {
-          display: flex;
-          flex-direction: column;
-          gap: 7px;
-          padding-top: 10px;
-          border-top: 1px solid #f1f5f9;
-        }
-        .hss-btn-call {
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          gap: 6px;
-          padding: 9px 12px;
-          border-radius: 10px;
-          color: #ffffff;
-          font-size: 13.5px;
-          font-weight: 700;
-          text-decoration: none;
-        }
-        .hss-sub-row {
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-          gap: 6px;
-        }
-        .hss-btn-sub {
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          gap: 5px;
-          padding: 7px 8px;
-          border-radius: 9px;
-          font-size: 12px;
-          font-weight: 700;
-          text-decoration: none;
-          border: 1px solid #e2e8f0;
-          background: #f8fafc;
-          color: #1e293b;
-        }
-        .hss-btn-sub.wa {
-          background: #f0fdf4;
-          border-color: #bbf7d0;
-          color: #15803d;
-        }
-        .hss-map-bar {
-          margin-top: 16px;
-          padding: 12px 15px;
-          border-radius: 12px;
-          background: #f8fafc;
-          border: 1px solid #e2e8f0;
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 10px;
-          flex-wrap: wrap;
-          font-size: 13px;
-          color: #334155;
-        }
-        @media (max-width: 900px) {
-          .hss-grid { grid-template-columns: 1fr; }
-        }
-        @media (max-width: 640px) {
-          .hss-root { padding: 0 10px; margin-bottom: 18px; }
-          .hss-box { padding: 18px 14px; border-radius: 14px; }
-          .hss-head h2 { font-size: 19px; }
-        }
-      `}</style>
-
-      <div className="hss-box">
-        <div className="hss-head">
-          <div>
-            <div className="hss-kicker">🏥 আল-আফিয়াহ বিশেষায়িত হাসপাতাল সেবা</div>
-            <h2>২৪/৭ ইমার্জেন্সি, আধুনিক NICU ও পর্দাশীল মাতৃসেবা</h2>
-            <p>কোনো অনলাইন ফর্ম ছাড়াই সরাসরি কল করুন অথবা জরুরি প্রয়োজনে সরাসরি হাসপাতালে আসুন</p>
-          </div>
-          <Link to="/services" className="hss-all-btn">
-            সব সুবিধার বিস্তারিত <ArrowRight size={14} />
-          </Link>
-        </div>
-
-        <div className="hss-grid">
-          {SIGNATURE_HOSPITAL_SERVICES.map((svc) => {
-            const Icon = ICON_BY_ID[svc.id] || ShieldCheck;
-            const waUrl = `https://wa.me/${HOSPITAL_WHATSAPP_SERVICE}?text=${encodeURIComponent(
-              svc.whatsappText
-            )}`;
-            return (
-              <article key={svc.id} className="hss-card">
-                <div>
-                  <div className="hss-card-top" style={{ background: svc.gradient }}>
-                    <div className="hss-card-badge">
-                      <Icon size={13} />
-                      <span>{svc.badge}</span>
-                    </div>
-                    <h3>{svc.shortTitle}</h3>
-                    <p>{svc.tagline}</p>
-                  </div>
-
-                  <div className="hss-card-body">
-                    <ul className="hss-list">
-                      {svc.features.slice(0, 4).map((feat) => (
-                        <li key={feat}>
-                          <CheckCircle2
-                            size={15}
-                            color={svc.accent}
-                            style={{ flexShrink: 0, marginTop: 2 }}
-                          />
-                          <span>{feat}</span>
-                        </li>
-                      ))}
-                    </ul>
-
-                    <div className="hss-card-actions">
-                      <a
-                        href="tel:01886776513"
-                        className="hss-btn-call"
-                        style={{ background: svc.accent }}
-                      >
-                        <PhoneCall size={14} /> সরাসরি কল: ০১৮৮৬-৭৭৬৫১৩
-                      </a>
-                      <div className="hss-sub-row">
-                        <a
-                          href={waUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="hss-btn-sub wa"
-                        >
-                          <MessageCircle size={13} /> WhatsApp তথ্য
-                        </a>
-                        <Link to={`/services#${svc.id}`} className="hss-btn-sub">
-                          বিস্তারিত <ArrowRight size={13} />
-                        </Link>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </article>
-            );
-          })}
-        </div>
-
-        <div className="hss-map-bar">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontWeight: 600 }}>
-            <MapPin size={16} color="#1c5fa8" style={{ flexShrink: 0 }} />
-            <span>জরুরি যোগাযোগ: <strong>০১৮৮৬-৭৭৬৫১৩</strong> · <strong>০১৮৯৮-৭৯২৩০৫</strong> (বাকলিয়া এক্সেস রোড, চট্টগ্রাম)</span>
-          </div>
-          <a
-            href={HOSPITAL_MAPS_DIRECTIONS_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 5,
-              padding: '6px 12px',
-              borderRadius: 9,
-              background: '#eef5fc',
-              border: '1px solid #c8def5',
-              color: '#1c5fa8',
-              fontSize: 12.5,
-              fontWeight: 700,
-              textDecoration: 'none',
-              whiteSpace: 'nowrap',
-            }}
-          >
-            <MapPin size={13} /> গুগল ম্যাপে রাস্তা দেখুন
-          </a>
-        </div>
-      </div>
-    </section>
-  );
-}
+export default EmergencyQuickStrip;

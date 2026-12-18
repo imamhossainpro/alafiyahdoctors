@@ -20,7 +20,9 @@ import {
   Ticket,
   LogIn,
   LogOut,
-  HeartPulse,
+  Siren,
+  ShieldCheck,
+  Baby,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
@@ -119,6 +121,23 @@ export default function FullMenuSheet({ isOpen, onClose }) {
           </button>
         </div>
 
+        {/* Highlighted 3-Card 24/7 Signature Services Mini-Row */}
+        <div style={sectionLabelStyle}>২৪/৭ বিশেষায়িত হাসপাতাল সেবা (সরাসরি কল)</div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 7, marginBottom: 14 }}>
+          <Link to="/services#emergency-24-7" onClick={onClose} style={miniPillarStyle('#fef2f2', '#fecaca', '#b91c1c')}>
+            <Siren size={17} />
+            <span>২৪/৭ জরুরি</span>
+          </Link>
+          <Link to="/services#maternal-women-care" onClick={onClose} style={miniPillarStyle('#fdf2f8', '#fbcfe8', '#9d174d')}>
+            <ShieldCheck size={17} />
+            <span>পর্দা মাতৃসেবা</span>
+          </Link>
+          <Link to="/services#modern-nicu-unit" onClick={onClose} style={miniPillarStyle('#ecfdf8', '#b8ece0', '#0f766e')}>
+            <Baby size={17} />
+            <span>আধুনিক NICU</span>
+          </Link>
+        </div>
+
         <div style={sectionLabelStyle}>হাসপাতাল ও ডায়াগনস্টিক সেবা</div>
         <div style={gridStyle}>
           <Link to="/" onClick={onClose} style={tileStyle(pathname === '/')}>
@@ -129,9 +148,6 @@ export default function FullMenuSheet({ isOpen, onClose }) {
           </Link>
           <Link to="/diagnostics" onClick={onClose} style={tileTealStyle(pathname.startsWith('/diagnostics'))}>
             <FlaskConical size={16} /> ডায়াগনস্টিক সেবা
-          </Link>
-          <Link to="/services" onClick={onClose} style={tileRedStyle(pathname === '/services')}>
-            <HeartPulse size={16} /> ২৪/৭ জরুরি ও NICU
           </Link>
           <Link to="/tests" onClick={onClose} style={tileStyle(pathname === '/tests')}>
             <ClipboardList size={16} color="#0d9488" /> পরীক্ষার তালিকা
@@ -289,9 +305,20 @@ const tileBlueStyle = (active) => ({
   color: '#1c5fa8',
 });
 
-const tileRedStyle = (active) => ({
-  ...baseTile,
-  background: '#fef2f2',
-  border: `1px solid ${active ? '#dc2626' : '#fecaca'}`,
-  color: '#b91c1c',
+const miniPillarStyle = (bg, border, color) => ({
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'center',
+  justifyContent: 'center',
+  gap: 4,
+  padding: '10px 6px',
+  borderRadius: 12,
+  background: bg,
+  border: `1px solid ${border}`,
+  color,
+  fontSize: 11.5,
+  fontWeight: 800,
+  textDecoration: 'none',
+  textAlign: 'center',
+  lineHeight: 1.2,
 });

@@ -11,7 +11,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import {
   CalendarPlus, CalendarCheck, Users, LayoutDashboard, Settings,
   Shield, LogIn, LogOut, Menu, X, Stethoscope, Ticket,
-  ClipboardList, ChevronDown, Ban, FlaskConical, Gift, PhoneCall, FileText, BookOpen, HeartPulse,
+  ClipboardList, ChevronDown, Ban, FlaskConical, Gift, PhoneCall, FileText, BookOpen, Siren, ShieldCheck, Baby,
 } from 'lucide-react';
 import NotificationBell from '../components/NotificationBell';
 import { DIAGNOSTIC_SERVICES } from '../data/diagnosticsData';
@@ -606,6 +606,57 @@ export default function Header({
         </div>
 
         <div className="mobile-nav-section-label" style={{ paddingTop: 0, marginTop: 0 }}>
+          ২৪/৭ বিশেষায়িত হাসপাতাল সেবা (সরাসরি কল)
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 7, marginBottom: 12 }}>
+          <button
+            type="button"
+            onClick={() => {
+              navigate('/services#emergency-24-7');
+              setMobileMenuOpen(false);
+            }}
+            style={{
+              display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4,
+              padding: '10px 6px', borderRadius: 12, background: '#fef2f2', border: '1px solid #fecaca',
+              color: '#b91c1c', fontSize: 11.5, fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit', lineHeight: 1.2,
+            }}
+          >
+            <Siren size={17} />
+            <span>২৪/৭ জরুরি</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              navigate('/services#maternal-women-care');
+              setMobileMenuOpen(false);
+            }}
+            style={{
+              display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4,
+              padding: '10px 6px', borderRadius: 12, background: '#fdf2f8', border: '1px solid #fbcfe8',
+              color: '#9d174d', fontSize: 11.5, fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit', lineHeight: 1.2,
+            }}
+          >
+            <ShieldCheck size={17} />
+            <span>পর্দা মাতৃসেবা</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              navigate('/services#modern-nicu-unit');
+              setMobileMenuOpen(false);
+            }}
+            style={{
+              display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4,
+              padding: '10px 6px', borderRadius: 12, background: '#ecfdf8', border: '1px solid #b8ece0',
+              color: '#0f766e', fontSize: 11.5, fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit', lineHeight: 1.2,
+            }}
+          >
+            <Baby size={17} />
+            <span>আধুনিক NICU</span>
+          </button>
+        </div>
+
+        <div className="mobile-nav-section-label">
           হাসপাতাল ও ডায়াগনস্টিক সেবা
         </div>
         <div className="mobile-sheet-grid">
@@ -678,18 +729,6 @@ export default function Header({
           >
             <Gift size={17} color="#b45309" />
             হেলথ প্যাকেজ
-          </button>
-
-          <button
-            className="mobile-sheet-tile is-danger"
-            onClick={() => {
-              navigate('/services');
-              setMobileMenuOpen(false);
-            }}
-            type="button"
-          >
-            <HeartPulse size={17} />
-            ২৪/৭ জরুরি ও NICU
           </button>
 
           <button
