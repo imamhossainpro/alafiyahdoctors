@@ -239,6 +239,13 @@ export default function Header({
                       হেলথ টিপস ও ক্যাম্প →
                     </Link>
                     <Link
+                      to="/health-tools"
+                      onClick={() => setDiagMenuOpen(false)}
+                      style={{ fontSize: 14, fontWeight: 700, color: '#a21c66', textDecoration: 'none' }}
+                    >
+                      হেলথ ক্যালকুলেটর →
+                    </Link>
+                    <Link
                       to="/services"
                       onClick={() => setDiagMenuOpen(false)}
                       style={{ fontSize: 14, fontWeight: 700, color: '#dc2626', textDecoration: 'none' }}

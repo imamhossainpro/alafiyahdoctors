@@ -6,7 +6,7 @@ import { useHospital } from '../context/HospitalContext';
 import { useAuth } from '../context/AuthContext';
 import { usePermission } from '../context/PermissionContext';
 import { db, updateDoc, doc, collection, getDocs, getDoc, onSnapshot, query, where } from '../firebase';
-import { RefreshCw, Shield, FileText, Search, FileSignature, UserCheck, BarChart3, Bot, Star, FlaskConical, Megaphone, Image } from 'lucide-react';
+import { RefreshCw, Shield, FileText, Search, FileSignature, UserCheck, BarChart3, Bot, Star, FlaskConical, Megaphone, Image, Settings, ChevronDown } from 'lucide-react';
 import {
   updateAppointmentStatus,
   archiveAppointment,
@@ -223,6 +223,7 @@ export default function AdminDashboard({ user: propUser }) {
   const [error, setError] = useState(null);
   const [tab, setTab] = useState('overview');
   const [showArchived, setShowArchived] = useState(false);
+  const [moreSettingsOpen, setMoreSettingsOpen] = useState(false);
   const [marketingTeam, setMarketingTeam] = useState([]);
   const [startDate, setStartDate] = useState('2020-01-01');
   const [endDate, setEndDate] = useState('2030-12-31');
@@ -729,19 +730,19 @@ export default function AdminDashboard({ user: propUser }) {
           }
         }
       `}</style>
-      <div className="admin-dash-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', flexWrap: 'wrap', gap: '10px' }}>
+      <div className="admin-dash-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: moreSettingsOpen ? '10px' : '20px', flexWrap: 'wrap', gap: '10px' }}>
         <h2>অ্যাডমিন ড্যাশবোর্ড</h2>
-        <div className="admin-dash-tabs" style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
+        <div className="admin-dash-tabs" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
 
           {can('dashboard.view') && (
             <button
-              onClick={() => { setShowArchived(false); setTab('overview'); }}
+              onClick={() => { setShowArchived(false); setMoreSettingsOpen(false); setTab('overview'); }}
               style={{
-                padding: '8px 16px',
+                padding: '8px 15px',
                 background: tab === 'overview' && !showArchived ? '#1c5fa8' : '#ffffff',
                 color: tab === 'overview' && !showArchived ? '#ffffff' : '#333333',
                 border: '1px solid #e2e8f0',
-                borderRadius: '5px',
+                borderRadius: '6px',
                 cursor: 'pointer',
                 fontWeight: '600',
               }}
@@ -750,35 +751,32 @@ export default function AdminDashboard({ user: propUser }) {
             </button>
           )}
 
-          {can('dashboard.view') && (
+          {can('booking.view') && (
             <button
-              onClick={() => { setShowArchived(false); setTab('analytics'); }}
+              onClick={() => { setShowArchived(false); setMoreSettingsOpen(false); setTab('appointments'); }}
               style={{
-                padding: '8px 16px',
-                background: tab === 'analytics' ? '#1c5fa8' : '#ffffff',
-                color: tab === 'analytics' ? '#ffffff' : '#333333',
+                padding: '8px 15px',
+                background: tab === 'appointments' && !showArchived ? '#1c5fa8' : '#ffffff',
+                color: tab === 'appointments' && !showArchived ? '#ffffff' : '#333333',
                 border: '1px solid #e2e8f0',
-                borderRadius: '5px',
+                borderRadius: '6px',
                 cursor: 'pointer',
                 fontWeight: '600',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
               }}
             >
-              <BarChart3 size={14} /> Analytics
+              বুকিং লিস্ট
             </button>
           )}
 
           {can('booking.view') && (
             <button
-              onClick={() => { setShowArchived(false); setTab('queue'); }}
+              onClick={() => { setShowArchived(false); setMoreSettingsOpen(false); setTab('queue'); }}
               style={{
-                padding: '8px 16px',
+                padding: '8px 15px',
                 background: tab === 'queue' ? '#1c5fa8' : '#ffffff',
                 color: tab === 'queue' ? '#ffffff' : '#333333',
                 border: '1px solid #e2e8f0',
-                borderRadius: '5px',
+                borderRadius: '6px',
                 cursor: 'pointer',
                 fontWeight: '600',
               }}
@@ -789,62 +787,13 @@ export default function AdminDashboard({ user: propUser }) {
 
           {can('dashboard.view') && (
             <button
-              onClick={() => { setShowArchived(false); setTab('promo'); }}
+              onClick={() => { setShowArchived(false); setMoreSettingsOpen(false); setTab('diagnostics'); }}
               style={{
-                padding: '8px 16px',
-                background: tab === 'promo' ? '#1c5fa8' : '#ffffff',
-                color: tab === 'promo' ? '#ffffff' : '#333333',
-                border: '1px solid #e2e8f0',
-                borderRadius: '5px',
-                cursor: 'pointer',
-                fontWeight: '600',
-              }}
-            >
-              📢 Promo
-            </button>
-          )}
-
-          {can('dashboard.view') && (
-            <button
-              onClick={() => { setShowArchived(false); setTab('reviews'); }}
-              style={{
-                padding: '8px 16px',
-                background: tab === 'reviews' ? '#1c5fa8' : '#ffffff',
-                color: tab === 'reviews' ? '#ffffff' : '#333333',
-                border: '1px solid #e2e8f0',
-                borderRadius: '5px',
-                cursor: 'pointer',
-                fontWeight: '600',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-              }}
-            >
-              <Star size={14} /> রিভিউ
-              {pendingReviews > 0 && (
-                <span style={{
-                  background: '#dc2626',
-                  color: '#fff',
-                  fontSize: '11px',
-                  fontWeight: 700,
-                  padding: '1px 7px',
-                  borderRadius: '999px',
-                }}>
-                  {pendingReviews}
-                </span>
-              )}
-            </button>
-          )}
-
-          {can('dashboard.view') && (
-            <button
-              onClick={() => { setShowArchived(false); setTab('diagnostics'); }}
-              style={{
-                padding: '8px 16px',
+                padding: '8px 15px',
                 background: tab === 'diagnostics' ? '#0d9488' : '#ffffff',
                 color: tab === 'diagnostics' ? '#ffffff' : '#333333',
                 border: '1px solid #e2e8f0',
-                borderRadius: '5px',
+                borderRadius: '6px',
                 cursor: 'pointer',
                 fontWeight: '600',
                 display: 'inline-flex',
@@ -870,13 +819,13 @@ export default function AdminDashboard({ user: propUser }) {
 
           {can('dashboard.view') && (
             <button
-              onClick={() => { setShowArchived(false); setTab('blog'); }}
+              onClick={() => { setShowArchived(false); setMoreSettingsOpen(false); setTab('blog'); }}
               style={{
-                padding: '8px 16px',
+                padding: '8px 15px',
                 background: tab === 'blog' ? '#0d9488' : '#ffffff',
                 color: tab === 'blog' ? '#ffffff' : '#333333',
                 border: '1px solid #e2e8f0',
-                borderRadius: '5px',
+                borderRadius: '6px',
                 cursor: 'pointer',
                 fontWeight: '600',
                 display: 'inline-flex',
@@ -890,13 +839,13 @@ export default function AdminDashboard({ user: propUser }) {
 
           {can('dashboard.view') && (
             <button
-              onClick={() => { setShowArchived(false); setTab('poster_studio'); }}
+              onClick={() => { setShowArchived(false); setMoreSettingsOpen(false); setTab('poster_studio'); }}
               style={{
-                padding: '8px 16px',
+                padding: '8px 15px',
                 background: tab === 'poster_studio' ? '#12366A' : '#ffffff',
                 color: tab === 'poster_studio' ? '#ffffff' : '#333333',
                 border: '1px solid #e2e8f0',
-                borderRadius: '5px',
+                borderRadius: '6px',
                 cursor: 'pointer',
                 fontWeight: '600',
                 display: 'inline-flex',
@@ -908,15 +857,15 @@ export default function AdminDashboard({ user: propUser }) {
             </button>
           )}
 
-          {(user?.role === 'admin' || user?.role === 'sub-admin') && (
+          {can('dashboard.view') && (
             <button
-              onClick={() => { setShowArchived(false); setTab('profile_requests'); }}
+              onClick={() => { setShowArchived(false); setMoreSettingsOpen(false); setTab('reviews'); }}
               style={{
-                padding: '8px 16px',
-                background: tab === 'profile_requests' ? '#1c5fa8' : '#ffffff',
-                color: tab === 'profile_requests' ? '#ffffff' : '#333333',
+                padding: '8px 15px',
+                background: tab === 'reviews' ? '#1c5fa8' : '#ffffff',
+                color: tab === 'reviews' ? '#ffffff' : '#333333',
                 border: '1px solid #e2e8f0',
-                borderRadius: '5px',
+                borderRadius: '6px',
                 cursor: 'pointer',
                 fontWeight: '600',
                 display: 'inline-flex',
@@ -924,88 +873,31 @@ export default function AdminDashboard({ user: propUser }) {
                 gap: '6px',
               }}
             >
-              <UserCheck size={14} /> Profile Requests
-              {pendingProfileRequests > 0 && (
+              <Star size={14} /> রিভিউ
+              {pendingReviews > 0 && (
                 <span style={{
                   background: '#dc2626',
                   color: '#fff',
                   fontSize: '11px',
                   fontWeight: 700,
-                  borderRadius: '10px',
                   padding: '1px 7px',
-                  minWidth: '18px',
-                  textAlign: 'center',
+                  borderRadius: '999px',
                 }}>
-                  {pendingProfileRequests}
+                  {pendingReviews}
                 </span>
               )}
             </button>
           )}
 
-          {can('booking.view') && (
-            <button
-              onClick={() => { setShowArchived(false); setTab('appointments'); }}
-              style={{
-                padding: '8px 16px',
-                background: tab === 'appointments' && !showArchived ? '#1c5fa8' : '#ffffff',
-                color: tab === 'appointments' && !showArchived ? '#ffffff' : '#333333',
-                border: '1px solid #e2e8f0',
-                borderRadius: '5px',
-                cursor: 'pointer',
-                fontWeight: '600',
-              }}
-            >
-              বুকিং লিস্ট
-            </button>
-          )}
-
-          <button
-            onClick={() => { setShowArchived(false); setTab('chatbot_analytics'); }}
-            style={{
-              padding: '8px 16px',
-              background: tab === 'chatbot_analytics' ? '#0d9488' : '#ffffff',
-              color: tab === 'chatbot_analytics' ? '#ffffff' : '#333333',
-              border: '1px solid #e2e8f0',
-              borderRadius: '5px',
-              cursor: 'pointer',
-              fontWeight: '600',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-            }}
-          >
-            <Bot size={14} /> চ্যাটবট অ্যানালিটিক্স
-          </button>
-
-          {/* ✅ NEW: চ্যাটবট ট্রেইনিং লিংক (আপনার দেওয়া কোডটি এখানে ঠিক করা হয়েছে) */}
-          <Link
-            to="/admin/train-chatbot"
-            style={{
-              padding: '8px 16px',
-              background: '#ffffff',
-              color: '#333333',
-              border: '1px solid #e2e8f0',
-              borderRadius: '5px',
-              cursor: 'pointer',
-              fontWeight: '600',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              textDecoration: 'none',
-            }}
-          >
-            <Bot size={14} /> চ্যাটবট ট্রেইনিং
-          </Link>
-
           {can('marketing_report.view') && (
             <button
-              onClick={() => { setShowArchived(false); setTab('marketing'); }}
+              onClick={() => { setShowArchived(false); setMoreSettingsOpen(false); setTab('marketing'); }}
               style={{
-                padding: '8px 16px',
+                padding: '8px 15px',
                 background: tab === 'marketing' ? '#1c5fa8' : '#ffffff',
                 color: tab === 'marketing' ? '#ffffff' : '#333333',
                 border: '1px solid #e2e8f0',
-                borderRadius: '5px',
+                borderRadius: '6px',
                 cursor: 'pointer',
                 fontWeight: '600',
               }}
@@ -1014,98 +906,293 @@ export default function AdminDashboard({ user: propUser }) {
             </button>
           )}
 
-          {can('display.view') && (
-            <button
-              onClick={() => { setShowArchived(false); setTab('display'); }}
-              style={{
-                padding: '8px 16px',
-                background: tab === 'display' ? '#1c5fa8' : '#ffffff',
-                color: tab === 'display' ? '#ffffff' : '#333333',
-                border: '1px solid #e2e8f0',
-                borderRadius: '5px',
-                cursor: 'pointer',
-                fontWeight: '600',
-              }}
-            >
-              📺 ডিসপ্লে সেটিংস
-            </button>
-          )}
-
-          {can('location.view') && (
-            <button
-              onClick={() => { setShowArchived(false); setTab('locations'); }}
-              style={{
-                padding: '8px 16px',
-                background: tab === 'locations' ? '#1c5fa8' : '#ffffff',
-                color: tab === 'locations' ? '#ffffff' : '#333333',
-                border: '1px solid #e2e8f0',
-                borderRadius: '5px',
-                cursor: 'pointer',
-                fontWeight: '600',
-              }}
-            >
-              📍 লোকেশন ম্যানেজার
-            </button>
-          )}
-
-          {can('activity_log.view') && (
-            <button
-              onClick={() => setTab('logs')}
-              style={{
-                padding: '8px 16px',
-                background: tab === 'logs' ? '#1c5fa8' : '#ffffff',
-                color: tab === 'logs' ? '#ffffff' : '#333333',
-                border: '1px solid #e2e8f0',
-                borderRadius: '5px',
-                cursor: 'pointer',
-                fontWeight: '600',
-              }}
-            >
-              Activity Log
-            </button>
-          )}
-
-          {can('user.view') && (
-            <button
-              onClick={() => { setShowArchived(false); setTab('user_access'); }}
-              style={{
-                padding: '8px 16px',
-                background: tab === 'user_access' ? '#1c5fa8' : '#ffffff',
-                color: tab === 'user_access' ? '#ffffff' : '#333333',
-                border: '1px solid #e2e8f0',
-                borderRadius: '5px',
-                cursor: 'pointer',
-                fontWeight: '600',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-              }}
-            >
-              <Shield size={14} /> User Access
-            </button>
-          )}
-
-          {can('archive.view') && (
-            <button
-              onClick={() => { setShowArchived(!showArchived); setTab('appointments'); }}
-              style={{
-                padding: '8px 16px',
-                background: showArchived ? '#374151' : '#ffffff',
-                color: showArchived ? '#ffffff' : '#333333',
-                border: '1px solid #e2e8f0',
-                borderRadius: '5px',
-                cursor: 'pointer',
-                fontWeight: '600',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-              }}
-            >
-              {showArchived ? '← Active List' : `📦 Archived (${archivedAppointments.length})`}
-            </button>
-          )}
+          {/* ✅ আরও সেটিংস (More Settings) — কম ব্যবহৃত ট্যাবগুলো এক জায়গায় পরিষ্কারভাবে রাখা হয়েছে */}
+          {(() => {
+            const moreActiveLabels = {
+              analytics: 'Analytics',
+              chatbot_analytics: 'চ্যাটবট অ্যানালিটিক্স',
+              promo: 'Promo',
+              profile_requests: 'Profile Requests',
+              display: 'ডিসপ্লে সেটিংস',
+              locations: 'লোকেশন ম্যানেজার',
+              logs: 'Activity Log',
+              user_access: 'User Access',
+            };
+            const isMoreTabActive = showArchived || Boolean(moreActiveLabels[tab]);
+            const activeSubLabel = showArchived ? 'Archived' : moreActiveLabels[tab];
+            return (
+              <button
+                type="button"
+                aria-expanded={moreSettingsOpen}
+                onClick={() => setMoreSettingsOpen((prev) => !prev)}
+                style={{
+                  padding: '8px 15px',
+                  background: isMoreTabActive || moreSettingsOpen ? '#0f172a' : '#f8fafc',
+                  color: isMoreTabActive || moreSettingsOpen ? '#ffffff' : '#1e293b',
+                  border: '1px solid #cbd5e1',
+                  borderRadius: '6px',
+                  cursor: 'pointer',
+                  fontWeight: '700',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                }}
+              >
+                <Settings size={14} />
+                <span>{activeSubLabel ? `আরও: ${activeSubLabel}` : 'আরও সেটিংস'}</span>
+                {pendingProfileRequests > 0 && (
+                  <span style={{
+                    background: '#dc2626',
+                    color: '#fff',
+                    fontSize: '11px',
+                    fontWeight: 700,
+                    padding: '1px 6px',
+                    borderRadius: '999px',
+                  }}>
+                    {pendingProfileRequests}
+                  </span>
+                )}
+                <ChevronDown
+                  size={14}
+                  style={{
+                    transform: moreSettingsOpen ? 'rotate(180deg)' : 'none',
+                    transition: 'transform 0.16s ease',
+                  }}
+                />
+              </button>
+            );
+          })()}
         </div>
       </div>
+
+      {/* ✅ Collapsible "আরও সেটিংস" Tray (Zero horizontal overflow clipping on mobile or desktop) */}
+      {moreSettingsOpen && (
+        <div
+          style={{
+            background: '#ffffff',
+            border: '1px solid #cbd5e1',
+            borderRadius: '12px',
+            padding: '14px 16px',
+            marginBottom: '18px',
+            boxShadow: '0 10px 28px -12px rgba(15, 23, 42, 0.18)',
+          }}
+        >
+          <div style={{ fontSize: '12px', fontWeight: '700', color: '#64748b', marginBottom: '10px' }}>
+            আরও সেটিংস ও অ্যাডভান্সড টুলস
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
+            {can('dashboard.view') && (
+              <button
+                onClick={() => { setShowArchived(false); setTab('analytics'); setMoreSettingsOpen(false); }}
+                style={{
+                  padding: '8px 14px',
+                  background: tab === 'analytics' ? '#1c5fa8' : '#f8fafc',
+                  color: tab === 'analytics' ? '#ffffff' : '#1e293b',
+                  border: '1px solid #e2e8f0',
+                  borderRadius: '8px',
+                  cursor: 'pointer',
+                  fontWeight: '600',
+                  fontSize: '13px',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                }}
+              >
+                <BarChart3 size={14} /> Analytics
+              </button>
+            )}
+
+            <button
+              onClick={() => { setShowArchived(false); setTab('chatbot_analytics'); setMoreSettingsOpen(false); }}
+              style={{
+                padding: '8px 14px',
+                background: tab === 'chatbot_analytics' ? '#0d9488' : '#f8fafc',
+                color: tab === 'chatbot_analytics' ? '#ffffff' : '#1e293b',
+                border: '1px solid #e2e8f0',
+                borderRadius: '8px',
+                cursor: 'pointer',
+                fontWeight: '600',
+                fontSize: '13px',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+              }}
+            >
+              <Bot size={14} /> চ্যাটবট অ্যানালিটিক্স
+            </button>
+
+            <Link
+              to="/admin/train-chatbot"
+              onClick={() => setMoreSettingsOpen(false)}
+              style={{
+                padding: '8px 14px',
+                background: '#f8fafc',
+                color: '#1e293b',
+                border: '1px solid #e2e8f0',
+                borderRadius: '8px',
+                cursor: 'pointer',
+                fontWeight: '600',
+                fontSize: '13px',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                textDecoration: 'none',
+              }}
+            >
+              <Bot size={14} /> চ্যাটবট ট্রেইনিং
+            </Link>
+
+            {can('dashboard.view') && (
+              <button
+                onClick={() => { setShowArchived(false); setTab('promo'); setMoreSettingsOpen(false); }}
+                style={{
+                  padding: '8px 14px',
+                  background: tab === 'promo' ? '#1c5fa8' : '#f8fafc',
+                  color: tab === 'promo' ? '#ffffff' : '#1e293b',
+                  border: '1px solid #e2e8f0',
+                  borderRadius: '8px',
+                  cursor: 'pointer',
+                  fontWeight: '600',
+                  fontSize: '13px',
+                }}
+              >
+                📢 Promo
+              </button>
+            )}
+
+            {(user?.role === 'admin' || user?.role === 'sub-admin') && (
+              <button
+                onClick={() => { setShowArchived(false); setTab('profile_requests'); setMoreSettingsOpen(false); }}
+                style={{
+                  padding: '8px 14px',
+                  background: tab === 'profile_requests' ? '#1c5fa8' : '#f8fafc',
+                  color: tab === 'profile_requests' ? '#ffffff' : '#1e293b',
+                  border: '1px solid #e2e8f0',
+                  borderRadius: '8px',
+                  cursor: 'pointer',
+                  fontWeight: '600',
+                  fontSize: '13px',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                }}
+              >
+                <UserCheck size={14} /> Profile Requests
+                {pendingProfileRequests > 0 && (
+                  <span style={{
+                    background: '#dc2626',
+                    color: '#fff',
+                    fontSize: '11px',
+                    fontWeight: 700,
+                    borderRadius: '10px',
+                    padding: '1px 7px',
+                    minWidth: '18px',
+                    textAlign: 'center',
+                  }}>
+                    {pendingProfileRequests}
+                  </span>
+                )}
+              </button>
+            )}
+
+            {can('display.view') && (
+              <button
+                onClick={() => { setShowArchived(false); setTab('display'); setMoreSettingsOpen(false); }}
+                style={{
+                  padding: '8px 14px',
+                  background: tab === 'display' ? '#1c5fa8' : '#f8fafc',
+                  color: tab === 'display' ? '#ffffff' : '#1e293b',
+                  border: '1px solid #e2e8f0',
+                  borderRadius: '8px',
+                  cursor: 'pointer',
+                  fontWeight: '600',
+                  fontSize: '13px',
+                }}
+              >
+                📺 ডিসপ্লে সেটিংস
+              </button>
+            )}
+
+            {can('location.view') && (
+              <button
+                onClick={() => { setShowArchived(false); setTab('locations'); setMoreSettingsOpen(false); }}
+                style={{
+                  padding: '8px 14px',
+                  background: tab === 'locations' ? '#1c5fa8' : '#f8fafc',
+                  color: tab === 'locations' ? '#ffffff' : '#1e293b',
+                  border: '1px solid #e2e8f0',
+                  borderRadius: '8px',
+                  cursor: 'pointer',
+                  fontWeight: '600',
+                  fontSize: '13px',
+                }}
+              >
+                📍 লোকেশন ম্যানেজার
+              </button>
+            )}
+
+            {can('activity_log.view') && (
+              <button
+                onClick={() => { setShowArchived(false); setTab('logs'); setMoreSettingsOpen(false); }}
+                style={{
+                  padding: '8px 14px',
+                  background: tab === 'logs' ? '#1c5fa8' : '#f8fafc',
+                  color: tab === 'logs' ? '#ffffff' : '#1e293b',
+                  border: '1px solid #e2e8f0',
+                  borderRadius: '8px',
+                  cursor: 'pointer',
+                  fontWeight: '600',
+                  fontSize: '13px',
+                }}
+              >
+                Activity Log
+              </button>
+            )}
+
+            {can('user.view') && (
+              <button
+                onClick={() => { setShowArchived(false); setTab('user_access'); setMoreSettingsOpen(false); }}
+                style={{
+                  padding: '8px 14px',
+                  background: tab === 'user_access' ? '#1c5fa8' : '#f8fafc',
+                  color: tab === 'user_access' ? '#ffffff' : '#1e293b',
+                  border: '1px solid #e2e8f0',
+                  borderRadius: '8px',
+                  cursor: 'pointer',
+                  fontWeight: '600',
+                  fontSize: '13px',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                }}
+              >
+                <Shield size={14} /> User Access
+              </button>
+            )}
+
+            {can('archive.view') && (
+              <button
+                onClick={() => { setShowArchived(!showArchived); setTab('appointments'); setMoreSettingsOpen(false); }}
+                style={{
+                  padding: '8px 14px',
+                  background: showArchived ? '#374151' : '#f8fafc',
+                  color: showArchived ? '#ffffff' : '#1e293b',
+                  border: '1px solid #e2e8f0',
+                  borderRadius: '8px',
+                  cursor: 'pointer',
+                  fontWeight: '600',
+                  fontSize: '13px',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                }}
+              >
+                {showArchived ? '← Active List' : `📦 Archived (${archivedAppointments.length})`}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
 
       {tab === 'overview' && !showArchived && can('dashboard.view') && (
         <SafeArea>

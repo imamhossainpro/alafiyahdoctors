@@ -144,6 +144,17 @@
       "destination": "/api/seo-page?type=services"
     },
     {
+      "source": "/health-tools",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(?i).*(facebookexternalhit|facebot|meta-externalagent|whatsapp|twitterbot|telegrambot|linkedinbot|slackbot|discordbot|googlebot|bingbot|applebot|pinterest|skypeuripreview|viber).*"
+        }
+      ],
+      "destination": "/api/seo-page?type=health-tools"
+    },
+    {
       "source": "/reports",
       "has": [
         {

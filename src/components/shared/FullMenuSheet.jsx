@@ -23,6 +23,7 @@ import {
   Siren,
   ShieldCheck,
   Baby,
+  Calculator,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
@@ -160,6 +161,9 @@ export default function FullMenuSheet({ isOpen, onClose }) {
           </Link>
           <Link to="/blog" onClick={onClose} style={tileStyle(pathname.startsWith('/blog'))}>
             <BookOpen size={16} color="#0d9488" /> হেলথ টিপস ও ক্যাম্প
+          </Link>
+          <Link to="/health-tools" onClick={onClose} style={tileStyle(pathname === '/health-tools')}>
+            <Calculator size={16} color="#a21c66" /> হেলথ ক্যালকুলেটর
           </Link>
           <a href="tel:01886776512" style={tileTealStyle(false)}>
             <PhoneCall size={16} /> হটলাইন কল

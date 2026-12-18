@@ -290,6 +290,42 @@ export default async function handler(req, res) {
     });
   }
 
+  if (!html && type === 'health-tools') {
+    const canonicalUrl = `${APP_PUBLIC_URL}/health-tools`;
+    const title = 'বাংলা হেলথ ক্যালকুলেটর — প্রেগন্যান্সি ডিউ ডেট (EDD), BMI ও ডায়াবেটিস চেকার | আল-আফিয়াহ হসপিটাল';
+    const description =
+      'ফ্রি বাংলা স্বাস্থ্য ক্যালকুলেটর: গর্ভাবস্থার সম্ভাব্য প্রসবের তারিখ (Pregnancy EDD), BMI ও আদর্শ ওজন এবং ডায়াবেটিস ও HbA1c ঝুঁকি যাচাই করুন। আল-আফিয়াহ হসপিটাল, বাকলিয়া, চট্টগ্রাম।';
+    const appSchema = {
+      '@context': 'https://schema.org',
+      '@type': 'WebApplication',
+      name: 'বাংলা হেলথ ক্যালকুলেটর হাব — আল-আফিয়াহ হসপিটাল',
+      url: canonicalUrl,
+      applicationCategory: 'HealthApplication',
+      operatingSystem: 'All',
+      inLanguage: 'bn-BD',
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'BDT' },
+    };
+    const bodyHtml = `
+      <h1>ইন্টারেক্টিভ বাংলা হেলথ ক্যালকুলেটর হাব — আল-আফিয়াহ হসপিটাল</h1>
+      <p>${esc(description)}</p>
+      <ul>
+        <li><strong>প্রেগন্যান্সি ডিউ ডেট (EDD) ও সপ্তাহ ক্যালকুলেটর:</strong> সম্ভাব্য প্রসবের তারিখ, ট্রাইমেস্টার ও গাইনী/আল্ট্রাসনোগ্রাফি গাইড।</li>
+        <li><strong>BMI ও আদর্শ ওজন ক্যালকুলেটর:</strong> উচ্চতা ও ওজন দিয়ে আদর্শ ওজন ও পুষ্টি পরামর্শ।</li>
+        <li><strong>ডায়াবেটিস ও HbA1c রিস্ক চেকার:</strong> ১ মিনিটে ডায়াবেটিস ঝুঁকি ও ব্লাড সুগার রিপোর্ট যাচাই।</li>
+      </ul>
+      <p>হটলাইন: ০১৮৮৬-৭৭৬৫১২, ০১৮৮৬-৭৭৬৫১৩। বাকলিয়া এক্সেস রোড, চট্টগ্রাম।</p>
+    `;
+    html = renderPage({
+      title,
+      description,
+      keywords:
+        'pregnancy due date calculator bangla, edd calculator bangladesh, bmi calculator bangla, diabetes risk checker bangla, hba1c bangla, al-afiyah hospital chattogram',
+      canonicalUrl,
+      jsonLdList: [{ '@context': 'https://schema.org', ...HOSPITAL_SCHEMA_BASE }, appSchema],
+      bodyHtml,
+    });
+  }
+
   if (!html && type === 'reports') {
     const canonicalUrl = `${APP_PUBLIC_URL}/reports`;
     const title = 'অনলাইন ল্যাব রিপোর্ট ডাউনলোড | আল-আফিয়াহ হসপিটাল অ্যান্ড ডায়াগনস্টিক সেন্টার';
