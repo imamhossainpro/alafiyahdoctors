@@ -180,6 +180,37 @@
       })(window, document);
     </script>
 
+    <!-- Auto-recover once if a stale cached JS chunk 404s right after a new Vercel deployment -->
+    <script>
+      (function (w) {
+        function recoverOnce() {
+          try {
+            var k = 'af_chunk_reload_ts';
+            var last = Number(w.sessionStorage.getItem(k) || 0);
+            if (Date.now() - last < 15000) return;
+            w.sessionStorage.setItem(k, String(Date.now()));
+            if (w.caches && w.caches.keys) {
+              w.caches.keys().then(function (keys) {
+                return Promise.all(keys.map(function (c) { return w.caches.delete(c); }));
+              }).finally(function () { w.location.reload(); });
+            } else {
+              w.location.reload();
+            }
+          } catch (e) {}
+        }
+        w.addEventListener('vite:preloadError', function (ev) {
+          ev.preventDefault();
+          recoverOnce();
+        });
+        w.addEventListener('error', function (ev) {
+          var t = ev && ev.target;
+          if (t && t.tagName === 'SCRIPT' && t.src && t.src.indexOf('/assets/') !== -1) {
+            recoverOnce();
+          }
+        }, true);
+      })(window);
+    </script>
+
     <title>আল-আফিয়াহ হসপিটাল অ্যান্ড ডায়াগনস্টিক সেন্টার | ডাক্তার সময়সূচি ও সিরিয়াল</title>
     <style>
       :root{--text:#475569;--text-h:#1e293b;--bg:#ffffff;--border:#e2e8f0;--code-bg:#f1f5f9;--accent:#0f766e;--accent-bg:rgba(15,118,110,0.1);--accent-border:rgba(15,118,110,0.5);--social-bg:rgba(241,245,249,0.5);--shadow:rgba(0,0,0,0.05) 0 4px 6px -1px,rgba(0,0,0,0.03) 0 2px 4px -1px;--sans:system-ui,'Segoe UI',Roboto,sans-serif;--heading:system-ui,'Segoe UI',Roboto,sans-serif;--mono:ui-monospace,Consolas,monospace;font:16px/145% var(--sans);letter-spacing:0.18px;color-scheme:light;color:var(--text);background:var(--bg);font-synthesis:none;text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}

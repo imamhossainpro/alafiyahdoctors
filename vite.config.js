@@ -67,11 +67,25 @@ export default defineConfig({
         cleanupOutdatedCaches: true,
         clientsClaim: true,
         skipWaiting: true,
-        navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/api\//, /^\/__\//, /^\/llms\.txt$/, /^\/robots\.txt$/, /^\/sitemap\.xml$/],
-        // ✅ শুধু হালকা App Shell প্রি-ক্যাশ (মোবাইলে 2.6MB ডাউনলোড বন্ধ → <100KB!)
-        globPatterns: ['index.html', 'manifest.webmanifest', 'pwa-192x192.png'],
+        // ✅ HTML কখনো stale precache হবে না — নতুন Vercel deploy-এ 404 JS hash সমস্যা চিরতরে বন্ধ!
+        navigateFallback: null,
+        globPatterns: ['manifest.webmanifest', 'pwa-192x192.png'],
         runtimeCaching: [
+          {
+            // ✅ পেজ নেভিগেশন সবসময় NetworkFirst (অনলাইনে লেটেস্ট index.html, অফলাইনে ক্যাশ)
+            urlPattern: ({ request, url }) =>
+              request.mode === 'navigate' && !url.pathname.startsWith('/api/'),
+            handler: 'NetworkFirst',
+            options: {
+              cacheName: 'app-html-pages',
+              networkTimeoutSeconds: 4,
+              cacheableResponse: { statuses: [200] },
+              expiration: {
+                maxEntries: 20,
+                maxAgeSeconds: 60 * 60 * 24 * 7,
+              },
+            },
+          },
           {
             urlPattern: /^https:\/\/api\.alafiyahhospital\.com\/.*/i,
             handler: 'NetworkOnly',
