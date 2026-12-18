@@ -33,9 +33,149 @@ export const POSTER_BRAND = {
 };
 
 // Fixed editorial vertical chrome (px) within 1080×1350 canvas
-const HEADER_HEIGHT_PX = 232;
-const FOOTER_HEIGHT_PX = 178;
-const BODY_HEIGHT_PX = POSTER_HEIGHT - HEADER_HEIGHT_PX - FOOTER_HEIGHT_PX; // 940px
+const HEADER_HEIGHT_PX = 252;
+const FOOTER_HEIGHT_PX = 186;
+const BODY_HEIGHT_PX = POSTER_HEIGHT - HEADER_HEIGHT_PX - FOOTER_HEIGHT_PX; // 912px
+
+/**
+ * Curated distinct per-department visual identity (unique rich color + soft tint + vector icon key)
+ * so no two departments look visually identical on the poster.
+ */
+const DEPARTMENT_THEMES = [
+  {
+    match: /গাইনী|প্রসূতি|নারী|gynae|gyne|obs/i,
+    icon: 'gynae',
+    color: '#A21C66',
+    softBg: '#FDF2F8',
+    border: '#F5C2DC',
+  },
+  {
+    match: /মেডিসিন|medicine/i,
+    icon: 'medicine',
+    color: '#165294',
+    softBg: '#EFF6FF',
+    border: '#BFDBFE',
+  },
+  {
+    match: /শিশু|নবজাতক|nicu|pediatric|child/i,
+    icon: 'pediatrics',
+    color: '#1D7F47',
+    softBg: '#ECFDF5',
+    border: '#A7F3D0',
+  },
+  {
+    match: /সার্জারী|সার্জারি|surgery|ল্যাপারো/i,
+    icon: 'surgery',
+    color: '#4338A8',
+    softBg: '#EEF2FF',
+    border: '#C7D2FE',
+  },
+  {
+    match: /হৃদরোগ|কার্ডিও|cardio|heart/i,
+    icon: 'cardiology',
+    color: '#BD2031',
+    softBg: '#FEF2F2',
+    border: '#FECACA',
+  },
+  {
+    match: /ডেন্টাল|দন্ত|দাঁত|dental/i,
+    icon: 'dental',
+    color: '#0E8074',
+    softBg: '#F0FDFA',
+    border: '#99F6E4',
+  },
+  {
+    match: /অর্থো|হাড়|জয়েন্ট|বাত|ortho/i,
+    icon: 'orthopedic',
+    color: '#7A285B',
+    softBg: '#FAF5FF',
+    border: '#E9D5FF',
+  },
+  {
+    match: /ডায়াবেটিস|ডায়াবেটিস|থাইরয়েড|থাইরয়েড|হরমোন|diabet|endocrin/i,
+    icon: 'diabetes',
+    color: '#B84E0B',
+    softBg: '#FFF7ED',
+    border: '#FED7AA',
+  },
+  {
+    match: /চর্ম|যৌন|skin|derma/i,
+    icon: 'dermatology',
+    color: '#85611B',
+    softBg: '#FEFCE8',
+    border: '#FDE68A',
+  },
+  {
+    match: /নাক|কান|গলা|ent/i,
+    icon: 'ent',
+    color: '#C94B24',
+    softBg: '#FFF1EC',
+    border: '#FBC4B2',
+  },
+  {
+    match: /খাদ্য|পুষ্টি|nutrition|diet/i,
+    icon: 'nutrition',
+    color: '#3F7D20',
+    softBg: '#F4FCEB',
+    border: '#CBEAA6',
+  },
+  {
+    match: /জেনারেল|ফিজিশিয়ান|ফিজিশিয়ান|general|physician/i,
+    icon: 'general',
+    color: '#0B6E8A',
+    softBg: '#ECFEFF',
+    border: '#A5F3FC',
+  },
+  {
+    match: /চক্ষু|eye|ophthal/i,
+    icon: 'eye',
+    color: '#0369A1',
+    softBg: '#F0F9FF',
+    border: '#BAE6FD',
+  },
+  {
+    match: /নিউরো|স্নায়ু|মস্তিষ্ক|neuro/i,
+    icon: 'neuro',
+    color: '#5B21B6',
+    softBg: '#F5F3FF',
+    border: '#DDD6FE',
+  },
+  {
+    match: /কিডনি|ইউরোলজি|nephro|urol/i,
+    icon: 'kidney',
+    color: '#9A3412',
+    softBg: '#FFF7ED',
+    border: '#FDBA74',
+  },
+  {
+    match: /বক্ষ|শ্বাস|chest|pulmo/i,
+    icon: 'lungs',
+    color: '#0F766E',
+    softBg: '#F0FDFA',
+    border: '#99F6E4',
+  },
+  {
+    match: /গ্যাস্ট্রো|লিভার|পরিপাক|gastro|liver/i,
+    icon: 'gastro',
+    color: '#047857',
+    softBg: '#ECFDF5',
+    border: '#A7F3D0',
+  },
+];
+
+const FALLBACK_DEPT_PALETTES = [
+  { icon: 'medicalCross', color: '#1E4E8C', softBg: '#EFF6FF', border: '#BFDBFE' },
+  { icon: 'medicine', color: '#0E7C7B', softBg: '#F0FDFA', border: '#99F6E4' },
+  { icon: 'general', color: '#6D28D9', softBg: '#F5F3FF', border: '#DDD6FE' },
+  { icon: 'cardiology', color: '#B45309', softBg: '#FFFBEB', border: '#FDE68A' },
+];
+
+export function resolveDepartmentTheme(dept, fallbackIndex = 0) {
+  const name = String(dept?.name || dept?.displayName || '').trim();
+  const matched = DEPARTMENT_THEMES.find((t) => t.match.test(name));
+  if (matched) return matched;
+  return FALLBACK_DEPT_PALETTES[fallbackIndex % FALLBACK_DEPT_PALETTES.length];
+}
 
 export const WEEKDAY_POSSESSIVE_BN = {
   শনিবার: 'শনিবারের',
@@ -156,92 +296,92 @@ export function getDepartmentsForPanel({
 }
 
 /**
- * Editorial density tiers — carefully tuned for Bengali Hind Siliguri + Noto Sans Bengali
- * readability on mobile Facebook/Instagram feeds (minimum supporting text >= 12px).
+ * Editorial density tiers — boosted large high-legibility Bengali typography
+ * so headings, doctor names, degrees & hours read effortlessly on mobile feeds.
  */
 const EDITORIAL_TIERS = {
   spotlight: {
     id: 'spotlight',
     colCount: 1,
-    bodyPadX: 54,
-    bodyPadTop: 30,
-    bodyPadBottom: 24,
+    bodyPadX: 48,
+    bodyPadTop: 26,
+    bodyPadBottom: 20,
     colGap: 0,
-    deptGap: 26,
-    deptFont: 23,
-    deptPadY: 9,
+    deptGap: 24,
+    deptFont: 28,
+    deptPadY: 11,
     docPadY: 18,
     docPadX: 22,
-    nameSize: 30,
-    qualsSize: 16.5,
-    specSize: 18.5,
-    workSize: 15.5,
-    timeSize: 16.5,
-    timePadY: 6,
-    timePadX: 14,
+    nameSize: 36,
+    qualsSize: 19.5,
+    specSize: 21.5,
+    workSize: 18,
+    timeSize: 19.5,
+    timePadY: 6.5,
+    timePadX: 15,
     centerVertically: true,
   },
   spacious: {
     id: 'spacious',
     colCount: 2,
-    bodyPadX: 38,
-    bodyPadTop: 26,
-    bodyPadBottom: 22,
-    colGap: 26,
-    deptGap: 20,
-    deptFont: 18.5,
-    deptPadY: 7,
+    bodyPadX: 34,
+    bodyPadTop: 22,
+    bodyPadBottom: 18,
+    colGap: 24,
+    deptGap: 18,
+    deptFont: 23,
+    deptPadY: 9,
     docPadY: 13,
     docPadX: 16,
-    nameSize: 22.5,
-    qualsSize: 14,
-    specSize: 15.5,
-    workSize: 13.5,
-    timeSize: 14.5,
-    timePadY: 5,
-    timePadX: 11,
+    nameSize: 27,
+    qualsSize: 16.5,
+    specSize: 18,
+    workSize: 15.5,
+    timeSize: 16.8,
+    timePadY: 5.5,
+    timePadX: 12,
     centerVertically: false,
   },
   balanced: {
     id: 'balanced',
     colCount: 2,
-    bodyPadX: 34,
-    bodyPadTop: 22,
-    bodyPadBottom: 18,
-    colGap: 22,
+    bodyPadX: 30,
+    bodyPadTop: 20,
+    bodyPadBottom: 16,
+    colGap: 20,
     deptGap: 15,
-    deptFont: 16.5,
-    deptPadY: 6,
-    docPadY: 10,
+    deptFont: 21,
+    deptPadY: 8,
+    docPadY: 11,
     docPadX: 14,
-    nameSize: 19.5,
-    qualsSize: 12.8,
-    specSize: 14,
-    workSize: 12.4,
-    timeSize: 13.2,
-    timePadY: 4,
-    timePadX: 10,
+    nameSize: 24,
+    qualsSize: 15,
+    specSize: 16.5,
+    workSize: 14.5,
+    timeSize: 15.5,
+    timePadY: 5,
+    timePadX: 11,
     centerVertically: false,
   },
   compact: {
     id: 'compact',
     colCount: 3,
-    bodyPadX: 28,
-    bodyPadTop: 20,
-    bodyPadBottom: 18,
-    colGap: 18,
+    bodyPadX: 24,
+    bodyPadTop: 18,
+    bodyPadBottom: 16,
+    colGap: 16,
     deptGap: 14,
-    deptFont: 15.5,
-    deptPadY: 5.5,
-    docPadY: 9,
+    deptFont: 19,
+    deptPadY: 7.5,
+    docPadY: 10,
     docPadX: 12,
-    nameSize: 17.5,
-    qualsSize: 12,
-    specSize: 13,
-    workSize: 11.6,
-    timeSize: 12.2,
-    timePadY: 3.5,
-    timePadX: 9,
+    nameSize: 21,
+    qualsSize: 13.8,
+    specSize: 15,
+    workSize: 13.2,
+    timeSize: 14,
+    timePadY: 4,
+    timePadX: 10,
     centerVertically: false,
   },
 };
@@ -300,7 +440,8 @@ export function estimateDoctorHeightPx(doc, tier, colInnerWidthPx, dayName) {
 }
 
 function estimateDeptHeaderPx(deptName, tier, colWidthPx) {
-  const lines = estimateWrappedLines(deptName, tier.deptFont, colWidthPx - 20);
+  const iconSpace = Math.round(tier.deptFont * 1.45) + 14;
+  const lines = estimateWrappedLines(deptName, tier.deptFont, Math.max(120, colWidthPx - tier.docPadX * 2 - iconSpace));
   return Math.ceil(tier.deptPadY * 2 + lines * (tier.deptFont * 1.28) + 8);
 }
 
