@@ -21,8 +21,9 @@ import {
   Eye,
   EyeOff,
 } from 'lucide-react';
-import { BLOG_CATEGORIES } from '../../data/healthBlogData';
+import { BLOG_CATEGORIES, getHealthPostCover } from '../../data/healthBlogData';
 import { DIAGNOSTIC_SERVICES } from '../../data/diagnosticsData';
+import SmartImageUploader from './SmartImageUploader';
 import {
   getAllHealthPostsAdmin,
   saveHealthPost,
@@ -35,6 +36,7 @@ const EMPTY_FORM = {
   type: 'article',
   category: 'স্বাস্থ্য পরামর্শ',
   title: '',
+  imageUrl: '',
   excerpt: '',
   content: '',
   readTime: '৩ মিনিট',
@@ -59,6 +61,8 @@ export default function BlogManager({ hospitalId = 'alafiyah_main', user }) {
   const [search, setSearch] = useState('');
   const [editing, setEditing] = useState(false);
   const [editingIsExisting, setEditingIsExisting] = useState(false);
+  const [showOptimizerTool, setShowOptimizerTool] = useState(false);
+  const [optimizerDemoUrl, setOptimizerDemoUrl] = useState('');
   const [form, setForm] = useState(EMPTY_FORM);
   const [slugLocked, setSlugLocked] = useState(false);
   const [notice, setNotice] = useState(null); // { type: 'success' | 'error', text: string }
@@ -148,6 +152,7 @@ export default function BlogManager({ hospitalId = 'alafiyah_main', user }) {
       type: post.type || 'article',
       category: post.category || 'স্বাস্থ্য পরামর্শ',
       title: post.title || '',
+      imageUrl: post.imageUrl || '',
       excerpt: post.excerpt || '',
       content: post.content || '',
       readTime: post.readTime || '৩ মিনিট',
@@ -325,6 +330,27 @@ export default function BlogManager({ hospitalId = 'alafiyah_main', user }) {
 
           <button
             type="button"
+            onClick={() => setShowOptimizerTool((v) => !v)}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              padding: '8px 13px',
+              borderRadius: '9px',
+              border: '1px solid #99f6e4',
+              background: showOptimizerTool ? '#0f766e' : '#f0fdfa',
+              color: showOptimizerTool ? '#ffffff' : '#0f766e',
+              fontSize: '13px',
+              fontWeight: 700,
+              cursor: 'pointer',
+              fontFamily: 'inherit',
+            }}
+          >
+            <Sparkles size={14} /> ছবি অপটিমাইজার
+          </button>
+
+          <button
+            type="button"
             onClick={() => openNewPost('camp')}
             style={{
               display: 'inline-flex',
@@ -396,6 +422,40 @@ export default function BlogManager({ hospitalId = 'alafiyah_main', user }) {
           >
             <X size={16} />
           </button>
+        </div>
+      )}
+
+      {/* Standalone TinyPNG-style Image Optimizer Drawer */}
+      {showOptimizerTool && (
+        <div
+          style={{
+            background: '#ffffff',
+            border: '2px solid #0d9488',
+            borderRadius: '14px',
+            padding: '16px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '10px',
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+            <strong style={{ fontSize: 15, color: '#0f172a', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              <Sparkles size={16} color="#0d9488" /> স্মার্ট ইমেজ অপটিমাইজার (TinyPNG-স্টাইল WebP কম্প্রেসর)
+            </strong>
+            <button
+              type="button"
+              onClick={() => setShowOptimizerTool(false)}
+              style={{ background: '#f1f5f9', border: 'none', borderRadius: 8, width: 30, height: 30, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+            >
+              <X size={15} />
+            </button>
+          </div>
+          <SmartImageUploader
+            value={optimizerDemoUrl}
+            onChange={setOptimizerDemoUrl}
+            defaultPreset="blog"
+            label="যেকোনো বড় ছবি অপটিমাইজ ও আপলোড করে লিংক / ফাইল নিন"
+          />
         </div>
       )}
 
@@ -525,6 +585,13 @@ export default function BlogManager({ hospitalId = 'alafiyah_main', user }) {
               style={inputStyle}
             />
           </div>
+
+          <SmartImageUploader
+            value={form.imageUrl}
+            onChange={(url) => handleFieldChange('imageUrl', url)}
+            defaultPreset="blog"
+            label="পোস্ট / ক্যাম্পের কভার ছবি (অটো TinyPNG WebP অপটিমাইজেশন)"
+          />
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '12px' }}>
             <div>
@@ -830,7 +897,21 @@ export default function BlogManager({ hospitalId = 'alafiyah_main', user }) {
                   gap: '12px',
                 }}
               >
-                <div style={{ flex: '1 1 360px', minWidth: 0 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flex: '1 1 360px', minWidth: 0 }}>
+                  <img
+                    src={getHealthPostCover(post)}
+                    alt={post.title}
+                    style={{
+                      width: 84,
+                      height: 52,
+                      borderRadius: 8,
+                      objectFit: 'cover',
+                      border: '1px solid #e2e8f0',
+                      flexShrink: 0,
+                      background: '#f1f5f9',
+                    }}
+                  />
+                  <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '6px', alignItems: 'center' }}>
                     <span
                       style={{
@@ -900,6 +981,7 @@ export default function BlogManager({ hospitalId = 'alafiyah_main', user }) {
                     <span>📅 {post.publishedAt || '—'}</span>
                     <span>🔗 /blog/{post.slug}</span>
                     {post.campDate && <span>🏕️ {post.campDate}</span>}
+                  </div>
                   </div>
                 </div>
 

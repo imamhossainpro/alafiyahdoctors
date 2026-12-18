@@ -16,7 +16,7 @@ import {
   PhoneCall,
 } from 'lucide-react';
 import DiagnosticLayout from './DiagnosticLayout';
-import { BLOG_CATEGORIES, DEFAULT_HEALTH_POSTS } from '../../data/healthBlogData';
+import { BLOG_CATEGORIES, DEFAULT_HEALTH_POSTS, getHealthPostCover } from '../../data/healthBlogData';
 import { getPublishedHealthPosts } from '../../services/blogService';
 import { applyPageSEO } from '../../utils/seoMeta';
 
@@ -223,7 +223,7 @@ export default function HealthBlogPage() {
           ))}
         </div>
 
-        {/* Articles Grid */}
+        {/* Articles Grid (With 16:9 Cover Images) */}
         {filteredPosts.length === 0 ? (
           <div className="af-panel" style={{ padding: 48, textAlign: 'center', color: '#64748b' }}>
             এই ক্যাটাগরি বা সার্চে কোনো আর্টিকেল পাওয়া যায়নি।
@@ -232,55 +232,76 @@ export default function HealthBlogPage() {
           <div className="af-svc-grid">
             {filteredPosts.map((post) => {
               const isCamp = post.type === 'camp' || post.type === 'notice';
+              const coverSrc = getHealthPostCover(post);
               return (
-                <Link key={post.slug} to={`/blog/${post.slug}`} className="af-svc-card">
-                  <div>
-                    <div
+                <Link key={post.slug} to={`/blog/${post.slug}`} className="af-blog-card">
+                  <div className="af-blog-card-media">
+                    <img
+                      src={coverSrc}
+                      alt={post.title}
+                      loading="lazy"
+                      decoding="async"
+                    />
+                    <span
                       style={{
-                        display: 'flex',
+                        position: 'absolute',
+                        top: 12,
+                        left: 12,
+                        display: 'inline-flex',
                         alignItems: 'center',
-                        justifyContent: 'space-between',
-                        gap: 8,
-                        marginBottom: 12,
+                        gap: 5,
+                        padding: '4px 10px',
+                        borderRadius: 999,
+                        fontSize: 11.5,
+                        fontWeight: 700,
+                        background: isCamp ? 'rgba(254, 243, 199, 0.95)' : 'rgba(255, 255, 255, 0.94)',
+                        color: isCamp ? '#b45309' : '#1c5fa8',
+                        boxShadow: '0 2px 8px rgba(15, 23, 42, 0.14)',
                       }}
                     >
-                      <span
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: 5,
-                          padding: '4px 10px',
-                          borderRadius: 999,
-                          fontSize: 12,
-                          fontWeight: 700,
-                          background: isCamp ? '#fef3c7' : '#eef5fc',
-                          color: isCamp ? '#b45309' : '#1c5fa8',
-                        }}
-                      >
-                        {isCamp ? <Megaphone size={12} /> : <BookOpen size={12} />}
-                        {post.category}
-                      </span>
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12, color: '#64748b', fontWeight: 600 }}>
-                        <Clock size={12} /> {post.readTime || '৩ মিনিট'}
-                      </span>
-                    </div>
+                      {isCamp ? <Megaphone size={12} /> : <BookOpen size={12} />}
+                      {post.category}
+                    </span>
 
-                    <h2 style={{ fontSize: 18, lineHeight: 1.38, color: '#0f172a', marginBottom: 10 }}>
-                      {post.title}
-                    </h2>
-
-                    <p style={{ fontSize: 14, color: '#475569', lineHeight: 1.68 }}>
-                      {post.excerpt}
-                    </p>
+                    <span
+                      style={{
+                        position: 'absolute',
+                        top: 12,
+                        right: 12,
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 4,
+                        padding: '4px 9px',
+                        borderRadius: 999,
+                        fontSize: 11.5,
+                        fontWeight: 700,
+                        background: 'rgba(15, 23, 42, 0.72)',
+                        color: '#ffffff',
+                      }}
+                    >
+                      <Clock size={11} /> {post.readTime || '৩ মিনিট'}
+                    </span>
                   </div>
 
-                  <div className="af-svc-foot">
-                    <span style={{ fontSize: 12.5, color: '#64748b', fontWeight: 600 }}>
-                      {post.campDate || post.publishedAt}
-                    </span>
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, color: '#0d9488', fontWeight: 700 }}>
-                      বিস্তারিত পড়ুন <ArrowRight size={15} />
-                    </span>
+                  <div className="af-blog-card-body">
+                    <div>
+                      <h2 style={{ fontSize: 17.5, lineHeight: 1.38, color: '#0f172a', marginBottom: 8 }}>
+                        {post.title}
+                      </h2>
+
+                      <p style={{ fontSize: 14, color: '#475569', lineHeight: 1.65 }}>
+                        {post.excerpt}
+                      </p>
+                    </div>
+
+                    <div className="af-svc-foot">
+                      <span style={{ fontSize: 12.5, color: '#64748b', fontWeight: 600 }}>
+                        {post.campDate || post.publishedAt}
+                      </span>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, color: '#0d9488', fontWeight: 700 }}>
+                        বিস্তারিত পড়ুন <ArrowRight size={15} />
+                      </span>
+                    </div>
                   </div>
                 </Link>
               );

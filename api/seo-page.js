@@ -96,8 +96,8 @@ const HOSPITAL_SCHEMA_BASE = {
   ],
 };
 
-function renderPage({ title, description, keywords, canonicalUrl, jsonLdList, bodyHtml }) {
-  const ogImage = `${APP_PUBLIC_URL}/pwa-512x512.png`;
+function renderPage({ title, description, keywords, canonicalUrl, image, jsonLdList, bodyHtml }) {
+  const ogImage = image || `${APP_PUBLIC_URL}/pwa-512x512.png`;
   const scripts = jsonLdList
     .filter(Boolean)
     .map((obj) => `<script type="application/ld+json">${safeJson(obj)}</script>`)
@@ -212,6 +212,7 @@ export default async function handler(req, res) {
         description: post.excerpt,
         keywords: post.keywords || 'health tips bangla chattogram, al-afiyah hospital bakalia',
         canonicalUrl,
+        image: post.imageUrl || undefined,
         jsonLdList: [breadcrumb, articleSchema],
         bodyHtml,
       });

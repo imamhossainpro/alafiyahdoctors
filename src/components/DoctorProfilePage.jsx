@@ -29,7 +29,9 @@ import {
   X,
   Loader2,
   Users,
+  Menu,
 } from 'lucide-react';
+import FullMenuSheet from './shared/FullMenuSheet';
 import {
   db,
   collection,
@@ -101,6 +103,7 @@ export default function DoctorProfilePage() {
   // Share UI
   const [copied, setCopied] = useState(false);
   const [showShareSheet, setShowShareSheet] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   // Verified Review Modal
   const [showReviewModal, setShowReviewModal] = useState(false);
@@ -530,10 +533,17 @@ export default function DoctorProfilePage() {
             <Users size={15} /> সকল ডাক্তার
           </button>
         </div>
-        <button type="button" className="dp-nav-btn" onClick={handleNativeShare}>
-          <Share2 size={15} /> শেয়ার
-        </button>
+        <div style={{ display: 'flex', gap: 7 }}>
+          <button type="button" className="dp-nav-btn" onClick={handleNativeShare}>
+            <Share2 size={15} /> শেয়ার
+          </button>
+          <button type="button" className="dp-nav-btn" onClick={() => setMenuOpen(true)} aria-label="সকল মেনু">
+            <Menu size={16} /> মেনু
+          </button>
+        </div>
       </div>
+
+      <FullMenuSheet isOpen={menuOpen} onClose={() => setMenuOpen(false)} />
 
       <div className="dp-container">
         {/* Hero Card */}

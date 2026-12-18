@@ -13,7 +13,7 @@ import {
 import { DEFAULT_HEALTH_POSTS } from '../data/healthBlogData';
 
 const DEFAULT_HOSPITAL_ID = 'alafiyah_main';
-const BLOG_CACHE_KEY = 'alafiyah_health_posts_v2';
+const BLOG_CACHE_KEY = 'alafiyah_health_posts_v3';
 const BLOG_CACHE_TTL_MS = 5 * 60 * 1000;
 
 export function slugifyBlogTitle(raw) {
@@ -133,6 +133,7 @@ export async function saveHealthPost(hospitalId = DEFAULT_HOSPITAL_ID, post, sta
     type: ['article', 'camp', 'notice'].includes(post?.type) ? post.type : 'article',
     category: String(post?.category || 'স্বাস্থ্য পরামর্শ').trim(),
     title: cleanTitle.slice(0, 180),
+    imageUrl: String(post?.imageUrl || '').trim(),
     excerpt: String(post?.excerpt || cleanContent.slice(0, 170)).trim().slice(0, 320),
     content: cleanContent.slice(0, 12000),
     readTime: String(post?.readTime || '৩ মিনিট').trim(),

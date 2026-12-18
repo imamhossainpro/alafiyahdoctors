@@ -29,15 +29,18 @@ import {
   CalendarPlus,
   CalendarCheck,
   Users,
-  ClipboardList,
-  FileText,
-  BookOpen,
-  Gift,
   MessageCircle,
   CheckCircle2,
   Loader2,
+  LogIn,
+  LogOut,
+  LayoutDashboard,
+  Ticket,
+  Shield,
 } from 'lucide-react';
 import { DIAGNOSTIC_SERVICES } from '../../data/diagnosticsData';
+import { useAuth } from '../../context/AuthContext';
+import FullMenuSheet from '../shared/FullMenuSheet';
 import {
   submitDiagnosticBooking,
   getDiagnosticSettings,
@@ -511,10 +514,16 @@ function DiagnosticBookingModalContent({
 export default function DiagnosticLayout({ children }) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
+  const { user, logout } = useAuth();
   const [megaOpen, setMegaOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [catalog, setCatalog] = useState(() => resolveDiagnosticCatalog());
   const megaRef = useRef(null);
+
+  const isGuest = !user;
+  const role = user?.role || '';
+  const isStaff = !isGuest && ['admin', 'sub-admin', 'editor', 'moderator'].includes(role);
+  const isDoctor = !isGuest && role === 'doctor';
 
   useEffect(() => {
     getDiagnosticSettings()
@@ -698,6 +707,58 @@ export default function DiagnosticLayout({ children }) {
               <CalendarPlus size={16} /> সিরিয়াল নিন
             </button>
 
+            {isGuest ? (
+              <button
+                type="button"
+                className="af-btn-outline af-desktop-auth-btn"
+                onClick={() => navigate('/login')}
+                style={{ padding: '9px 13px', fontSize: 13.5 }}
+              >
+                <LogIn size={15} /> লগইন
+              </button>
+            ) : isStaff ? (
+              <>
+                <button
+                  type="button"
+                  className="af-btn-outline af-desktop-auth-btn"
+                  onClick={() => navigate('/dashboard')}
+                  style={{ padding: '9px 13px', fontSize: 13.5 }}
+                >
+                  <Shield size={15} color="#1c5fa8" /> ড্যাশবোর্ড
+                </button>
+                <button
+                  type="button"
+                  className="af-btn-outline af-desktop-auth-btn"
+                  onClick={async () => {
+                    await logout();
+                    navigate('/');
+                  }}
+                  title="লগআউট"
+                  style={{ padding: '9px 10px', color: '#dc2626', borderColor: '#fecaca', background: '#fef2f2' }}
+                >
+                  <LogOut size={15} />
+                </button>
+              </>
+            ) : isDoctor ? (
+              <button
+                type="button"
+                className="af-btn-outline af-desktop-auth-btn"
+                onClick={() => navigate('/doctor')}
+                style={{ padding: '9px 13px', fontSize: 13.5 }}
+              >
+                <LayoutDashboard size={15} color="#1c5fa8" /> ড্যাশবোর্ড
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="af-btn-outline af-desktop-auth-btn"
+                onClick={() => navigate('/my-bookings')}
+                style={{ padding: '9px 13px', fontSize: 13.5 }}
+              >
+                <Ticket size={15} color="#1c5fa8" /> আমার সিরিয়াল
+              </button>
+            )}
+
             <a href="tel:01886776512" className="af-mobile-call-pill" aria-label="হটলাইন কল করুন">
               <PhoneCall size={14} /> কল করুন
             </a>
@@ -747,66 +808,8 @@ export default function DiagnosticLayout({ children }) {
         </button>
       </nav>
 
-      {/* Mobile Slide-Up Bottom Sheet */}
-      {mobileMenuOpen && (
-        <>
-          <div className="af-sheet-overlay" onClick={() => setMobileMenuOpen(false)} />
-          <div className="af-sheet-panel" role="dialog" aria-modal="true" aria-label="সকল সেবা ও মেনু">
-            <div style={{ width: 42, height: 4, borderRadius: 999, background: '#cbd5e1', margin: '0 auto 12px' }} />
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingBottom: 12, marginBottom: 14, borderBottom: '1px solid #e2e8f0' }}>
-              <strong style={{ fontSize: 16.5, color: '#0f172a' }}>সকল সেবা ও মেনু</strong>
-              <button
-                type="button"
-                onClick={() => setMobileMenuOpen(false)}
-                style={{ width: 34, height: 34, borderRadius: 10, border: 'none', background: '#f1f5f9', color: '#475569', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            <div className="af-sheet-grid">
-              <Link to="/" className="af-sheet-tile" onClick={() => setMobileMenuOpen(false)}>
-                <CalendarCheck size={17} color="#1c5fa8" /> আজকের ডাক্তার
-              </Link>
-              <Link to="/all-doctors" className="af-sheet-tile" onClick={() => setMobileMenuOpen(false)}>
-                <Users size={17} color="#1c5fa8" /> সকল ডাক্তার
-              </Link>
-              <Link
-                to="/diagnostics"
-                className="af-sheet-tile"
-                style={{ background: '#ecfdf8', borderColor: '#b8ece0', color: '#0f766e' }}
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                <FlaskConical size={17} /> ডায়াগনস্টিক সেবা
-              </Link>
-              <Link to="/tests" className="af-sheet-tile" onClick={() => setMobileMenuOpen(false)}>
-                <ClipboardList size={17} color="#0d9488" /> পরীক্ষার তালিকা
-              </Link>
-              <Link
-                to="/reports"
-                className="af-sheet-tile"
-                style={{ background: '#eef5fc', borderColor: '#c8def5', color: '#1c5fa8' }}
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                <FileText size={17} /> অনলাইন রিপোর্ট
-              </Link>
-              <Link to="/packages" className="af-sheet-tile" onClick={() => setMobileMenuOpen(false)}>
-                <Gift size={17} color="#b45309" /> হেলথ প্যাকেজ
-              </Link>
-              <Link to="/blog" className="af-sheet-tile" onClick={() => setMobileMenuOpen(false)}>
-                <BookOpen size={17} color="#0d9488" /> হেলথ টিপস ও ক্যাম্প
-              </Link>
-              <a
-                href="tel:01886776512"
-                className="af-sheet-tile"
-                style={{ background: '#ecfdf8', borderColor: '#b8ece0', color: '#0f766e' }}
-              >
-                <PhoneCall size={17} /> হটলাইন কল
-              </a>
-            </div>
-          </div>
-        </>
-      )}
+      {/* Unified Full Slide-Up Menu Sheet (Includes All Options + Login/Staff/Account) */}
+      <FullMenuSheet isOpen={mobileMenuOpen} onClose={() => setMobileMenuOpen(false)} />
 
       {/* Main Content */}
       <main style={{ flex: 1 }}>{children}</main>

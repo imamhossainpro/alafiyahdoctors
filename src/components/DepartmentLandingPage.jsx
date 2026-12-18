@@ -26,7 +26,9 @@ import {
   MessageCircle,
   ExternalLink,
   HelpCircle,
+  Menu,
 } from 'lucide-react';
+import FullMenuSheet from './shared/FullMenuSheet';
 import { db, collection, getDocs } from '../firebase';
 import { useHospital } from '../context/HospitalContext';
 import {
@@ -53,6 +55,7 @@ export default function DepartmentLandingPage() {
   const [panels, setPanels] = useState([]);
   const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -369,12 +372,19 @@ export default function DepartmentLandingPage() {
           <Link to="/all-doctors" className="dlp-back-btn">
             <ArrowLeft size={15} /> সকল ডাক্তার
           </Link>
-          <button type="button" className="dlp-share-btn" onClick={handleShare}>
-            {copied ? <Check size={14} color="#15803d" /> : <Share2 size={14} />}
-            {copied ? 'লিংক কপি হয়েছে!' : 'পেজ শেয়ার'}
-          </button>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button type="button" className="dlp-share-btn" onClick={handleShare}>
+              {copied ? <Check size={14} color="#15803d" /> : <Share2 size={14} />}
+              {copied ? 'লিংক কপি হয়েছে!' : 'শেয়ার'}
+            </button>
+            <button type="button" className="dlp-back-btn" onClick={() => setMenuOpen(true)} aria-label="সকল মেনু">
+              <Menu size={15} /> মেনু
+            </button>
+          </div>
         </div>
       </header>
+
+      <FullMenuSheet isOpen={menuOpen} onClose={() => setMenuOpen(false)} />
 
       <section className="dlp-hero">
         <div className="dlp-hero-inner">

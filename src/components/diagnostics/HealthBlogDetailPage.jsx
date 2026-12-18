@@ -20,7 +20,7 @@ import {
   MessageCircle,
 } from 'lucide-react';
 import DiagnosticLayout from './DiagnosticLayout';
-import { DEFAULT_HEALTH_POSTS } from '../../data/healthBlogData';
+import { DEFAULT_HEALTH_POSTS, getHealthPostCover } from '../../data/healthBlogData';
 import { getServiceBySlug } from '../../data/diagnosticsData';
 import { getPublishedHealthPosts } from '../../services/blogService';
 import { applyPageSEO } from '../../utils/seoMeta';
@@ -65,6 +65,7 @@ export default function HealthBlogDetailPage() {
       title: `${post.title} | আল-আফিয়াহ হসপিটাল, চট্টগ্রাম`,
       description: post.excerpt,
       path: `/blog/${post.slug}`,
+      image: post.imageUrl || undefined,
       keywords: post.keywords || 'bangla health tips chattogram, al-afiyah hospital bakalia',
       jsonLd: {
         '@context': 'https://schema.org',
@@ -72,6 +73,7 @@ export default function HealthBlogDetailPage() {
         headline: post.title,
         name: post.title,
         description: post.excerpt,
+        ...(post.imageUrl ? { image: post.imageUrl } : {}),
         datePublished: post.publishedAt,
         inLanguage: 'bn-BD',
         author: {
@@ -174,6 +176,23 @@ export default function HealthBlogDetailPage() {
         <div className="af-detail-workspace">
           {/* Left Article Body */}
           <article className="af-panel af-panel--pad" style={{ padding: '30px 28px' }}>
+            <div
+              style={{
+                width: '100%',
+                aspectRatio: '16 / 9',
+                borderRadius: 16,
+                overflow: 'hidden',
+                marginBottom: 22,
+                border: '1px solid #e2e8f0',
+                background: '#f1f5f9',
+              }}
+            >
+              <img
+                src={getHealthPostCover(post)}
+                alt={post.title}
+                style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+              />
+            </div>
             {isCamp && (post.campDate || post.campVenue) && (
               <div
                 style={{

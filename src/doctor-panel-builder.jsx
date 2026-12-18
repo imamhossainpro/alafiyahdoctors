@@ -65,6 +65,7 @@ import { useHospital } from './context/HospitalContext';
 import { useAuth } from './context/AuthContext';
 import { usePermission } from './context/PermissionContext';
 import { getAuthHeaders } from './utils/authHeader';
+import { optimizeImageFile, formatFileSize } from './utils/imageOptimizer';
 import {
   WEEKDAYS_BN,
   WEEKDAY_SHORT_BN,
@@ -757,6 +758,7 @@ function DoctorModal({ initial, onSave, onClose }) {
   const [imageFile, setImageFile] = useState(null);
   const [imagePreview, setImagePreview] = useState(initial?.imageUrl || '');
   const [imageError, setImageError] = useState('');
+  const [imageOptInfo, setImageOptInfo] = useState('');
   const [uploading, setUploading] = useState(false);
 
   useEffect(() => {
@@ -824,28 +826,40 @@ function DoctorModal({ initial, onSave, onClose }) {
     }
   };
 
-  const handleImageSelect = (e) => {
+  const handleImageSelect = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
     setImageError('');
+    setImageOptInfo('');
     if (!file.type.startsWith('image/')) {
       setImageError('শুধু ছবি (image) ফাইল নির্বাচন করুন');
       return;
     }
-    if (file.size > 3 * 1024 * 1024) {
-      setImageError('ছবির সাইজ 3MB এর কম হতে হবে');
+    if (file.size > 20 * 1024 * 1024) {
+      setImageError('ছবির সাইজ ২০MB-এর কম হতে হবে');
       return;
     }
-    setImageFile(file);
-    const reader = new FileReader();
-    reader.onloadend = () => setImagePreview(reader.result);
-    reader.readAsDataURL(file);
+    try {
+      setImageOptInfo('⚡ TinyPNG অপটিমাইজ হচ্ছে...');
+      const opt = await optimizeImageFile(file, 'doctor');
+      setImageFile(opt.file);
+      setImageOptInfo(
+        `✅ অপটিমাইজড: ${formatFileSize(opt.originalSize)} → ${formatFileSize(opt.optimizedSize)} (-${opt.savedPercent}% · ${opt.format})`
+      );
+      const reader = new FileReader();
+      reader.onloadend = () => setImagePreview(reader.result);
+      reader.readAsDataURL(opt.file);
+    } catch (err) {
+      setImageError(err?.message || 'ছবি অপটিমাইজ করা যায়নি');
+      setImageOptInfo('');
+    }
   };
 
   const handleRemoveImage = () => {
     setImageFile(null);
     setImagePreview('');
     setImageError('');
+    setImageOptInfo('');
   };
 
   const handleSave = async () => {
@@ -970,9 +984,14 @@ function DoctorModal({ initial, onSave, onClose }) {
                   <X size={14} /> সরান
                 </button>
               )}
-              <p style={{ fontSize: '11.5px', color: '#94a3b8', margin: '6px 0 0 0' }}>
-                JPG / PNG · সর্বোচ্চ 3MB · বর্গাকার ছবি সবচেয়ে ভালো
+              <p style={{ fontSize: '11.5px', color: '#64748b', margin: '6px 0 0 0' }}>
+                ⚡ অটো TinyPNG WebP অপটিমাইজার (সর্বোচ্চ ২০MB → সুপার-লাইট WebP)
               </p>
+              {imageOptInfo && (
+                <p style={{ fontSize: '12px', color: '#047857', margin: '4px 0 0 0', fontWeight: '700' }}>
+                  {imageOptInfo}
+                </p>
+              )}
               {imageError && (
                 <p style={{ fontSize: '12px', color: '#dc2626', margin: '4px 0 0 0', fontWeight: '600' }}>⚠️ {imageError}</p>
               )}

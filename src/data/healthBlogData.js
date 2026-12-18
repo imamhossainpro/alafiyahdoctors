@@ -179,3 +179,104 @@ export const DEFAULT_HEALTH_POSTS = [
 export function getSeedPostBySlug(slug) {
   return DEFAULT_HEALTH_POSTS.find((p) => p.slug === slug) || null;
 }
+
+// Crisp topic-matched SVG medical banner fallback (instant load, zero broken images)
+// Replaced automatically whenever admin uploads a custom TinyPNG-optimized cover photo!
+function makeSvgCover({ bg1, bg2, accent, tag, label, icon }) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450">
+    <defs>
+      <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="${bg1}"/>
+        <stop offset="100%" stop-color="${bg2}"/>
+      </linearGradient>
+    </defs>
+    <rect width="800" height="450" fill="url(#g)"/>
+    <circle cx="690" cy="80" r="150" fill="${accent}" fill-opacity="0.16"/>
+    <circle cx="110" cy="390" r="120" fill="#ffffff" fill-opacity="0.08"/>
+    <rect x="44" y="42" rx="18" ry="18" width="210" height="36" fill="#ffffff" fill-opacity="0.18"/>
+    <text x="64" y="66" fill="#ffffff" font-family="system-ui, sans-serif" font-size="16" font-weight="700">${tag}</text>
+    <g transform="translate(555,145)">
+      <rect x="0" y="0" width="160" height="160" rx="36" fill="#ffffff" fill-opacity="0.16" stroke="#ffffff" stroke-opacity="0.28" stroke-width="2"/>
+      ${icon}
+    </g>
+    <text x="46" y="218" fill="#ffffff" font-family="system-ui, sans-serif" font-size="38" font-weight="800">${label}</text>
+    <text x="46" y="264" fill="#e2f1ff" font-family="system-ui, sans-serif" font-size="20" font-weight="600">Al-Afiyah Hospital &amp; Diagnostic Centre</text>
+    <rect x="46" y="346" width="250" height="42" rx="12" fill="#ffffff" fill-opacity="0.16"/>
+    <text x="66" y="373" fill="#ffffff" font-family="system-ui, sans-serif" font-size="17" font-weight="700">Bakalia, Chattogram</text>
+  </svg>`;
+  return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
+}
+
+const COVER_THEMES = {
+  camp: makeSvgCover({
+    bg1: '#0f3a6b',
+    bg2: '#0d9488',
+    accent: '#fbbf24',
+    tag: 'MEDICAL CAMP',
+    label: 'Health Camp &amp; Notice',
+    icon: '<path d="M80 34v92M34 80h92" stroke="#ffffff" stroke-width="18" stroke-linecap="round"/>',
+  }),
+  dengue: makeSvgCover({
+    bg1: '#991b1b',
+    bg2: '#1c5fa8',
+    accent: '#fca5a5',
+    tag: 'LAB GUIDE · CBC / NS1',
+    label: 'Dengue Blood Test',
+    icon: '<path d="M80 30C62 56 44 76 44 96a36 36 0 0072 0c0-20-18-40-36-66z" fill="#ffffff" fill-opacity="0.9"/>',
+  }),
+  thyroid: makeSvgCover({
+    bg1: '#4c1d95',
+    bg2: '#0d9488',
+    accent: '#c4b5fd',
+    tag: 'HORMONE · TSH / FT4',
+    label: 'Thyroid Care Guide',
+    icon: '<path d="M46 56c12-10 24 4 34 22 10-18 22-32 34-22 14 12 10 48-6 58-12 8-22-4-28-14-6 10-16 22-28 14-16-10-20-46-6-58z" fill="#ffffff" fill-opacity="0.9"/>',
+  }),
+  liver: makeSvgCover({
+    bg1: '#0f766e',
+    bg2: '#155e75',
+    accent: '#5eead4',
+    tag: 'USG &amp; LFT GUIDE',
+    label: 'Fatty Liver Care',
+    icon: '<path d="M36 92c0-28 24-46 56-46 22 0 36 10 36 24 0 18-18 26-38 28-14 2-24 14-36 14-11 0-18-8-18-20z" fill="#ffffff" fill-opacity="0.9"/>',
+  }),
+  diabetes: makeSvgCover({
+    bg1: '#1e3a8a',
+    bg2: '#0f766e',
+    accent: '#93c5fd',
+    tag: 'DIABETES · HbA1c',
+    label: 'Blood Sugar Rules',
+    icon: '<circle cx="80" cy="80" r="40" fill="none" stroke="#ffffff" stroke-width="10"/><path d="M58 84l14 14 30-34" fill="none" stroke="#5eead4" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>',
+  }),
+  pregnancy: makeSvgCover({
+    bg1: '#9d174d',
+    bg2: '#1c5fa8',
+    accent: '#fbcfe8',
+    tag: 'MATERNITY · 4D USG',
+    label: 'Pregnancy Checklist',
+    icon: '<path d="M80 124s-42-24-42-56a24 24 0 0142-16 24 24 0 0142 16c0 32-42 56-42 56z" fill="#ffffff" fill-opacity="0.92"/>',
+  }),
+  default: makeSvgCover({
+    bg1: '#1c5fa8',
+    bg2: '#0d9488',
+    accent: '#7dd3fc',
+    tag: 'HEALTH TIPS',
+    label: 'Al-Afiyah Care Desk',
+    icon: '<path d="M80 36v88M36 80h88" stroke="#ffffff" stroke-width="16" stroke-linecap="round"/>',
+  }),
+};
+
+export function getHealthPostCover(post) {
+  if (post?.imageUrl && String(post.imageUrl).trim()) {
+    return String(post.imageUrl).trim();
+  }
+  const slug = String(post?.slug || '').toLowerCase();
+  const cat = String(post?.category || '');
+  if (post?.type === 'camp' || post?.type === 'notice') return COVER_THEMES.camp;
+  if (slug.includes('dengue')) return COVER_THEMES.dengue;
+  if (slug.includes('thyroid')) return COVER_THEMES.thyroid;
+  if (slug.includes('liver')) return COVER_THEMES.liver;
+  if (slug.includes('diabetes') || cat.includes('ডায়াবেটিস')) return COVER_THEMES.diabetes;
+  if (slug.includes('pregnancy') || cat.includes('মাতৃ')) return COVER_THEMES.pregnancy;
+  return COVER_THEMES.default;
+}
