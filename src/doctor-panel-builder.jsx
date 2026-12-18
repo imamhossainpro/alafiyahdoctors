@@ -117,6 +117,8 @@ import {
   subscribeToOneTimeDoctors,
 } from './services/doctorOverrideService';
 
+import SmartSymptomSearch from './components/SmartSymptomSearch';
+
 const FacebookPosterModal = lazy(() => import('./dpb/FacebookPosterModal'));
 
 // ==================================================
@@ -1840,6 +1842,13 @@ function PreviewPanel({ panel, panels = [], departments, checkedIds, footer, onB
           />
         </Suspense>
       )}
+
+      <SmartSymptomSearch
+        departments={departments}
+        panels={panels}
+        activeDayName={panel?.name || ''}
+        offDoctorIds={offDoctorIds}
+      />
 
       <div
         id="dpb-print-area"
