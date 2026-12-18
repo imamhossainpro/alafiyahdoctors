@@ -1,12 +1,13 @@
 // src/components/HospitalServicesShowcase.jsx
 // ==================================================
-// 🏥 Option 1: Slim 3-Card Quick Highlight Strip + Click-to-Open Detail Modal
+// 🏥 Option 1: Slim 3-Card Highlight Strip (Desktop 3-Col · Mobile 3s Auto-Slider with Dots)
 // ==================================================
-// ✅ Sits cleanly right ABOVE the Doctors Panel (~72px desktop · horizontal swipe on mobile)
+// ✅ Sits cleanly right ABOVE the Doctors Panel
+// ✅ Mobile: Smooth 3-second auto-sliding carousel + touch swipe + clickable dot indicators
 // ✅ Strictly .no-print & data-html2canvas-ignore — NEVER appears in Print / PDF / PNG
 // ✅ ZERO online booking forms — Direct Call (01886-776513 / 01898-792305), WhatsApp & Map
 // ==================================================
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import {
   PhoneCall,
@@ -30,11 +31,12 @@ const CARD_META = {
   'emergency-24-7': {
     Icon: Siren,
     eyebrow: 'খোলা আছে · ২৪ ঘণ্টা',
-    subtitle: 'নারী-পুরুষ পৃথক · ০১৮৮৬-৭৭৬৫১৩',
+    subtitle: 'নারী-পুরুষ পৃথক · কল: ০১৮৮৬-৭৭৬৫১৩',
     bg: 'linear-gradient(135deg, #fef2f2 0%, #ffffff 65%)',
     border: '#fecaca',
     iconBg: 'linear-gradient(135deg, #991b1b 0%, #dc2626 100%)',
     eyebrowColor: '#b91c1c',
+    dotColor: '#dc2626',
     pulse: true,
   },
   'maternal-women-care': {
@@ -45,6 +47,7 @@ const CARD_META = {
     border: '#fbcfe8',
     iconBg: 'linear-gradient(135deg, #6b21a8 0%, #9d174d 100%)',
     eyebrowColor: '#9d174d',
+    dotColor: '#9d174d',
     pulse: false,
   },
   'modern-nicu-unit': {
@@ -55,12 +58,61 @@ const CARD_META = {
     border: '#b8ece0',
     iconBg: 'linear-gradient(135deg, #1c5fa8 0%, #0d9488 100%)',
     eyebrowColor: '#0f766e',
+    dotColor: '#0d9488',
     pulse: false,
   },
 };
 
+const TOTAL_SLIDES = SIGNATURE_HOSPITAL_SERVICES.length;
+
 export function EmergencyQuickStrip() {
   const [activeService, setActiveService] = useState(null);
+  const [slideIdx, setSlideIdx] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const trackRef = useRef(null);
+  const scrollTimerRef = useRef(null);
+
+  const scrollToSlide = useCallback((idx) => {
+    const el = trackRef.current;
+    if (!el) return;
+    const width = el.clientWidth;
+    if (width <= 0) return;
+    el.scrollTo({ left: idx * width, behavior: 'smooth' });
+  }, []);
+
+  // Auto-advance every 3 seconds on mobile viewports (paused during touch or open modal)
+  useEffect(() => {
+    if (paused || activeService) return undefined;
+    const id = window.setInterval(() => {
+      if (window.innerWidth > 768) return;
+      setSlideIdx((prev) => {
+        const next = (prev + 1) % TOTAL_SLIDES;
+        scrollToSlide(next);
+        return next;
+      });
+    }, 3000);
+    return () => window.clearInterval(id);
+  }, [paused, activeService, scrollToSlide]);
+
+  // Keep active dot synced when user manually swipes
+  const handleTrackScroll = () => {
+    const el = trackRef.current;
+    if (!el || window.innerWidth > 768) return;
+    if (scrollTimerRef.current) window.clearTimeout(scrollTimerRef.current);
+    scrollTimerRef.current = window.setTimeout(() => {
+      const width = el.clientWidth || 1;
+      const idx = Math.round(el.scrollLeft / width);
+      if (idx >= 0 && idx < TOTAL_SLIDES) {
+        setSlideIdx(idx);
+      }
+    }, 60);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (scrollTimerRef.current) window.clearTimeout(scrollTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     if (!activeService) return undefined;
@@ -70,6 +122,11 @@ export function EmergencyQuickStrip() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [activeService]);
+
+  const handleDotClick = (idx) => {
+    setSlideIdx(idx);
+    scrollToSlide(idx);
+  };
 
   return (
     <div className="no-print hss-strip-root" data-html2canvas-ignore="true">
@@ -95,12 +152,6 @@ export function EmergencyQuickStrip() {
           font-size: 12.5px;
           font-weight: 800;
           color: #475569;
-        }
-        .hss-strip-swipe-hint {
-          display: none;
-          font-size: 11.5px;
-          font-weight: 700;
-          color: #0f766e;
         }
         .hss-strip-all-link {
           display: inline-flex;
@@ -134,11 +185,14 @@ export function EmergencyQuickStrip() {
           gap: 10px;
         }
         .hss-cards-track::-webkit-scrollbar { display: none; }
+        .hss-slide-item {
+          min-width: 0;
+        }
         .hss-mini-card {
           display: flex;
           align-items: center;
           gap: 11px;
-          padding: 11px 12px;
+          padding: 11px 13px;
           border-radius: 15px;
           border: 1.5px solid #e2e8f0;
           text-align: left;
@@ -177,7 +231,7 @@ export function EmergencyQuickStrip() {
           line-height: 1.2;
         }
         .hss-mini-title {
-          font-size: 14px;
+          font-size: 14.5px;
           font-weight: 800;
           color: #0f172a;
           line-height: 1.25;
@@ -187,7 +241,7 @@ export function EmergencyQuickStrip() {
           text-overflow: ellipsis;
         }
         .hss-mini-sub {
-          font-size: 11.5px;
+          font-size: 12px;
           font-weight: 600;
           color: #475569;
           margin-top: 1px;
@@ -201,6 +255,28 @@ export function EmergencyQuickStrip() {
         }
         .hss-mini-card:hover .hss-mini-arrow {
           transform: translateX(3px);
+        }
+
+        /* Mobile Slider Dots */
+        .hss-dots {
+          display: none;
+          align-items: center;
+          justify-content: center;
+          gap: 7px;
+          margin-top: 8px;
+        }
+        .hss-dot {
+          width: 8px;
+          height: 8px;
+          border-radius: 999px;
+          border: none;
+          padding: 0;
+          background: #cbd5e1;
+          cursor: pointer;
+          transition: width 0.25s ease, background 0.25s ease;
+        }
+        .hss-dot.is-active {
+          width: 24px;
         }
 
         /* Quick Detail Modal */
@@ -250,21 +326,29 @@ export function EmergencyQuickStrip() {
         }
         @media (max-width: 768px) {
           .hss-strip-root { padding: 0 10px; margin-top: 8px; }
-          .hss-strip-all-link { display: none; }
-          .hss-strip-swipe-hint { display: inline-block; }
+          .hss-strip-meta { margin-bottom: 6px; }
           .hss-cards-track {
             display: flex;
             flex-wrap: nowrap;
+            gap: 0;
             overflow-x: auto;
             -webkit-overflow-scrolling: touch;
             scrollbar-width: none;
             scroll-snap-type: x mandatory;
-            padding-bottom: 4px;
+          }
+          .hss-slide-item {
+            flex: 0 0 100%;
+            width: 100%;
+            scroll-snap-align: center;
+            scroll-snap-stop: always;
+            box-sizing: border-box;
+            padding: 0 1px;
           }
           .hss-mini-card {
-            min-width: 252px;
-            flex: 0 0 auto;
-            scroll-snap-align: start;
+            padding: 12px 14px;
+          }
+          .hss-dots {
+            display: flex;
           }
         }
         @media (max-width: 520px) {
@@ -277,39 +361,67 @@ export function EmergencyQuickStrip() {
       <div className="hss-strip-meta">
         <span className="hss-strip-label">
           <span className="hss-pulse" aria-hidden="true" />
-          আমাদের বিশেষায়িত ২৪/৭ হাসপাতাল সেবা — ক্লিক করে বিস্তারিত দেখুন
+          আমাদের বিশেষায়িত ২৪/৭ হাসপাতাল সেবা
         </span>
         <Link to="/services" className="hss-strip-all-link">
           সব বিস্তারিত <ArrowRight size={13} />
         </Link>
-        <span className="hss-strip-swipe-hint">← সোয়াইপ করুন →</span>
       </div>
 
-      <div className="hss-cards-track">
+      <div
+        ref={trackRef}
+        className="hss-cards-track"
+        onScroll={handleTrackScroll}
+        onTouchStart={() => setPaused(true)}
+        onTouchEnd={() => setPaused(false)}
+        onMouseEnter={() => setPaused(true)}
+        onMouseLeave={() => setPaused(false)}
+      >
         {SIGNATURE_HOSPITAL_SERVICES.map((svc) => {
           const meta = CARD_META[svc.id] || CARD_META['emergency-24-7'];
           const Icon = meta.Icon;
           return (
+            <div key={svc.id} className="hss-slide-item">
+              <button
+                type="button"
+                className="hss-mini-card"
+                onClick={() => setActiveService(svc)}
+                style={{ background: meta.bg, borderColor: meta.border }}
+              >
+                <div className="hss-mini-icon" style={{ background: meta.iconBg }}>
+                  <Icon size={20} />
+                </div>
+                <div className="hss-mini-text">
+                  <div className="hss-mini-eyebrow" style={{ color: meta.eyebrowColor }}>
+                    {meta.pulse && <span className="hss-pulse" style={{ width: 6, height: 6 }} />}
+                    <span>{meta.eyebrow}</span>
+                  </div>
+                  <div className="hss-mini-title">{svc.shortTitle}</div>
+                  <div className="hss-mini-sub">{meta.subtitle}</div>
+                </div>
+                <ArrowRight size={16} color={meta.eyebrowColor} className="hss-mini-arrow" />
+              </button>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Mobile Auto-Slider Dot Indicators */}
+      <div className="hss-dots" role="tablist" aria-label="সেবা স্লাইডার">
+        {SIGNATURE_HOSPITAL_SERVICES.map((svc, idx) => {
+          const meta = CARD_META[svc.id] || CARD_META['emergency-24-7'];
+          const active = idx === slideIdx;
+          return (
             <button
               key={svc.id}
               type="button"
-              className="hss-mini-card"
-              onClick={() => setActiveService(svc)}
-              style={{ background: meta.bg, borderColor: meta.border }}
-            >
-              <div className="hss-mini-icon" style={{ background: meta.iconBg }}>
-                <Icon size={20} />
-              </div>
-              <div className="hss-mini-text">
-                <div className="hss-mini-eyebrow" style={{ color: meta.eyebrowColor }}>
-                  {meta.pulse && <span className="hss-pulse" style={{ width: 6, height: 6 }} />}
-                  <span>{meta.eyebrow}</span>
-                </div>
-                <div className="hss-mini-title">{svc.shortTitle}</div>
-                <div className="hss-mini-sub">{meta.subtitle}</div>
-              </div>
-              <ArrowRight size={16} color={meta.eyebrowColor} className="hss-mini-arrow" />
-            </button>
+              role="tab"
+              aria-selected={active}
+              aria-label={svc.shortTitle}
+              onClick={() => handleDotClick(idx)}
+              className={`hss-dot ${active ? 'is-active' : ''}`}
+              style={active ? { background: meta.dotColor } : undefined}
+            />
           );
         })}
       </div>
