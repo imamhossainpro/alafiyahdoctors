@@ -9,7 +9,7 @@
 // ✅ Free Browser-Native Bengali Voice Input (bn-BD)
 // ==================================================
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import {
   MessageCircle,
   X,
@@ -178,7 +178,6 @@ function TypingIndicator() {
 }
 
 export default function ChatbotWidget() {
-  const location = useLocation();
   const navigate = useNavigate();
 
   const [isOpen, setIsOpen] = useState(false);
@@ -213,8 +212,6 @@ export default function ChatbotWidget() {
   const loadingContextPromiseRef = useRef(null);
   const dragStateRef = useRef(null);
   const isMountedRef = useRef(true);
-
-  const isDisplayScreen = location.pathname.startsWith('/display');
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -255,7 +252,7 @@ export default function ChatbotWidget() {
 
   // Gentle greeting bubble once per browser session (after 8 seconds)
   useEffect(() => {
-    if (isDisplayScreen || isDismissedForSession) return undefined;
+    if (isDismissedForSession) return undefined;
     try {
       if (sessionStorage.getItem('alafiyah_chat_greeted') === '1') return undefined;
     } catch {
@@ -281,7 +278,7 @@ export default function ChatbotWidget() {
       clearTimeout(showTimer);
       clearTimeout(hideTimer);
     };
-  }, [isDisplayScreen, isDismissedForSession]);
+  }, [isDismissedForSession]);
 
   // Smooth auto-scroll on new messages
   useEffect(() => {
@@ -1089,7 +1086,7 @@ export default function ChatbotWidget() {
     sendMessage(input);
   };
 
-  if (isDisplayScreen || isDismissedForSession) return null;
+  if (isDismissedForSession) return null;
 
   const latestQuickReplies =
     [...messages]

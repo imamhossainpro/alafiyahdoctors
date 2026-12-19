@@ -97,14 +97,6 @@ export const PERMISSION_REGISTRY = [
     ],
   },
   {
-    module: 'Display Settings',
-    icon: '📺',
-    permissions: [
-      { key: 'display.view', label: 'ডিসপ্লে দেখুন' },
-      { key: 'display.manage', label: 'ডিসপ্লে সেটিংস পরিবর্তন' },
-    ],
-  },
-  {
     module: 'Activity Log',
     icon: '📜',
     permissions: [{ key: 'activity_log.view', label: 'Activity Log দেখুন' }],
@@ -304,8 +296,6 @@ export const PERMISSION_DEPENDENCIES = {
   'location.delete': 'location.view',
   'location.merge': 'location.view',
   'location.move_patient': 'location.view',
-
-  'display.manage': 'display.view',
 
   'archive.restore': 'archive.view',
   'archive.delete': 'archive.view',

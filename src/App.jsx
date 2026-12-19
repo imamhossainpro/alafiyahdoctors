@@ -4,9 +4,7 @@ import { Routes, Route } from 'react-router-dom';
 import AnalyticsTracker from './components/AnalyticsTracker';
 const ChatbotWidget = lazy(() => import('./components/ChatbotWidget'));
 const PWAInstallBanner = lazy(() => import('./components/PWAInstallBanner'));
-import ProtectedRoute from './components/ProtectedRoute';
 import DoctorPanelBuilder from './doctor-panel-builder';
-const QueueDisplay = lazy(() => import('./components/QueueDisplay'));
 const NotFoundPage = lazy(() => import('./components/NotFoundPage'));
 const CheckIn = lazy(() => import('./components/CheckIn'));
 const BookingSuccess = lazy(() => import('./components/BookingSuccess'));
@@ -29,9 +27,6 @@ const HealthBlogDetailPage = lazy(() => import('./components/diagnostics/HealthB
 const HospitalServicesPage = lazy(() => import('./components/diagnostics/HospitalServicesPage'));
 const HealthCalculatorsPage = lazy(() => import('./components/diagnostics/HealthCalculatorsPage'));
 const PublicCampaignForm = lazy(() => import('./components/PublicCampaignForm'));
-
-// ✅ NEW: Chatbot Training Page (Admin)
-const TrainChatbot = lazy(() => import('./components/admin/TrainChatbot'));
 
 const Loader = () => (
   <div style={{
@@ -113,22 +108,9 @@ function App() {
           <Route path="/edit" element={<DoctorPanelBuilder />} />
           <Route path="/dashboard" element={<DoctorPanelBuilder />} />
           <Route path="/admin" element={<DoctorPanelBuilder />} />
-          
-          {/* ✅ Chatbot Training Route (Admin Protected) */}
-          <Route
-            path="/admin/train-chatbot"
-            element={
-              <ProtectedRoute requiredRole="admin">
-                <TrainChatbot />
-              </ProtectedRoute>
-            }
-          />
 
           <Route path="/mou" element={<DoctorPanelBuilder />} />
           <Route path="/mou/:mouId" element={<DoctorPanelBuilder />} />
-
-          {/* ===== Display ===== */}
-          <Route path="/display" element={<QueueDisplay />} />
 
           {/* ===== Patient Routes ===== */}
           <Route path="/my-bookings" element={<PatientDashboard />} />

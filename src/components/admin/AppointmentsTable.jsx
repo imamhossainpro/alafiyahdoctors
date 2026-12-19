@@ -37,7 +37,12 @@ import {
   Ban,
 } from 'lucide-react';
 import { db, doc, getDoc, updateDoc } from '../../firebase';
-import { getBDTodayString } from '../../utils/bdDate';
+import {
+  getBDTodayString,
+  normalizeBookingDate,
+  normalizeAppointmentStatus,
+  getBDPresetRange,
+} from '../../utils/bdDate';
 import { useHospital } from '../../context/HospitalContext';
 import { usePermission } from '../../context/PermissionContext';
 import {
@@ -176,73 +181,9 @@ const REFERRAL_SOURCES = [
 ];
 
 // ==================================================
-// ✅ Bangladesh Timezone Helpers
+// ✅ Shared Date Preset Helpers (100% synced with Overview)
 // ==================================================
-const BD_OFFSET_MINUTES = 6 * 60;
-
-const getBDDate = () => {
-  const now = new Date();
-  const utc = now.getTime() + now.getTimezoneOffset() * 60000;
-  return new Date(utc + BD_OFFSET_MINUTES * 60000);
-};
-
-const toDateString = (date) => {
-  const d = date instanceof Date ? date : new Date(date);
-  const year = d.getFullYear();
-  const month = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-};
-
-const normalizeBookingDate = (bookingDate) => {
-  if (!bookingDate) return null;
-  if (typeof bookingDate === 'string') return bookingDate.split('T')[0];
-  if (bookingDate?.toDate) return toDateString(bookingDate.toDate());
-  if (bookingDate?.seconds) return toDateString(new Date(bookingDate.seconds * 1000));
-  try {
-    return toDateString(new Date(bookingDate));
-  } catch {
-    return null;
-  }
-};
-
-// ==================================================
-// ✅ Date Preset Helpers
-// ==================================================
-const getDateRange = (preset) => {
-  const today = getBDDate();
-  const todayStr = toDateString(today);
-
-  switch (preset) {
-    case 'today':
-      return { start: todayStr, end: todayStr };
-
-    case 'week': {
-      const d = new Date(today);
-      d.setDate(today.getDate() - 6);
-      return { start: toDateString(d), end: todayStr };
-    }
-
-    case 'month': {
-      const targetMonth = today.getMonth() - 1;
-      const targetYear = today.getFullYear();
-      const lastDay = new Date(targetYear, targetMonth + 1, 0).getDate();
-      const day = Math.min(today.getDate(), lastDay);
-      const d = new Date(targetYear, targetMonth, day);
-      return { start: toDateString(d), end: todayStr };
-    }
-
-    case 'year': {
-      const d = new Date(today);
-      d.setFullYear(today.getFullYear() - 1);
-      return { start: toDateString(d), end: todayStr };
-    }
-
-    case 'all':
-    default:
-      return { start: '2020-01-01', end: '2030-12-31' };
-  }
-};
+const getDateRange = (preset) => getBDPresetRange(preset);
 
 // ==================================================
 // ✅ Patient Type Calculator
@@ -544,6 +485,7 @@ export default function AppointmentsTable({
   onAppointmentsChange,
   departments = [],
   panels = [],
+  externalFilter = null,
 }) {
   const { currentHospital } = useHospital();
   const hospitalId = currentHospital?.id;
@@ -597,6 +539,30 @@ export default function AppointmentsTable({
   const [filterDoctor, setFilterDoctor] = useState('all');
   // ✅ নতুন: Chatbot/Website সোর্স ফিল্টার
   const [filterSource, setFilterSource] = useState('all');
+
+  // ✅ Sync drill-down filters triggered from Overview KPI / Status / Doctor clicks
+  useEffect(() => {
+    if (!externalFilter?.nonce) return;
+    setSearchTerm(externalFilter.search || '');
+    setFilterStatus(externalFilter.status || 'all');
+    setFilterDoctor(externalFilter.doctor || 'all');
+    setFilterSource(externalFilter.source || 'all');
+    setFilterOfficer('all');
+    if (externalFilter.datePreset) {
+      setDatePreset(externalFilter.datePreset);
+      if (externalFilter.datePreset === 'all') {
+        setStartDate('');
+        setEndDate('');
+      } else if (externalFilter.datePreset === 'custom') {
+        setStartDate(externalFilter.startDate || '');
+        setEndDate(externalFilter.endDate || '');
+      } else {
+        const range = getBDPresetRange(externalFilter.datePreset);
+        setStartDate(range.start);
+        setEndDate(range.end);
+      }
+    }
+  }, [externalFilter]);
 
   const canView = can('booking.view');
   const canEdit = can('booking.edit');
@@ -685,12 +651,16 @@ export default function AppointmentsTable({
     }
 
     if (filterStatus !== 'all') {
-      filtered = filtered.filter((a) => a.status === filterStatus);
+      filtered = filtered.filter((a) => normalizeAppointmentStatus(a.status) === filterStatus);
     }
 
     // ✅ Source filter (chatbot / website)
     if (filterSource !== 'all') {
-      filtered = filtered.filter((a) => a.source === filterSource);
+      if (filterSource === 'website') {
+        filtered = filtered.filter((a) => !a.source || a.source === 'website');
+      } else {
+        filtered = filtered.filter((a) => a.source === filterSource);
+      }
     }
 
     if (filterDoctor !== 'all') {
@@ -1452,8 +1422,10 @@ const handleConfirmSuccess = async () => {
             {[
               { key: 'all', label: 'সব' },
               { key: 'today', label: 'আজ' },
+              { key: 'yesterday', label: 'গতকাল' },
               { key: 'week', label: 'গত ৭ দিন' },
-              { key: 'month', label: 'গত ১ মাস' },
+              { key: 'month', label: 'গত ৩০ দিন' },
+              { key: 'this_month', label: 'চলতি মাস' },
               { key: 'year', label: 'গত ১ বছর' },
               { key: 'custom', label: 'কাস্টম' },
             ].map((p) => (

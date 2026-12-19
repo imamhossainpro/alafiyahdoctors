@@ -15,16 +15,12 @@ import {
   Star,
   FlaskConical,
   Megaphone,
-  Image,
   MessageSquare,
   Droplets,
   LayoutDashboard,
   ClipboardList,
-  Sliders,
   TrendingUp,
-  Bell,
   MapPin,
-  Monitor,
   Activity,
   Archive,
   Sun,
@@ -34,7 +30,6 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   CalendarPlus,
-  Sparkles,
 } from 'lucide-react';
 import './admin/adminShell.css';
 import {
@@ -50,7 +45,13 @@ import {
   LOG_ACTIONS,
 } from '../services/activityLogService';
 import LogEntry from './admin/LogEntry';
-import { formatBDDateString, getBDTodayString, getBDOffsetDateString } from '../utils/bdDate';
+import {
+  formatBDDateString,
+  getBDTodayString,
+  getBDOffsetDateString,
+  normalizeBookingDate,
+  normalizeAppointmentStatus,
+} from '../utils/bdDate';
 
 // ==================================================
 // ✅ Lazy Load Components
@@ -59,17 +60,13 @@ const AppointmentsTable = lazy(() => import('./admin/AppointmentsTable'));
 const Overview = lazy(() => import('./admin/Overview'));
 const MarketingTeamManager = lazy(() => import('./admin/MarketingTeamManager'));
 const MarketingReport = lazy(() => import('./admin/MarketingReport'));
-const DisplaySettings = lazy(() => import('./admin/DisplaySettings'));
 const LocationManager = lazy(() => import('./admin/LocationManager'));
 const UserAccessManager = lazy(() => import('./admin/UserAccessManager'));
-const QueueControlPanel = lazy(() => import('./admin/QueueControlPanel'));
-const PromoManager = lazy(() => import('./admin/PromoManager'));
 const ProfileEditRequests = lazy(() => import('./admin/ProfileEditRequests'));
 const AnalyticsDashboard = lazy(() => import('./admin/AnalyticsDashboard'));
 const ReviewManager = lazy(() => import('./admin/ReviewManager'));
 const DiagnosticManager = lazy(() => import('./admin/DiagnosticManager'));
 const BlogManager = lazy(() => import('./admin/BlogManager'));
-const SchedulePosterStudio = lazy(() => import('./admin/SchedulePosterStudio'));
 const ChatbotAnalytics = lazy(() => import('./admin/ChatbotAnalytics'));
 const SmsCampaignManager = lazy(() => import('./admin/SmsCampaignManager'));
 const BloodCampManager = lazy(() => import('./admin/BloodCampManager'));
@@ -272,6 +269,7 @@ export default function AdminDashboard({ user: propUser }) {
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [quickJumpTerm, setQuickJumpTerm] = useState('');
   const [quickJumpOpen, setQuickJumpOpen] = useState(false);
+  const [bookingDrillFilter, setBookingDrillFilter] = useState(null);
   const [marketingTeam, setMarketingTeam] = useState([]);
   const [startDate, setStartDate] = useState('2020-01-01');
   const [endDate, setEndDate] = useState('2030-12-31');
@@ -660,9 +658,12 @@ export default function AdminDashboard({ user: propUser }) {
 
   const filteredAppointments = useMemo(() => {
     if (!appointments || !Array.isArray(appointments)) return [];
+    const isFullRange = startDate === '2020-01-01' && endDate === '2030-12-31';
+    if (isFullRange) return appointments;
     return appointments.filter((item) => {
-      if (!item.bookingDate) return false;
-      return item.bookingDate >= startDate && item.bookingDate <= endDate;
+      const normalized = normalizeBookingDate(item.bookingDate);
+      if (!normalized) return false;
+      return normalized >= startDate && normalized <= endDate;
     });
   }, [appointments, startDate, endDate]);
 
@@ -723,9 +724,15 @@ export default function AdminDashboard({ user: propUser }) {
   }, [activityLogs, startDate, endDate, logUserFilter, logModuleFilter, logActionFilter]);
 
   const pendingBookingsCount = useMemo(
-    () => activeAppointments.filter((a) => !a.status || a.status === 'pending').length,
+    () => activeAppointments.filter((a) => normalizeAppointmentStatus(a.status) === 'pending').length,
     [activeAppointments]
   );
+
+  const handleNavigateToBookings = (filterPayload = {}) => {
+    setShowArchived(false);
+    setBookingDrillFilter({ ...filterPayload, nonce: Date.now() });
+    setTab('appointments');
+  };
 
   const toggleDarkMode = () => {
     setDarkMode((prev) => {
@@ -765,7 +772,6 @@ export default function AdminDashboard({ user: propUser }) {
             badge: pendingBookingsCount > 0 ? pendingBookingsCount : null,
             badgeTone: 'amber',
           },
-          can('booking.view') && { id: 'queue', label: 'Queue Control', icon: Sliders },
           can('dashboard.view') && {
             id: 'diagnostics',
             label: 'ডায়াগনস্টিক',
@@ -781,7 +787,6 @@ export default function AdminDashboard({ user: propUser }) {
         items: [
           can('dashboard.view') && { id: 'sms_marketing', label: 'SMS মার্কেটিং', icon: MessageSquare },
           can('dashboard.view') && { id: 'blood_camp', label: 'ব্লাড ক্যাম্প', icon: Droplets, isBlood: true },
-          can('dashboard.view') && { id: 'poster_studio', label: 'পোস্টার স্টুডিও', icon: Image },
           can('marketing_report.view') && { id: 'marketing', label: 'মার্কেটিং রিপোর্ট', icon: TrendingUp },
         ].filter(Boolean),
       },
@@ -797,7 +802,6 @@ export default function AdminDashboard({ user: propUser }) {
             badge: pendingReviews > 0 ? pendingReviews : null,
             badgeTone: 'danger',
           },
-          can('dashboard.view') && { id: 'promo', label: 'Promo নোটিফিকেশন', icon: Bell },
           (user?.role === 'admin' || user?.role === 'sub-admin') && {
             id: 'profile_requests',
             label: 'Profile Requests',
@@ -813,9 +817,7 @@ export default function AdminDashboard({ user: propUser }) {
         items: [
           can('dashboard.view') && { id: 'analytics', label: 'Analytics', icon: BarChart3 },
           { id: 'chatbot_analytics', label: 'চ্যাটবট অ্যানালিটিক্স', icon: Bot },
-          { id: 'train_chatbot', label: 'চ্যাটবট ট্রেইনিং', icon: Sparkles, to: '/admin/train-chatbot' },
           can('location.view') && { id: 'locations', label: 'লোকেশন ম্যানেজার', icon: MapPin },
-          can('display.view') && { id: 'display', label: 'ডিসপ্লে সেটিংস', icon: Monitor },
           can('user.view') && { id: 'user_access', label: 'User Access', icon: Shield },
           can('activity_log.view') && { id: 'logs', label: 'Activity Log', icon: Activity },
           can('archive.view') && {
@@ -879,7 +881,7 @@ export default function AdminDashboard({ user: propUser }) {
   }, [user]);
 
   const mobileQuickItems = useMemo(() => {
-    const preferred = ['overview', 'appointments', 'sms_marketing', 'blood_camp', 'diagnostics', 'queue', 'poster_studio'];
+    const preferred = ['overview', 'appointments', 'sms_marketing', 'blood_camp', 'diagnostics', 'marketing', 'blog'];
     return preferred
       .map((id) => flatNavItems.find((it) => it.id === id))
       .filter(Boolean);
@@ -947,7 +949,6 @@ export default function AdminDashboard({ user: propUser }) {
     can('dashboard.view') ||
     can('booking.view') ||
     can('marketing_report.view') ||
-    can('display.view') ||
     can('location.view') ||
     can('activity_log.view') ||
     can('user.view') ||
@@ -1181,7 +1182,14 @@ export default function AdminDashboard({ user: propUser }) {
       {tab === 'overview' && !showArchived && can('dashboard.view') && (
         <SafeArea>
           <Suspense fallback={<TabLoader />}>
-            <Overview appointments={activeAppointments} />
+            <Overview
+              appointments={activeAppointments}
+              pendingDiagnosticRequests={pendingDiagnosticRequests}
+              pendingReviews={pendingReviews}
+              pendingProfileRequests={pendingProfileRequests}
+              onNavigateToBookings={handleNavigateToBookings}
+              onNavigateTab={handleSelectNav}
+            />
           </Suspense>
         </SafeArea>
       )}
@@ -1198,22 +1206,6 @@ export default function AdminDashboard({ user: propUser }) {
         <SafeArea>
           <Suspense fallback={<TabLoader />}>
             <ChatbotAnalytics hospitalId={hospitalId} />
-          </Suspense>
-        </SafeArea>
-      )}
-
-      {tab === 'queue' && can('booking.view') && (
-        <SafeArea>
-          <Suspense fallback={<TabLoader />}>
-            <QueueControlPanel user={user} />
-          </Suspense>
-        </SafeArea>
-      )}
-
-      {tab === 'promo' && can('dashboard.view') && (
-        <SafeArea>
-          <Suspense fallback={<TabLoader />}>
-            <PromoManager />
           </Suspense>
         </SafeArea>
       )}
@@ -1266,18 +1258,6 @@ export default function AdminDashboard({ user: propUser }) {
         </SafeArea>
       )}
 
-      {tab === 'poster_studio' && can('dashboard.view') && (
-        <SafeArea>
-          <Suspense fallback={<TabLoader />}>
-            <SchedulePosterStudio
-              hospitalId={hospitalId}
-              initialDepartments={departments}
-              initialPanels={panels}
-            />
-          </Suspense>
-        </SafeArea>
-      )}
-
       {tab === 'profile_requests' &&
         (user?.role === 'admin' || user?.role === 'sub-admin') && (
           <SafeArea>
@@ -1302,6 +1282,7 @@ export default function AdminDashboard({ user: propUser }) {
               onAppointmentsChange={refreshData}
               departments={departments}
               panels={panels}
+              externalFilter={showArchived ? null : bookingDrillFilter}
             />
           </Suspense>
         </SafeArea>
@@ -1319,14 +1300,6 @@ export default function AdminDashboard({ user: propUser }) {
               onTeamUpdate={setMarketingTeam}
               user={user}
             />
-          </Suspense>
-        </SafeArea>
-      )}
-
-      {tab === 'display' && can('display.view') && (
-        <SafeArea>
-          <Suspense fallback={<TabLoader />}>
-            <DisplaySettings user={user} />
           </Suspense>
         </SafeArea>
       )}

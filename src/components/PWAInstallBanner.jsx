@@ -3,7 +3,6 @@
 // 📱 PWA Service Worker Registration + Install Prompt + Offline Banner
 // ==================================================
 import { useEffect, useState } from 'react';
-import { useLocation } from 'react-router-dom';
 import { Download, X, WifiOff, Wifi, Share, BellRing } from 'lucide-react';
 import { registerSW } from 'virtual:pwa-register';
 import { useAuth } from '../context/AuthContext';
@@ -67,7 +66,6 @@ function isIOSSafari() {
 }
 
 export default function PWAInstallBanner() {
-  const { pathname } = useLocation();
   const { user } = useAuth();
   const [deferredPrompt, setDeferredPrompt] = useState(null);
   const [showIOSHint, setShowIOSHint] = useState(false);
@@ -264,16 +262,13 @@ export default function PWAInstallBanner() {
     }
   };
 
-  // টিভি কিউ ডিসপ্লে পেজে এবং অ্যাপ ইনস্টল করা থাকলে ইনস্টল ব্যানার দেখাবেন না
-  const isDisplayRoute = pathname.startsWith('/display');
+  // অ্যাপ ইনস্টল করা থাকলে ইনস্টল ব্যানার দেখাবেন না
   const showInstallUI =
-    !isDisplayRoute &&
     !isInstalled &&
     !dismissed &&
     !isStandaloneMode() &&
     (Boolean(deferredPrompt) || showIOSHint);
   const showAdminPushPrompt =
-    !isDisplayRoute &&
     !showInstallUI &&
     isStaff &&
     !pushDismissed &&

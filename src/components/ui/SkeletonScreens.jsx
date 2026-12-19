@@ -269,69 +269,7 @@ export function AppointmentsTableSkeleton({ rows = 6 }) {
 }
 
 // ==================================================
-// 🎯 ৪. Queue Display Skeleton (TV)
-// ==================================================
-export function QueueDisplaySkeleton() {
-  return (
-    <div
-      style={{
-        minHeight: '100vh',
-        padding: '20px 28px',
-        background: '#f1f5f9',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 24,
-      }}
-    >
-      {/* Header */}
-      <div
-        style={{
-          textAlign: 'center',
-          padding: '18px 24px',
-          background: '#fff',
-          borderRadius: 16,
-          border: '1px solid #e9edf2',
-        }}
-      >
-        <Skeleton width={150} height={150} style={{ margin: '0 auto 12px' }} />
-        <Skeleton width={400} height={28} style={{ margin: '0 auto' }} />
-      </div>
-
-      {/* Grid */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(3, 1fr)',
-          gap: 22,
-        }}
-      >
-        {Array.from({ length: 6 }).map((_, i) => (
-          <div
-            key={i}
-            style={{
-              background: '#fff',
-              borderRadius: 16,
-              padding: 24,
-              border: '1px solid #e9edf2',
-              minHeight: 340,
-            }}
-          >
-            <Skeleton width="70%" height={30} style={{ marginBottom: 12 }} />
-            <Skeleton width="50%" height={18} style={{ marginBottom: 20 }} />
-            <Skeleton width="100%" height={90} style={{ borderRadius: 12, marginBottom: 20 }} />
-            <Skeleton width="60%" height={18} style={{ marginBottom: 12 }} />
-            {[0, 1, 2].map((j) => (
-              <Skeleton key={j} width="100%" height={40} style={{ marginBottom: 8, borderRadius: 10 }} />
-            ))}
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-// ==================================================
-// 🎯 ৫. Simple List Skeleton (for modals)
+// 🎯 ৪. Simple List Skeleton (for modals)
 // ==================================================
 export function SimpleListSkeleton({ rows = 5 }) {
   return (

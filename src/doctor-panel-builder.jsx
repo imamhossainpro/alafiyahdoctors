@@ -103,8 +103,6 @@ import {
 import SmartSymptomSearch from './components/SmartSymptomSearch';
 import { SiteFooter } from './components/diagnostics/DiagnosticLayout';
 
-const FacebookPosterModal = lazy(() => import('./dpb/FacebookPosterModal'));
-
 // ==================================================
 // ✅ CSS
 // ==================================================
@@ -1400,7 +1398,6 @@ function PreviewPanel({ panel, panels = [], departments, checkedIds, footer, onB
 
   const [offDoctorIds, setOffDoctorIds] = useState(new Set());
   const [oneTimeDoctors, setOneTimeDoctors] = useState([]);
-  const [showFbPoster, setShowFbPoster] = useState(false);
   const today = getBDTodayString();
 
   // ✅ Fetch today's OFF & one-time doctors:
@@ -1720,31 +1717,7 @@ function PreviewPanel({ panel, panels = [], departments, checkedIds, footer, onB
             </svg>
             PDF
           </button>
-          <button
-            type="button"
-            className="toolbar-pill-btn is-fb"
-            onClick={() => setShowFbPoster(true)}
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M22 12.06C22 6.5 17.52 2 12 2S2 6.5 2 12.06c0 5.02 3.66 9.18 8.44 9.94v-7.03H7.9v-2.91h2.54V9.84c0-2.52 1.49-3.91 3.78-3.91 1.1 0 2.24.2 2.24.2v2.47h-1.26c-1.24 0-1.63.78-1.63 1.57v1.89h2.78l-.44 2.91h-2.34V22c4.78-.76 8.43-4.92 8.43-9.94z" />
-            </svg>
-            Facebook পোস্ট
-          </button>
         </div>
-      )}
-
-      {canExportPoster && showFbPoster && (
-        <Suspense fallback={null}>
-          <FacebookPosterModal
-            panel={panel}
-            panels={panels}
-            departments={departments}
-            visibleDepartments={visibleDepartments}
-            footer={footer}
-            hospitalId={hospitalId}
-            onClose={() => setShowFbPoster(false)}
-          />
-        </Suspense>
       )}
 
       <div
@@ -2520,7 +2493,7 @@ export default function DoctorPanelBuilder() {
   // ==================================================
   const getIsAuthorized = () => {
     // সব পাবলিক রুট
-    if (path === '/' || path === '/booking' || path === '/display' || path === '/preview' || path === '/login') {
+    if (path === '/' || path === '/booking' || path === '/preview' || path === '/login') {
       return true;
     }
     if (path === '/mou' || path.startsWith('/mou/')) {
@@ -2793,8 +2766,8 @@ export default function DoctorPanelBuilder() {
         </Suspense>
       )}
 
-      {/* ✅ Unified Desktop & Site-Wide 4-Column Slate Footer (print-safe) */}
-      <SiteFooter />
+      {/* ✅ Unified Desktop & Site-Wide 4-Column Slate Footer (hidden on Admin Dashboard for clean SaaS shell) */}
+      {activeView !== 'dashboard' && <SiteFooter />}
     </div>
   );
 }
