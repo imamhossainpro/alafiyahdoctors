@@ -567,7 +567,7 @@ export function EmergencyQuickStrip() {
           <Link to="/physiotherapy-hijama" className="hss-surgery-pill">
             ফিজিওথেরাপি ও হিজামা
           </Link>
-          <Link to="/services" className="hss-surgery-pill">
+          <Link to="/pharmacy" className="hss-surgery-pill">
             ২৪/৭ ফার্মেসি
           </Link>
         </div>

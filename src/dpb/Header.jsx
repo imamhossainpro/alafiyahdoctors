@@ -267,6 +267,13 @@ export default function Header({
                       ফিজিওথেরাপি ও হিজামা →
                     </Link>
                     <Link
+                      to="/pharmacy"
+                      onClick={() => setDiagMenuOpen(false)}
+                      style={{ fontSize: 14, fontWeight: 700, color: '#DC2626', textDecoration: 'none' }}
+                    >
+                      ২৪/৭ ফার্মেসি →
+                    </Link>
+                    <Link
                       to="/home-sample-collection"
                       onClick={() => setDiagMenuOpen(false)}
                       style={{ fontSize: 14, fontWeight: 700, color: '#0D7C73', textDecoration: 'none' }}

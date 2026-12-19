@@ -30,6 +30,7 @@
 - [All Specialist Doctors Directory](https://doctors.alafiyahhospital.com/all-doctors): Complete searchable directory of all active hospital doctors by department and chamber days.
 - [Surgery & Operation Theatre (OT) Hub](https://doctors.alafiyahhospital.com/surgery): All 6 surgical departments, OT safety highlights, Physiotherapy & Hijama, and live specialist surgeons.
 - [Physiotherapy & Sunnah Hijama Center — Chattogram](https://doctors.alafiyahhospital.com/physiotherapy-hijama): Back/neck/knee pain & stroke physiotherapy, 100% sterile disposable Sunnah Hijama (Cupping) with separate male & female porda rooms.
+- [24/7 Hospital Pharmacy — Bakalia, Chattogram](https://doctors.alafiyahhospital.com/pharmacy): Open 24/7 (including Fridays & holidays), 100% authentic medicines, 2°–8°C cold-chain insulin & vaccines, WhatsApp prescription stock check.
 - [24/7 Emergency, NICU & Maternal Care](https://doctors.alafiyahhospital.com/services): 24/7 Emergency, Porda Women's Health & Delivery, and Modern NICU unit.
 - [Home Sample Collection — Chattogram](https://doctors.alafiyahhospital.com/home-sample-collection): Book safe doorstep blood/urine sample collection across Chattogram from 8:30 AM.
 - [65+ Diagnostic Tests & Normal Ranges](https://doctors.alafiyahhospital.com/tests): Full test directory linking to dedicated `/test/:slug` guides with Bengali normal reference ranges and fasting preparation.

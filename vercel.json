@@ -166,6 +166,17 @@
       "destination": "/api/seo-page?type=physiotherapy-hijama"
     },
     {
+      "source": "/pharmacy",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(?i).*(facebookexternalhit|facebot|meta-externalagent|whatsapp|twitterbot|telegrambot|linkedinbot|slackbot|discordbot|googlebot|bingbot|applebot|pinterest|skypeuripreview|viber).*"
+        }
+      ],
+      "destination": "/api/seo-page?type=pharmacy"
+    },
+    {
       "source": "/health-tools",
       "has": [
         {

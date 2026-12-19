@@ -39,6 +39,11 @@ import {
   HIJAMA_PREP_RULES,
   PHYSIO_HIJAMA_FAQS,
 } from '../src/data/physiotherapyHijamaData.js';
+import {
+  PHARMACY_CATEGORIES,
+  PHARMACY_TRUST_POINTS,
+  PHARMACY_FAQS,
+} from '../src/data/pharmacyData.js';
 
 const FIREBASE_PROJECT_ID = process.env.VITE_FIREBASE_PROJECT_ID || 'alafiyahdoctors';
 const DEFAULT_HOSPITAL_ID = process.env.HOSPITAL_ID || 'alafiyah_main';
@@ -189,6 +194,7 @@ function renderPage({ title, description, keywords, canonicalUrl, image, jsonLdL
       <a href="${APP_PUBLIC_URL}/all-doctors">বিশেষজ্ঞ ডাক্তার</a> |
       <a href="${APP_PUBLIC_URL}/surgery">অপারেশন ও সার্জারি (OT)</a> |
       <a href="${APP_PUBLIC_URL}/physiotherapy-hijama">ফিজিওথেরাপি ও হিজামা</a> |
+      <a href="${APP_PUBLIC_URL}/pharmacy">২৪/৭ ফার্মেসি</a> |
       <a href="${APP_PUBLIC_URL}/services">২৪/৭ জরুরি ও NICU</a> |
       <a href="${APP_PUBLIC_URL}/diagnostics">ডায়াগনস্টিক সেবা</a> |
       <a href="${APP_PUBLIC_URL}/tests">পরীক্ষার তালিকা</a> |
@@ -465,6 +471,51 @@ export default async function handler(req, res) {
         'hijama center chattogram, hijama bakalia chittagong, ladies hijama chattogram, physiotherapy center chattogram, stroke physiotherapy bakalia, কোমর ব্যথা ফিজিওথেরাপি চট্টগ্রাম, হিজামা সেন্টার চট্টগ্রাম',
       canonicalUrl,
       jsonLdList: [{ '@context': 'https://schema.org', ...HOSPITAL_SCHEMA_BASE }, faqSchema],
+      bodyHtml,
+    });
+  }
+
+  if (!html && type === 'pharmacy') {
+    const canonicalUrl = `${APP_PUBLIC_URL}/pharmacy`;
+    const title =
+      '২৪/৭ সার্বক্ষণিক ফার্মেসি — বাকলিয়া, চট্টগ্রাম (১০০% আসল ও জরুরি ওষুধ) | আল-আফিয়াহ হসপিটাল';
+    const description =
+      'চট্টগ্রাম বাকলিয়া এক্সেস রোডে দিন-রাত ২৪ ঘণ্টা খোলা আল-আফিয়াহ হসপিটাল ফার্মেসি। জরুরি ও জীবনরক্ষাকারী ওষুধ, কোল্ড-চেইন ইনসুলিন-ভ্যাকসিন, মা-শিশু ও সার্জিক্যাল ওষুধ। কল: ০১৮৯৮-৭৯২৩০৫।';
+    const pharmacySchema = {
+      '@context': 'https://schema.org',
+      '@type': 'Pharmacy',
+      name: 'Al-Afiyah Hospital 24/7 Pharmacy — Bakalia, Chattogram',
+      url: canonicalUrl,
+      telephone: '+8801898792305',
+      openingHours: 'Mo-Su 00:00-23:59',
+      address: HOSPITAL_SCHEMA_BASE.address,
+    };
+    const faqSchema = {
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: PHARMACY_FAQS.map((f) => ({
+        '@type': 'Question',
+        name: f.q,
+        acceptedAnswer: { '@type': 'Answer', text: f.a },
+      })),
+    };
+    const bodyHtml = `
+      <h1>২৪/৭ সার্বক্ষণিক ফার্মেসি — আল-আফিয়াহ হসপিটাল, বাকলিয়া, চট্টগ্রাম</h1>
+      <p>${esc(description)}</p>
+      <h2>আমাদের ফার্মেসির ওষুধ ও সেবাসমূহ</h2>
+      <ul>${PHARMACY_CATEGORIES.map((c) => `<li><strong>${esc(c.titleBn)}</strong>: ${esc(c.descBn)}</li>`).join('')}</ul>
+      <h2>নিরাপত্তা ও আস্থার গ্যারান্টি</h2>
+      <ul>${PHARMACY_TRUST_POINTS.map((p) => `<li><strong>${esc(p.titleBn)}</strong>: ${esc(p.descBn)}</li>`).join('')}</ul>
+      <h2>সাধারণ জিজ্ঞাসা</h2>
+      ${PHARMACY_FAQS.map((f) => `<h3>${esc(f.q)}</h3><p>${esc(f.a)}</p>`).join('')}
+    `;
+    html = renderPage({
+      title,
+      description,
+      keywords:
+        '24 hour pharmacy bakalia chattogram, 24/7 pharmacy near me chittagong, emergency medicine shop bakalia, ২৪ ঘণ্টা ফার্মেসি চট্টগ্রাম',
+      canonicalUrl,
+      jsonLdList: [pharmacySchema, faqSchema],
       bodyHtml,
     });
   }
