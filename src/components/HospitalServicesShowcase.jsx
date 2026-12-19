@@ -564,7 +564,7 @@ export function EmergencyQuickStrip() {
               {op.id === 'cesarean-normal-delivery' ? 'নরমাল ও সিজার ডেলিভারি' : op.titleBn}
             </Link>
           ))}
-          <Link to="/surgery" className="hss-surgery-pill">
+          <Link to="/physiotherapy-hijama" className="hss-surgery-pill">
             ফিজিওথেরাপি ও হিজামা
           </Link>
           <Link to="/services" className="hss-surgery-pill">

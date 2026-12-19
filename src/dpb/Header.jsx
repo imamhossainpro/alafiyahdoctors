@@ -260,6 +260,13 @@ export default function Header({
                       অপারেশন ও সার্জারি →
                     </Link>
                     <Link
+                      to="/physiotherapy-hijama"
+                      onClick={() => setDiagMenuOpen(false)}
+                      style={{ fontSize: 14, fontWeight: 700, color: '#0F766E', textDecoration: 'none' }}
+                    >
+                      ফিজিওথেরাপি ও হিজামা →
+                    </Link>
+                    <Link
                       to="/home-sample-collection"
                       onClick={() => setDiagMenuOpen(false)}
                       style={{ fontSize: 14, fontWeight: 700, color: '#0D7C73', textDecoration: 'none' }}

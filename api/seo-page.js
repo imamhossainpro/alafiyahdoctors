@@ -31,6 +31,14 @@ import {
   findSymptomGuideBySlug,
   getTestSlug,
 } from '../src/data/seoGrowthData.js';
+import {
+  PHYSIO_CONDITIONS,
+  PHYSIO_MODALITIES,
+  HIJAMA_BENEFITS,
+  HIJAMA_SAFETY_PROTOCOL,
+  HIJAMA_PREP_RULES,
+  PHYSIO_HIJAMA_FAQS,
+} from '../src/data/physiotherapyHijamaData.js';
 
 const FIREBASE_PROJECT_ID = process.env.VITE_FIREBASE_PROJECT_ID || 'alafiyahdoctors';
 const DEFAULT_HOSPITAL_ID = process.env.HOSPITAL_ID || 'alafiyah_main';
@@ -180,6 +188,7 @@ function renderPage({ title, description, keywords, canonicalUrl, image, jsonLdL
       <a href="${APP_PUBLIC_URL}/">হোম</a> |
       <a href="${APP_PUBLIC_URL}/all-doctors">বিশেষজ্ঞ ডাক্তার</a> |
       <a href="${APP_PUBLIC_URL}/surgery">অপারেশন ও সার্জারি (OT)</a> |
+      <a href="${APP_PUBLIC_URL}/physiotherapy-hijama">ফিজিওথেরাপি ও হিজামা</a> |
       <a href="${APP_PUBLIC_URL}/services">২৪/৭ জরুরি ও NICU</a> |
       <a href="${APP_PUBLIC_URL}/diagnostics">ডায়াগনস্টিক সেবা</a> |
       <a href="${APP_PUBLIC_URL}/tests">পরীক্ষার তালিকা</a> |
@@ -414,6 +423,46 @@ export default async function handler(req, res) {
       description,
       keywords:
         'surgery hospital bakalia chattogram, cesarean delivery chattogram porda, general surgery bakalia, pediatric surgery chittagong, orthopedic surgery chattogram, ent surgery chattogram, physiotherapy hijama chattogram',
+      canonicalUrl,
+      jsonLdList: [{ '@context': 'https://schema.org', ...HOSPITAL_SCHEMA_BASE }, faqSchema],
+      bodyHtml,
+    });
+  }
+
+  if (!html && type === 'physiotherapy-hijama') {
+    const canonicalUrl = `${APP_PUBLIC_URL}/physiotherapy-hijama`;
+    const title =
+      'চট্টগ্রামে ফিজিওথেরাপি ও সুন্নাহ হিজামা সেন্টার (নারী-পুরুষ পৃথক ব্যবস্থা) | আল-আফিয়াহ হসপিটাল, বাকলিয়া';
+    const description =
+      'চট্টগ্রাম বাকলিয়ায় আল-আফিয়াহ হসপিটালে কোমর-ঘাড়-হাঁটু ব্যথা ও স্ট্রোক রিহ্যাবের আধুনিক ফিজিওথেরাপি এবং সম্পূর্ণ পর্দা ও ১০০% জীবাণুমুক্ত সুন্নাহসম্মত হিজামা (কাপিং থেরাপি)। রিসিপশন: ০১৮৯৮-৭৯২৩০৫।';
+    const faqSchema = {
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: PHYSIO_HIJAMA_FAQS.map((f) => ({
+        '@type': 'Question',
+        name: f.q,
+        acceptedAnswer: { '@type': 'Answer', text: f.a },
+      })),
+    };
+    const bodyHtml = `
+      <h1>আধুনিক ফিজিওথেরাপি ও সুন্নাহ হিজামা সেন্টার — আল-আফিয়াহ হসপিটাল, বাকলিয়া, চট্টগ্রাম</h1>
+      <p>${esc(description)}</p>
+      <h2>ফিজিওথেরাপি চিকিৎসা সমূহ</h2>
+      <ul>${PHYSIO_CONDITIONS.map((c) => `<li><strong>${esc(c.titleBn)}</strong>: ${esc(c.descBn)}</li>`).join('')}</ul>
+      <h2>আধুনিক ফিজিওথেরাপি মেশিন ও সুবিধা</h2>
+      <ul>${PHYSIO_MODALITIES.map((m) => `<li>${esc(m)}</li>`).join('')}</ul>
+      <h2>সুন্নাহ হিজামা (কাপিং থেরাপি) উপকারিতা ও নিরাপত্তা</h2>
+      <ul>${HIJAMA_BENEFITS.map((b) => `<li><strong>${esc(b.titleBn)}</strong>: ${esc(b.descBn)}</li>`).join('')}</ul>
+      <ul>${HIJAMA_SAFETY_PROTOCOL.map((s) => `<li>${esc(s)}</li>`).join('')}</ul>
+      <p>${esc(HIJAMA_PREP_RULES.sunnahNote)}</p>
+      <h2>সাধারণ জিজ্ঞাসা</h2>
+      ${PHYSIO_HIJAMA_FAQS.map((f) => `<h3>${esc(f.q)}</h3><p>${esc(f.a)}</p>`).join('')}
+    `;
+    html = renderPage({
+      title,
+      description,
+      keywords:
+        'hijama center chattogram, hijama bakalia chittagong, ladies hijama chattogram, physiotherapy center chattogram, stroke physiotherapy bakalia, কোমর ব্যথা ফিজিওথেরাপি চট্টগ্রাম, হিজামা সেন্টার চট্টগ্রাম',
       canonicalUrl,
       jsonLdList: [{ '@context': 'https://schema.org', ...HOSPITAL_SCHEMA_BASE }, faqSchema],
       bodyHtml,

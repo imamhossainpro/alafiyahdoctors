@@ -171,6 +171,9 @@ export default function FullMenuSheet({ isOpen, onClose }) {
           <Link to="/surgery" onClick={onClose} style={tileStyle(pathname === '/surgery')}>
             <Activity size={16} color="#12366A" /> অপারেশন ও সার্জারি (OT)
           </Link>
+          <Link to="/physiotherapy-hijama" onClick={onClose} style={tileTealStyle(pathname === '/physiotherapy-hijama')}>
+            <ShieldCheck size={16} /> ফিজিওথেরাপি ও হিজামা
+          </Link>
           <Link to="/home-sample-collection" onClick={onClose} style={tileTealStyle(pathname === '/home-sample-collection')}>
             <Home size={16} /> হোম স্যাম্পল কালেকশন
           </Link>
