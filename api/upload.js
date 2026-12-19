@@ -5,7 +5,7 @@
 import { put } from '@vercel/blob';
 import { IncomingForm } from 'formidable';
 import fs from 'fs';
-import { verifyStaffRequest } from './_lib/adminHelper.js';
+import { verifyStaffRequest, STAFF_ROLES } from './_lib/adminHelper.js';
 
 const ALLOWED_IMAGE_TYPES = new Set([
   'image/jpeg',
@@ -25,7 +25,7 @@ export default async function handler(req, res) {
   }
 
   if (process.env.FIREBASE_SERVICE_ACCOUNT) {
-    const authCheck = await verifyStaffRequest(req);
+    const authCheck = await verifyStaffRequest(req, { roles: [...STAFF_ROLES, 'doctor'] });
     if (!authCheck.ok) {
       return res.status(authCheck.status).json({ error: authCheck.error });
     }

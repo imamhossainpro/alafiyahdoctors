@@ -836,6 +836,7 @@ export default function DoctorProfile({ user }) {
             specialty: doctor?.specialty || '',
             quals: doctor?.quals || '',
             workplace: doctor?.workplace || '',
+            imageUrl: doctor?.imageUrl || '',
           }}
           onClose={() => setShowEditModal(false)}
           onSubmitted={() => {

@@ -25,6 +25,8 @@ export default function SmartImageUploader({
   onChange,
   defaultPreset = 'blog',
   label = 'কভার ছবি (অটো TinyPNG অপটিমাইজার)',
+  avatarPreview = false,
+  onBusyChange,
 }) {
   const fileInputRef = useRef(null);
   const [preset, setPreset] = useState(defaultPreset);
@@ -40,6 +42,7 @@ export default function SmartImageUploader({
     if (!file) return;
     setError('');
     setBusy(true);
+    onBusyChange?.(true);
     try {
       const res = await uploadOptimizedImage(file, preset);
       if (lastBlobUrl) URL.revokeObjectURL(lastBlobUrl);
@@ -61,6 +64,7 @@ export default function SmartImageUploader({
       setError(err?.message || 'ছবি অপটিমাইজ বা আপলোড করতে সমস্যা হয়েছে।');
     } finally {
       setBusy(false);
+      onBusyChange?.(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
     }
   };
@@ -132,9 +136,11 @@ export default function SmartImageUploader({
               fontFamily: 'inherit',
             }}
           >
+            <option value="doctor">{IMAGE_PRESETS.doctor.label}</option>
             <option value="blog">{IMAGE_PRESETS.blog.label}</option>
             <option value="ultraLight">{IMAGE_PRESETS.ultraLight.label}</option>
             <option value="highQuality">{IMAGE_PRESETS.highQuality.label}</option>
+            <option value="logo">{IMAGE_PRESETS.logo.label}</option>
           </select>
 
           <button
@@ -347,19 +353,31 @@ export default function SmartImageUploader({
         >
           <img
             src={value}
-            alt="কভার প্রিভিউ"
-            style={{
-              width: 140,
-              height: 79,
-              objectFit: 'cover',
-              borderRadius: 8,
-              border: '1px solid #e2e8f0',
-              background: '#f1f5f9',
-            }}
+            alt="ছবির প্রিভিউ"
+            style={
+              avatarPreview
+                ? {
+                    width: 68,
+                    height: 68,
+                    objectFit: 'cover',
+                    borderRadius: '50%',
+                    border: '2px solid #cbd5e1',
+                    background: '#f1f5f9',
+                    flexShrink: 0,
+                  }
+                : {
+                    width: 140,
+                    height: 79,
+                    objectFit: 'cover',
+                    borderRadius: 8,
+                    border: '1px solid #e2e8f0',
+                    background: '#f1f5f9',
+                  }
+            }
           />
           <div style={{ flex: 1, minWidth: 160 }}>
             <div style={{ fontSize: 12.5, fontWeight: 700, color: '#0f172a', display: 'flex', alignItems: 'center', gap: 5 }}>
-              <ImageIcon size={14} color="#0d9488" /> নির্বাচিত কভার ছবি প্রস্তুত
+              <ImageIcon size={14} color="#0d9488" /> {avatarPreview ? 'নির্বাচিত প্রোফাইল ছবি প্রস্তুত' : 'নির্বাচিত কভার ছবি প্রস্তুত'}
             </div>
             <div style={{ fontSize: 11.5, color: '#64748b', wordBreak: 'break-all', marginTop: 2 }}>
               {value.slice(0, 72)}

@@ -47,6 +47,16 @@ export const IMAGE_PRESETS = {
     initialQuality: 0.84,
     minQuality: 0.55,
   },
+  logo: {
+    id: 'logo',
+    label: 'হসপিটাল / MoU লোগো (800px · স্বচ্ছ)',
+    maxWidth: 800,
+    maxHeight: 800,
+    targetMaxKB: 85,
+    initialQuality: 0.9,
+    minQuality: 0.65,
+    preserveAlpha: true,
+  },
 };
 
 export function formatFileSize(bytes = 0) {
@@ -166,8 +176,9 @@ export async function optimizeImageFile(file, presetOrOptions = 'blog') {
 
   const canvas = drawMultiStepResize(img, width, height);
   const useWebP = supportsWebP();
-  const mimeType = useWebP ? 'image/webp' : 'image/jpeg';
-  const ext = useWebP ? 'webp' : 'jpg';
+  const usePngFallback = !useWebP && Boolean(preset.preserveAlpha);
+  const mimeType = useWebP ? 'image/webp' : usePngFallback ? 'image/png' : 'image/jpeg';
+  const ext = useWebP ? 'webp' : usePngFallback ? 'png' : 'jpg';
   const targetBytes = (preset.targetMaxKB || 115) * 1024;
 
   // Adaptive quality search (like TinyPNG perceptual target compression)
@@ -226,7 +237,7 @@ export async function optimizeImageFile(file, presetOrOptions = 'blog') {
     height,
     originalWidth,
     originalHeight,
-    format: useWebP ? 'WebP' : 'JPEG',
+    format: useWebP ? 'WebP' : usePngFallback ? 'PNG' : 'JPEG',
     quality: Math.round(quality * 100),
   };
 }

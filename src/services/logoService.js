@@ -18,6 +18,7 @@ import {
   onSnapshot,
 } from '../firebase';
 import { getAuthHeaders } from '../utils/authHeader';
+import { optimizeImageFile } from '../utils/imageOptimizer';
 
 const DEFAULT_HOSPITAL_ID = 'alafiyah_main';
 
@@ -82,18 +83,22 @@ export const uploadLogo = async (
 ) => {
   if (!file) throw new Error('File required');
 
-  // ✅ Validation
+  // ✅ Validation (up to 20MB input → auto TinyPNG WebP optimization before upload)
   if (!file.type.startsWith('image/')) {
     throw new Error('শুধু ছবি ফাইল আপলোড করুন');
   }
-  if (file.size > 2 * 1024 * 1024) {
-    throw new Error('লোগো সাইজ সর্বোচ্চ 2MB');
+  if (file.size > 20 * 1024 * 1024) {
+    throw new Error('লোগো সাইজ সর্বোচ্চ 20MB');
   }
 
   try {
+    // ⚡ Auto-optimize logo (preserves transparency via WebP/PNG)
+    const opt = await optimizeImageFile(file, 'logo');
+    const uploadFile = opt.file;
+
     // ✅ FormData তৈরি
     const formData = new FormData();
-    formData.append('file', file);
+    formData.append('file', uploadFile);
 
     // ✅ Vercel Blob-এ upload (logos/ folder — with Staff Auth token)
     const headers = await getAuthHeaders();
@@ -116,7 +121,12 @@ export const uploadLogo = async (
       throw new Error('Upload response-এ URL নেই');
     }
 
-    console.log('✅ Logo uploaded to Vercel Blob:', url);
+    console.log('✅ Optimized logo uploaded to Vercel Blob:', url, {
+      originalSize: opt.originalSize,
+      optimizedSize: opt.optimizedSize,
+      savedPercent: opt.savedPercent,
+      format: opt.format,
+    });
 
     // ==================================================
     // ✅ Metadata Firestore-এ save (with better error handling)
@@ -129,9 +139,9 @@ export const uploadLogo = async (
           url,
           path: pathname || '',
           storage: 'vercel-blob',
-          fileName: file.name,
-          fileSize: file.size,
-          fileType: file.type,
+          fileName: uploadFile.name,
+          fileSize: uploadFile.size,
+          fileType: uploadFile.type,
           uploadedAt: new Date().toISOString(),
           uploadedBy: user?.uid || user?.id || null,
           uploadedByName:
@@ -151,11 +161,21 @@ export const uploadLogo = async (
       // ⚠️ Vercel-এ ফাইল আপলোড হয়েছে কিন্তু Firestore-এ সেভ হয়নি
       // এই error টি UI-তে দেখান যাতে user জানতে পারে
       throw new Error(
-        `লোগো Vercel-এ আপলোড হয়েছে কিন্তু Firestore-এ সেভ করতে সমস্যা: ${firestoreErr.message}`
+        `লোগো Vercel-এ আপলোড হয়েছে কিন্তু Firestore-এ সেভ করতে সমস্যা: ${firestoreErr.message}`,
+        { cause: firestoreErr }
       );
     }
 
-    return { url, path: pathname };
+    return {
+      url,
+      path: pathname,
+      optimization: {
+        originalSize: opt.originalSize,
+        optimizedSize: opt.optimizedSize,
+        savedPercent: opt.savedPercent,
+        format: opt.format,
+      },
+    };
   } catch (err) {
     console.error('❌ uploadLogo error:', err);
     throw err;

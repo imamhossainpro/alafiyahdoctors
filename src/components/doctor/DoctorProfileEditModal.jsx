@@ -4,6 +4,7 @@ import { X, Save, Loader2, AlertCircle, Check, Clock } from 'lucide-react';
 import { useHospital } from '../../context/HospitalContext';
 import { useAuth } from '../../context/AuthContext';
 import { submitProfileEditRequest } from '../../services/doctorProfileRequestService';
+import SmartImageUploader from '../admin/SmartImageUploader';
 
 export default function DoctorProfileEditModal({ currentProfile, onClose, onSubmitted }) {
   const { currentHospital } = useHospital();
@@ -16,8 +17,10 @@ export default function DoctorProfileEditModal({ currentProfile, onClose, onSubm
     specialty: currentProfile?.specialty || '',
     quals: currentProfile?.quals || '',
     workplace: currentProfile?.workplace || '',
+    imageUrl: currentProfile?.imageUrl || '',
   });
   const [saving, setSaving] = useState(false);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
 
@@ -93,6 +96,17 @@ export default function DoctorProfileEditModal({ currentProfile, onClose, onSubm
                 </div>
               )}
 
+              <div style={{ marginBottom: 16 }}>
+                <SmartImageUploader
+                  value={form.imageUrl}
+                  onChange={(url) => handleChange('imageUrl', url)}
+                  defaultPreset="doctor"
+                  label="প্রোফাইল ছবি (অটো TinyPNG অপটিমাইজার)"
+                  avatarPreview
+                  onBusyChange={setUploadingPhoto}
+                />
+              </div>
+
               <div style={{ marginBottom: 14 }}>
                 <label style={labelStyle}>নাম (বাংলা) *</label>
                 <input value={form.name} onChange={(e) => handleChange('name', e.target.value)} style={inputStyle} />
@@ -127,8 +141,8 @@ export default function DoctorProfileEditModal({ currentProfile, onClose, onSubm
             <button onClick={onClose} disabled={saving} style={{ padding: '9px 18px', background: 'transparent', border: '1px solid #cbd5e1', borderRadius: 8, cursor: 'pointer', fontSize: 14, fontWeight: 600, color: '#475569' }}>
               বাতিল
             </button>
-            <button onClick={handleSubmit} disabled={saving} style={{ padding: '9px 22px', background: saving ? '#94a3b8' : '#1c5fa8', color: '#fff', border: 'none', borderRadius: 8, cursor: saving ? 'not-allowed' : 'pointer', fontSize: 14, fontWeight: 700, display: 'flex', gap: 6, alignItems: 'center' }}>
-              {saving ? <><Loader2 size={15} className="spin" /> পাঠানো হচ্ছে...</> : <><Save size={15} /> রিকোয়েস্ট পাঠান</>}
+            <button onClick={handleSubmit} disabled={saving || uploadingPhoto} style={{ padding: '9px 22px', background: saving || uploadingPhoto ? '#94a3b8' : '#1c5fa8', color: '#fff', border: 'none', borderRadius: 8, cursor: saving || uploadingPhoto ? 'not-allowed' : 'pointer', fontSize: 14, fontWeight: 700, display: 'flex', gap: 6, alignItems: 'center' }}>
+              {uploadingPhoto ? <><Loader2 size={15} className="spin" /> ছবি অপটিমাইজ হচ্ছে...</> : saving ? <><Loader2 size={15} className="spin" /> পাঠানো হচ্ছে...</> : <><Save size={15} /> রিকোয়েস্ট পাঠান</>}
             </button>
           </div>
         )}

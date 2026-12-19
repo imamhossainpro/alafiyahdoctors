@@ -49,7 +49,7 @@ import { useHospital } from './context/HospitalContext';
 import { useAuth } from './context/AuthContext';
 import { usePermission } from './context/PermissionContext';
 import { getAuthHeaders } from './utils/authHeader';
-import { optimizeImageFile, formatFileSize } from './utils/imageOptimizer';
+import SmartImageUploader from './components/admin/SmartImageUploader';
 import {
   WEEKDAYS_BN,
   WEEKDAY_SHORT_BN,
@@ -742,10 +742,7 @@ function DoctorModal({ initial, onSave, onClose }) {
   );
   const [slotErrors, setSlotErrors] = useState({});
 
-  const [imageFile, setImageFile] = useState(null);
-  const [imagePreview, setImagePreview] = useState(initial?.imageUrl || '');
-  const [imageError, setImageError] = useState('');
-  const [imageOptInfo, setImageOptInfo] = useState('');
+  const [imageUrl, setImageUrl] = useState(initial?.imageUrl || '');
   const [uploading, setUploading] = useState(false);
 
   useEffect(() => {
@@ -813,42 +810,6 @@ function DoctorModal({ initial, onSave, onClose }) {
     }
   };
 
-  const handleImageSelect = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setImageError('');
-    setImageOptInfo('');
-    if (!file.type.startsWith('image/')) {
-      setImageError('শুধু ছবি (image) ফাইল নির্বাচন করুন');
-      return;
-    }
-    if (file.size > 20 * 1024 * 1024) {
-      setImageError('ছবির সাইজ ২০MB-এর কম হতে হবে');
-      return;
-    }
-    try {
-      setImageOptInfo('⚡ TinyPNG অপটিমাইজ হচ্ছে...');
-      const opt = await optimizeImageFile(file, 'doctor');
-      setImageFile(opt.file);
-      setImageOptInfo(
-        `✅ অপটিমাইজড: ${formatFileSize(opt.originalSize)} → ${formatFileSize(opt.optimizedSize)} (-${opt.savedPercent}% · ${opt.format})`
-      );
-      const reader = new FileReader();
-      reader.onloadend = () => setImagePreview(reader.result);
-      reader.readAsDataURL(opt.file);
-    } catch (err) {
-      setImageError(err?.message || 'ছবি অপটিমাইজ করা যায়নি');
-      setImageOptInfo('');
-    }
-  };
-
-  const handleRemoveImage = () => {
-    setImageFile(null);
-    setImagePreview('');
-    setImageError('');
-    setImageOptInfo('');
-  };
-
   const handleSave = async () => {
     if (!name.trim()) {
       alert('ডাক্তারের নাম লিখুন!');
@@ -900,32 +861,6 @@ function DoctorModal({ initial, onSave, onClose }) {
       };
     });
 
-    let finalImageUrl = initial?.imageUrl || '';
-
-    try {
-      if (imageFile) {
-        setUploading(true);
-        setImageError('');
-        const formData = new FormData();
-        formData.append('file', imageFile);
-        const headers = await getAuthHeaders();
-        const res = await fetch('/api/upload', { method: 'POST', headers, body: formData });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Upload failed');
-        finalImageUrl = data.url;
-        console.log('✅ Image uploaded:', finalImageUrl);
-      } else if (initial?.imageUrl && !imagePreview) {
-        finalImageUrl = '';
-      }
-    } catch (err) {
-      console.error('❌ Image upload error:', err);
-      setImageError(err.message || 'ছবি আপলোড করতে সমস্যা হয়েছে');
-      setUploading(false);
-      return;
-    } finally {
-      setUploading(false);
-    }
-
     onSave({
       name: name.trim(),
       nameEn: nameEn.trim(),
@@ -933,7 +868,7 @@ function DoctorModal({ initial, onSave, onClose }) {
       specialty,
       workplace,
       timeSlots: cleanedSlots,
-      imageUrl: finalImageUrl,
+      imageUrl: String(imageUrl || '').trim(),
     });
   };
 
@@ -952,37 +887,15 @@ function DoctorModal({ initial, onSave, onClose }) {
         </div>
 
         <div className="modal-body">
-          <label style={{ fontWeight: '700', display: 'block', marginBottom: '8px' }}>ডাক্তারের ছবি</label>
-          <div className="doctor-image-upload" style={{ marginBottom: '16px' }}>
-            <div className="doctor-image-preview">
-              {imagePreview ? (
-                <img src={imagePreview} alt="Doctor preview" />
-              ) : (
-                <span className="placeholder"><User size={40} /></span>
-              )}
-            </div>
-            <div style={{ flex: 1, minWidth: '180px' }}>
-              <input type="file" id="doctor-image-input" accept="image/*" onChange={handleImageSelect} style={{ display: 'none' }} />
-              <label htmlFor="doctor-image-input" className="btn btn-secondary" style={{ cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '8px 14px', fontSize: '13px' }}>
-                <Camera size={15} /> ছবি নির্বাচন করুন
-              </label>
-              {imagePreview && (
-                <button type="button" onClick={handleRemoveImage} className="btn btn-outline" style={{ marginLeft: '8px', fontSize: '12.5px', padding: '8px 14px' }}>
-                  <X size={14} /> সরান
-                </button>
-              )}
-              <p style={{ fontSize: '11.5px', color: '#64748b', margin: '6px 0 0 0' }}>
-                ⚡ অটো TinyPNG WebP অপটিমাইজার (সর্বোচ্চ ২০MB → সুপার-লাইট WebP)
-              </p>
-              {imageOptInfo && (
-                <p style={{ fontSize: '12px', color: '#047857', margin: '4px 0 0 0', fontWeight: '700' }}>
-                  {imageOptInfo}
-                </p>
-              )}
-              {imageError && (
-                <p style={{ fontSize: '12px', color: '#dc2626', margin: '4px 0 0 0', fontWeight: '600' }}>⚠️ {imageError}</p>
-              )}
-            </div>
+          <div style={{ marginBottom: '16px' }}>
+            <SmartImageUploader
+              value={imageUrl}
+              onChange={setImageUrl}
+              defaultPreset="doctor"
+              label="ডাক্তারের ছবি (অটো TinyPNG অপটিমাইজার)"
+              avatarPreview
+              onBusyChange={setUploading}
+            />
           </div>
 
           <label>ডাক্তারের নাম (বাংলা)</label>

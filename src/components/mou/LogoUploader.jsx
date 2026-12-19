@@ -7,12 +7,13 @@
 // ✅ Real-time logo display
 // ==================================================
 
-import React, { useRef, useState } from 'react';
-import { Upload, Trash2, Loader2, Image as ImageIcon } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { Upload, Trash2, Loader2, Image as ImageIcon, Sparkles } from 'lucide-react';
 import {
   uploadLogo,
   deleteLogo,
 } from '../../services/logoService';
+import { formatFileSize } from '../../utils/imageOptimizer';
 
 export default function LogoUploader({
   hospitalId,
@@ -23,16 +24,25 @@ export default function LogoUploader({
   const fileInputRef = useRef(null);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
+  const [optSummary, setOptSummary] = useState('');
 
   const handleFileSelect = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
     setError('');
+    setOptSummary('');
     setUploading(true);
 
     try {
       const result = await uploadLogo(hospitalId, file, user);
+
+      if (result?.optimization) {
+        const { originalSize, optimizedSize, savedPercent, format } = result.optimization;
+        setOptSummary(
+          `${formatFileSize(originalSize)} → ${formatFileSize(optimizedSize)} (-${savedPercent}% ${format})`
+        );
+      }
 
       if (onChange) onChange(result.url);
 
@@ -136,8 +146,28 @@ export default function LogoUploader({
         ) : (
           <Upload size={14} />
         )}
-        {uploading ? 'আপলোড...' : 'লোগো'}
+        {uploading ? 'অপটিমাইজ...' : 'লোগো'}
       </button>
+
+      {/* Optimization telemetry badge */}
+      {optSummary && !uploading && (
+        <span
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 4,
+            padding: '3px 8px',
+            borderRadius: 999,
+            background: '#ecfdf8',
+            border: '1px solid #a7f3d0',
+            color: '#065f46',
+            fontSize: 11.5,
+            fontWeight: 700,
+          }}
+        >
+          <Sparkles size={11} color="#059669" /> {optSummary}
+        </span>
+      )}
 
       {/* Delete button */}
       {logoUrl && !uploading && (

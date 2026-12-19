@@ -84,7 +84,7 @@ export default function Header({
               <a href="tel:01886776512">০১৮৮৬-৭৭৬৫১২</a> · <a href="tel:01886776513">০১৮৮৬-৭৭৬৫১৩</a>
             </span>
             <span className="af-ribbon-item af-ribbon-lab">
-              <Clock size={13} color="#A7F3D0" /> ২৪/৭ জরুরি ও ল্যাব সেবা
+              <Clock size={13} color="#A7F3D0" /> ২৪/৭ জরুরি ও NICU সেবা
             </span>
           </div>
           <span className="af-ribbon-item">
