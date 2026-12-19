@@ -202,8 +202,8 @@ export default function TestDirectoryPage() {
           {filteredTests.length === 0 ? (
             <div style={{ padding: 48, textAlign: 'center', color: '#64748b', fontSize: 15 }}>
               এই সার্চে কোনো পরীক্ষা পাওয়া যায়নি। অন্য নাম লিখে চেষ্টা করুন অথবা সরাসরি কল করুন:{' '}
-              <a href="tel:01886776512" style={{ color: '#1c5fa8', fontWeight: 700 }}>
-                ০১৮৮৬-৭৭৬৫১২
+              <a href="tel:01898792305" style={{ color: '#1c5fa8', fontWeight: 700 }}>
+                ০১৮৯৮-৭৯২৩০৫
               </a>
             </div>
           ) : (
@@ -315,8 +315,8 @@ export default function TestDirectoryPage() {
           }}
         >
           <span>তালিকায় আপনার পরীক্ষাটি খুঁজে পাচ্ছেন না? সরাসরি হটলাইনে কল করে জেনে নিন।</span>
-          <a href="tel:01886776512" className="af-btn-outline" style={{ padding: '8px 15px', fontSize: 13.5 }}>
-            <PhoneCall size={14} color="#1c5fa8" /> ০১৮৮৬-৭৭৬৫১২
+          <a href="tel:01898792305" className="af-btn-outline" style={{ padding: '8px 15px', fontSize: 13.5 }}>
+            <PhoneCall size={14} color="#1c5fa8" /> ল্যাব কল: ০১৮৯৮-৭৯২৩০৫
           </a>
         </div>
       </div>

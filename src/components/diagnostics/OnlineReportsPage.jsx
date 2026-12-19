@@ -180,11 +180,11 @@ export default function OnlineReportsPage() {
                 </a>
 
                 <a
-                  href="tel:01886776512"
+                  href="tel:01898792305"
                   className="af-btn-outline"
                   style={{ padding: '12px 18px', fontSize: 14.5 }}
                 >
-                  <PhoneCall size={15} color="#1c5fa8" /> রিপোর্ট হেল্পলাইন: ০১৮৮৬-৭৭৬৫১২
+                  <PhoneCall size={15} color="#1c5fa8" /> ল্যাব রিপোর্ট হেল্পলাইন: ০১৮৯৮-৭৯২৩০৫
                 </a>
               </div>
 

@@ -29,6 +29,8 @@ export const HOSPITAL_CONFIG = {
   contact: {
     hotline: '01886-776512',
     secondaryHotline: '01886-776513',
+    diagnosticHotline: '01898-792305',
+    whatsapp: '8801886776512',
   },
 
   // ✅ Feature Flags

@@ -533,12 +533,22 @@ export function SiteFooter({ services = DIAGNOSTIC_SERVICES }) {
             <p className="af-map-card-addr">
               বাকলিয়া এক্সেস রোড, বাকলিয়া, চট্টগ্রাম
             </p>
-            <div className="af-map-card-phones">
-              <PhoneCall size={14} color="#0D7C73" style={{ flexShrink: 0 }} />
-              <span>
-                <a href="tel:01886776512">০১৮৮৬-৭৭৬৫১২</a> ·{' '}
-                <a href="tel:01886776513">০১৮৮৬-৭৭৬৫১৩</a>
-              </span>
+            <div className="af-map-card-phones" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 5 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+                <PhoneCall size={14} color="#0D7C73" style={{ flexShrink: 0 }} />
+                <span>
+                  <span style={{ fontSize: 12.5, color: '#64748b', fontWeight: 600 }}>চেম্বার: </span>
+                  <a href="tel:01886776512">০১৮৮৬-৭৭৬৫১২</a> ·{' '}
+                  <a href="tel:01886776513">০১৮৮৬-৭৭৬৫১৩</a>
+                </span>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+                <FlaskConical size={14} color="#0D7C73" style={{ flexShrink: 0 }} />
+                <span>
+                  <span style={{ fontSize: 12.5, color: '#64748b', fontWeight: 600 }}>ডায়াগনস্টিক ও ল্যাব: </span>
+                  <a href="tel:01898792305">০১৮৯৮-৭৯২৩০৫</a>
+                </span>
+              </div>
             </div>
             <a
               href="https://maps.google.com/?q=22.3508119,91.8475064"
@@ -607,12 +617,20 @@ export function SiteFooter({ services = DIAGNOSTIC_SERVICES }) {
                 <MapPin size={16} color="#38bdf8" style={{ flexShrink: 0, marginTop: 3 }} />
                 <span>বাকলিয়া এক্সেস রোড, বাকলিয়া, চট্টগ্রাম।</span>
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <PhoneCall size={15} color="#38bdf8" style={{ flexShrink: 0 }} />
-                <span>
+              <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
+                <PhoneCall size={15} color="#38bdf8" style={{ flexShrink: 0, marginTop: 3 }} />
+                <div>
+                  <div style={{ fontSize: 12, color: '#94a3b8' }}>ডাক্তার চেম্বার ও সিরিয়াল</div>
                   <a href="tel:01886776512" style={{ color: '#ffffff', fontWeight: 700 }}>০১৮৮৬-৭৭৬৫১২</a> ·{' '}
                   <a href="tel:01886776513" style={{ color: '#ffffff', fontWeight: 700 }}>০১৮৮৬-৭৭৬৫১৩</a>
-                </span>
+                </div>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
+                <FlaskConical size={15} color="#38bdf8" style={{ flexShrink: 0, marginTop: 3 }} />
+                <div>
+                  <div style={{ fontSize: 12, color: '#94a3b8' }}>ডায়াগনস্টিক ও ল্যাব</div>
+                  <a href="tel:01898792305" style={{ color: '#ffffff', fontWeight: 700 }}>০১৮৯৮-৭৯২৩০৫</a>
+                </div>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <Clock size={15} color="#38bdf8" style={{ flexShrink: 0 }} />

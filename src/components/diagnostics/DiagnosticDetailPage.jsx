@@ -80,7 +80,7 @@ export default function DiagnosticDetailPage() {
         provider: {
           '@type': 'DiagnosticLab',
           name: 'Al-Afiyah Hospital & Diagnostic Centre',
-          telephone: '+8801886776512',
+          telephone: '+8801898792305',
           address: {
             '@type': 'PostalAddress',
             streetAddress: 'Bakalia Access Road, Bakalia',
@@ -403,7 +403,7 @@ export default function DiagnosticDetailPage() {
 
             {allTests.length === 0 ? (
               <div style={{ padding: 36, textAlign: 'center', color: '#475569' }}>
-                এই সেবার জন্য সরাসরি ডান পাশ থেকে বুকিং করুন অথবা কল করুন: ০১৮৮৬-৭৭৬৫১২।
+                এই সেবার জন্য সরাসরি ডান পাশ থেকে বুকিং করুন অথবা কল করুন: ০১৮৯৮-৭৯২৩০৫।
               </div>
             ) : filteredTests.length === 0 ? (
               <div style={{ padding: 36, textAlign: 'center', color: '#64748b', fontSize: 14.5 }}>
@@ -663,7 +663,7 @@ export default function DiagnosticDetailPage() {
 
                 {/* Subtle Clean Hotline Bar */}
                 <a
-                  href="tel:01886776512"
+                  href="tel:01898792305"
                   style={{
                     marginTop: 4,
                     padding: '11px 14px',
@@ -678,9 +678,9 @@ export default function DiagnosticDetailPage() {
                   }}
                 >
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 13, color: '#475569', fontWeight: 600 }}>
-                    <PhoneCall size={15} color="#1c5fa8" /> সরাসরি হটলাইন
+                    <PhoneCall size={15} color="#1c5fa8" /> ডায়াগনস্টিক ও ল্যাব
                   </span>
-                  <strong style={{ fontSize: 14, color: '#1c5fa8' }}>০১৮৮৬-৭৭৬৫১২</strong>
+                  <strong style={{ fontSize: 14, color: '#1c5fa8' }}>০১৮৯৮-৭৯২৩০৫</strong>
                 </a>
               </div>
             </div>
