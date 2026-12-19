@@ -109,8 +109,8 @@ const CSS = `
     font-weight: 800;
     color: #0F172A;
     margin: 0 0 3px 0;
-    line-height: 1.3;
-    letter-spacing: -0.2px;
+    line-height: 1.32;
+    letter-spacing: 0;
     overflow-wrap: anywhere;
     word-break: break-word;
   }

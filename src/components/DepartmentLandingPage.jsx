@@ -256,7 +256,7 @@ export default function DepartmentLandingPage() {
     <DiagnosticLayout hideMobileBottomNav>
     <div className="dlp-root">
       <style>{`
-        .dlp-root { min-height: auto; background: #f8fafc; color: #0f172a; font-family: 'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif; padding-bottom: 56px; }
+        .dlp-root { min-height: auto; background: #f8fafc; color: #0f172a; font-family: 'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif; padding-bottom: 56px; letter-spacing: 0; }
         .dlp-hero-actions-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
         .dlp-back-btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 9px; border: 1px solid #cbd5e1; background: #fff; color: #1e293b; font-size: 13.5px; font-weight: 700; cursor: pointer; font-family: inherit; text-decoration: none; }
         .dlp-back-btn:hover { background: #f1f5f9; }
@@ -311,12 +311,18 @@ export default function DepartmentLandingPage() {
           .dlp-root { padding-bottom: 104px; }
           .dlp-topbar-inner { padding: 10px 12px; }
           .dlp-hero { padding: 22px 14px 26px; }
-          .dlp-hero p { font-size: 14px; }
+          .dlp-hero h1 { font-size: 24px; line-height: 1.32; }
+          .dlp-hero p { font-size: 15px; line-height: 1.65; }
           .dlp-hero-cta { gap: 8px; }
-          .dlp-cta-btn { flex: 1 1 auto; justify-content: center; padding: 10px 12px; font-size: 13.5px; }
+          .dlp-cta-btn { flex: 1 1 100%; justify-content: center; padding: 11px 14px; font-size: 14px; text-align: center; }
           .dlp-container { padding: 18px 12px 0; gap: 18px; }
           .dlp-doc-grid { grid-template-columns: 1fr; gap: 14px; }
-          .dlp-doc-card { padding: 14px; }
+          .dlp-doc-card { padding: 16px; }
+          .dlp-doc-name { font-size: 18.5px; line-height: 1.35; }
+          .dlp-doc-spec { font-size: 14px; }
+          .dlp-doc-row { font-size: 14px; line-height: 1.55; }
+          .dlp-faq-q { font-size: 15.5px; line-height: 1.4; }
+          .dlp-faq-a { font-size: 14.5px; line-height: 1.65; }
           .dlp-doc-actions { flex-wrap: wrap; }
           .dlp-info-card { padding: 16px; }
           .dlp-mobile-cta {
@@ -329,11 +335,11 @@ export default function DepartmentLandingPage() {
             grid-template-columns: 1fr 1.5fr;
             gap: 8px;
             padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
-            background: rgba(255, 255, 255, 0.96);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            border-top: 1px solid #e2e8f0;
-            box-shadow: 0 -6px 22px rgba(15, 23, 42, 0.08);
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(20px) saturate(185%);
+            -webkit-backdrop-filter: blur(20px) saturate(185%);
+            border-top: 1px solid rgba(226, 232, 240, 0.9);
+            box-shadow: 0 -8px 24px rgba(15, 23, 42, 0.1), inset 0 1px 0 #ffffff;
           }
           .dlp-mcta-call {
             display: inline-flex;

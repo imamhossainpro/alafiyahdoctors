@@ -94,7 +94,7 @@ function DiagnosticBookingModalContent({
   const [patientName, setPatientName] = useState('');
   const [mobile, setMobile] = useState('');
   const [preferredDate, setPreferredDate] = useState(() => getBDTodayString());
-  const [preferredTime, setPreferredTime] = useState('সকাল (৮:০০ - ১১:০০)');
+  const [preferredTime, setPreferredTime] = useState('সকাল (৮:৩০ - ১১:০০)');
   const [address, setAddress] = useState('');
   const [notes, setNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -300,7 +300,7 @@ function DiagnosticBookingModalContent({
               <div
                 style={{
                   display: 'grid',
-                  gridTemplateColumns: '1fr 1fr',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))',
                   gap: 6,
                   padding: 4,
                   borderRadius: 12,
@@ -387,7 +387,7 @@ function DiagnosticBookingModalContent({
                 />
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 12 }}>
                 <div>
                   <label style={labelStyle}>পছন্দের তারিখ</label>
                   <input
@@ -406,7 +406,7 @@ function DiagnosticBookingModalContent({
                     onChange={(e) => setPreferredTime(e.target.value)}
                     style={inputStyle}
                   >
-                    <option value="সকাল (৮:০০ - ১১:০০)">সকাল (৮:০০ - ১১:০০)</option>
+                    <option value="সকাল (৮:৩০ - ১১:০০)">সকাল (৮:৩০ - ১১:০০)</option>
                     <option value="দুপুর (১১:০০ - ২:০০)">দুপুর (১১:০০ - ২:০০)</option>
                     <option value="বিকাল (৪:০০ - ৭:০০)">বিকাল (৪:০০ - ৭:০০)</option>
                     <option value="সন্ধ্যা / রাত (সুবিধামতো সময়)">সন্ধ্যা / রাত (সুবিধামতো সময়)</option>

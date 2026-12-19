@@ -697,7 +697,7 @@ export default function PublicCampaignForm({ mode = 'general' }) {
                       <div style={{ fontSize: 13.5, fontWeight: 700, color: '#881337' }}>
                         আপনি কি জরুরি প্রয়োজনে স্বেচ্ছায় রক্তদাতা (ডোনার) হিসেবে যুক্ত হতে চান?
                       </div>
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 8 }}>
                         <button
                           type="button"
                           onClick={() => setWillingDonor(false)}

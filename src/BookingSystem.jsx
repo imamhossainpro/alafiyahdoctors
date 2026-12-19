@@ -447,10 +447,10 @@ const BookingCSS = `
   .location-modal-close:hover { background: rgba(255,255,255,0.3); }
   .location-modal-body { padding: 20px 22px; }
   .location-summary-box { background: #ecfdf5; border: 1.5px solid #86efac; border-radius: 12px; padding: 16px; margin-bottom: 16px; text-align: center; }
-  .location-summary-label { font-size: 12px; color: #065f46; font-weight: 600; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .location-summary-label { font-size: 12.5px; color: #065f46; font-weight: 700; margin-bottom: 6px; letter-spacing: 0; }
   .location-summary-value { font-size: 18px; font-weight: 800; color: #166534; line-height: 1.4; }
   .distance-big-box { background: linear-gradient(135deg, #0891b2, #0e7490); border-radius: 12px; padding: 20px; margin-bottom: 16px; text-align: center; color: #fff; box-shadow: 0 8px 20px rgba(8, 145, 178, 0.3); }
-  .distance-big-label { font-size: 12px; opacity: 0.9; margin-bottom: 6px; font-weight: 600; letter-spacing: 0.5px; }
+  .distance-big-label { font-size: 12.5px; opacity: 0.92; margin-bottom: 6px; font-weight: 600; letter-spacing: 0; }
   .distance-big-value { font-size: 40px; font-weight: 900; line-height: 1; margin-bottom: 4px; }
   .distance-big-category { font-size: 13px; opacity: 0.9; font-weight: 600; }
   .hospital-info-box { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 12px 14px; margin-bottom: 16px; font-size: 12.5px; line-height: 1.6; color: #1e40af; }
@@ -517,11 +517,12 @@ const BookingCSS = `
     .booking-card { padding: 18px 14px; border-radius: 16px; }
     .booking-title { font-size: 20px; margin-bottom: 16px; }
     .doctor-profile-card { padding: 16px 14px; margin-bottom: 18px; }
-    .doctor-profile-name { font-size: 19px; }
+    .doctor-profile-name { font-size: 20px; line-height: 1.35; }
+    .doctor-profile-quals, .doctor-profile-workplace { font-size: 14px; line-height: 1.55; }
     .loc-soft-card { padding: 14px; gap: 11px; flex-direction: column; }
     .loc-soft-icon { width: 38px; height: 38px; }
     .loc-soft-actions { width: 100%; }
-    .loc-btn-primary, .loc-btn-secondary { flex: 1 1 auto; }
+    .loc-btn-primary, .loc-btn-secondary { flex: 1 1 100%; justify-content: center; text-align: center; }
     .input, .select, .textarea { font-size: 16px; padding: 11px 12px; }
     .doctor-option { flex-wrap: wrap; gap: 8px; padding: 11px 12px; }
     .custom-calendar { padding: 14px 10px; border-radius: 14px; }

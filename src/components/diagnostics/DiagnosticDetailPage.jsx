@@ -612,7 +612,7 @@ export default function DiagnosticDetailPage() {
                     : 'এখনই ল্যাব বুক করুন'}
                 </button>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(135px, 1fr))', gap: 8 }}>
                   <button
                     type="button"
                     onClick={() => setBookingModal({ open: true, type: 'home_sample' })}

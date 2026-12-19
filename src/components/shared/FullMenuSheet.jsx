@@ -272,10 +272,10 @@ export default function FullMenuSheet({ isOpen, onClose }) {
 }
 
 const sectionLabelStyle = {
-  fontSize: 11.5,
+  fontSize: 12,
   fontWeight: 800,
-  color: '#94a3b8',
-  letterSpacing: '0.3px',
+  color: '#64748b',
+  letterSpacing: 0,
   marginBottom: 8,
 };
 
@@ -291,8 +291,11 @@ const baseTile = {
   gap: 7,
   padding: '11px 10px',
   borderRadius: 13,
-  fontSize: 13,
+  fontSize: 13.5,
   fontWeight: 700,
+  lineHeight: 1.35,
+  minWidth: 0,
+  wordBreak: 'break-word',
   textDecoration: 'none',
   cursor: 'pointer',
   fontFamily: 'inherit',

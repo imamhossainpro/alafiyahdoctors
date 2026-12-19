@@ -1777,13 +1777,13 @@
     flex-shrink: 0;
   }
   .af-brand-name {
-    font-size: 14.5px;
+    font-size: 15px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
   .af-brand-sub {
-    font-size: 10.5px;
+    font-size: 11px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -1807,7 +1807,7 @@
     margin: 12px 0 10px;
   }
   .af-hero-lead {
-    font-size: 14.5px;
+    font-size: 15px;
     line-height: 1.65;
   }
   .af-tabs {
@@ -1901,11 +1901,13 @@
   }
   .af-faq-q {
     padding: 15px 16px;
-    font-size: 14.5px;
+    font-size: 15px;
+    line-height: 1.45;
   }
   .af-faq-a {
     padding: 0 16px 16px;
-    font-size: 14px;
+    font-size: 14.5px;
+    line-height: 1.68;
   }
   .af-blog-card-body {
     padding: 16px;

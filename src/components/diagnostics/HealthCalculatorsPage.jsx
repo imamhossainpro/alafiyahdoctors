@@ -1054,7 +1054,9 @@ export default function HealthCalculatorsPage() {
                         style={{
                           display: 'grid',
                           gridTemplateColumns: '1fr 1fr 1fr 1fr',
-                          fontSize: 12,
+                          gap: 4,
+                          fontSize: 'clamp(10.5px, 2.7vw, 12.5px)',
+                          lineHeight: 1.35,
                           color: '#475569',
                           textAlign: 'center',
                           marginTop: 7,
@@ -1709,11 +1711,11 @@ export default function HealthCalculatorsPage() {
         }
         .hc-hero-title {
           margin: 0;
-          font-size: clamp(26px, 4.2vw, 40px);
+          font-size: clamp(24px, 4.2vw, 40px);
           font-weight: 800;
           color: #0F172A;
-          line-height: 1.3;
-          letter-spacing: -0.01em;
+          line-height: 1.32;
+          letter-spacing: 0;
         }
         .hc-hero-subtitle {
           margin: 12px auto 0;

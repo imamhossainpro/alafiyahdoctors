@@ -425,11 +425,11 @@ export default function DoctorProfilePage() {
         .dp-badge { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
         .dp-badge.dept { background: #e0f2fe; color: #0369a1; }
         .dp-badge.rating { background: #fef3c7; color: #b45309; }
-        .dp-name { margin: 0; font-size: 24px; font-weight: 800; color: #0f172a; line-height: 1.25; }
+        .dp-name { margin: 0; font-size: 24px; font-weight: 800; color: #0f172a; line-height: 1.35; letter-spacing: 0; }
         .dp-name-en { margin: 2px 0 6px; font-size: 13.5px; color: #64748b; font-weight: 600; }
-        .dp-quals { margin: 6px 0; font-size: 14px; color: #334155; line-height: 1.5; display: flex; gap: 7px; align-items: flex-start; }
-        .dp-spec { margin: 4px 0; font-size: 15px; font-weight: 700; color: #0f766e; display: flex; gap: 7px; align-items: flex-start; }
-        .dp-work { margin: 4px 0 0; font-size: 13.5px; color: #475569; display: flex; gap: 7px; align-items: flex-start; }
+        .dp-quals { margin: 6px 0; font-size: 14px; color: #334155; line-height: 1.58; display: flex; gap: 7px; align-items: flex-start; }
+        .dp-spec { margin: 4px 0; font-size: 15px; font-weight: 700; color: #0f766e; line-height: 1.45; display: flex; gap: 7px; align-items: flex-start; }
+        .dp-work { margin: 4px 0 0; font-size: 13.5px; color: #475569; line-height: 1.55; display: flex; gap: 7px; align-items: flex-start; }
         .dp-actions { display: flex; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
         .dp-btn-book { flex: 1.6; min-width: 190px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 13px 20px; border-radius: 12px; border: none; background: linear-gradient(135deg, #1c5fa8, #0d9488); color: #fff; font-size: 15.5px; font-weight: 700; cursor: pointer; font-family: inherit; box-shadow: 0 6px 18px rgba(13, 148, 136, 0.3); }
         .dp-btn-book:hover { opacity: 0.94; transform: translateY(-1px); }
@@ -464,14 +464,18 @@ export default function DoctorProfilePage() {
         .dp-mobile-cta { display: none; }
         @media (max-width: 600px) {
           .dp-page { padding-bottom: 104px; }
+          .dp-subbar { flex-wrap: wrap; gap: 8px; }
           .dp-topbar { padding: 10px 12px; gap: 6px; }
-          .dp-nav-btn { padding: 6px 10px; font-size: 12.5px; gap: 5px; white-space: nowrap; }
+          .dp-nav-btn { padding: 7px 11px; font-size: 13px; gap: 5px; white-space: nowrap; }
           .dp-container { padding: 14px 12px 0; gap: 14px; }
           .dp-card { padding: 18px 16px; border-radius: 16px; }
           .dp-hero { flex-direction: column; align-items: center; text-align: center; gap: 14px; }
           .dp-photo, .dp-photo-placeholder { width: 96px; height: 96px; }
           .dp-badges, .dp-quals, .dp-spec, .dp-work { justify-content: center; }
-          .dp-name { font-size: 20.5px; }
+          .dp-name { font-size: 21px; line-height: 1.35; }
+          .dp-quals { font-size: 14.5px; line-height: 1.6; }
+          .dp-spec { font-size: 15.5px; }
+          .dp-work { font-size: 14px; }
           .dp-actions { flex-direction: column; }
           .dp-btn-book, .dp-btn-share { width: 100%; min-width: 0; flex: none; }
           .dp-time-box { width: 100%; justify-content: center; flex-wrap: wrap; text-align: center; }
@@ -487,11 +491,11 @@ export default function DoctorProfilePage() {
             grid-template-columns: 1fr 1.6fr;
             gap: 8px;
             padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
-            background: rgba(255, 255, 255, 0.96);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            border-top: 1px solid #e2e8f0;
-            box-shadow: 0 -6px 22px rgba(15, 23, 42, 0.08);
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(20px) saturate(185%);
+            -webkit-backdrop-filter: blur(20px) saturate(185%);
+            border-top: 1px solid rgba(226, 232, 240, 0.9);
+            box-shadow: 0 -8px 24px rgba(15, 23, 42, 0.1), inset 0 1px 0 #ffffff;
           }
           .dp-mcta-call {
             display: inline-flex;
