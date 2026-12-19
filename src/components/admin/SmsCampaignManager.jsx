@@ -958,14 +958,17 @@ export default function SmsCampaignManager({ hospitalId = 'alafiyah_main', user 
           display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.95fr); gap: 20px; align-items: start;
         }
         .smc-modal-overlay {
-          position: fixed; inset: 0; background: rgba(15,23,42,0.55); z-index: 9999;
+          position: fixed; inset: 0; background: rgba(15,23,42,0.48); z-index: 9999;
           display: flex; align-items: center; justify-content: center; padding: 16px;
-          backdrop-filter: blur(2px);
+          backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
         }
         .smc-modal {
-          background: #fff; border-radius: 18px; width: 100%; max-width: 560px;
+          background: rgba(255,255,255,0.95); backdrop-filter: blur(22px) saturate(185%);
+          -webkit-backdrop-filter: blur(22px) saturate(185%);
+          border: 1px solid rgba(255,255,255,0.88);
+          border-radius: 20px; width: 100%; max-width: 560px;
           max-height: 90vh; overflow-y: auto; padding: 22px 24px;
-          box-shadow: 0 24px 60px rgba(15,23,42,0.28);
+          box-shadow: 0 28px 68px rgba(15,23,42,0.30), inset 0 1px 0 #ffffff;
         }
         .smc-phone-mockup {
           background: #0f172a; border-radius: 22px; padding: 16px; color: #fff;
@@ -997,11 +1000,14 @@ export default function SmsCampaignManager({ hospitalId = 'alafiyah_main', user 
             bottom: 24,
             right: 24,
             zIndex: 10001,
-            background: toast.type === 'success' ? '#065f46' : '#991b1b',
+            background: toast.type === 'success' ? 'rgba(6, 95, 70, 0.88)' : 'rgba(153, 27, 27, 0.88)',
+            backdropFilter: 'blur(18px) saturate(180%)',
+            WebkitBackdropFilter: 'blur(18px) saturate(180%)',
+            border: '1px solid rgba(255, 255, 255, 0.24)',
             color: '#fff',
             padding: '12px 18px',
-            borderRadius: '12px',
-            boxShadow: '0 12px 30px rgba(0,0,0,0.25)',
+            borderRadius: '999px',
+            boxShadow: '0 14px 34px rgba(0,0,0,0.28), inset 0 1px 0 rgba(255,255,255,0.28)',
             display: 'flex',
             alignItems: 'center',
             gap: 8,

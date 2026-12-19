@@ -191,9 +191,11 @@ export function EmergencyQuickStrip() {
           align-items: center;
           gap: 14px;
           padding: 20px;
-          border-radius: 14px;
-          background: #FFFFFF;
-          border: 1px solid #E2E8F0;
+          border-radius: 16px;
+          background: rgba(255, 255, 255, 0.82);
+          backdrop-filter: blur(18px) saturate(180%);
+          -webkit-backdrop-filter: blur(18px) saturate(180%);
+          border: 1px solid rgba(255, 255, 255, 0.92);
           border-left-width: 4px;
           border-left-style: solid;
           text-align: left;
@@ -201,13 +203,14 @@ export function EmergencyQuickStrip() {
           font-family: inherit;
           width: 100%;
           box-sizing: border-box;
-          box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
-          transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+          box-shadow: 0 8px 24px -6px rgba(15, 23, 42, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+          transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease, background 0.18s ease;
         }
         .hss-mini-card:hover {
           transform: translateY(-2px);
-          box-shadow: 0 12px 26px -8px rgba(15, 23, 42, 0.12);
-          border-color: #CBD5E1;
+          background: rgba(255, 255, 255, 0.96);
+          box-shadow: 0 14px 30px -8px rgba(15, 23, 42, 0.12), inset 0 1px 0 #ffffff;
+          border-color: rgba(203, 213, 225, 0.9);
         }
         .hss-mini-icon {
           width: 44px;
@@ -281,29 +284,32 @@ export function EmergencyQuickStrip() {
           width: 24px;
         }
 
-        /* Quick Detail Modal */
+        /* Quick Detail Modal (Apple Frosted Glass) */
         .hss-modal-overlay {
           position: fixed;
           inset: 0;
           z-index: 1200;
-          background: rgba(15, 23, 42, 0.6);
-          backdrop-filter: blur(4px);
-          -webkit-backdrop-filter: blur(4px);
+          background: rgba(15, 23, 42, 0.52);
+          backdrop-filter: blur(10px);
+          -webkit-backdrop-filter: blur(10px);
           display: flex;
           align-items: center;
           justify-content: center;
           padding: 14px;
         }
         .hss-modal-card {
-          background: #ffffff;
+          background: rgba(255, 255, 255, 0.94);
+          backdrop-filter: blur(22px) saturate(185%);
+          -webkit-backdrop-filter: blur(22px) saturate(185%);
+          border: 1px solid rgba(255, 255, 255, 0.88);
           width: 100%;
           max-width: 540px;
           max-height: 88vh;
-          border-radius: 20px;
+          border-radius: 22px;
           overflow: hidden;
           display: flex;
           flex-direction: column;
-          box-shadow: 0 24px 60px rgba(15, 23, 42, 0.34);
+          box-shadow: 0 26px 64px rgba(15, 23, 42, 0.32), inset 0 1px 0 #ffffff;
           font-family: 'Hind Siliguri', 'Noto Sans Bengali', Arial, sans-serif;
         }
         .hss-modal-head {

@@ -983,12 +983,13 @@ const OVERVIEW_CSS = `
     color: var(--ad-text-2, #334155);
   }
 
-  /* Modals (Location Drilldown & Searchable Directory) */
+  /* Modals (Apple Frosted Backdrop + Specular Frame) */
   .ov-modal-backdrop {
     position: fixed;
     inset: 0;
-    background: rgba(15, 23, 42, 0.56);
-    backdrop-filter: blur(2px);
+    background: rgba(15, 23, 42, 0.50);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
     z-index: 9995;
     display: flex;
     align-items: center;
@@ -999,14 +1000,14 @@ const OVERVIEW_CSS = `
   .ov-modal-box {
     background: var(--ad-surface, #ffffff);
     border: 1px solid var(--ad-border, #e2e8f0);
-    border-radius: 16px;
+    border-radius: 20px;
     width: 100%;
     max-width: 780px;
     max-height: 82vh;
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.3);
+    box-shadow: 0 28px 68px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.25);
     color: var(--ad-text, #0f172a);
   }
 

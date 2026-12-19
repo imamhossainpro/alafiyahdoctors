@@ -509,11 +509,13 @@ export default function SmartSymptomSearch({
           font-weight: 700;
           padding: 4px 10px;
           border-radius: 9999px;
-          background: #ECFDF5;
-          border: 1px solid #A7F3D0;
+          background: rgba(236, 253, 245, 0.82);
+          backdrop-filter: blur(12px) saturate(165%);
+          -webkit-backdrop-filter: blur(12px) saturate(165%);
+          border: 1px solid rgba(167, 243, 208, 0.92);
           color: #047857;
           line-height: 1.2;
-          box-shadow: 0 1px 3px rgba(4, 120, 87, 0.08);
+          box-shadow: 0 2px 8px rgba(4, 120, 87, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.85);
         }
         .af-status-dot {
           width: 7px;
@@ -527,10 +529,13 @@ export default function SmartSymptomSearch({
           font-weight: 700;
           padding: 4px 10px;
           border-radius: 9999px;
-          background: #FEF2F2;
-          border: 1px solid #FECACA;
+          background: rgba(254, 242, 242, 0.84);
+          backdrop-filter: blur(12px) saturate(165%);
+          -webkit-backdrop-filter: blur(12px) saturate(165%);
+          border: 1px solid rgba(254, 202, 202, 0.92);
           color: #B91C1C;
           line-height: 1.2;
+          box-shadow: 0 2px 8px rgba(185, 28, 28, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.85);
         }
         .af-symptom-days-pill {
           display: inline-flex;
@@ -540,10 +545,13 @@ export default function SmartSymptomSearch({
           font-weight: 700;
           padding: 4px 10px;
           border-radius: 9999px;
-          background: rgba(255, 255, 255, 0.9);
-          border: 1px solid #CBD5E1;
+          background: rgba(255, 255, 255, 0.80);
+          backdrop-filter: blur(12px) saturate(165%);
+          -webkit-backdrop-filter: blur(12px) saturate(165%);
+          border: 1px solid rgba(255, 255, 255, 0.92);
           color: #1B365D;
           line-height: 1.2;
+          box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08), inset 0 1px 0 #ffffff;
         }
 
         .af-doc-body {

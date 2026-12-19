@@ -1357,8 +1357,11 @@ export default function HealthCalculatorsPage() {
           gap: 7px;
           padding: 6px 16px;
           border-radius: 999px;
-          background: #FFFFFF;
-          border: 1px solid #B9E8E2;
+          background: rgba(255, 255, 255, 0.78);
+          backdrop-filter: blur(14px) saturate(180%);
+          -webkit-backdrop-filter: blur(14px) saturate(180%);
+          border: 1px solid rgba(185, 232, 226, 0.9);
+          box-shadow: 0 4px 12px rgba(13, 124, 115, 0.08), inset 0 1px 0 #ffffff;
           color: #0D7C73;
           font-size: 13px;
           font-weight: 700;
@@ -1403,11 +1406,13 @@ export default function HealthCalculatorsPage() {
           margin: -34px auto 28px;
           position: relative;
           z-index: 10;
-          background: #FFFFFF;
-          border: 1px solid #E2E8F0;
-          border-radius: 20px;
+          background: rgba(255, 255, 255, 0.78);
+          backdrop-filter: blur(22px) saturate(185%);
+          -webkit-backdrop-filter: blur(22px) saturate(185%);
+          border: 1px solid rgba(255, 255, 255, 0.9);
+          border-radius: 22px;
           padding: 7px;
-          box-shadow: 0 14px 36px rgba(15, 23, 42, 0.08);
+          box-shadow: 0 16px 38px -10px rgba(15, 23, 42, 0.12), inset 0 1px 0 #ffffff;
           display: grid;
           grid-template-columns: repeat(3, minmax(0, 1fr));
           gap: 6px;
@@ -1418,8 +1423,8 @@ export default function HealthCalculatorsPage() {
           justify-content: center;
           gap: 9px;
           padding: 13px 16px;
-          border-radius: 14px;
-          border: none;
+          border-radius: 15px;
+          border: 1px solid transparent;
           background: transparent;
           color: #334155;
           font-size: 14.5px;
@@ -1429,13 +1434,14 @@ export default function HealthCalculatorsPage() {
           transition: all 0.18s ease;
         }
         .hc-tab-btn:hover:not(.is-active) {
-          background: #F8FAFC;
+          background: rgba(255, 255, 255, 0.72);
           color: #0F172A;
         }
         .hc-tab-btn.is-active {
-          background: #B8256E;
+          background: linear-gradient(180deg, #CC2E7D 0%, #B8256E 100%);
+          border-color: rgba(255, 255, 255, 0.28);
           color: #FFFFFF;
-          box-shadow: 0 8px 20px -6px rgba(184, 37, 110, 0.48);
+          box-shadow: 0 8px 20px -5px rgba(184, 37, 110, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.38);
         }
 
         /* 5. Equal-Height 2-Column Calculator Cards */
