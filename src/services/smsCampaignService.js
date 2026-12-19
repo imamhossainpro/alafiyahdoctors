@@ -10,6 +10,24 @@ const DEFAULT_HOSPITAL_ID = 'alafiyah_main';
 export const BLOOD_GROUPS = ['A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-'];
 export const ALL_BLOOD_GROUP_OPTIONS = [...BLOOD_GROUPS, 'Pending'];
 
+export const CAMPAIGN_STATUS_OPTIONS = [
+  { value: 'ongoing', label: 'চলমান (Ongoing)', shortLabel: 'চলমান', bg: '#DCFCE7', color: '#166534', border: '#86EFAC' },
+  { value: 'upcoming', label: 'আপকামিং (Upcoming)', shortLabel: 'আপকামিং', bg: '#DBEAFE', color: '#1E40AF', border: '#93C5FD' },
+  { value: 'pending', label: 'পেন্ডিং (Pending)', shortLabel: 'পেন্ডিং', bg: '#FEF3C7', color: '#92400E', border: '#FCD34D' },
+  { value: 'completed', label: 'সম্পন্ন (Completed)', shortLabel: 'সম্পন্ন', bg: '#E2E8F0', color: '#334155', border: '#CBD5E1' },
+];
+
+export function getCampaignStatus(camp) {
+  const s = String(camp?.status || '').toLowerCase();
+  if (CAMPAIGN_STATUS_OPTIONS.some((o) => o.value === s)) return s;
+  return camp?.active === false ? 'completed' : 'ongoing';
+}
+
+export function getCampaignStatusMeta(statusOrCamp) {
+  const status = typeof statusOrCamp === 'string' ? statusOrCamp : getCampaignStatus(statusOrCamp);
+  return CAMPAIGN_STATUS_OPTIONS.find((o) => o.value === status) || CAMPAIGN_STATUS_OPTIONS[0];
+}
+
 export const GENERAL_SMS_TEMPLATES = [
   {
     id: 'camp_followup',
@@ -127,7 +145,9 @@ export function renderSmsTemplate(template, contact = {}) {
 
 export function analyzeSmsMetrics(text = '') {
   const str = String(text || '');
+  const trimmed = str.trim();
   const charCount = str.length;
+  const wordCount = trimmed ? trimmed.split(/\s+/).filter(Boolean).length : 0;
   const isUnicode = /[^\x20-\x7E\r\n\t]/.test(str);
   const singleLimit = isUnicode ? 70 : 160;
   const multiLimit = isUnicode ? 67 : 153;
@@ -141,12 +161,16 @@ export function analyzeSmsMetrics(text = '') {
 
   return {
     charCount,
+    wordCount,
     isUnicode,
     encoding: isUnicode ? 'unicode' : 'text',
-    encodingLabel: isUnicode ? 'বাংলা Unicode (৭০ অক্ষর/SMS)' : 'ইংরেজি ASCII (১৬০ অক্ষর/SMS)',
+    languageLabel: isUnicode ? 'বাংলা / Unicode' : 'ইংরেজি (ASCII)',
+    encodingLabel: isUnicode ? 'বাংলা Unicode (৭০ অক্ষর = ১ SMS)' : 'ইংরেজি ASCII (১৬০ অক্ষর = ১ SMS)',
     parts,
     remaining,
     singleLimit,
+    multiLimit,
+    currentLimit,
   };
 }
 
@@ -300,8 +324,8 @@ export function parseCsvOrExcelText(rawText, moduleType = 'general') {
         : gRaw.includes('m') || gRaw.includes('পুরুষ')
         ? 'male'
         : '';
-      const dRaw = String(cells[colMap.willingDonor] || '').toLowerCase();
-      row.willingDonor = !(dRaw === 'no' || dRaw === 'false' || dRaw === 'না' || dRaw === '0');
+      const dRaw = String(cells[colMap.willingDonor] || '').trim().toLowerCase();
+      row.willingDonor = ['yes', 'true', '1', 'হ্যাঁ', 'হ্যা', 'y', 'donor', 'ডোনার'].includes(dRaw);
       const dateRaw = String(cells[colMap.lastDonatedDate] || '').trim();
       row.lastDonatedDate = /^\d{4}-\d{2}-\d{2}$/.test(dateRaw) ? dateRaw : '';
     }
@@ -704,6 +728,10 @@ export async function saveCampaignRecord(campaign, hospitalId = DEFAULT_HOSPITAL
   return apiPost({ action: 'save_campaign', hospitalId, campaign });
 }
 
+export async function updateCampaignStatus(campaignId, status, hospitalId = DEFAULT_HOSPITAL_ID) {
+  return apiPost({ action: 'update_campaign_status', hospitalId, campaignId, status });
+}
+
 export async function deleteCampaignRecord(campaignId, hospitalId = DEFAULT_HOSPITAL_ID) {
   return apiPost({ action: 'delete_campaign', hospitalId, campaignId });
 }
@@ -731,6 +759,10 @@ export async function deleteLeadRecords({ module = 'general', ids = [], hospital
 
 export async function toggleLeadOptOut({ module = 'general', id, smsOptOut, hospitalId = DEFAULT_HOSPITAL_ID }) {
   return apiPost({ action: 'toggle_optout', hospitalId, module, id, smsOptOut });
+}
+
+export async function toggleBloodDonorStatus({ id, willingDonor, hospitalId = DEFAULT_HOSPITAL_ID }) {
+  return apiPost({ action: 'toggle_donor', hospitalId, id, willingDonor });
 }
 
 export async function bulkImportLeads({

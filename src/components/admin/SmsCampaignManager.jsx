@@ -30,6 +30,7 @@ import {
   X,
 } from 'lucide-react';
 import {
+  CAMPAIGN_STATUS_OPTIONS,
   GENERAL_SMS_TEMPLATES,
   analyzeSmsMetrics,
   bulkImportLeads,
@@ -39,6 +40,8 @@ import {
   downloadSampleCsv,
   exportLeadsToCsv,
   fetchCampaignModuleData,
+  getCampaignStatus,
+  getCampaignStatusMeta,
   normalizeBDMobile,
   parseCsvOrExcelText,
   renderSmsTemplate,
@@ -48,6 +51,7 @@ import {
   sendSmsBatch,
   toBanglaNum,
   toggleLeadOptOut,
+  updateCampaignStatus,
 } from '../../services/smsCampaignService';
 import { getBDTodayString } from '../../utils/bdDate';
 
@@ -79,6 +83,8 @@ export default function SmsCampaignManager({ hospitalId = 'alafiyah_main', user 
   const [agePreset, setAgePreset] = useState('all');
   const [customMinAge, setCustomMinAge] = useState('');
   const [customMaxAge, setCustomMaxAge] = useState('');
+  const [campaignStatusFilter, setCampaignStatusFilter] = useState('all');
+  const [updatingStatusId, setUpdatingStatusId] = useState('');
   const [selectedLeadIds, setSelectedLeadIds] = useState(new Set());
 
   // Campaign Modal
@@ -89,7 +95,7 @@ export default function SmsCampaignManager({ hospitalId = 'alafiyah_main', user 
     date: getBDTodayString(),
     venue: 'বাকলিয়া, চট্টগ্রাম',
     description: '',
-    active: true,
+    status: 'ongoing',
   });
   const [savingCamp, setSavingCamp] = useState(false);
 
@@ -237,6 +243,11 @@ export default function SmsCampaignManager({ hospitalId = 'alafiyah_main', user 
     });
   }, [leads, campaignFilter, areaFilter, agePreset, customMinAge, customMaxAge, searchTerm]);
 
+  const filteredCampaigns = useMemo(() => {
+    if (campaignStatusFilter === 'all') return campaigns;
+    return campaigns.filter((c) => getCampaignStatus(c) === campaignStatusFilter);
+  }, [campaigns, campaignStatusFilter]);
+
   // Deduplicated SMS-ready audience based on current selection or filtered list
   const smsAudience = useMemo(() => {
     const sourceList =
@@ -329,6 +340,24 @@ export default function SmsCampaignManager({ hospitalId = 'alafiyah_main', user 
       showToast('success', 'ক্যাম্পেইন ডিলিট করা হয়েছে');
     } catch (err) {
       showToast('error', err.message);
+    }
+  };
+
+  const handleQuickStatusChange = async (camp, nextStatus) => {
+    setUpdatingStatusId(camp.id);
+    try {
+      const res = await updateCampaignStatus(camp.id, nextStatus, hospitalId);
+      setCampaigns((prev) =>
+        prev.map((c) =>
+          c.id === camp.id ? { ...c, status: res.status, active: res.active } : c
+        )
+      );
+      const meta = getCampaignStatusMeta(res.status);
+      showToast('success', `ক্যাম্পেইন স্ট্যাটাস "${meta.shortLabel}" করা হয়েছে`);
+    } catch (err) {
+      showToast('error', err.message);
+    } finally {
+      setUpdatingStatusId('');
     }
   };
 
@@ -626,8 +655,11 @@ export default function SmsCampaignManager({ hospitalId = 'alafiyah_main', user 
           margin-bottom: 18px;
           box-shadow: 0 10px 28px -12px rgba(13, 124, 115, 0.45);
         }
-        .smc-hero h2 { margin: 0 0 4px 0; font-size: 21px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
-        .smc-hero p { margin: 0; font-size: 13.5px; color: rgba(255,255,255,0.88); }
+        .smc-hero h2 { margin: 0 0 4px 0; font-size: 21px; font-weight: 700; display: flex; align-items: center; gap: 10px; color: #ffffff !important; }
+        .smc-hero p { margin: 0; font-size: 13.5px; color: rgba(255,255,255,0.94) !important; }
+        .smc-card h3, .smc-card h4, .smc-modal h3 { color: #0f172a !important; }
+        .smc-close-btn { border: none; background: #f1f5f9; color: #334155 !important; border-radius: 8px; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+        .smc-close-btn:hover { background: #e2e8f0; color: #0f172a !important; }
         .smc-hero-actions { display: flex; flex-wrap: wrap; gap: 8px; }
         .smc-btn {
           display: inline-flex; align-items: center; justify-content: center; gap: 7px;
@@ -636,18 +668,36 @@ export default function SmsCampaignManager({ hospitalId = 'alafiyah_main', user 
           font-family: inherit;
         }
         .smc-btn:disabled { opacity: 0.6; cursor: not-allowed; }
-        .smc-btn-white { background: #fff; color: #0f3057; }
+        .smc-btn-white { background: #fff; color: #0f3057 !important; }
         .smc-btn-white:hover:not(:disabled) { background: #f0faf9; transform: translateY(-1px); }
-        .smc-btn-glass { background: rgba(255,255,255,0.16); color: #fff; border-color: rgba(255,255,255,0.28); }
-        .smc-btn-glass:hover:not(:disabled) { background: rgba(255,255,255,0.26); }
-        .smc-btn-teal { background: #0d7c73; color: #fff; }
+        .smc-btn-glass { background: rgba(255,255,255,0.18); color: #ffffff !important; border-color: rgba(255,255,255,0.34); }
+        .smc-btn-glass:hover:not(:disabled) { background: rgba(255,255,255,0.28); }
+        .smc-btn-teal { background: #0d7c73; color: #ffffff !important; }
         .smc-btn-teal:hover:not(:disabled) { background: #0a635b; }
-        .smc-btn-navy { background: #12366a; color: #fff; }
+        .smc-btn-navy { background: #12366a; color: #ffffff !important; }
         .smc-btn-navy:hover:not(:disabled) { background: #0d2850; }
-        .smc-btn-outline { background: #fff; color: #334155; border-color: #cbd5e1; }
+        .smc-btn-outline { background: #fff; color: #1e293b !important; border-color: #cbd5e1; }
         .smc-btn-outline:hover:not(:disabled) { background: #f8fafc; border-color: #94a3b8; }
-        .smc-btn-danger { background: #fee2e2; color: #b91c1c; border-color: #fecaca; }
+        .smc-btn-danger { background: #fee2e2; color: #991b1b !important; border-color: #fecaca; }
         .smc-btn-danger:hover:not(:disabled) { background: #fecaca; }
+        .smc-status-tabs { display: inline-flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+        .smc-status-tab {
+          padding: 7px 13px; border-radius: 999px; border: 1.5px solid #cbd5e1;
+          background: #fff; color: #334155 !important; font-size: 12.5px; font-weight: 700;
+          cursor: pointer; font-family: inherit;
+        }
+        .smc-status-tab.active { background: #0f3057; color: #ffffff !important; border-color: #0f3057; }
+        .smc-sms-meter-box {
+          margin-top: 12px; background: #f8fafc; border: 1.5px solid #e2e8f0;
+          border-radius: 12px; padding: 12px; color: #0f172a;
+        }
+        .smc-sms-meter-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+        .smc-sms-stat {
+          background: #fff; border: 1px solid #e2e8f0; border-radius: 10px;
+          padding: 8px 6px; text-align: center;
+        }
+        .smc-sms-stat-lbl { font-size: 11px; color: #475569; font-weight: 600; }
+        .smc-sms-stat-val { font-size: 17px; font-weight: 800; color: #0f172a; margin-top: 2px; }
         .smc-kpi-grid {
           display: grid;
           grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -666,11 +716,11 @@ export default function SmsCampaignManager({ hospitalId = 'alafiyah_main', user 
         }
         .smc-subtab {
           flex: 1; min-width: 140px; padding: 10px 14px; border-radius: 9px; border: none;
-          background: transparent; color: #475569; font-weight: 700; font-size: 13.5px;
+          background: transparent; color: #334155 !important; font-weight: 700; font-size: 13.5px;
           cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
           font-family: inherit; transition: all 0.15s ease;
         }
-        .smc-subtab.active { background: #0d7c73; color: #fff; box-shadow: 0 4px 12px rgba(13,124,115,0.28); }
+        .smc-subtab.active { background: #0d7c73; color: #ffffff !important; box-shadow: 0 4px 12px rgba(13,124,115,0.28); }
         .smc-card {
           background: #fff; border: 1px solid #e2e8f0; border-radius: 16px;
           padding: 18px 20px; box-shadow: 0 4px 18px rgba(15,23,42,0.035);
@@ -783,7 +833,7 @@ export default function SmsCampaignManager({ hospitalId = 'alafiyah_main', user 
                 date: getBDTodayString(),
                 venue: 'বাকলিয়া, চট্টগ্রাম',
                 description: '',
-                active: true,
+                status: 'ongoing',
               });
               setCampModalOpen(true);
             }}
@@ -1313,7 +1363,7 @@ export default function SmsCampaignManager({ hospitalId = 'alafiyah_main', user 
                   type="button"
                   className="smc-btn smc-btn-teal"
                   onClick={() => {
-                    setCampForm({ id: '', title: '', date: getBDTodayString(), venue: 'বাকলিয়া, চট্টগ্রাম', description: '', active: true });
+                    setCampForm({ id: '', title: '', date: getBDTodayString(), venue: 'বাকলিয়া, চট্টগ্রাম', description: '', status: 'ongoing' });
                     setCampModalOpen(true);
                   }}
                 >
@@ -1321,15 +1371,41 @@ export default function SmsCampaignManager({ hospitalId = 'alafiyah_main', user 
                 </button>
               </div>
 
-              {campaigns.length === 0 ? (
-                <div style={{ textAlign: 'center', padding: 40, background: '#f8fafc', borderRadius: 12, color: '#64748b' }}>
-                  এখনো কোনো সাধারণ ক্যাম্পেইন তৈরি করা হয়নি। উপরে <strong>“নতুন ক্যাম্পেইন তৈরি করুন”</strong> বাটনে ক্লিক করুন।
+              {/* Status Filter Bar */}
+              <div className="smc-status-tabs">
+                <button
+                  type="button"
+                  className={`smc-status-tab ${campaignStatusFilter === 'all' ? 'active' : ''}`}
+                  onClick={() => setCampaignStatusFilter('all')}
+                >
+                  সব ক্যাম্পেইন ({toBanglaNum(campaigns.length)})
+                </button>
+                {CAMPAIGN_STATUS_OPTIONS.map((st) => {
+                  const cnt = campaigns.filter((c) => getCampaignStatus(c) === st.value).length;
+                  return (
+                    <button
+                      key={st.value}
+                      type="button"
+                      className={`smc-status-tab ${campaignStatusFilter === st.value ? 'active' : ''}`}
+                      onClick={() => setCampaignStatusFilter(st.value)}
+                    >
+                      {st.shortLabel} ({toBanglaNum(cnt)})
+                    </button>
+                  );
+                })}
+              </div>
+
+              {filteredCampaigns.length === 0 ? (
+                <div style={{ textAlign: 'center', padding: 40, background: '#f8fafc', borderRadius: 12, color: '#475569', fontWeight: 600 }}>
+                  এই স্ট্যাটাসে কোনো সাধারণ ক্যাম্পেইন পাওয়া যায়নি।
                 </div>
               ) : (
                 <div className="smc-camp-grid">
-                  {campaigns.map((camp) => {
+                  {filteredCampaigns.map((camp) => {
                     const count = leads.filter((l) => l.campaignId === camp.id).length;
                     const publicUrl = `${PUBLIC_ORIGIN}/camp/${camp.id}`;
+                    const campStatus = getCampaignStatus(camp);
+                    const statusMeta = getCampaignStatusMeta(campStatus);
                     return (
                       <div
                         key={camp.id}
@@ -1349,24 +1425,42 @@ export default function SmsCampaignManager({ hospitalId = 'alafiyah_main', user 
                             <h4 style={{ margin: 0, fontSize: 16, color: '#0f3057' }}>{camp.title}</h4>
                             <span
                               style={{
-                                background: camp.active !== false ? '#dcfce7' : '#f1f5f9',
-                                color: camp.active !== false ? '#166534' : '#64748b',
-                                padding: '2px 9px',
+                                background: statusMeta.bg,
+                                color: statusMeta.color,
+                                border: `1px solid ${statusMeta.border}`,
+                                padding: '2px 10px',
                                 borderRadius: 999,
                                 fontSize: 11.5,
                                 fontWeight: 700,
                                 whiteSpace: 'nowrap',
                               }}
                             >
-                              {camp.active !== false ? 'চলমান' : 'বন্ধ'}
+                              {statusMeta.shortLabel}
                             </span>
                           </div>
-                          <div style={{ fontSize: 12.5, color: '#64748b', marginTop: 6 }}>
+                          <div style={{ fontSize: 12.5, color: '#475569', marginTop: 6 }}>
                             📅 {camp.date || 'তারিখ নির্ধারিত নয়'} · 📍 {camp.venue || 'বাকলিয়া, চট্টগ্রাম'}
                           </div>
                           {camp.description && (
-                            <p style={{ margin: '8px 0 0', fontSize: 13, color: '#475569' }}>{camp.description}</p>
+                            <p style={{ margin: '8px 0 0', fontSize: 13, color: '#334155' }}>{camp.description}</p>
                           )}
+
+                          {/* 1-Click Campaign Status Switcher */}
+                          <div style={{ marginTop: 10, display: 'flex', alignItems: 'center', gap: 8 }}>
+                            <span style={{ fontSize: 12, fontWeight: 700, color: '#334155', whiteSpace: 'nowrap' }}>স্ট্যাটাস বদলান:</span>
+                            <select
+                              className="smc-select"
+                              style={{ flex: 1, padding: '5px 8px', fontSize: 12.5, fontWeight: 700 }}
+                              value={campStatus}
+                              disabled={updatingStatusId === camp.id}
+                              onChange={(e) => handleQuickStatusChange(camp, e.target.value)}
+                            >
+                              {CAMPAIGN_STATUS_OPTIONS.map((st) => (
+                                <option key={st.value} value={st.value}>{st.label}</option>
+                              ))}
+                            </select>
+                          </div>
+
                           <div
                             style={{
                               marginTop: 12,
@@ -1423,7 +1517,7 @@ export default function SmsCampaignManager({ hospitalId = 'alafiyah_main', user 
                                 date: camp.date || '',
                                 venue: camp.venue || '',
                                 description: camp.description || '',
-                                active: camp.active !== false,
+                                status: campStatus,
                               });
                               setCampModalOpen(true);
                             }}
@@ -1669,38 +1763,82 @@ export default function SmsCampaignManager({ hospitalId = 'alafiyah_main', user 
                 )}
               </div>
 
-              {/* Right: Live Phone Preview + Test SMS */}
+              {/* Right: Live Phone Preview + Word/Message Breakdown + Test SMS */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                 <div className="smc-card" style={{ marginBottom: 0 }}>
-                  <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 10, color: '#0f3057' }}>
-                    📱 প্রাপকের মোবাইলে যেমন দেখাবে
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+                    <div style={{ fontSize: 14.5, fontWeight: 700, color: '#0f3057' }}>
+                      📱 প্রাপকের মোবাইলে যেমন দেখাবে
+                    </div>
+                    <span
+                      style={{
+                        background: smsMetrics.isUnicode ? '#FEF3C7' : '#DCFCE7',
+                        color: smsMetrics.isUnicode ? '#92400E' : '#166534',
+                        padding: '3px 9px',
+                        borderRadius: 999,
+                        fontSize: 11.5,
+                        fontWeight: 700,
+                      }}
+                    >
+                      {smsMetrics.languageLabel}
+                    </span>
                   </div>
+
                   <div className="smc-phone-mockup">
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5, color: '#94a3b8', marginBottom: 10 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5, color: '#cbd5e1', marginBottom: 10 }}>
                       <span>AL AFIYAH</span>
-                      <span>SMS Preview</span>
+                      <span>{toBanglaNum(smsMetrics.parts)} টি SMS</span>
                     </div>
                     <div className="smc-sms-bubble">
                       {renderedPreview || 'আপনার মেসেজ এখানে দেখা যাবে...'}
                     </div>
-                    <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 8 }}>
+                    <div style={{ fontSize: 11.5, color: '#cbd5e1', marginTop: 8 }}>
                       নমুনা প্রাপক: {sampleRecipient.name} ({sampleRecipient.area || 'চট্টগ্রাম'})
                     </div>
                   </div>
 
+                  {/* Live Word Count, Character Count & Message Parts */}
+                  <div className="smc-sms-meter-box">
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
+                      <span style={{ fontSize: 12.5, fontWeight: 700, color: '#0f172a' }}>শব্দ ও মেসেজ হিসাব</span>
+                      <span style={{ fontSize: 12, fontWeight: 800, color: smsMetrics.parts > 2 ? '#b45309' : '#0d7c73' }}>
+                        প্রতি জনে {toBanglaNum(smsMetrics.parts)} টি মেসেজ যাবে
+                      </span>
+                    </div>
+                    <div className="smc-sms-meter-grid">
+                      <div className="smc-sms-stat">
+                        <div className="smc-sms-stat-lbl">শব্দ (Words)</div>
+                        <div className="smc-sms-stat-val">{toBanglaNum(smsMetrics.wordCount)}</div>
+                      </div>
+                      <div className="smc-sms-stat">
+                        <div className="smc-sms-stat-lbl">অক্ষর (Chars)</div>
+                        <div className="smc-sms-stat-val">{toBanglaNum(smsMetrics.charCount)}</div>
+                      </div>
+                      <div className="smc-sms-stat" style={{ background: '#f0faf9', borderColor: '#99f6e4' }}>
+                        <div className="smc-sms-stat-lbl" style={{ color: '#0f766e' }}>মেসেজ সংখ্যা</div>
+                        <div className="smc-sms-stat-val" style={{ color: '#0d7c73' }}>{toBanglaNum(smsMetrics.parts)} SMS</div>
+                      </div>
+                    </div>
+                    <div style={{ marginTop: 8, fontSize: 12, color: '#334155', lineHeight: 1.5 }}>
+                      {smsMetrics.isUnicode
+                        ? `বাংলা (Unicode): প্রথম ৭০ অক্ষরে ১টি SMS (এরপর প্রতি ৬৭ অক্ষরে ১টি) · বর্তমান পার্টে আরও ${toBanglaNum(smsMetrics.remaining)} অক্ষর বাকি।`
+                        : `ইংরেজি (ASCII): প্রথম ১৬০ অক্ষরে ১টি SMS (এরপর প্রতি ১৫৩ অক্ষরে ১টি) · বর্তমান পার্টে আরও ${toBanglaNum(smsMetrics.remaining)} অক্ষর বাকি।`}
+                    </div>
+                  </div>
+
                   {/* Audience Breakdown */}
-                  <div style={{ marginTop: 14, fontSize: 13, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  <div style={{ marginTop: 12, fontSize: 13, display: 'flex', flexDirection: 'column', gap: 6, color: '#334155' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                      <span style={{ color: '#64748b' }}>মোট ইউনিক প্রাপক:</span>
+                      <span>মোট ইউনিক প্রাপক:</span>
                       <strong style={{ color: '#0d7c73' }}>{toBanglaNum(smsAudience.unique.length)} জন</strong>
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                      <span style={{ color: '#64748b' }}>স্বয়ংক্রিয় ডুপ্লিকেট বাদ:</span>
-                      <strong>{toBanglaNum(smsAudience.duplicateSkipped)} টি</strong>
+                      <span>মোট আনুমানিক SMS ক্রেডিট:</span>
+                      <strong style={{ color: '#12366a' }}>{toBanglaNum(estimatedTotalCredits)} টি SMS</strong>
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                      <span style={{ color: '#64748b' }}>SMS বন্ধ (Opt-Out) বাদ:</span>
-                      <strong>{toBanglaNum(smsAudience.optOutSkipped)} টি</strong>
+                      <span>স্বয়ংক্রিয় ডুপ্লিকেট / Opt-Out বাদ:</span>
+                      <strong>{toBanglaNum(smsAudience.duplicateSkipped + smsAudience.optOutSkipped)} টি</strong>
                     </div>
                   </div>
                 </div>
@@ -1791,13 +1929,13 @@ export default function SmsCampaignManager({ hospitalId = 'alafiyah_main', user 
           <div className="smc-modal" onClick={(e) => e.stopPropagation()}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
               <h3 style={{ margin: 0 }}>{campForm.id ? 'ক্যাম্পেইন এডিট করুন' : 'নতুন ক্যাম্পেইন তৈরি করুন'}</h3>
-              <button type="button" onClick={() => setCampModalOpen(false)} style={{ border: 'none', background: 'none', cursor: 'pointer' }}>
-                <X size={20} />
+              <button type="button" onClick={() => setCampModalOpen(false)} className="smc-close-btn">
+                <X size={18} />
               </button>
             </div>
             <form onSubmit={handleSaveCampaign} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               <div>
-                <label style={{ display: 'block', fontSize: 13, fontWeight: 700, marginBottom: 5 }}>ক্যাম্পেইনের নাম *</label>
+                <label style={{ display: 'block', fontSize: 13, fontWeight: 700, color: '#1e293b', marginBottom: 5 }}>ক্যাম্পেইনের নাম *</label>
                 <input
                   type="text"
                   required
@@ -1810,7 +1948,7 @@ export default function SmsCampaignManager({ hospitalId = 'alafiyah_main', user 
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
                 <div>
-                  <label style={{ display: 'block', fontSize: 13, fontWeight: 700, marginBottom: 5 }}>তারিখ</label>
+                  <label style={{ display: 'block', fontSize: 13, fontWeight: 700, color: '#1e293b', marginBottom: 5 }}>তারিখ</label>
                   <input
                     type="date"
                     className="smc-input"
@@ -1820,19 +1958,32 @@ export default function SmsCampaignManager({ hospitalId = 'alafiyah_main', user 
                   />
                 </div>
                 <div>
-                  <label style={{ display: 'block', fontSize: 13, fontWeight: 700, marginBottom: 5 }}>স্থান / ভেন্যু</label>
-                  <input
-                    type="text"
-                    className="smc-input"
+                  <label style={{ display: 'block', fontSize: 13, fontWeight: 700, color: '#1e293b', marginBottom: 5 }}>ক্যাম্পেইন স্ট্যাটাস *</label>
+                  <select
+                    className="smc-select"
                     style={{ width: '100%' }}
-                    placeholder="বাকলিয়া, চট্টগ্রাম"
-                    value={campForm.venue}
-                    onChange={(e) => setCampForm((p) => ({ ...p, venue: e.target.value }))}
-                  />
+                    value={campForm.status || 'ongoing'}
+                    onChange={(e) => setCampForm((p) => ({ ...p, status: e.target.value }))}
+                  >
+                    {CAMPAIGN_STATUS_OPTIONS.map((st) => (
+                      <option key={st.value} value={st.value}>{st.label}</option>
+                    ))}
+                  </select>
                 </div>
               </div>
               <div>
-                <label style={{ display: 'block', fontSize: 13, fontWeight: 700, marginBottom: 5 }}>সংক্ষিপ্ত বিবরণ (পাবলিক QR ফর্মে দেখাবে)</label>
+                <label style={{ display: 'block', fontSize: 13, fontWeight: 700, color: '#1e293b', marginBottom: 5 }}>স্থান / ভেন্যু</label>
+                <input
+                  type="text"
+                  className="smc-input"
+                  style={{ width: '100%' }}
+                  placeholder="বাকলিয়া, চট্টগ্রাম"
+                  value={campForm.venue}
+                  onChange={(e) => setCampForm((p) => ({ ...p, venue: e.target.value }))}
+                />
+              </div>
+              <div>
+                <label style={{ display: 'block', fontSize: 13, fontWeight: 700, color: '#1e293b', marginBottom: 5 }}>সংক্ষিপ্ত বিবরণ (পাবলিক QR ফর্মে দেখাবে)</label>
                 <textarea
                   rows={3}
                   className="smc-textarea"
@@ -1842,14 +1993,6 @@ export default function SmsCampaignManager({ hospitalId = 'alafiyah_main', user 
                   onChange={(e) => setCampForm((p) => ({ ...p, description: e.target.value }))}
                 />
               </div>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13.5, cursor: 'pointer' }}>
-                <input
-                  type="checkbox"
-                  checked={campForm.active}
-                  onChange={(e) => setCampForm((p) => ({ ...p, active: e.target.checked }))}
-                />
-                পাবলিক QR রেজিস্ট্রেশন ফর্ম চালু রাখুন
-              </label>
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 6 }}>
                 <button type="button" className="smc-btn smc-btn-outline" onClick={() => setCampModalOpen(false)}>
                   বাতিল
@@ -1869,8 +2012,8 @@ export default function SmsCampaignManager({ hospitalId = 'alafiyah_main', user 
           <div className="smc-modal" style={{ textAlign: 'center', maxWidth: 440 }} onClick={(e) => e.stopPropagation()}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
               <h3 style={{ margin: 0, fontSize: 17 }}>ক্যাম্পেইন QR কোড</h3>
-              <button type="button" onClick={() => setQrModalCamp(null)} style={{ border: 'none', background: 'none', cursor: 'pointer' }}>
-                <X size={20} />
+              <button type="button" onClick={() => setQrModalCamp(null)} className="smc-close-btn">
+                <X size={18} />
               </button>
             </div>
             <p style={{ margin: '0 0 12px', fontSize: 14, fontWeight: 700, color: '#0f3057' }}>{qrModalCamp.title}</p>
@@ -1903,8 +2046,8 @@ export default function SmsCampaignManager({ hospitalId = 'alafiyah_main', user 
           <div className="smc-modal" onClick={(e) => e.stopPropagation()}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
               <h3 style={{ margin: 0 }}>{leadForm.id ? 'লিড এডিট করুন' : 'নতুন ক্যাম্পেইন লিড যোগ করুন'}</h3>
-              <button type="button" onClick={() => setLeadModalOpen(false)} style={{ border: 'none', background: 'none', cursor: 'pointer' }}>
-                <X size={20} />
+              <button type="button" onClick={() => setLeadModalOpen(false)} className="smc-close-btn">
+                <X size={18} />
               </button>
             </div>
             <form onSubmit={handleSaveLead} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -1988,8 +2131,8 @@ export default function SmsCampaignManager({ hospitalId = 'alafiyah_main', user 
           <div className="smc-modal" style={{ maxWidth: 640 }} onClick={(e) => e.stopPropagation()}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
               <h3 style={{ margin: 0 }}>📊 Excel / CSV বাল্ক আপলোড</h3>
-              <button type="button" disabled={importing} onClick={() => setImportModalOpen(false)} style={{ border: 'none', background: 'none', cursor: 'pointer' }}>
-                <X size={20} />
+              <button type="button" disabled={importing} onClick={() => setImportModalOpen(false)} className="smc-close-btn">
+                <X size={18} />
               </button>
             </div>
 

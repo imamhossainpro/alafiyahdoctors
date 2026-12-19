@@ -23,6 +23,8 @@ import {
   BLOOD_GROUPS,
   downloadBloodGroupCardPng,
   fetchPublicCampaignInfo,
+  getCampaignStatus,
+  getCampaignStatusMeta,
   normalizeBDMobile,
   submitPublicCampaignRegistration,
   toBanglaNum,
@@ -48,7 +50,7 @@ export default function PublicCampaignForm({ mode = 'general' }) {
   const [mobile, setMobile] = useState('');
   const [address, setAddress] = useState('');
   const [bloodGroup, setBloodGroup] = useState('Pending');
-  const [willingDonor, setWillingDonor] = useState(true);
+  const [willingDonor, setWillingDonor] = useState(false);
   const [lastDonatedDate, setLastDonatedDate] = useState('');
 
   const [submitting, setSubmitting] = useState(false);
@@ -88,7 +90,7 @@ export default function PublicCampaignForm({ mode = 'general' }) {
     setMobile('');
     setAddress('');
     setBloodGroup('Pending');
-    setWillingDonor(true);
+    setWillingDonor(false);
     setLastDonatedDate('');
     setFormError('');
     setTimeout(() => nameInputRef.current?.focus(), 60);
@@ -169,6 +171,7 @@ export default function PublicCampaignForm({ mode = 'general' }) {
     >
       <style>{`
         .pcf-container { max-width: 540px; margin: 0 auto; }
+        .pcf-hero h1, .pcf-hero p { color: #ffffff !important; }
         .pcf-card {
           background: #fff;
           border-radius: 20px;
@@ -278,37 +281,57 @@ export default function PublicCampaignForm({ mode = 'general' }) {
         <div className="pcf-card">
           {/* Colored Header Banner */}
           <div
+            className="pcf-hero"
             style={{
               background: `linear-gradient(135deg, ${themeDark} 0%, ${themePrimary} 100%)`,
               padding: '22px 20px',
               color: '#fff',
             }}
           >
-            <div
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 6,
-                background: 'rgba(255,255,255,0.18)',
-                padding: '4px 12px',
-                borderRadius: 999,
-                fontSize: 12.5,
-                fontWeight: 700,
-                marginBottom: 10,
-              }}
-            >
-              {isBlood ? <Droplets size={14} /> : <HeartPulse size={14} />}
-              {isBlood ? 'ব্লাড গ্রুপিং ক্যাম্পেইন রেজিস্ট্রেশন' : 'স্বাস্থ্যসেবা ক্যাম্পেইন রেজিস্ট্রেশন'}
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginBottom: 10 }}>
+              <div
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  background: 'rgba(255,255,255,0.2)',
+                  color: '#ffffff',
+                  padding: '4px 12px',
+                  borderRadius: 999,
+                  fontSize: 12.5,
+                  fontWeight: 700,
+                }}
+              >
+                {isBlood ? <Droplets size={14} /> : <HeartPulse size={14} />}
+                {isBlood ? 'ব্লাড গ্রুপিং ক্যাম্পেইন রেজিস্ট্রেশন' : 'স্বাস্থ্যসেবা ক্যাম্পেইন রেজিস্ট্রেশন'}
+              </div>
+              {campaign && (() => {
+                const stMeta = getCampaignStatusMeta(campaign);
+                return (
+                  <span
+                    style={{
+                      background: stMeta.bg,
+                      color: stMeta.color,
+                      padding: '3px 10px',
+                      borderRadius: 999,
+                      fontSize: 11.5,
+                      fontWeight: 800,
+                    }}
+                  >
+                    {stMeta.shortLabel}
+                  </span>
+                );
+              })()}
             </div>
 
             {loading ? (
-              <h1 style={{ margin: 0, fontSize: 21 }}>তথ্য লোড হচ্ছে...</h1>
+              <h1 style={{ margin: 0, fontSize: 21, color: '#ffffff' }}>তথ্য লোড হচ্ছে...</h1>
             ) : campaign ? (
               <>
-                <h1 style={{ margin: '0 0 8px', fontSize: 22, fontWeight: 800, lineHeight: 1.3 }}>
+                <h1 style={{ margin: '0 0 8px', fontSize: 22, fontWeight: 800, lineHeight: 1.3, color: '#ffffff' }}>
                   {campaign.title}
                 </h1>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, fontSize: 13, color: 'rgba(255,255,255,0.92)' }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, fontSize: 13, color: 'rgba(255,255,255,0.95)' }}>
                   {campaign.date && (
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
                       <Calendar size={14} /> {campaign.date}
@@ -321,13 +344,13 @@ export default function PublicCampaignForm({ mode = 'general' }) {
                   )}
                 </div>
                 {campaign.description && (
-                  <p style={{ margin: '10px 0 0', fontSize: 13.5, color: 'rgba(255,255,255,0.9)', lineHeight: 1.55 }}>
+                  <p style={{ margin: '10px 0 0', fontSize: 13.5, color: 'rgba(255,255,255,0.94)', lineHeight: 1.55 }}>
                     {campaign.description}
                   </p>
                 )}
               </>
             ) : (
-              <h1 style={{ margin: 0, fontSize: 20 }}>ক্যাম্পেইন পাওয়া যায়নি</h1>
+              <h1 style={{ margin: 0, fontSize: 20, color: '#ffffff' }}>ক্যাম্পেইন পাওয়া যায়নি</h1>
             )}
           </div>
 
@@ -357,12 +380,18 @@ export default function PublicCampaignForm({ mode = 'general' }) {
                   মূল ওয়েবসাইটে যান
                 </Link>
               </div>
-            ) : campaign && campaign.active === false ? (
-              <div style={{ textAlign: 'center', padding: '28px 10px', color: '#475569' }}>
-                <AlertCircle size={38} color="#d97706" style={{ marginBottom: 8 }} />
-                <h3 style={{ margin: '0 0 6px', color: '#0f172a' }}>রেজিস্ট্রেশন সম্পন্ন হয়েছে</h3>
+            ) : campaign && ['pending', 'completed'].includes(getCampaignStatus(campaign)) ? (
+              <div style={{ textAlign: 'center', padding: '28px 10px', color: '#334155' }}>
+                <AlertCircle size={38} color={getCampaignStatus(campaign) === 'pending' ? '#d97706' : '#0f3057'} style={{ marginBottom: 8 }} />
+                <h3 style={{ margin: '0 0 6px', color: '#0f172a' }}>
+                  {getCampaignStatus(campaign) === 'pending'
+                    ? 'ক্যাম্পেইনটি এখনো শুরু হয়নি (পেন্ডিং)'
+                    : 'ক্যাম্পেইনটি সফলভাবে সম্পন্ন হয়েছে'}
+                </h3>
                 <p style={{ margin: 0, fontSize: 14 }}>
-                  এই ক্যাম্পেইনের অনলাইন রেজিস্ট্রেশন বর্তমানে বন্ধ আছে। যেকোনো তথ্যের জন্য কল করুন:{' '}
+                  {getCampaignStatus(campaign) === 'pending'
+                    ? 'অনুগ্রহ করে ক্যাম্পেইন শুরু হওয়ার পর পুনরায় চেষ্টা করুন। তথ্যের জন্য কল করুন: '
+                    : 'এই ক্যাম্পেইনের অনলাইন রেজিস্ট্রেশন শেষ হয়েছে। যেকোনো তথ্যের জন্য কল করুন: '}
                   <strong>01886-776512</strong>।
                 </p>
               </div>
@@ -496,6 +525,12 @@ export default function PublicCampaignForm({ mode = 'general' }) {
             ) : (
               /* Registration Form */
               <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                {campaign && getCampaignStatus(campaign) === 'upcoming' && (
+                  <div style={{ padding: '10px 12px', borderRadius: 12, background: '#DBEAFE', border: '1px solid #93C5FD', color: '#1E40AF', fontSize: 13, fontWeight: 700 }}>
+                    📅 এটি একটি আপকামিং ক্যাম্পেইন — আপনি অগ্রিম রেজিস্ট্রেশন করতে পারবেন!
+                  </div>
+                )}
+
                 {/* Field Staff Rapid Mode Strip */}
                 <div
                   style={{
@@ -659,27 +694,59 @@ export default function PublicCampaignForm({ mode = 'general' }) {
                         gap: 10,
                       }}
                     >
-                      <label style={{ display: 'flex', alignItems: 'center', gap: 9, fontSize: 14, fontWeight: 700, color: '#881337', cursor: 'pointer' }}>
-                        <input
-                          type="checkbox"
-                          checked={willingDonor}
-                          onChange={(e) => setWillingDonor(e.target.checked)}
-                          style={{ width: 17, height: 17 }}
-                        />
-                        জরুরি প্রয়োজনে স্বেচ্ছায় রক্তদানে আগ্রহী
-                      </label>
-                      <div>
-                        <label style={{ display: 'block', fontSize: 12.5, fontWeight: 600, color: '#64748b', marginBottom: 4 }}>
-                          সর্বশেষ রক্তদানের তারিখ (যদি আগে দিয়ে থাকেন · ঐচ্ছিক)
-                        </label>
-                        <input
-                          type="date"
-                          className="pcf-input"
-                          style={{ padding: '9px 12px', fontSize: 14 }}
-                          value={lastDonatedDate}
-                          onChange={(e) => setLastDonatedDate(e.target.value)}
-                        />
+                      <div style={{ fontSize: 13.5, fontWeight: 700, color: '#881337' }}>
+                        আপনি কি জরুরি প্রয়োজনে স্বেচ্ছায় রক্তদাতা (ডোনার) হিসেবে যুক্ত হতে চান?
                       </div>
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                        <button
+                          type="button"
+                          onClick={() => setWillingDonor(false)}
+                          style={{
+                            padding: '10px 8px',
+                            borderRadius: 10,
+                            border: !willingDonor ? '2px solid #12366A' : '1.5px solid #cbd5e1',
+                            background: !willingDonor ? '#EFF6FF' : '#ffffff',
+                            color: !willingDonor ? '#12366A' : '#334155',
+                            fontWeight: 700,
+                            fontSize: 13,
+                            cursor: 'pointer',
+                            fontFamily: 'inherit',
+                          }}
+                        >
+                          👤 না, শুধু ব্লাড গ্রুপিং
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setWillingDonor(true)}
+                          style={{
+                            padding: '10px 8px',
+                            borderRadius: 10,
+                            border: willingDonor ? '2px solid #15803D' : '1.5px solid #cbd5e1',
+                            background: willingDonor ? '#DCFCE7' : '#ffffff',
+                            color: willingDonor ? '#166534' : '#334155',
+                            fontWeight: 700,
+                            fontSize: 13,
+                            cursor: 'pointer',
+                            fontFamily: 'inherit',
+                          }}
+                        >
+                          🩸 হ্যাঁ, ডোনার হতে চাই
+                        </button>
+                      </div>
+                      {willingDonor && (
+                        <div>
+                          <label style={{ display: 'block', fontSize: 12.5, fontWeight: 600, color: '#475569', marginBottom: 4 }}>
+                            সর্বশেষ রক্তদানের তারিখ (যদি আগে দিয়ে থাকেন · ঐচ্ছিক)
+                          </label>
+                          <input
+                            type="date"
+                            className="pcf-input"
+                            style={{ padding: '9px 12px', fontSize: 14 }}
+                            value={lastDonatedDate}
+                            onChange={(e) => setLastDonatedDate(e.target.value)}
+                          />
+                        </div>
+                      )}
                     </div>
                   </>
                 )}

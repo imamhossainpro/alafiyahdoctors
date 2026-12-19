@@ -32,6 +32,7 @@ import {
   ALL_BLOOD_GROUP_OPTIONS,
   BLOOD_GROUPS,
   BLOOD_SMS_TEMPLATES,
+  CAMPAIGN_STATUS_OPTIONS,
   analyzeSmsMetrics,
   bulkImportLeads,
   deleteCampaignRecord,
@@ -41,6 +42,8 @@ import {
   downloadSampleCsv,
   exportLeadsToCsv,
   fetchCampaignModuleData,
+  getCampaignStatus,
+  getCampaignStatusMeta,
   isEligibleToDonate,
   normalizeBDMobile,
   parseCsvOrExcelText,
@@ -50,6 +53,8 @@ import {
   saveSmsCampaignLog,
   sendSmsBatch,
   toBanglaNum,
+  toggleBloodDonorStatus,
+  updateCampaignStatus,
 } from '../../services/smsCampaignService';
 import { getBDTodayString } from '../../utils/bdDate';
 
@@ -70,10 +75,13 @@ export default function BloodCampManager({ hospitalId = 'alafiyah_main', user })
   const [searchTerm, setSearchTerm] = useState('');
   const [bloodGroupFilter, setBloodGroupFilter] = useState('all');
   const [campaignFilter, setCampaignFilter] = useState('all');
-  const [onlyWilling, setOnlyWilling] = useState(false);
+  const [donorRoleFilter, setDonorRoleFilter] = useState('all'); // 'all' | 'donors' | 'non_donors'
   const [onlyEligible, setOnlyEligible] = useState(false);
   const [onlyUnsentResult, setOnlyUnsentResult] = useState(false);
+  const [campaignStatusFilter, setCampaignStatusFilter] = useState('all');
   const [selectedIds, setSelectedIds] = useState(new Set());
+  const [togglingDonorId, setTogglingDonorId] = useState('');
+  const [updatingStatusId, setUpdatingStatusId] = useState('');
 
   // Campaign Modal
   const [campModalOpen, setCampModalOpen] = useState(false);
@@ -83,7 +91,7 @@ export default function BloodCampManager({ hospitalId = 'alafiyah_main', user })
     date: getBDTodayString(),
     venue: 'বাকলিয়া, চট্টগ্রাম',
     description: 'ফ্রি ব্লাড গ্রুপিং ও রক্তদাতা নিবন্ধন ক্যাম্পেইন।',
-    active: true,
+    status: 'ongoing',
     autoResultSms: true,
     autoResultSmsTemplate: BLOOD_SMS_TEMPLATES.result_bn,
   });
@@ -104,7 +112,7 @@ export default function BloodCampManager({ hospitalId = 'alafiyah_main', user })
     mobile: '',
     address: '',
     bloodGroup: 'B+',
-    willingDonor: true,
+    willingDonor: false,
     lastDonatedDate: '',
     campaignId: 'manual',
     notes: '',
@@ -205,9 +213,14 @@ export default function BloodCampManager({ hospitalId = 'alafiyah_main', user })
     });
     let pendingGroup = 0;
     let unsentResultCount = 0;
+    let totalWillingDonors = 0;
+    let totalNonDonors = 0;
     let totalWillingEligible = 0;
 
     members.forEach((m) => {
+      if (m.willingDonor) totalWillingDonors++;
+      else totalNonDonors++;
+
       const bg = m.bloodGroup || 'Pending';
       if (BLOOD_GROUPS.includes(bg)) {
         counts[bg].total++;
@@ -223,7 +236,7 @@ export default function BloodCampManager({ hospitalId = 'alafiyah_main', user })
       }
     });
 
-    return { counts, pendingGroup, unsentResultCount, totalWillingEligible };
+    return { counts, pendingGroup, unsentResultCount, totalWillingDonors, totalNonDonors, totalWillingEligible };
   }, [members]);
 
   // Filtered members
@@ -232,7 +245,8 @@ export default function BloodCampManager({ hospitalId = 'alafiyah_main', user })
     return members.filter((m) => {
       if (bloodGroupFilter !== 'all' && (m.bloodGroup || 'Pending') !== bloodGroupFilter) return false;
       if (campaignFilter !== 'all' && m.campaignId !== campaignFilter) return false;
-      if (onlyWilling && !m.willingDonor) return false;
+      if (donorRoleFilter === 'donors' && !m.willingDonor) return false;
+      if (donorRoleFilter === 'non_donors' && m.willingDonor) return false;
       if (onlyEligible && (!m.willingDonor || !isEligibleToDonate(m.lastDonatedDate))) return false;
       if (onlyUnsentResult && (m.resultSmsSent || !BLOOD_GROUPS.includes(m.bloodGroup))) return false;
       if (q) {
@@ -241,7 +255,12 @@ export default function BloodCampManager({ hospitalId = 'alafiyah_main', user })
       }
       return true;
     });
-  }, [members, bloodGroupFilter, campaignFilter, onlyWilling, onlyEligible, onlyUnsentResult, searchTerm]);
+  }, [members, bloodGroupFilter, campaignFilter, donorRoleFilter, onlyEligible, onlyUnsentResult, searchTerm]);
+
+  const filteredCampaigns = useMemo(() => {
+    if (campaignStatusFilter === 'all') return campaigns;
+    return campaigns.filter((c) => getCampaignStatus(c) === campaignStatusFilter);
+  }, [campaigns, campaignStatusFilter]);
 
   // SMS recipients based on selected smsMode
   const smsRecipients = useMemo(() => {
@@ -337,6 +356,45 @@ export default function BloodCampManager({ hospitalId = 'alafiyah_main', user })
       showToast('success', 'ব্লাড ক্যাম্প ডিলিট হয়েছে');
     } catch (err) {
       showToast('error', err.message);
+    }
+  };
+
+  const handleQuickStatusChange = async (camp, nextStatus) => {
+    setUpdatingStatusId(camp.id);
+    try {
+      const res = await updateCampaignStatus(camp.id, nextStatus, hospitalId);
+      setCampaigns((prev) =>
+        prev.map((c) =>
+          c.id === camp.id ? { ...c, status: res.status, active: res.active } : c
+        )
+      );
+      const meta = getCampaignStatusMeta(res.status);
+      showToast('success', `ক্যাম্প স্ট্যাটাস "${meta.shortLabel}" করা হয়েছে`);
+    } catch (err) {
+      showToast('error', err.message);
+    } finally {
+      setUpdatingStatusId('');
+    }
+  };
+
+  const handleToggleDonor = async (member) => {
+    setTogglingDonorId(member.id);
+    try {
+      const next = !member.willingDonor;
+      await toggleBloodDonorStatus({ id: member.id, willingDonor: next, hospitalId });
+      setMembers((prev) =>
+        prev.map((m) => (m.id === member.id ? { ...m, willingDonor: next } : m))
+      );
+      showToast(
+        'success',
+        next
+          ? `${member.name}-কে স্বেচ্ছায় রক্তদাতা (ডোনার) হিসেবে যুক্ত করা হয়েছে`
+          : `${member.name}-কে ডোনার তালিকা থেকে সাধারণ সদস্যে রাখা হয়েছে`
+      );
+    } catch (err) {
+      showToast('error', err.message);
+    } finally {
+      setTogglingDonorId('');
     }
   };
 
@@ -622,8 +680,11 @@ export default function BloodCampManager({ hospitalId = 'alafiyah_main', user })
           margin-bottom: 18px;
           box-shadow: 0 10px 28px -12px rgba(190, 18, 60, 0.48);
         }
-        .bcm-hero h2 { margin: 0 0 4px; font-size: 21px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
-        .bcm-hero p { margin: 0; font-size: 13.5px; color: rgba(255,255,255,0.9); }
+        .bcm-hero h2 { margin: 0 0 4px; font-size: 21px; font-weight: 700; display: flex; align-items: center; gap: 10px; color: #ffffff !important; }
+        .bcm-hero p { margin: 0; font-size: 13.5px; color: rgba(255,255,255,0.95) !important; }
+        .bcm-card h3, .bcm-card h4, .bcm-modal h3 { color: #0f172a !important; }
+        .bcm-close-btn { border: none; background: #f1f5f9; color: #334155 !important; border-radius: 8px; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+        .bcm-close-btn:hover { background: #e2e8f0; color: #0f172a !important; }
         .bcm-btn {
           display: inline-flex; align-items: center; justify-content: center; gap: 7px;
           padding: 9px 14px; border-radius: 10px; font-size: 13.5px; font-weight: 600;
@@ -631,17 +692,44 @@ export default function BloodCampManager({ hospitalId = 'alafiyah_main', user })
           font-family: inherit;
         }
         .bcm-btn:disabled { opacity: 0.6; cursor: not-allowed; }
-        .bcm-btn-white { background: #fff; color: #9f1239; }
+        .bcm-btn-white { background: #fff; color: #881337 !important; }
         .bcm-btn-white:hover:not(:disabled) { background: #fff1f2; transform: translateY(-1px); }
-        .bcm-btn-glass { background: rgba(255,255,255,0.16); color: #fff; border-color: rgba(255,255,255,0.28); }
-        .bcm-btn-glass:hover:not(:disabled) { background: rgba(255,255,255,0.26); }
-        .bcm-btn-crimson { background: #be123c; color: #fff; }
+        .bcm-btn-glass { background: rgba(255,255,255,0.18); color: #ffffff !important; border-color: rgba(255,255,255,0.35); }
+        .bcm-btn-glass:hover:not(:disabled) { background: rgba(255,255,255,0.28); }
+        .bcm-btn-crimson { background: #be123c; color: #ffffff !important; }
         .bcm-btn-crimson:hover:not(:disabled) { background: #9f1239; }
-        .bcm-btn-navy { background: #12366a; color: #fff; }
-        .bcm-btn-teal { background: #0d7c73; color: #fff; }
-        .bcm-btn-outline { background: #fff; color: #334155; border-color: #cbd5e1; }
-        .bcm-btn-outline:hover:not(:disabled) { background: #f8fafc; }
-        .bcm-btn-danger { background: #fee2e2; color: #b91c1c; border-color: #fecaca; }
+        .bcm-btn-navy { background: #12366a; color: #ffffff !important; }
+        .bcm-btn-teal { background: #0d7c73; color: #ffffff !important; }
+        .bcm-btn-outline { background: #fff; color: #1e293b !important; border-color: #cbd5e1; }
+        .bcm-btn-outline:hover:not(:disabled) { background: #f8fafc; border-color: #94a3b8; }
+        .bcm-btn-danger { background: #fee2e2; color: #991b1b !important; border-color: #fecaca; }
+        .bcm-donor-pill {
+          display: inline-flex; align-items: center; gap: 5px;
+          padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 700;
+          cursor: pointer; font-family: inherit; transition: all 0.15s ease;
+        }
+        .bcm-donor-pill.is-donor { background: #dcfce7; color: #166534 !important; border: 1.5px solid #86efac; }
+        .bcm-donor-pill.is-donor:hover { background: #bbf7d0; }
+        .bcm-donor-pill.not-donor { background: #ffffff; color: #9f1239 !important; border: 1.5px dashed #fda4af; }
+        .bcm-donor-pill.not-donor:hover { background: #fff1f2; border-style: solid; }
+        .bcm-role-tabs { display: inline-flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+        .bcm-role-tab {
+          padding: 7px 13px; border-radius: 999px; border: 1.5px solid #cbd5e1;
+          background: #fff; color: #334155 !important; font-size: 12.5px; font-weight: 700;
+          cursor: pointer; font-family: inherit;
+        }
+        .bcm-role-tab.active { background: #881337; color: #ffffff !important; border-color: #881337; }
+        .bcm-sms-meter-box {
+          margin-top: 12px; background: #f8fafc; border: 1.5px solid #e2e8f0;
+          border-radius: 12px; padding: 12px; color: #0f172a;
+        }
+        .bcm-sms-meter-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+        .bcm-sms-stat {
+          background: #fff; border: 1px solid #e2e8f0; border-radius: 10px;
+          padding: 8px 6px; text-align: center;
+        }
+        .bcm-sms-stat-lbl { font-size: 11px; color: #475569; font-weight: 600; }
+        .bcm-sms-stat-val { font-size: 17px; font-weight: 800; color: #0f172a; margin-top: 2px; }
         .bcm-bg-grid {
           display: grid;
           grid-template-columns: repeat(8, minmax(0, 1fr));
@@ -667,11 +755,11 @@ export default function BloodCampManager({ hospitalId = 'alafiyah_main', user })
         }
         .bcm-subtab {
           flex: 1; min-width: 145px; padding: 10px 14px; border-radius: 9px; border: none;
-          background: transparent; color: #475569; font-weight: 700; font-size: 13.5px;
+          background: transparent; color: #334155 !important; font-weight: 700; font-size: 13.5px;
           cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
           font-family: inherit;
         }
-        .bcm-subtab.active { background: #be123c; color: #fff; box-shadow: 0 4px 12px rgba(190,18,60,0.28); }
+        .bcm-subtab.active { background: #be123c; color: #ffffff !important; box-shadow: 0 4px 12px rgba(190,18,60,0.28); }
         .bcm-card {
           background: #fff; border: 1px solid #e2e8f0; border-radius: 16px;
           padding: 18px 20px; box-shadow: 0 4px 18px rgba(15,23,42,0.035);
@@ -750,7 +838,7 @@ export default function BloodCampManager({ hospitalId = 'alafiyah_main', user })
             onClick={() => {
               setMemberForm({
                 id: '', name: '', age: '', gender: 'male', mobile: '', address: '',
-                bloodGroup: 'B+', willingDonor: true, lastDonatedDate: '',
+                bloodGroup: 'B+', willingDonor: false, lastDonatedDate: '',
                 campaignId: campaigns[0]?.id || 'manual', notes: '',
               });
               setSendResultOnSave(true);
@@ -766,7 +854,7 @@ export default function BloodCampManager({ hospitalId = 'alafiyah_main', user })
               setCampForm({
                 id: '', title: '', date: getBDTodayString(), venue: 'বাকলিয়া, চট্টগ্রাম',
                 description: 'ফ্রি ব্লাড গ্রুপিং ও রক্তদাতা নিবন্ধন ক্যাম্পেইন।',
-                active: true, autoResultSms: true, autoResultSmsTemplate: BLOOD_SMS_TEMPLATES.result_bn,
+                status: 'ongoing', autoResultSms: true, autoResultSmsTemplate: BLOOD_SMS_TEMPLATES.result_bn,
               });
               setCampModalOpen(true);
             }}
@@ -877,26 +965,46 @@ export default function BloodCampManager({ hospitalId = 'alafiyah_main', user })
                   <option value="manual">সরাসরি এন্ট্রি</option>
                 </select>
 
-                <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
-                  <input type="checkbox" checked={onlyWilling} onChange={(e) => setOnlyWilling(e.target.checked)} />
-                  আগ্রহী ডোনার
-                </label>
-
-                <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
+                <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 600, color: '#1e293b', cursor: 'pointer' }}>
                   <input type="checkbox" checked={onlyEligible} onChange={(e) => setOnlyEligible(e.target.checked)} />
                   রক্তদানে যোগ্য (৯০+ দিন)
                 </label>
 
-                <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
+                <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 600, color: '#1e293b', cursor: 'pointer' }}>
                   <input type="checkbox" checked={onlyUnsentResult} onChange={(e) => setOnlyUnsentResult(e.target.checked)} />
                   রেজাল্ট SMS বাকি
                 </label>
               </div>
 
+              {/* Separate Donor vs Non-Donor Filter Tabs */}
+              <div className="bcm-role-tabs">
+                <button
+                  type="button"
+                  className={`bcm-role-tab ${donorRoleFilter === 'all' ? 'active' : ''}`}
+                  onClick={() => setDonorRoleFilter('all')}
+                >
+                  সব নিবন্ধিত ({toBanglaNum(members.length)})
+                </button>
+                <button
+                  type="button"
+                  className={`bcm-role-tab ${donorRoleFilter === 'donors' ? 'active' : ''}`}
+                  onClick={() => setDonorRoleFilter('donors')}
+                >
+                  🩸 শুধুমাত্র ডোনার ({toBanglaNum(bloodStats.totalWillingDonors)})
+                </button>
+                <button
+                  type="button"
+                  className={`bcm-role-tab ${donorRoleFilter === 'non_donors' ? 'active' : ''}`}
+                  onClick={() => setDonorRoleFilter('non_donors')}
+                >
+                  👤 সাধারণ সদস্য / ডোনার নয় ({toBanglaNum(bloodStats.totalNonDonors)})
+                </button>
+              </div>
+
               <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginBottom: 14 }}>
-                <div style={{ fontSize: 13.5, color: '#475569' }}>
-                  প্রদর্শিত: <strong>{toBanglaNum(filteredMembers.length)}</strong> জন · মোট যোগ্য স্বেচ্ছায় রক্তদাতা:{' '}
-                  <strong style={{ color: '#be123c' }}>{toBanglaNum(bloodStats.totalWillingEligible)}</strong> জন
+                <div style={{ fontSize: 13.5, color: '#334155' }}>
+                  প্রদর্শিত: <strong style={{ color: '#0f172a' }}>{toBanglaNum(filteredMembers.length)}</strong> জন · চিহ্নিত ডোনার:{' '}
+                  <strong style={{ color: '#be123c' }}>{toBanglaNum(bloodStats.totalWillingDonors)}</strong> জন (যোগ্য: {toBanglaNum(bloodStats.totalWillingEligible)})
                 </div>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                   {bloodStats.unsentResultCount > 0 && (
@@ -938,7 +1046,7 @@ export default function BloodCampManager({ hospitalId = 'alafiyah_main', user })
                     onClick={() => {
                       setMemberForm({
                         id: '', name: '', age: '', gender: 'male', mobile: '', address: '',
-                        bloodGroup: 'B+', willingDonor: true, lastDonatedDate: '',
+                        bloodGroup: 'B+', willingDonor: false, lastDonatedDate: '',
                         campaignId: campaigns[0]?.id || 'manual', notes: '',
                       });
                       setMemberModalOpen(true);
@@ -957,7 +1065,7 @@ export default function BloodCampManager({ hospitalId = 'alafiyah_main', user })
                           <th>গ্রুপ</th>
                           <th>নাম ও বয়স</th>
                           <th>মোবাইল ও ঠিকানা</th>
-                          <th>রক্তদাতা স্ট্যাটাস</th>
+                          <th>ডোনার সিলেকশন (১ ক্লিক)</th>
                           <th>ক্যাম্পেইন</th>
                           <th>রেজাল্ট SMS</th>
                           <th style={{ textAlign: 'right' }}>কুইক অ্যাকশন</th>
@@ -1002,19 +1110,26 @@ export default function BloodCampManager({ hospitalId = 'alafiyah_main', user })
                                 <div style={{ fontSize: 12, color: '#475569', maxWidth: 210 }}>{m.address || '—'}</div>
                               </td>
                               <td>
-                                {eligible ? (
-                                  <span style={{ background: '#dcfce7', color: '#166534', padding: '3px 9px', borderRadius: 999, fontSize: 11.5, fontWeight: 700 }}>
-                                    ✓ যোগ্য ডোনার
-                                  </span>
-                                ) : m.willingDonor ? (
-                                  <span style={{ background: '#fef3c7', color: '#92400e', padding: '3px 9px', borderRadius: 999, fontSize: 11.5, fontWeight: 700 }}>
-                                    বিশ্রামে ({m.lastDonatedDate})
-                                  </span>
-                                ) : (
-                                  <span style={{ background: '#f1f5f9', color: '#64748b', padding: '3px 9px', borderRadius: 999, fontSize: 11.5, fontWeight: 600 }}>
-                                    শুধু সদস্য
-                                  </span>
-                                )}
+                                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 4 }}>
+                                  <button
+                                    type="button"
+                                    disabled={togglingDonorId === m.id}
+                                    className={`bcm-donor-pill ${m.willingDonor ? 'is-donor' : 'not-donor'}`}
+                                    onClick={() => handleToggleDonor(m)}
+                                    title={m.willingDonor ? 'ক্লিক করে ডোনার তালিকা থেকে সরান' : 'ক্লিক করে ডোনার হিসেবে সিলেক্ট করুন'}
+                                  >
+                                    {togglingDonorId === m.id
+                                      ? '...'
+                                      : m.willingDonor
+                                      ? '🩸 ডোনার (সিলেক্টেড)'
+                                      : '+ ডোনার করুন'}
+                                  </button>
+                                  {m.willingDonor && !eligible && (
+                                    <span style={{ fontSize: 11, color: '#92400e', fontWeight: 600 }}>
+                                      বিশ্রামে ({m.lastDonatedDate})
+                                    </span>
+                                  )}
+                                </div>
                               </td>
                               <td>
                                 <span style={{ fontSize: 12.5, color: '#334155', fontWeight: 600 }}>
@@ -1125,6 +1240,14 @@ export default function BloodCampManager({ hospitalId = 'alafiyah_main', user })
                             </div>
                           </div>
                           <div style={{ display: 'flex', gap: 6, marginTop: 10, flexWrap: 'wrap' }}>
+                            <button
+                              type="button"
+                              disabled={togglingDonorId === m.id}
+                              className={`bcm-donor-pill ${m.willingDonor ? 'is-donor' : 'not-donor'}`}
+                              onClick={() => handleToggleDonor(m)}
+                            >
+                              {togglingDonorId === m.id ? '...' : m.willingDonor ? '🩸 ডোনার ✓' : '+ ডোনার করুন'}
+                            </button>
                             {hasKnownGroup && !m.resultSmsSent && (
                               <button
                                 type="button"
@@ -1189,7 +1312,7 @@ export default function BloodCampManager({ hospitalId = 'alafiyah_main', user })
                     setCampForm({
                       id: '', title: '', date: getBDTodayString(), venue: 'বাকলিয়া, চট্টগ্রাম',
                       description: 'ফ্রি ব্লাড গ্রুপিং ও রক্তদাতা নিবন্ধন ক্যাম্পেইন।',
-                      active: true, autoResultSms: true, autoResultSmsTemplate: BLOOD_SMS_TEMPLATES.result_bn,
+                      status: 'ongoing', autoResultSms: true, autoResultSmsTemplate: BLOOD_SMS_TEMPLATES.result_bn,
                     });
                     setCampModalOpen(true);
                   }}
@@ -1198,33 +1321,90 @@ export default function BloodCampManager({ hospitalId = 'alafiyah_main', user })
                 </button>
               </div>
 
-              {campaigns.length === 0 ? (
-                <div style={{ textAlign: 'center', padding: 38, background: '#fff1f2', borderRadius: 12, color: '#881337' }}>
-                  এখনো কোনো ব্লাড গ্রুপিং ক্যাম্প তৈরি করা হয়নি।
+              {/* Status Filter Bar */}
+              <div className="bcm-role-tabs" style={{ marginBottom: 14 }}>
+                <button
+                  type="button"
+                  className={`bcm-role-tab ${campaignStatusFilter === 'all' ? 'active' : ''}`}
+                  onClick={() => setCampaignStatusFilter('all')}
+                >
+                  সব ক্যাম্প ({toBanglaNum(campaigns.length)})
+                </button>
+                {CAMPAIGN_STATUS_OPTIONS.map((st) => {
+                  const cnt = campaigns.filter((c) => getCampaignStatus(c) === st.value).length;
+                  return (
+                    <button
+                      key={st.value}
+                      type="button"
+                      className={`bcm-role-tab ${campaignStatusFilter === st.value ? 'active' : ''}`}
+                      onClick={() => setCampaignStatusFilter(st.value)}
+                    >
+                      {st.shortLabel} ({toBanglaNum(cnt)})
+                    </button>
+                  );
+                })}
+              </div>
+
+              {filteredCampaigns.length === 0 ? (
+                <div style={{ textAlign: 'center', padding: 38, background: '#fff1f2', borderRadius: 12, color: '#881337', fontWeight: 600 }}>
+                  এই স্ট্যাটাসে কোনো ব্লাড গ্রুপিং ক্যাম্প পাওয়া যায়নি।
                 </div>
               ) : (
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(310px, 1fr))', gap: 14 }}>
-                  {campaigns.map((camp) => {
+                  {filteredCampaigns.map((camp) => {
                     const count = members.filter((m) => m.campaignId === camp.id).length;
+                    const donorCount = members.filter((m) => m.campaignId === camp.id && m.willingDonor).length;
                     const publicUrl = `${PUBLIC_ORIGIN}/blood-camp/${camp.id}`;
+                    const campStatus = getCampaignStatus(camp);
+                    const statusMeta = getCampaignStatusMeta(campStatus);
                     return (
                       <div key={camp.id} style={{ border: '1px solid #fecdd3', borderRadius: 14, padding: 16, background: '#fff', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 12 }}>
                         <div>
                           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
                             <h4 style={{ margin: 0, fontSize: 16, color: '#881337' }}>{camp.title}</h4>
-                            <span style={{ background: camp.active !== false ? '#dcfce7' : '#f1f5f9', color: camp.active !== false ? '#166534' : '#64748b', padding: '2px 9px', borderRadius: 999, fontSize: 11.5, fontWeight: 700 }}>
-                              {camp.active !== false ? 'চলমান' : 'বন্ধ'}
+                            <span
+                              style={{
+                                background: statusMeta.bg,
+                                color: statusMeta.color,
+                                border: `1px solid ${statusMeta.border}`,
+                                padding: '2px 10px',
+                                borderRadius: 999,
+                                fontSize: 11.5,
+                                fontWeight: 700,
+                                whiteSpace: 'nowrap',
+                              }}
+                            >
+                              {statusMeta.shortLabel}
                             </span>
                           </div>
-                          <div style={{ fontSize: 12.5, color: '#64748b', marginTop: 6 }}>
+                          <div style={{ fontSize: 12.5, color: '#475569', marginTop: 6 }}>
                             📅 {camp.date || '—'} · 📍 {camp.venue || 'বাকলিয়া, চট্টগ্রাম'}
                           </div>
-                          <div style={{ marginTop: 8, fontSize: 12, fontWeight: 700, color: camp.autoResultSms ? '#0d7c73' : '#64748b' }}>
+                          <div style={{ marginTop: 8, fontSize: 12, fontWeight: 700, color: camp.autoResultSms ? '#0d7c73' : '#475569' }}>
                             {camp.autoResultSms ? '✅ অটো ব্লাড গ্রুপ রেজাল্ট SMS চালু আছে' : '⏸️ অটো রেজাল্ট SMS বন্ধ (ম্যানুয়াল)'}
                           </div>
+
+                          {/* 1-Click Campaign Status Switcher */}
+                          <div style={{ marginTop: 10, display: 'flex', alignItems: 'center', gap: 8 }}>
+                            <span style={{ fontSize: 12, fontWeight: 700, color: '#334155', whiteSpace: 'nowrap' }}>স্ট্যাটাস বদলান:</span>
+                            <select
+                              className="bcm-select"
+                              style={{ flex: 1, padding: '5px 8px', fontSize: 12.5, fontWeight: 700 }}
+                              value={campStatus}
+                              disabled={updatingStatusId === camp.id}
+                              onChange={(e) => handleQuickStatusChange(camp, e.target.value)}
+                            >
+                              {CAMPAIGN_STATUS_OPTIONS.map((st) => (
+                                <option key={st.value} value={st.value}>{st.label}</option>
+                              ))}
+                            </select>
+                          </div>
+
                           <div style={{ marginTop: 10, background: '#fff1f2', borderRadius: 10, padding: '8px 12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                            <span style={{ color: '#9f1239', fontWeight: 600, fontSize: 13 }}>নিবন্ধিত সদস্য</span>
-                            <strong style={{ fontSize: 18, color: '#881337' }}>{toBanglaNum(count)} জন</strong>
+                            <span style={{ color: '#9f1239', fontWeight: 600, fontSize: 12.5 }}>
+                              মোট: <strong>{toBanglaNum(count)}</strong> · ডোনার: <strong>{toBanglaNum(donorCount)}</strong>
+                            </span>
+                            <strong style={{ fontSize: 16, color: '#881337' }}>{toBanglaNum(count)} জন</strong>
                           </div>
                         </div>
                         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
@@ -1244,7 +1424,7 @@ export default function BloodCampManager({ hospitalId = 'alafiyah_main', user })
                             onClick={() => {
                               setCampForm({
                                 id: camp.id, title: camp.title || '', date: camp.date || '', venue: camp.venue || '',
-                                description: camp.description || '', active: camp.active !== false,
+                                description: camp.description || '', status: campStatus,
                                 autoResultSms: Boolean(camp.autoResultSms),
                                 autoResultSmsTemplate: camp.autoResultSmsTemplate || BLOOD_SMS_TEMPLATES.result_bn,
                               });
@@ -1390,19 +1570,67 @@ export default function BloodCampManager({ hospitalId = 'alafiyah_main', user })
                 </button>
               </div>
 
-              {/* Right: Preview */}
+              {/* Right: Live Preview with Word Count + SMS Part Breakdown */}
               <div className="bcm-card" style={{ marginBottom: 0 }}>
-                <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 10, color: '#881337' }}>
-                  📱 লাইভ SMS প্রিভিউ
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+                  <div style={{ fontSize: 14.5, fontWeight: 700, color: '#881337' }}>
+                    📱 লাইভ SMS প্রিভিউ
+                  </div>
+                  <span
+                    style={{
+                      background: smsMetrics.isUnicode ? '#FEF3C7' : '#DCFCE7',
+                      color: smsMetrics.isUnicode ? '#92400E' : '#166534',
+                      padding: '3px 9px',
+                      borderRadius: 999,
+                      fontSize: 11.5,
+                      fontWeight: 700,
+                    }}
+                  >
+                    {smsMetrics.languageLabel}
+                  </span>
                 </div>
+
                 <div style={{ background: '#0f172a', borderRadius: 20, padding: 16, color: '#fff' }}>
-                  <div style={{ fontSize: 11.5, color: '#94a3b8', marginBottom: 8 }}>AL AFIYAH · Blood Bank</div>
-                  <div style={{ background: '#fff1f2', color: '#0f172a', borderRadius: '14px 14px 14px 4px', padding: '12px 14px', fontSize: 13.5, lineHeight: 1.6 }}>
-                    {renderedPreview}
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5, color: '#cbd5e1', marginBottom: 8 }}>
+                    <span>AL AFIYAH · Blood Bank</span>
+                    <span>{toBanglaNum(smsMetrics.parts)} টি SMS</span>
+                  </div>
+                  <div style={{ background: '#fff1f2', color: '#0f172a', borderRadius: '14px 14px 14px 4px', padding: '12px 14px', fontSize: 13.5, lineHeight: 1.6, wordBreak: 'break-word' }}>
+                    {renderedPreview || 'আপনার মেসেজ এখানে দেখা যাবে...'}
                   </div>
                 </div>
-                <div style={{ marginTop: 14, fontSize: 13, color: '#475569' }}>
-                  টার্গেট প্রাপক: <strong style={{ color: '#be123c' }}>{toBanglaNum(smsRecipients.length)} জন</strong>
+
+                {/* Live Word / Character / Message Part Counter */}
+                <div className="bcm-sms-meter-box">
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
+                    <span style={{ fontSize: 12.5, fontWeight: 700, color: '#0f172a' }}>মেসেজ ও শব্দ হিসাব</span>
+                    <span style={{ fontSize: 12, fontWeight: 800, color: smsMetrics.parts > 2 ? '#b45309' : '#be123c' }}>
+                      প্রতি জনে {toBanglaNum(smsMetrics.parts)} টি মেসেজ যাবে
+                    </span>
+                  </div>
+                  <div className="bcm-sms-meter-grid">
+                    <div className="bcm-sms-stat">
+                      <div className="bcm-sms-stat-lbl">শব্দ (Words)</div>
+                      <div className="bcm-sms-stat-val">{toBanglaNum(smsMetrics.wordCount)}</div>
+                    </div>
+                    <div className="bcm-sms-stat">
+                      <div className="bcm-sms-stat-lbl">অক্ষর (Chars)</div>
+                      <div className="bcm-sms-stat-val">{toBanglaNum(smsMetrics.charCount)}</div>
+                    </div>
+                    <div className="bcm-sms-stat" style={{ background: '#fff1f2', borderColor: '#fecdd3' }}>
+                      <div className="bcm-sms-stat-lbl" style={{ color: '#9f1239' }}>মেসেজ সংখ্যা</div>
+                      <div className="bcm-sms-stat-val" style={{ color: '#be123c' }}>{toBanglaNum(smsMetrics.parts)} SMS</div>
+                    </div>
+                  </div>
+                  <div style={{ marginTop: 8, fontSize: 12, color: '#334155', lineHeight: 1.5 }}>
+                    {smsMetrics.isUnicode
+                      ? `বাংলা (Unicode): প্রথম ৭০ অক্ষরে ১টি SMS (এরপর প্রতি ৬৭ অক্ষরে ১টি) · বর্তমান পার্টে আরও ${toBanglaNum(smsMetrics.remaining)} অক্ষর বাকি।`
+                      : `ইংরেজি (ASCII): প্রথম ১৬০ অক্ষরে ১টি SMS (এরপর প্রতি ১৫৩ অক্ষরে ১টি) · বর্তমান পার্টে আরও ${toBanglaNum(smsMetrics.remaining)} অক্ষর বাকি।`}
+                  </div>
+                  <div style={{ marginTop: 8, paddingTop: 8, borderTop: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
+                    <span style={{ color: '#334155' }}>টার্গেট প্রাপক ({toBanglaNum(smsRecipients.length)} জন) × {toBanglaNum(smsMetrics.parts)} SMS</span>
+                    <strong style={{ color: '#be123c' }}>মোট {toBanglaNum(smsMetrics.parts * smsRecipients.length)} ক্রেডিট</strong>
+                  </div>
                 </div>
               </div>
             </div>
@@ -1452,34 +1680,38 @@ export default function BloodCampManager({ hospitalId = 'alafiyah_main', user })
           <div className="bcm-modal" onClick={(e) => e.stopPropagation()}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
               <h3 style={{ margin: 0 }}>{campForm.id ? 'ব্লাড ক্যাম্প এডিট' : 'নতুন ব্লাড গ্রুপিং ক্যাম্প'}</h3>
-              <button type="button" onClick={() => setCampModalOpen(false)} style={{ border: 'none', background: 'none', cursor: 'pointer' }}><X size={20} /></button>
+              <button type="button" onClick={() => setCampModalOpen(false)} className="bcm-close-btn"><X size={18} /></button>
             </div>
             <form onSubmit={handleSaveCampaign} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               <div>
-                <label style={{ display: 'block', fontSize: 13, fontWeight: 700, marginBottom: 4 }}>ক্যাম্পের নাম *</label>
+                <label style={{ display: 'block', fontSize: 13, fontWeight: 700, color: '#1e293b', marginBottom: 4 }}>ক্যাম্পের নাম *</label>
                 <input type="text" required className="bcm-input" style={{ width: '100%' }} placeholder="যেমন: বাকলিয়া কলেজ ফ্রি ব্লাড গ্রুপিং ক্যাম্প ২০২৬" value={campForm.title} onChange={(e) => setCampForm((p) => ({ ...p, title: e.target.value }))} />
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
                 <div>
-                  <label style={{ display: 'block', fontSize: 13, fontWeight: 700, marginBottom: 4 }}>তারিখ</label>
+                  <label style={{ display: 'block', fontSize: 13, fontWeight: 700, color: '#1e293b', marginBottom: 4 }}>তারিখ</label>
                   <input type="date" className="bcm-input" style={{ width: '100%' }} value={campForm.date} onChange={(e) => setCampForm((p) => ({ ...p, date: e.target.value }))} />
                 </div>
                 <div>
-                  <label style={{ display: 'block', fontSize: 13, fontWeight: 700, marginBottom: 4 }}>স্থান / ভেন্যু</label>
-                  <input type="text" className="bcm-input" style={{ width: '100%' }} value={campForm.venue} onChange={(e) => setCampForm((p) => ({ ...p, venue: e.target.value }))} />
+                  <label style={{ display: 'block', fontSize: 13, fontWeight: 700, color: '#1e293b', marginBottom: 4 }}>ক্যাম্পেইন স্ট্যাটাস *</label>
+                  <select className="bcm-select" style={{ width: '100%' }} value={campForm.status || 'ongoing'} onChange={(e) => setCampForm((p) => ({ ...p, status: e.target.value }))}>
+                    {CAMPAIGN_STATUS_OPTIONS.map((st) => (
+                      <option key={st.value} value={st.value}>{st.label}</option>
+                    ))}
+                  </select>
                 </div>
               </div>
               <div>
-                <label style={{ display: 'block', fontSize: 13, fontWeight: 700, marginBottom: 4 }}>বিবরণ</label>
+                <label style={{ display: 'block', fontSize: 13, fontWeight: 700, color: '#1e293b', marginBottom: 4 }}>স্থান / ভেন্যু</label>
+                <input type="text" className="bcm-input" style={{ width: '100%' }} value={campForm.venue} onChange={(e) => setCampForm((p) => ({ ...p, venue: e.target.value }))} />
+              </div>
+              <div>
+                <label style={{ display: 'block', fontSize: 13, fontWeight: 700, color: '#1e293b', marginBottom: 4 }}>বিবরণ</label>
                 <textarea rows={2} className="bcm-textarea" style={{ width: '100%' }} value={campForm.description} onChange={(e) => setCampForm((p) => ({ ...p, description: e.target.value }))} />
               </div>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13.5, fontWeight: 600, cursor: 'pointer' }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13.5, fontWeight: 600, color: '#1e293b', cursor: 'pointer' }}>
                 <input type="checkbox" checked={campForm.autoResultSms} onChange={(e) => setCampForm((p) => ({ ...p, autoResultSms: e.target.checked }))} />
                 ফর্মে ব্লাড গ্রুপ সাবমিট করলেই সাথে সাথে অটো রেজাল্ট SMS পাঠান
-              </label>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13.5, cursor: 'pointer' }}>
-                <input type="checkbox" checked={campForm.active} onChange={(e) => setCampForm((p) => ({ ...p, active: e.target.checked }))} />
-                পাবলিক QR ফর্ম চালু রাখুন
               </label>
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 6 }}>
                 <button type="button" className="bcm-btn bcm-btn-outline" onClick={() => setCampModalOpen(false)}>বাতিল</button>
@@ -1496,7 +1728,7 @@ export default function BloodCampManager({ hospitalId = 'alafiyah_main', user })
           <div className="bcm-modal" style={{ textAlign: 'center', maxWidth: 440 }} onClick={(e) => e.stopPropagation()}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
               <h3 style={{ margin: 0, fontSize: 17 }}>🩸 ব্লাড ক্যাম্প QR কোড</h3>
-              <button type="button" onClick={() => setQrModalCamp(null)} style={{ border: 'none', background: 'none', cursor: 'pointer' }}><X size={20} /></button>
+              <button type="button" onClick={() => setQrModalCamp(null)} className="bcm-close-btn"><X size={18} /></button>
             </div>
             <p style={{ margin: '0 0 12px', fontSize: 14, fontWeight: 700, color: '#881337' }}>{qrModalCamp.title}</p>
             <div style={{ background: '#fff1f2', border: '2px solid #be123c', borderRadius: 16, padding: 18, display: 'inline-block' }}>
@@ -1523,7 +1755,7 @@ export default function BloodCampManager({ hospitalId = 'alafiyah_main', user })
           <div className="bcm-modal" onClick={(e) => e.stopPropagation()}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
               <h3 style={{ margin: 0 }}>{memberForm.id ? 'ব্লাড রেকর্ড আপডেট' : 'নতুন ব্লাড গ্রুপিং এন্ট্রি'}</h3>
-              <button type="button" onClick={() => setMemberModalOpen(false)} style={{ border: 'none', background: 'none', cursor: 'pointer' }}><X size={20} /></button>
+              <button type="button" onClick={() => setMemberModalOpen(false)} className="bcm-close-btn"><X size={18} /></button>
             </div>
             <form onSubmit={handleSaveMember} style={{ display: 'flex', flexDirection: 'column', gap: 11 }}>
               <div>
@@ -1583,16 +1815,56 @@ export default function BloodCampManager({ hospitalId = 'alafiyah_main', user })
                   ))}
                 </div>
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, alignItems: 'center' }}>
-                <label style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
-                  <input type="checkbox" checked={memberForm.willingDonor} onChange={(e) => setMemberForm((p) => ({ ...p, willingDonor: e.target.checked }))} />
-                  জরুরি রক্তদানে আগ্রহী
+              <div>
+                <label style={{ display: 'block', fontSize: 13, fontWeight: 700, color: '#1e293b', marginBottom: 6 }}>
+                  ইনি কি স্বেচ্ছায় রক্তদাতা (ডোনার)? *
                 </label>
-                <div>
-                  <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#64748b', marginBottom: 2 }}>শেষ রক্তদানের তারিখ (ঐচ্ছিক)</label>
-                  <input type="date" className="bcm-input" style={{ width: '100%', padding: '6px 8px' }} value={memberForm.lastDonatedDate} onChange={(e) => setMemberForm((p) => ({ ...p, lastDonatedDate: e.target.value }))} />
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                  <button
+                    type="button"
+                    onClick={() => setMemberForm((p) => ({ ...p, willingDonor: false }))}
+                    style={{
+                      padding: '10px 12px',
+                      borderRadius: 10,
+                      border: !memberForm.willingDonor ? '2px solid #12366a' : '1.5px solid #cbd5e1',
+                      background: !memberForm.willingDonor ? '#eff6ff' : '#fff',
+                      color: !memberForm.willingDonor ? '#12366a' : '#334155',
+                      fontWeight: 700,
+                      fontSize: 13,
+                      cursor: 'pointer',
+                      fontFamily: 'inherit',
+                    }}
+                  >
+                    👤 সাধারণ সদস্য (ডোনার নয়)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMemberForm((p) => ({ ...p, willingDonor: true }))}
+                    style={{
+                      padding: '10px 12px',
+                      borderRadius: 10,
+                      border: memberForm.willingDonor ? '2px solid #15803d' : '1.5px solid #cbd5e1',
+                      background: memberForm.willingDonor ? '#dcfce7' : '#fff',
+                      color: memberForm.willingDonor ? '#166534' : '#334155',
+                      fontWeight: 700,
+                      fontSize: 13,
+                      cursor: 'pointer',
+                      fontFamily: 'inherit',
+                    }}
+                  >
+                    🩸 স্বেচ্ছায় রক্তদাতা (ডোনার)
+                  </button>
                 </div>
               </div>
+
+              {memberForm.willingDonor && (
+                <div>
+                  <label style={{ display: 'block', fontSize: 12.5, fontWeight: 600, color: '#475569', marginBottom: 4 }}>
+                    সর্বশেষ রক্তদানের তারিখ (যদি আগে দিয়ে থাকেন · ঐচ্ছিক)
+                  </label>
+                  <input type="date" className="bcm-input" style={{ width: '100%', padding: '8px 10px' }} value={memberForm.lastDonatedDate} onChange={(e) => setMemberForm((p) => ({ ...p, lastDonatedDate: e.target.value }))} />
+                </div>
+              )}
 
               {BLOOD_GROUPS.includes(memberForm.bloodGroup) && (
                 <label style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 12px', borderRadius: 10, background: '#fff1f2', border: '1px solid #fecdd3', fontSize: 13, fontWeight: 700, color: '#881337', cursor: 'pointer' }}>
@@ -1618,7 +1890,7 @@ export default function BloodCampManager({ hospitalId = 'alafiyah_main', user })
           <div className="bcm-modal" style={{ maxWidth: 640 }} onClick={(e) => e.stopPropagation()}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
               <h3 style={{ margin: 0 }}>🩸 ব্লাড গ্রুপিং Excel / CSV বাল্ক আপলোড</h3>
-              <button type="button" disabled={importing} onClick={() => setImportModalOpen(false)} style={{ border: 'none', background: 'none', cursor: 'pointer' }}><X size={20} /></button>
+              <button type="button" disabled={importing} onClick={() => setImportModalOpen(false)} className="bcm-close-btn"><X size={18} /></button>
             </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginBottom: 12 }}>
               <select className="bcm-select" style={{ flex: 1 }} value={importCampId} onChange={(e) => setImportCampId(e.target.value)}>

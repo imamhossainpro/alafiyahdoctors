@@ -423,6 +423,7 @@ service cloud.firestore {
           && data.title.size() >= 3
           && data.title.size() <= 140
           && data.type in ['general', 'blood_grouping']
+          && (!('status' in data) || data.status in ['ongoing', 'upcoming', 'pending', 'completed'])
           && (!('venue' in data) || (data.venue is string && data.venue.size() <= 160))
           && (!('description' in data) || (data.description is string && data.description.size() <= 400))
           && (!('active' in data) || data.active is bool)

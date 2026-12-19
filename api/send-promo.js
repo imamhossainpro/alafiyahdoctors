@@ -23,8 +23,15 @@ import {
 
 const KNOWN_BLOOD_GROUPS = ['A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-'];
 const ALL_BLOOD_VALUES = [...KNOWN_BLOOD_GROUPS, 'Pending'];
+const CAMPAIGN_STATUSES = ['ongoing', 'upcoming', 'pending', 'completed'];
 const DIAGNOSTIC_HOTLINE = '01898-792305';
 const CHAMBER_HOTLINE = '01886-776512';
+
+function normalizeCampaignStatus(status, activeFallback = true) {
+  const s = String(status || '').trim().toLowerCase();
+  if (CAMPAIGN_STATUSES.includes(s)) return s;
+  return activeFallback === false ? 'completed' : 'ongoing';
+}
 
 function cleanStr(val, maxLen = 200) {
   return String(val ?? '').trim().slice(0, maxLen);
@@ -145,6 +152,7 @@ async function handleGet(req, res) {
       return res.status(404).json({ success: false, error: 'ক্যাম্পেইনটি খুঁজে পাওয়া যায়নি' });
     }
     const c = snap.data();
+    const status = normalizeCampaignStatus(c.status, c.active !== false);
     return res.status(200).json({
       success: true,
       campaign: {
@@ -154,7 +162,8 @@ async function handleGet(req, res) {
         date: c.date || '',
         venue: c.venue || '',
         description: c.description || '',
-        active: c.active !== false,
+        status,
+        active: status === 'ongoing' || status === 'upcoming',
         autoResultSms: Boolean(c.autoResultSms),
       },
     });
@@ -182,7 +191,11 @@ async function handleGet(req, res) {
     ]);
 
     const campaigns = campSnap.docs
-      .map((d) => ({ id: d.id, ...d.data() }))
+      .map((d) => {
+        const raw = d.data();
+        const status = normalizeCampaignStatus(raw.status, raw.active !== false);
+        return { id: d.id, ...raw, status, active: status === 'ongoing' || status === 'upcoming' };
+      })
       .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
 
     const leads = leadsSnap.docs
@@ -332,8 +345,12 @@ export default async function handler(req, res) {
         return res.status(404).json({ success: false, error: 'ক্যাম্পেইনটি পাওয়া যায়নি' });
       }
       const camp = campSnap.data();
-      if (camp.active === false) {
-        return res.status(400).json({ success: false, error: 'এই ক্যাম্পেইনের রেজিস্ট্রেশন বর্তমানে বন্ধ আছে' });
+      const campStatus = normalizeCampaignStatus(camp.status, camp.active !== false);
+      if (campStatus === 'completed') {
+        return res.status(400).json({ success: false, error: 'এই ক্যাম্পেইনটি ইতিমধ্যেই সম্পন্ন হয়েছে' });
+      }
+      if (campStatus === 'pending') {
+        return res.status(400).json({ success: false, error: 'এই ক্যাম্পেইনটি এখনো শুরু হয়নি (পেন্ডিং অবস্থায় আছে)' });
       }
       if ((camp.type || 'general') !== leadType) {
         return res.status(400).json({ success: false, error: 'ক্যাম্পেইনের ধরন মেলেনি' });
@@ -462,13 +479,15 @@ export default async function handler(req, res) {
       const ref = hRef.collection('campaigns').doc(docId);
       const existing = await ref.get();
 
+      const status = normalizeCampaignStatus(c.status, c.active !== false);
       const payload = {
         title,
         type,
         date: cleanStr(c.date, 30),
         venue: cleanStr(c.venue, 160),
         description: cleanStr(c.description, 400),
-        active: c.active !== false,
+        status,
+        active: status === 'ongoing' || status === 'upcoming',
         autoResultSms: type === 'blood_grouping' ? Boolean(c.autoResultSms) : false,
         autoResultSmsTemplate: type === 'blood_grouping' ? cleanStr(c.autoResultSmsTemplate, 400) : '',
         updatedAt: now,
@@ -487,6 +506,26 @@ export default async function handler(req, res) {
         success: true,
         campaign: { id: finalDoc.id, ...finalDoc.data() },
       });
+    }
+
+    // --------------------------------------------------
+    // 3b. Quick Update Campaign Status (ongoing / upcoming / pending / completed)
+    // --------------------------------------------------
+    if (action === 'update_campaign_status') {
+      const campaignId = cleanStr(body.campaignId, 100);
+      const status = normalizeCampaignStatus(body.status, true);
+      if (!campaignId) {
+        return res.status(400).json({ success: false, error: 'campaignId প্রয়োজন' });
+      }
+      const active = status === 'ongoing' || status === 'upcoming';
+      await hRef.collection('campaigns').doc(campaignId).update({
+        status,
+        active,
+        updatedAt: now,
+        updatedBy: authCheck.user.uid,
+        updatedByName: staffName,
+      });
+      return res.status(200).json({ success: true, campaignId, status, active });
     }
 
     // --------------------------------------------------
@@ -550,7 +589,7 @@ export default async function handler(req, res) {
         const bloodGroup = normalizeBloodGroup(d.bloodGroup);
         payload.bloodGroup = bloodGroup;
         payload.gender = ['male', 'female', 'other'].includes(d.gender) ? d.gender : '';
-        payload.willingDonor = d.willingDonor !== undefined ? Boolean(d.willingDonor) : true;
+        payload.willingDonor = d.willingDonor !== undefined ? Boolean(d.willingDonor) : Boolean(prev.willingDonor);
         payload.lastDonatedDate = /^\d{4}-\d{2}-\d{2}$/.test(String(d.lastDonatedDate || ''))
           ? String(d.lastDonatedDate)
           : '';
@@ -641,6 +680,23 @@ export default async function handler(req, res) {
     }
 
     // --------------------------------------------------
+    // 7b. Toggle Blood Donor Status (1-Click Donor Selection)
+    // --------------------------------------------------
+    if (action === 'toggle_donor') {
+      const id = cleanStr(body.id, 140);
+      if (!id) {
+        return res.status(400).json({ success: false, error: 'আইডি প্রয়োজন' });
+      }
+      const willingDonor = Boolean(body.willingDonor);
+      await hRef.collection('bloodCampMembers').doc(id).update({
+        willingDonor,
+        updatedAt: now,
+        updatedBy: authCheck.user.uid,
+      });
+      return res.status(200).json({ success: true, id, willingDonor });
+    }
+
+    // --------------------------------------------------
     // 8. Bulk CSV / Excel Import (Up to 250 rows per chunk via writeBatch)
     // --------------------------------------------------
     if (action === 'bulk_import') {
@@ -685,7 +741,7 @@ export default async function handler(req, res) {
           if (moduleType === 'blood') {
             item.bloodGroup = normalizeBloodGroup(r.bloodGroup);
             item.gender = ['male', 'female', 'other'].includes(r.gender) ? r.gender : '';
-            item.willingDonor = r.willingDonor !== undefined ? Boolean(r.willingDonor) : true;
+            item.willingDonor = Boolean(r.willingDonor);
             item.lastDonatedDate = /^\d{4}-\d{2}-\d{2}$/.test(String(r.lastDonatedDate || ''))
               ? String(r.lastDonatedDate)
               : '';
