@@ -10,51 +10,54 @@ export const DPB_CSS = `
 .dpb button{cursor:pointer;}
 
 /* ==================================================
-   ✅ HEADER
+   ✅ HEADER — APPLE GLASSMORPHISM (HIGH-CONTRAST MEDICAL GLASS)
    ================================================== */
-.dpb .topbar{background:rgba(255,255,255,0.92);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid #e2e8f0;position:sticky;top:0;z-index:60;width:100%;}
-.dpb .topbar-inner{max-width:1220px;margin:0 auto;padding:12px 24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:nowrap;gap:14px;width:100%;}
+.dpb .topbar{background:rgba(255,255,255,0.78);backdrop-filter:blur(22px) saturate(185%);-webkit-backdrop-filter:blur(22px) saturate(185%);border-bottom:1px solid rgba(226,232,240,0.78);box-shadow:0 8px 28px rgba(15,23,42,0.06),inset 0 1px 0 rgba(255,255,255,0.92);position:sticky;top:0;z-index:60;width:100%;transition:background-color 0.2s ease,box-shadow 0.2s ease;}
+.dpb .topbar-inner{max-width:1240px;margin:0 auto;padding:10px 24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:nowrap;gap:14px;width:100%;}
 
 .dpb .hospital-brand{display:flex;align-items:center;gap:11px;flex-shrink:0;min-width:0;cursor:pointer;text-decoration:none;background:none;border:none;padding:0;text-align:left;}
-.dpb .hospital-brand-logo{width:42px;height:42px;border-radius:12px;background:#fff;border:1px solid #e2e8f0;display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0;padding:2px;}
+.dpb .hospital-brand-logo{width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,0.94);border:1px solid rgba(226,232,240,0.9);box-shadow:0 3px 10px rgba(15,23,42,0.08);display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0;padding:3px;}
 .dpb .hospital-brand-logo img{width:100%;height:100%;object-fit:contain;display:block;}
 .dpb .hospital-brand-text{display:flex;flex-direction:column;min-width:0;}
-.dpb .hospital-brand-name{font-size:17px;font-weight:700;color:#1c5fa8;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2;font-family:'Hind Siliguri','Noto Sans Bengali',Arial,sans-serif;}
-.dpb .hospital-brand-sub{font-size:12.5px;font-weight:700;color:#0284c7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2;margin-top:1px;}
+.dpb .hospital-brand-name{font-size:17px;font-weight:700;color:#12366a;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2;font-family:'Hind Siliguri','Noto Sans Bengali',Arial,sans-serif;}
+.dpb .hospital-brand-sub{font-size:12px;font-weight:700;color:#0d7c73;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2;margin-top:1px;}
 
-/* Center Soft Pill Nav Container (Exact Match with DiagnosticLayout .af-nav-pill) */
-.dpb .topbar-center-pill{display:inline-flex;align-items:center;gap:4px;padding:4px;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:14px;}
-.dpb .pill-nav-link{display:inline-flex;align-items:center;gap:5px;padding:7px 13px;border-radius:10px;border:none;background:transparent;color:#334155;font-size:14px;font-weight:600;font-family:inherit;cursor:pointer;white-space:nowrap;text-decoration:none;transition:all 0.16s ease;}
-.dpb .pill-nav-link:hover{color:#1c5fa8;background:rgba(255,255,255,0.7);}
-.dpb .pill-nav-link.is-active{background:#ffffff;color:#1c5fa8;font-weight:700;box-shadow:0 2px 6px rgba(15,23,42,0.07);}
+/* Center Frosted Glass Pill Nav Container (Exact Match with DiagnosticLayout .af-nav-pill) */
+.dpb .topbar-center-pill{display:inline-flex;align-items:center;gap:4px;padding:4px;background:rgba(15,23,42,0.045);border:1px solid rgba(255,255,255,0.78);border-radius:9999px;box-shadow:inset 0 1px 2px rgba(15,23,42,0.04);}
+.dpb .pill-nav-link{display:inline-flex;align-items:center;gap:5px;padding:7px 13px;border-radius:9999px;border:none;background:transparent;color:#1e293b;font-size:13.5px;font-weight:600;font-family:inherit;cursor:pointer;white-space:nowrap;text-decoration:none;transition:all 0.18s ease;}
+.dpb .pill-nav-link:hover{color:#0d7c73;background:rgba(255,255,255,0.65);}
+.dpb .pill-nav-link.is-active{background:rgba(255,255,255,0.96);color:#0d7c73;font-weight:700;box-shadow:0 3px 10px rgba(15,23,42,0.08),inset 0 1px 0 #ffffff;}
 
 .dpb .topbar-right{display:flex;align-items:center;gap:8px;flex-shrink:0;}
 .dpb .topbar-actions{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;}
 
-.dpb .header-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 14px;border:1.5px solid transparent;border-radius:9999px;font-size:13.5px;font-weight:700;font-family:'Hind Siliguri','Noto Sans Bengali','Inter',sans-serif;cursor:pointer;transition:all 0.18s ease;white-space:nowrap;text-decoration:none;line-height:1.25;}
+.dpb .header-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:38px;padding:0 15px;border:1px solid transparent;border-radius:9999px;font-size:13.5px;font-weight:700;font-family:'Hind Siliguri','Noto Sans Bengali','Inter',sans-serif;cursor:pointer;transition:all 0.18s ease;white-space:nowrap;text-decoration:none;line-height:1;}
 .dpb .header-btn svg{flex-shrink:0;}
-.dpb .header-btn.btn-teal{background:#0D7C73;color:#fff;box-shadow:0 6px 16px -4px rgba(13,124,115,0.42);}
-.dpb .header-btn.btn-teal:hover{background:#0A635C;transform:translateY(-1px);box-shadow:0 8px 20px -4px rgba(13,124,115,0.5);}
-.dpb .desktop-phone-pill{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:9999px;background:#F0FAF9;border:1px solid #B8ECE0;color:#0D7C73;font-size:13px;font-weight:700;font-family:'Inter','Hind Siliguri',sans-serif;text-decoration:none;white-space:nowrap;transition:all 0.16s ease;}
-.dpb .desktop-phone-pill:hover{background:#E0F5F2;border-color:#0D7C73;}
-.dpb .header-btn.btn-blue-outline{background:#f8fbff;color:#1c5fa8;border-color:#bfdbfe;}
-.dpb .header-btn.btn-blue-outline:hover{background:#eaf2fb;border-color:#1c5fa8;}
-.dpb .header-btn.btn-gray-outline{background:#f8fafc;color:#334155;border-color:#cbd5e1;}
-.dpb .header-btn.btn-gray-outline:hover{background:#f1f5f9;border-color:#94a3b8;color:#0f172a;}
-/* Sleek Light-Slate Staff Chip (Replaces Harsh Solid Black Box) */
-.dpb .header-btn.btn-manage{background:#f1f5f9;color:#1e293b;border-color:#dbe4ee;padding:6px 12px 6px 8px;}
-.dpb .header-btn.btn-manage:hover,.dpb .header-btn.btn-manage.is-open{background:#e2e8f0;border-color:#cbd5e1;color:#0f172a;}
-.dpb .manage-avatar{width:24px;height:24px;border-radius:8px;background:#1c5fa8;color:#ffffff;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;flex-shrink:0;}
-.dpb .header-btn.btn-red{background:#fef2f2;color:#dc2626;border-color:#fecaca;}
+/* Liquid Glass Teal Hero CTA */
+.dpb .header-btn.btn-teal{background:linear-gradient(180deg,#109488 0%,#0D7C73 100%);color:#ffffff;border-color:rgba(255,255,255,0.28);box-shadow:0 8px 20px -4px rgba(13,124,115,0.42),inset 0 1px 0 rgba(255,255,255,0.42);}
+.dpb .header-btn.btn-teal:hover{background:linear-gradient(180deg,#0f8a7e 0%,#0a6860 100%);transform:translateY(-1px);box-shadow:0 10px 24px -4px rgba(13,124,115,0.52),inset 0 1px 0 rgba(255,255,255,0.55);}
+/* Frosted Glass Phone Pill */
+.dpb .desktop-phone-pill{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 14px;border-radius:9999px;background:rgba(255,255,255,0.72);border:1px solid rgba(203,213,225,0.82);color:#12366a;font-size:13px;font-weight:700;font-family:'Inter','Hind Siliguri',sans-serif;text-decoration:none;white-space:nowrap;box-shadow:inset 0 1px 0 rgba(255,255,255,0.95),0 2px 6px rgba(15,23,42,0.04);transition:all 0.18s ease;}
+.dpb .desktop-phone-pill svg{color:#0d7c73;flex-shrink:0;}
+.dpb .desktop-phone-pill:hover{background:rgba(255,255,255,0.96);border-color:#a7dfd8;color:#0d7c73;box-shadow:0 4px 12px rgba(13,124,115,0.12);}
+.dpb .header-btn.btn-blue-outline{background:rgba(255,255,255,0.72);color:#12366a;border-color:rgba(191,219,254,0.9);box-shadow:inset 0 1px 0 rgba(255,255,255,0.95);}
+.dpb .header-btn.btn-blue-outline:hover{background:rgba(239,246,255,0.95);border-color:#93c5fd;}
+.dpb .header-btn.btn-gray-outline{background:rgba(255,255,255,0.72);color:#12366a;border-color:rgba(203,213,225,0.82);box-shadow:inset 0 1px 0 rgba(255,255,255,0.95),0 2px 6px rgba(15,23,42,0.04);}
+.dpb .header-btn.btn-gray-outline:hover{background:rgba(255,255,255,0.96);border-color:#94a3b8;color:#0f172a;}
+/* Sleek Frosted Glass Staff Chip (Clean Circular Icon Tint) */
+.dpb .header-btn.btn-manage{background:rgba(255,255,255,0.72);color:#12366a;border-color:rgba(203,213,225,0.82);padding:0 12px 0 7px;box-shadow:inset 0 1px 0 rgba(255,255,255,0.95),0 2px 6px rgba(15,23,42,0.04);}
+.dpb .header-btn.btn-manage:hover,.dpb .header-btn.btn-manage.is-open{background:rgba(255,255,255,0.96);border-color:#a7dfd8;color:#0d7c73;}
+.dpb .manage-avatar{width:24px;height:24px;border-radius:50%;background:rgba(13,124,115,0.12);color:#0d7c73;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;flex-shrink:0;}
+.dpb .header-btn.btn-red{background:rgba(254,242,242,0.86);color:#dc2626;border-color:#fecaca;}
 .dpb .header-btn.btn-red:hover{background:#fee2e2;color:#b91c1c;}
 
-/* Dropdown menus inside topbar */
+/* Frosted Glass Dropdown Menus inside Topbar */
 .dpb .nav-dropdown-wrap{position:relative;}
-.dpb .nav-dropdown-panel{position:absolute;top:calc(100% + 8px);right:0;min-width:240px;background:#ffffff;border:1px solid #dbe7f3;border-radius:14px;box-shadow:0 18px 42px rgba(9,38,74,0.16);padding:8px;z-index:999;text-align:left;}
+.dpb .nav-dropdown-panel{position:absolute;top:calc(100% + 10px);right:0;min-width:244px;background:rgba(255,255,255,0.92);backdrop-filter:blur(22px) saturate(185%);-webkit-backdrop-filter:blur(22px) saturate(185%);border:1px solid rgba(226,232,240,0.88);border-radius:16px;box-shadow:0 20px 48px rgba(9,38,74,0.16),inset 0 1px 0 #ffffff;padding:8px;z-index:999;text-align:left;}
 .dpb .nav-dropdown-label{font-size:11px;font-weight:800;color:#64748b;text-transform:uppercase;letter-spacing:0.4px;padding:6px 10px 4px;}
-.dpb .nav-dropdown-item{display:flex;align-items:center;gap:10px;width:100%;padding:9px 11px;border:none;background:transparent;border-radius:9px;font-size:13.5px;font-weight:600;color:#1e293b;text-align:left;cursor:pointer;font-family:inherit;transition:background 0.15s,color 0.15s;text-decoration:none;}
-.dpb .nav-dropdown-item:hover{background:#f1f5f9;color:#1c5fa8;}
-.dpb .nav-dropdown-item.is-active{background:#eff6ff;color:#1c5fa8;font-weight:700;}
+.dpb .nav-dropdown-item{display:flex;align-items:center;gap:10px;width:100%;padding:9px 11px;border:none;background:transparent;border-radius:10px;font-size:13.5px;font-weight:600;color:#1e293b;text-align:left;cursor:pointer;font-family:inherit;transition:background 0.15s,color 0.15s;text-decoration:none;}
+.dpb .nav-dropdown-item:hover{background:rgba(13,124,115,0.08);color:#0d7c73;}
+.dpb .nav-dropdown-item.is-active{background:#ecfaf8;color:#0d7c73;font-weight:700;}
 .dpb .nav-dropdown-item.is-danger{color:#dc2626;}
 .dpb .nav-dropdown-item.is-danger:hover{background:#fef2f2;color:#b91c1c;}
 .dpb .nav-dropdown-divider{height:1px;background:#e2e8f0;margin:6px 4px;}
@@ -75,7 +78,7 @@ export const DPB_CSS = `
    ✅ NATIVE APP-STYLE 5-TAB BOTTOM NAVIGATION BAR
    Shows only on mobile (< 920px) · Hidden in print
    ================================================== */
-.dpb .mobile-app-bottom-nav{display:none;position:fixed;left:0;right:0;bottom:0;z-index:85;background:rgba(255,255,255,0.96);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid #e2e8f0;box-shadow:0 -6px 24px rgba(15,23,42,0.08);padding:6px 6px calc(8px + env(safe-area-inset-bottom, 0px));grid-template-columns:repeat(5, minmax(0, 1fr));align-items:end;text-align:center;}
+.dpb .mobile-app-bottom-nav{display:none;position:fixed;left:0;right:0;bottom:0;z-index:85;background:rgba(255,255,255,0.84);backdrop-filter:blur(20px) saturate(185%);-webkit-backdrop-filter:blur(20px) saturate(185%);border-top:1px solid rgba(226,232,240,0.82);box-shadow:0 -8px 28px rgba(15,23,42,0.08),inset 0 1px 0 rgba(255,255,255,0.9);padding:6px 6px calc(8px + env(safe-area-inset-bottom, 0px));grid-template-columns:repeat(5, minmax(0, 1fr));align-items:end;text-align:center;}
 .dpb .mnav-tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:4px 2px;border:none;background:transparent;color:#64748b;font-size:11px;font-weight:600;font-family:'Hind Siliguri','Noto Sans Bengali',Arial,sans-serif;cursor:pointer;text-decoration:none;transition:color 0.15s ease;}
 .dpb .mnav-tab.is-active{color:#1c5fa8;font-weight:800;}
 .dpb .mnav-center-wrap{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;margin-top:-22px;}

@@ -126,21 +126,22 @@
   position: sticky;
   top: 0;
   z-index: 60;
-  background: rgba(255, 255, 255, 0.92);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border-bottom: 1px solid var(--af-border);
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(22px) saturate(185%);
+  -webkit-backdrop-filter: blur(22px) saturate(185%);
+  border-bottom: 1px solid rgba(226, 232, 240, 0.78);
+  box-shadow: 0 8px 28px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.92);
 }
 
 .af-header-inner {
   position: relative;
-  max-width: 1220px;
+  max-width: 1240px;
   margin: 0 auto;
-  padding: 12px 24px;
+  padding: 10px 24px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 14px;
 }
 
 .af-brand {
@@ -154,24 +155,25 @@
 .af-brand img {
   width: 42px;
   height: 42px;
-  border-radius: 12px;
-  border: 1px solid var(--af-border);
-  background: #ffffff;
+  border-radius: 50%;
+  border: 1px solid rgba(226, 232, 240, 0.9);
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.08);
   object-fit: contain;
-  padding: 2px;
+  padding: 3px;
 }
 
 .af-brand-name {
   font-size: 17px;
   font-weight: 700;
-  color: var(--af-blue);
+  color: #12366a;
   line-height: 1.2;
 }
 
 .af-brand-sub {
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 700;
-  color: #0284c7;
+  color: #0d7c73;
   line-height: 1.2;
 }
 
@@ -180,17 +182,18 @@
   align-items: center;
   gap: 4px;
   padding: 4px;
-  background: #f1f5f9;
-  border-radius: 14px;
-  border: 1px solid #e2e8f0;
+  background: rgba(15, 23, 42, 0.045);
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.04);
 }
 
 .af-nav-link {
-  padding: 7px 14px;
-  border-radius: 10px;
-  font-size: 14px;
+  padding: 7px 13px;
+  border-radius: 9999px;
+  font-size: 13.5px;
   font-weight: 600;
-  color: #334155;
+  color: #1e293b;
   text-decoration: none;
   border: none;
   background: transparent;
@@ -198,48 +201,57 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  transition: all 0.16s ease;
+  transition: all 0.18s ease;
   white-space: nowrap;
 }
 
 .af-nav-link:hover {
-  color: var(--af-blue);
-  background: rgba(255, 255, 255, 0.7);
+  color: #0d7c73;
+  background: rgba(255, 255, 255, 0.65);
 }
 
 .af-nav-link.active {
-  background: #ffffff;
-  color: var(--af-blue);
+  background: rgba(255, 255, 255, 0.96);
+  color: #0d7c73;
   font-weight: 700;
-  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.07);
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.08), inset 0 1px 0 #ffffff;
 }
 
 .af-header-right {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 
 .af-desktop-phone-pill {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 7px 13px;
+  height: 38px;
+  padding: 0 14px;
   border-radius: 9999px;
-  background: #F0FAF9;
-  border: 1px solid #B8ECE0;
-  color: #0D7C73;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(203, 213, 225, 0.82);
+  color: #12366a;
   font-size: 13px;
   font-weight: 700;
   font-family: 'Inter', 'Hind Siliguri', sans-serif;
   text-decoration: none;
   white-space: nowrap;
-  transition: all 0.16s ease;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 2px 6px rgba(15, 23, 42, 0.04);
+  transition: all 0.18s ease;
+}
+
+.af-desktop-phone-pill svg {
+  color: #0d7c73;
+  flex-shrink: 0;
 }
 
 .af-desktop-phone-pill:hover {
-  background: #E0F5F2;
-  border-color: #0D7C73;
+  background: rgba(255, 255, 255, 0.96);
+  border-color: #a7dfd8;
+  color: #0d7c73;
+  box-shadow: 0 4px 12px rgba(13, 124, 115, 0.12);
 }
 
 /* Primary & Secondary Signature Buttons */
@@ -248,24 +260,47 @@
   align-items: center;
   justify-content: center;
   gap: 7px;
-  padding: 9px 18px;
+  height: 38px;
+  padding: 0 16px;
   border-radius: 9999px;
-  border: none;
-  background: #0D7C73;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: linear-gradient(180deg, #109488 0%, #0D7C73 100%);
   color: #ffffff;
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 700;
   text-decoration: none;
   cursor: pointer;
-  box-shadow: 0 6px 16px -6px rgba(13, 124, 115, 0.55);
-  transition: transform 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+  box-shadow: 0 8px 20px -4px rgba(13, 124, 115, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.42);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
   white-space: nowrap;
 }
 
 .af-btn-primary:hover {
-  background: #0A635C;
+  background: linear-gradient(180deg, #0f8a7e 0%, #0a6860 100%);
   transform: translateY(-1px);
-  box-shadow: 0 10px 22px -6px rgba(13, 124, 115, 0.6);
+  box-shadow: 0 10px 24px -4px rgba(13, 124, 115, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+.af-desktop-auth-btn {
+  height: 38px;
+  padding: 0 14px !important;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(203, 213, 225, 0.82);
+  color: #12366a;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 2px 6px rgba(15, 23, 42, 0.04);
+}
+
+.af-desktop-auth-btn:hover {
+  background: rgba(255, 255, 255, 0.96);
+  border-color: #a7dfd8;
+  color: #0d7c73;
+}
+
+.af-desktop-auth-btn[title="লগআউট"] {
+  width: 38px;
+  padding: 0 !important;
+  border-radius: 50%;
 }
 
 .af-btn-emerald {
@@ -1532,10 +1567,10 @@
   right: 0;
   bottom: 0;
   z-index: 85;
-  background: rgba(255, 255, 255, 0.96);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border-top: 1px solid #e2e8f0;
+  background: rgba(255, 255, 255, 0.84);
+  backdrop-filter: blur(20px) saturate(185%);
+  -webkit-backdrop-filter: blur(20px) saturate(185%);
+  border-top: 1px solid rgba(226, 232, 240, 0.82);
   box-shadow: 0 -6px 24px rgba(15, 23, 42, 0.08);
   padding: 6px 6px calc(8px + env(safe-area-inset-bottom, 0px));
   grid-template-columns: repeat(5, minmax(0, 1fr));

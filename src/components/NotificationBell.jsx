@@ -27,39 +27,45 @@ const STAFF_ROLES = ['admin', 'sub-admin', 'editor', 'moderator', 'super-admin',
 const BellCSS = `
 .notification-bell-wrapper { position: relative; display: flex; align-items: center; }
 .notification-bell-btn {
-  width: 44px;
-  height: 44px;
-  background: #f1f5f9;
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
+  width: 38px;
+  height: 38px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(203, 213, 225, 0.82);
+  border-radius: 50%;
   cursor: pointer;
   position: relative;
-  color: #1c5fa8;
+  color: #12366a;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.2s;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 2px 6px rgba(15, 23, 42, 0.04);
+  transition: all 0.18s ease;
   flex-shrink: 0;
   padding: 0;
 }
-.notification-bell-btn:hover { background: #e2e8f0; color: #154a82; }
+.notification-bell-btn:hover {
+  background: rgba(255, 255, 255, 0.96);
+  border-color: #a7dfd8;
+  color: #0d7c73;
+  box-shadow: 0 4px 12px rgba(13, 124, 115, 0.12);
+}
 .notification-bell-btn.has-unread {
-  background: #eff6ff;
-  border-color: #bfdbfe;
-  color: #1c5fa8;
+  background: rgba(236, 250, 248, 0.92);
+  border-color: #a7dfd8;
+  color: #0d7c73;
 }
 .bell-badge {
   position: absolute;
-  top: -5px;
-  right: -5px;
-  min-width: 20px;
-  height: 20px;
-  padding: 0 5px;
+  top: -4px;
+  right: -4px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
   background: #dc2626;
   color: #ffffff;
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 800;
-  line-height: 16px;
+  line-height: 14px;
   border-radius: 999px;
   border: 2px solid #ffffff;
   display: inline-flex;
@@ -71,13 +77,15 @@ const BellCSS = `
 .notification-dropdown {
   position: absolute;
   right: 0;
-  top: 52px;
+  top: 48px;
   width: 340px;
   max-width: calc(100vw - 24px);
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 14px;
-  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.16);
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(22px) saturate(185%);
+  -webkit-backdrop-filter: blur(22px) saturate(185%);
+  border: 1px solid rgba(226, 232, 240, 0.88);
+  border-radius: 16px;
+  box-shadow: 0 20px 48px rgba(15, 23, 42, 0.16), inset 0 1px 0 #ffffff;
   z-index: 120;
   overflow: hidden;
   font-family: 'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif;
