@@ -414,6 +414,87 @@ service cloud.firestore {
         allow read: if true;
         allow write: if isStaff(hospitalId);
       }
+
+      // ==================================================
+      // 📣 campaigns (General & Blood Grouping Campaign Metadata)
+      // ==================================================
+      function isValidCampaign(data) {
+        return data.title is string
+          && data.title.size() >= 3
+          && data.title.size() <= 140
+          && data.type in ['general', 'blood_grouping']
+          && (!('venue' in data) || (data.venue is string && data.venue.size() <= 160))
+          && (!('description' in data) || (data.description is string && data.description.size() <= 400))
+          && (!('active' in data) || data.active is bool)
+          && (!('autoResultSms' in data) || data.autoResultSms is bool);
+      }
+
+      match /campaigns/{campaignId} {
+        allow read: if isStaff(hospitalId);
+        allow create, update: if isStaff(hospitalId) && isValidCampaign(request.resource.data);
+        allow delete: if isAdminOrSub(hospitalId);
+      }
+
+      // ==================================================
+      // 📲 campaignLeads (General Campaign PII — Strictly Staff-Only)
+      // ==================================================
+      function isValidCampaignLead(data) {
+        return data.name is string
+          && data.name.size() >= 2
+          && data.name.size() <= 100
+          && data.mobile is string
+          && data.mobile.size() >= 10
+          && data.mobile.size() <= 15
+          && (!('address' in data) || (data.address is string && data.address.size() <= 220))
+          && (!('smsOptOut' in data) || data.smsOptOut is bool);
+      }
+
+      match /campaignLeads/{leadId} {
+        allow read: if isStaff(hospitalId);
+        allow create, update: if isStaff(hospitalId) && isValidCampaignLead(request.resource.data);
+        allow delete: if isStaff(hospitalId);
+      }
+
+      // ==================================================
+      // 🩸 bloodCampMembers (Blood Grouping Camp & Donor Bank — Strictly Staff-Only)
+      // ==================================================
+      function isValidBloodCampMember(data) {
+        return data.name is string
+          && data.name.size() >= 2
+          && data.name.size() <= 100
+          && data.mobile is string
+          && data.mobile.size() >= 10
+          && data.mobile.size() <= 15
+          && data.bloodGroup in ['A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-', 'Pending']
+          && (!('address' in data) || (data.address is string && data.address.size() <= 220))
+          && (!('willingDonor' in data) || data.willingDonor is bool)
+          && (!('smsOptOut' in data) || data.smsOptOut is bool);
+      }
+
+      match /bloodCampMembers/{memberId} {
+        allow read: if isStaff(hospitalId);
+        allow create, update: if isStaff(hospitalId) && isValidBloodCampMember(request.resource.data);
+        allow delete: if isStaff(hospitalId);
+      }
+
+      // ==================================================
+      // 📜 smsCampaignLogs (SMS Delivery Audit Trail — Staff Read, Admin Write)
+      // ==================================================
+      function isValidSmsLog(data) {
+        return data.channelType in ['general_marketing', 'blood_marketing', 'blood_result', 'blood_emergency']
+          && data.message is string
+          && data.message.size() > 0
+          && data.message.size() <= 800
+          && data.totalRecipients is int
+          && data.totalRecipients >= 0;
+      }
+
+      match /smsCampaignLogs/{logId} {
+        allow read: if isStaff(hospitalId);
+        allow create: if isStaff(hospitalId) && isValidSmsLog(request.resource.data);
+        allow update: if false;
+        allow delete: if isAdmin(hospitalId);
+      }
     }
 
     // ==================================================

@@ -209,8 +209,24 @@ export async function saveInAppNotification(
 }
 
 // ==================================================
-// 💬 Send SMS via Automas API
+// 💬 Send SMS via Automas API (ASCII + Bengali Unicode)
 // ==================================================
+const BN_DIGIT_MAP = {
+  '০': '0', '১': '1', '২': '2', '৩': '3', '৪': '4',
+  '৫': '5', '৬': '6', '৭': '7', '৮': '8', '৯': '9',
+};
+
+export function normalizeBDMobileServer(raw) {
+  if (!raw) return '';
+  let str = String(raw).replace(/[০-৯]/g, (d) => BN_DIGIT_MAP[d] || d);
+  str = str.replace(/[^0-9]/g, '');
+  if (str.startsWith('880') && str.length === 13) str = str.slice(2);
+  else if (str.startsWith('88') && str.length === 13) str = str.slice(2);
+  if (str.length === 10 && str.startsWith('1')) str = '0' + str;
+  if (!/^01[3-9]\d{8}$/.test(str)) return '';
+  return str;
+}
+
 export async function sendSMS(phoneNumber, message) {
   const apiKey = process.env.AUTOMAS_API_KEY;
   if (!apiKey) {
@@ -219,21 +235,29 @@ export async function sendSMS(phoneNumber, message) {
   if (!phoneNumber) {
     return { sent: false, reason: 'No mobile number' };
   }
+  const cleanMsg = String(message || '').trim();
+  if (!cleanMsg) {
+    return { sent: false, reason: 'Empty SMS message' };
+  }
 
   try {
     const senderId = process.env.AUTOMAS_SENDER_ID || 'AL AFIYAH';
     const apiUrl = process.env.AUTOMAS_API_URL || 'https://api.automas.com.bd/smsapiv4';
 
-    let number = String(phoneNumber).replace(/[^0-9]/g, '');
-    if (number.startsWith('88')) number = number.substring(2);
-    if (!number.startsWith('0')) number = '0' + number;
+    const number = normalizeBDMobileServer(phoneNumber);
+    if (!number) {
+      return { sent: false, reason: 'Invalid BD mobile number' };
+    }
+
+    const isUnicode = /[^\x20-\x7E\r\n\t]/.test(cleanMsg);
+    const smsType = isUnicode ? 'unicode' : cleanMsg.length > 160 ? 'long' : 'text';
 
     const payload = {
       api_key: apiKey,
       senderid: senderId,
-      type: message.length > 160 ? 'long' : 'text',
+      type: smsType,
       scheduledDateTime: '',
-      msg: message,
+      msg: cleanMsg,
       contacts: number,
     };
 
@@ -256,7 +280,7 @@ export async function sendSMS(phoneNumber, message) {
       }
 
       if (resultsArray && resultsArray.length > 0 && resultsArray[0].status === 0) {
-        return { sent: true };
+        return { sent: true, type: smsType, number };
       }
       return { sent: false, reason: JSON.stringify(resp || { httpStatus: response.status }) };
     } finally {

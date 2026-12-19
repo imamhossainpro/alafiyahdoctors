@@ -6,7 +6,7 @@ import { useHospital } from '../context/HospitalContext';
 import { useAuth } from '../context/AuthContext';
 import { usePermission } from '../context/PermissionContext';
 import { db, updateDoc, doc, collection, getDocs, getDoc, onSnapshot, query, where } from '../firebase';
-import { RefreshCw, Shield, FileText, Search, FileSignature, UserCheck, BarChart3, Bot, Star, FlaskConical, Megaphone, Image, Settings, ChevronDown } from 'lucide-react';
+import { RefreshCw, Shield, FileText, Search, FileSignature, UserCheck, BarChart3, Bot, Star, FlaskConical, Megaphone, Image, Settings, ChevronDown, MessageSquare, Droplets } from 'lucide-react';
 import {
   updateAppointmentStatus,
   archiveAppointment,
@@ -41,6 +41,8 @@ const DiagnosticManager = lazy(() => import('./admin/DiagnosticManager'));
 const BlogManager = lazy(() => import('./admin/BlogManager'));
 const SchedulePosterStudio = lazy(() => import('./admin/SchedulePosterStudio'));
 const ChatbotAnalytics = lazy(() => import('./admin/ChatbotAnalytics'));
+const SmsCampaignManager = lazy(() => import('./admin/SmsCampaignManager'));
+const BloodCampManager = lazy(() => import('./admin/BloodCampManager'));
 
 // ==================================================
 // ✅ Tab Loader
@@ -839,6 +841,46 @@ export default function AdminDashboard({ user: propUser }) {
 
           {can('dashboard.view') && (
             <button
+              onClick={() => { setShowArchived(false); setMoreSettingsOpen(false); setTab('sms_marketing'); }}
+              style={{
+                padding: '8px 15px',
+                background: tab === 'sms_marketing' ? '#0d7c73' : '#ffffff',
+                color: tab === 'sms_marketing' ? '#ffffff' : '#333333',
+                border: '1px solid #e2e8f0',
+                borderRadius: '6px',
+                cursor: 'pointer',
+                fontWeight: '600',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+              }}
+            >
+              <MessageSquare size={14} /> SMS মার্কেটিং
+            </button>
+          )}
+
+          {can('dashboard.view') && (
+            <button
+              onClick={() => { setShowArchived(false); setMoreSettingsOpen(false); setTab('blood_camp'); }}
+              style={{
+                padding: '8px 15px',
+                background: tab === 'blood_camp' ? '#be123c' : '#ffffff',
+                color: tab === 'blood_camp' ? '#ffffff' : '#333333',
+                border: '1px solid #fecdd3',
+                borderRadius: '6px',
+                cursor: 'pointer',
+                fontWeight: '600',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+              }}
+            >
+              <Droplets size={14} /> ব্লাড ক্যাম্প
+            </button>
+          )}
+
+          {can('dashboard.view') && (
+            <button
               onClick={() => { setShowArchived(false); setMoreSettingsOpen(false); setTab('poster_studio'); }}
               style={{
                 padding: '8px 15px',
@@ -1262,6 +1304,22 @@ export default function AdminDashboard({ user: propUser }) {
         <SafeArea>
           <Suspense fallback={<TabLoader />}>
             <BlogManager hospitalId={hospitalId} user={user} />
+          </Suspense>
+        </SafeArea>
+      )}
+
+      {tab === 'sms_marketing' && can('dashboard.view') && (
+        <SafeArea>
+          <Suspense fallback={<TabLoader />}>
+            <SmsCampaignManager hospitalId={hospitalId} user={user} />
+          </Suspense>
+        </SafeArea>
+      )}
+
+      {tab === 'blood_camp' && can('dashboard.view') && (
+        <SafeArea>
+          <Suspense fallback={<TabLoader />}>
+            <BloodCampManager hospitalId={hospitalId} user={user} />
           </Suspense>
         </SafeArea>
       )}

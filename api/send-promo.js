@@ -1,99 +1,861 @@
 // api/send-promo.js
 // ==================================================
-// 📢 Send Promotional Push & In-App Notification (Vercel Serverless)
+// 📢 Unified Promotions, SMS Marketing & Blood Grouping Camp API (Vercel Serverless)
 // ==================================================
-// ✅ POST /api/send-promo (Admin Auth Protected)
+// ✅ Keeps Vercel Hobby function count within 12/12 limit
+// ✅ Backward compatible: POST /api/send-promo { title, body } -> FCM + In-App Promo
+// ✅ General Campaign CRM & Bulk SMS Marketing (Automas ASCII + Bengali Unicode)
+// ✅ Dedicated Blood Grouping Camp, Donor Bank, Instant Result SMS & Emergency Alerts
+// ✅ Public QR Campaign Info & Registration (Zero PII exposed)
 // ==================================================
 import {
   ADMIN_ROLES,
   STAFF_ROLES,
   DEFAULT_HOSPITAL_ID,
   ensureFirebaseAdmin,
+  normalizeBDMobileServer,
   saveInAppNotification,
+  sendSMS,
   sendToDevice,
   verifyStaffRequest,
   FieldValue,
 } from './_lib/adminHelper.js';
 
-export default async function handler(req, res) {
-  if (req.method !== 'POST') {
-    return res.status(405).json({ success: false, error: 'Method not allowed' });
+const KNOWN_BLOOD_GROUPS = ['A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-'];
+const ALL_BLOOD_VALUES = [...KNOWN_BLOOD_GROUPS, 'Pending'];
+const DIAGNOSTIC_HOTLINE = '01898-792305';
+const CHAMBER_HOTLINE = '01886-776512';
+
+function cleanStr(val, maxLen = 200) {
+  return String(val ?? '').trim().slice(0, maxLen);
+}
+
+function parseAge(val) {
+  if (val === '' || val === null || val === undefined) return '';
+  const bnMap = { '০': '0', '১': '1', '২': '2', '৩': '3', '৪': '4', '৫': '5', '৬': '6', '৭': '7', '৮': '8', '৯': '9' };
+  const normalized = String(val).replace(/[০-৯]/g, (d) => bnMap[d] || d).replace(/[^0-9]/g, '');
+  if (!normalized) return '';
+  const n = parseInt(normalized, 10);
+  if (Number.isNaN(n) || n < 0 || n > 120) return '';
+  return n;
+}
+
+function normalizeBloodGroup(val) {
+  const raw = String(val || '').trim().toUpperCase().replace(/\s+/g, '');
+  if (!raw || raw === 'PENDING' || raw === 'UNKNOWN' || raw === 'অজানা') return 'Pending';
+  const map = {
+    'A+': 'A+', 'A+VE': 'A+', 'APOS': 'A+', 'APOSITIVE': 'A+', 'এ+': 'A+',
+    'A-': 'A-', 'A-VE': 'A-', 'ANEG': 'A-', 'ANEGATIVE': 'A-', 'এ-': 'A-',
+    'B+': 'B+', 'B+VE': 'B+', 'BPOS': 'B+', 'BPOSITIVE': 'B+', 'বি+': 'B+',
+    'B-': 'B-', 'B-VE': 'B-', 'BNEG': 'B-', 'BNEGATIVE': 'B-', 'বি-': 'B-',
+    'O+': 'O+', 'O+VE': 'O+', 'OPOS': 'O+', 'OPOSITIVE': 'O+', 'ও+': 'O+',
+    'O-': 'O-', 'O-VE': 'O-', 'ONEG': 'O-', 'ONEGATIVE': 'O-', 'ও-': 'O-',
+    'AB+': 'AB+', 'AB+VE': 'AB+', 'ABPOS': 'AB+', 'ABPOSITIVE': 'AB+', 'এবি+': 'AB+',
+    'AB-': 'AB-', 'AB-VE': 'AB-', 'ABNEG': 'AB-', 'ABNEGATIVE': 'AB-', 'এবি-': 'AB-',
+  };
+  return map[raw] || (ALL_BLOOD_VALUES.includes(raw) ? raw : 'Pending');
+}
+
+function slugifyId(prefix, title) {
+  const base = String(title || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9\s-]/g, '')
+    .trim()
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-')
+    .slice(0, 32);
+  const rand = Date.now().toString(36).slice(-5);
+  return base && base.length >= 3 ? `${prefix}-${base}-${rand}` : `${prefix}-${rand}`;
+}
+
+function renderTemplate(template, r = {}) {
+  return String(template || '')
+    .replace(/\{\{\s*name\s*\}\}/gi, r.name || 'সুধী')
+    .replace(/\{\{\s*age\s*\}\}/gi, r.age !== '' && r.age !== undefined ? String(r.age) : '')
+    .replace(/\{\{\s*address\s*\}\}/gi, r.address || r.area || '')
+    .replace(/\{\{\s*area\s*\}\}/gi, r.area || r.address || '')
+    .replace(/\{\{\s*bloodGroup\s*\}\}/gi, r.bloodGroup || '')
+    .replace(/\{\{\s*campaign\s*\}\}/gi, r.campaignName || 'আল-আফিয়াহ হসপিটাল')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+
+function buildDefaultBloodResultSms(name, bloodGroup) {
+  const safeName = cleanStr(name || 'Participant', 40);
+  return `Al-Afiyah Hospital: প্রিয় ${safeName}, আপনার রক্তের গ্রুপ ${bloodGroup}। সুস্থ থাকুন। ডায়াগনস্টিক ও ল্যাব: ${DIAGNOSTIC_HOTLINE}, চেম্বার: ${CHAMBER_HOTLINE}`;
+}
+
+function extractAreaFromAddress(address) {
+  const clean = cleanStr(address, 200);
+  if (!clean) return '';
+  const firstPart = clean.split(/[,،|/-]/)[0]?.trim() || clean;
+  return firstPart.slice(0, 60);
+}
+
+async function runWithConcurrency(items, concurrency, fn) {
+  const results = new Array(items.length);
+  let nextIndex = 0;
+
+  async function worker() {
+    while (nextIndex < items.length) {
+      const idx = nextIndex++;
+      results[idx] = await fn(items[idx], idx);
+    }
   }
 
-  try {
-    const {
-      hospitalId = DEFAULT_HOSPITAL_ID,
-      title,
-      body,
-    } = req.body || {};
+  const workers = Array.from({ length: Math.min(concurrency, items.length) }, () => worker());
+  await Promise.all(workers);
+  return results;
+}
 
-    if (!title || !body) {
-      return res.status(400).json({ success: false, error: 'Title ও Body আবশ্যক' });
+function getCollectionName(moduleType) {
+  return moduleType === 'blood' || moduleType === 'blood_grouping'
+    ? 'bloodCampMembers'
+    : 'campaignLeads';
+}
+
+function getCampaignType(moduleType) {
+  return moduleType === 'blood' || moduleType === 'blood_grouping'
+    ? 'blood_grouping'
+    : 'general';
+}
+
+// ==================================================
+// 📨 GET Handler (Public Campaign Info & Staff Data List)
+// ==================================================
+async function handleGet(req, res) {
+  const action = String(req.query?.action || '').trim();
+  const hospitalId = cleanStr(req.query?.hospitalId || DEFAULT_HOSPITAL_ID, 60) || DEFAULT_HOSPITAL_ID;
+
+  // 1) Public campaign metadata for QR / field form (ZERO PII)
+  if (action === 'public_campaign') {
+    const campaignId = cleanStr(req.query?.id, 100);
+    if (!campaignId) {
+      return res.status(400).json({ success: false, error: 'ক্যাম্পেইন আইডি প্রয়োজন' });
+    }
+    const { db } = ensureFirebaseAdmin();
+    const snap = await db
+      .collection('hospitals')
+      .doc(hospitalId)
+      .collection('campaigns')
+      .doc(campaignId)
+      .get();
+
+    if (!snap.exists) {
+      return res.status(404).json({ success: false, error: 'ক্যাম্পেইনটি খুঁজে পাওয়া যায়নি' });
+    }
+    const c = snap.data();
+    return res.status(200).json({
+      success: true,
+      campaign: {
+        id: snap.id,
+        title: c.title || '',
+        type: c.type || 'general',
+        date: c.date || '',
+        venue: c.venue || '',
+        description: c.description || '',
+        active: c.active !== false,
+        autoResultSms: Boolean(c.autoResultSms),
+      },
+    });
+  }
+
+  // 2) Staff dashboard list_data (campaigns + leads/blood members + SMS logs)
+  if (action === 'list_data') {
+    const authCheck = await verifyStaffRequest(req, { roles: STAFF_ROLES, hospitalId });
+    if (!authCheck.ok) {
+      return res.status(authCheck.status).json({ success: false, error: authCheck.error });
     }
 
-    const authCheck = await verifyStaffRequest(req, { roles: ADMIN_ROLES, hospitalId });
+    const moduleType = String(req.query?.module || 'general').trim();
+    const campType = getCampaignType(moduleType);
+    const colName = getCollectionName(moduleType);
+    const isBlood = campType === 'blood_grouping';
+
+    const { db } = ensureFirebaseAdmin();
+    const hRef = db.collection('hospitals').doc(hospitalId);
+
+    const [campSnap, leadsSnap, logsSnap] = await Promise.all([
+      hRef.collection('campaigns').where('type', '==', campType).get(),
+      hRef.collection(colName).limit(2500).get(),
+      hRef.collection('smsCampaignLogs').limit(120).get(),
+    ]);
+
+    const campaigns = campSnap.docs
+      .map((d) => ({ id: d.id, ...d.data() }))
+      .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+
+    const leads = leadsSnap.docs
+      .map((d) => ({ id: d.id, ...d.data() }))
+      .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+
+    const bloodChannels = ['blood_marketing', 'blood_result', 'blood_emergency'];
+    const logs = logsSnap.docs
+      .map((d) => ({ id: d.id, ...d.data() }))
+      .filter((log) => (isBlood ? bloodChannels.includes(log.channelType) : !bloodChannels.includes(log.channelType)))
+      .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')))
+      .slice(0, 50);
+
+    return res.status(200).json({
+      success: true,
+      smsGatewayReady: Boolean(process.env.AUTOMAS_API_KEY),
+      campaigns,
+      leads,
+      logs,
+    });
+  }
+
+  return res.status(400).json({ success: false, error: 'Unsupported GET action' });
+}
+
+// ==================================================
+// 🚀 POST Handler
+// ==================================================
+export default async function handler(req, res) {
+  try {
+    if (req.method === 'GET') {
+      return await handleGet(req, res);
+    }
+
+    if (req.method !== 'POST') {
+      return res.status(405).json({ success: false, error: 'Method not allowed' });
+    }
+
+    const body = req.body || {};
+    const action = String(body.action || 'push_promo').trim();
+    const hospitalId = cleanStr(body.hospitalId || DEFAULT_HOSPITAL_ID, 60) || DEFAULT_HOSPITAL_ID;
+
+    // --------------------------------------------------
+    // 1. Legacy Push + In-App Promotional Notification (PromoManager.jsx)
+    // --------------------------------------------------
+    if (action === 'push_promo') {
+      const { title, body: msgBody } = body;
+      if (!title || !msgBody) {
+        return res.status(400).json({ success: false, error: 'Title ও Body আবশ্যক' });
+      }
+
+      const authCheck = await verifyStaffRequest(req, { roles: ADMIN_ROLES, hospitalId });
+      if (!authCheck.ok) {
+        return res.status(authCheck.status).json({ success: false, error: authCheck.error });
+      }
+
+      const { db } = ensureFirebaseAdmin();
+      const usersSnap = await db
+        .collection('hospitals')
+        .doc(hospitalId)
+        .collection('users')
+        .where('approved', '==', true)
+        .get();
+
+      let inAppCount = 0;
+      let pushCount = 0;
+
+      const tasks = usersSnap.docs.map(async (userDoc) => {
+        const u = userDoc.data();
+        if (u.isActive === false || STAFF_ROLES.includes(u.role)) return;
+
+        await saveInAppNotification(
+          userDoc.id,
+          { title: title.trim(), body: msgBody.trim(), type: 'promo' },
+          { isPromo: true },
+          hospitalId
+        );
+        inAppCount++;
+
+        const tokens = Array.isArray(u.fcmTokens)
+          ? u.fcmTokens.map((t) => (typeof t === 'string' ? t : t?.token)).filter(Boolean)
+          : u.fcmToken
+          ? [u.fcmToken]
+          : [];
+
+        if (tokens.length > 0) {
+          const pushResults = await Promise.allSettled(
+            tokens.map((token) =>
+              sendToDevice(
+                token,
+                { title: title.trim(), body: msgBody.trim() },
+                { type: 'PROMO', url: '/' }
+              ).then(async (r) => {
+                if (r.invalidToken) {
+                  await userDoc.ref.update({ fcmTokens: FieldValue.arrayRemove(token) }).catch(() => {});
+                }
+                return r;
+              })
+            )
+          );
+          pushCount += pushResults.filter((r) => r.status === 'fulfilled' && r.value?.success).length;
+        }
+      });
+
+      await Promise.allSettled(tasks);
+
+      return res.status(200).json({
+        success: true,
+        sent: inAppCount,
+        pushSent: pushCount,
+      });
+    }
+
+    // --------------------------------------------------
+    // 2. Public QR / Field Staff Campaign Registration (Zero Login Required)
+    // --------------------------------------------------
+    if (action === 'public_register') {
+      const campaignId = cleanStr(body.campaignId, 100);
+      const leadType = body.leadType === 'blood_grouping' ? 'blood_grouping' : 'general';
+      const data = body.data || {};
+
+      if (!campaignId) {
+        return res.status(400).json({ success: false, error: 'ক্যাম্পেইন আইডি সঠিক নয়' });
+      }
+
+      const name = cleanStr(data.name, 100);
+      const mobile = normalizeBDMobileServer(data.mobile);
+      const address = cleanStr(data.address, 220);
+      const age = parseAge(data.age);
+
+      if (name.length < 2) {
+        return res.status(400).json({ success: false, error: 'সঠিক নাম লিখুন (কমপক্ষে ২ অক্ষর)' });
+      }
+      if (!mobile) {
+        return res.status(400).json({ success: false, error: 'সঠিক ১১ সংখ্যার বাংলাদেশি মোবাইল নম্বর দিন (যেমন: 018XXXXXXXX)' });
+      }
+      if (address.length < 2) {
+        return res.status(400).json({ success: false, error: 'ঠিকানা বা এলাকার নাম লিখুন' });
+      }
+
+      const { db } = ensureFirebaseAdmin();
+      const hRef = db.collection('hospitals').doc(hospitalId);
+      const campRef = hRef.collection('campaigns').doc(campaignId);
+      const campSnap = await campRef.get();
+
+      if (!campSnap.exists) {
+        return res.status(404).json({ success: false, error: 'ক্যাম্পেইনটি পাওয়া যায়নি' });
+      }
+      const camp = campSnap.data();
+      if (camp.active === false) {
+        return res.status(400).json({ success: false, error: 'এই ক্যাম্পেইনের রেজিস্ট্রেশন বর্তমানে বন্ধ আছে' });
+      }
+      if ((camp.type || 'general') !== leadType) {
+        return res.status(400).json({ success: false, error: 'ক্যাম্পেইনের ধরন মেলেনি' });
+      }
+
+      const colName = getCollectionName(leadType);
+      const docId = `${campaignId}__${mobile}`;
+      const leadRef = hRef.collection(colName).doc(docId);
+      const existingSnap = await leadRef.get();
+      const now = new Date().toISOString();
+      const area = cleanStr(data.area, 80) || extractAreaFromAddress(address);
+
+      const baseRecord = {
+        name,
+        age,
+        mobile,
+        address,
+        area,
+        campaignId,
+        campaignName: camp.title || '',
+        source: 'qr_form',
+        smsOptOut: existingSnap.exists ? Boolean(existingSnap.data()?.smsOptOut) : false,
+        updatedAt: now,
+        createdAt: existingSnap.exists ? existingSnap.data()?.createdAt || now : now,
+      };
+
+      let resultSmsSent = false;
+      let resultSmsError = null;
+
+      if (leadType === 'blood_grouping') {
+        const bloodGroup = normalizeBloodGroup(data.bloodGroup);
+        const gender = ['male', 'female', 'other'].includes(data.gender) ? data.gender : '';
+        const willingDonor = Boolean(data.willingDonor);
+        const lastDonatedDate = /^\d{4}-\d{2}-\d{2}$/.test(String(data.lastDonatedDate || ''))
+          ? String(data.lastDonatedDate)
+          : '';
+        const prevData = existingSnap.exists ? existingSnap.data() : {};
+
+        Object.assign(baseRecord, {
+          bloodGroup,
+          gender,
+          willingDonor,
+          lastDonatedDate,
+          resultSmsSent: Boolean(prevData?.resultSmsSent),
+          resultSmsSentAt: prevData?.resultSmsSentAt || '',
+        });
+
+        await leadRef.set(baseRecord, { merge: true });
+
+        // Auto-send blood group result SMS if enabled on campaign & blood group known & not sent yet
+        if (
+          camp.autoResultSms === true &&
+          KNOWN_BLOOD_GROUPS.includes(bloodGroup) &&
+          !prevData?.resultSmsSent
+        ) {
+          const smsMsg = camp.autoResultSmsTemplate
+            ? renderTemplate(camp.autoResultSmsTemplate, baseRecord)
+            : buildDefaultBloodResultSms(name, bloodGroup);
+          const smsRes = await sendSMS(mobile, smsMsg);
+          if (smsRes.sent) {
+            resultSmsSent = true;
+            baseRecord.resultSmsSent = true;
+            baseRecord.resultSmsSentAt = now;
+            await leadRef.update({ resultSmsSent: true, resultSmsSentAt: now }).catch(() => {});
+          } else {
+            resultSmsError = smsRes.reason || 'SMS failed';
+          }
+        }
+      } else {
+        await leadRef.set(baseRecord, { merge: true });
+      }
+
+      if (!existingSnap.exists) {
+        await campRef.update({
+          participantCount: FieldValue.increment(1),
+          updatedAt: now,
+        }).catch(() => {});
+      }
+
+      return res.status(200).json({
+        success: true,
+        id: docId,
+        isUpdate: existingSnap.exists,
+        record: {
+          name: baseRecord.name,
+          age: baseRecord.age,
+          mobile: baseRecord.mobile,
+          address: baseRecord.address,
+          bloodGroup: baseRecord.bloodGroup || null,
+          campaignName: baseRecord.campaignName,
+        },
+        resultSmsSent,
+        resultSmsError,
+      });
+    }
+
+    // ==================================================
+    // 🔐 All actions below require authenticated Staff / Admin
+    // ==================================================
+    const requiresAdmin = action === 'delete_campaign' || (action === 'send_sms_batch' && (body.recipients?.length || 0) > 1);
+    const authCheck = await verifyStaffRequest(req, {
+      roles: requiresAdmin ? ADMIN_ROLES : STAFF_ROLES,
+      hospitalId,
+    });
     if (!authCheck.ok) {
       return res.status(authCheck.status).json({ success: false, error: authCheck.error });
     }
 
     const { db } = ensureFirebaseAdmin();
-    const usersSnap = await db
-      .collection('hospitals')
-      .doc(hospitalId)
-      .collection('users')
-      .where('approved', '==', true)
-      .get();
+    const hRef = db.collection('hospitals').doc(hospitalId);
+    const staffName = authCheck.user.name || authCheck.user.email || 'Staff';
+    const now = new Date().toISOString();
 
-    let inAppCount = 0;
-    let pushCount = 0;
-
-    const tasks = usersSnap.docs.map(async (userDoc) => {
-      const u = userDoc.data();
-      // ✅ অ্যাডমিন/স্টাফদের প্রোমোশনাল নোটিফিকেশন পাঠানো হবে না (শুধু রোগী/সাধারণ ইউজারদের জন্য)
-      if (u.isActive === false || STAFF_ROLES.includes(u.role)) return;
-
-      await saveInAppNotification(
-        userDoc.id,
-        { title: title.trim(), body: body.trim(), type: 'promo' },
-        { isPromo: true },
-        hospitalId
-      );
-      inAppCount++;
-
-      const tokens = Array.isArray(u.fcmTokens)
-        ? u.fcmTokens.map((t) => (typeof t === 'string' ? t : t?.token)).filter(Boolean)
-        : u.fcmToken
-        ? [u.fcmToken]
-        : [];
-
-      if (tokens.length > 0) {
-        const pushResults = await Promise.allSettled(
-          tokens.map((token) =>
-            sendToDevice(
-              token,
-              { title: title.trim(), body: body.trim() },
-              { type: 'PROMO', url: '/' }
-            ).then(async (r) => {
-              if (r.invalidToken) {
-                await userDoc.ref.update({ fcmTokens: FieldValue.arrayRemove(token) }).catch(() => {});
-              }
-              return r;
-            })
-          )
-        );
-        pushCount += pushResults.filter((r) => r.status === 'fulfilled' && r.value?.success).length;
+    // --------------------------------------------------
+    // 3. Save (Create / Update) Campaign
+    // --------------------------------------------------
+    if (action === 'save_campaign') {
+      const c = body.campaign || {};
+      const title = cleanStr(c.title, 140);
+      if (title.length < 3) {
+        return res.status(400).json({ success: false, error: 'ক্যাম্পেইনের নাম লিখুন (কমপক্ষে ৩ অক্ষর)' });
       }
-    });
+      const type = c.type === 'blood_grouping' ? 'blood_grouping' : 'general';
+      const prefix = type === 'blood_grouping' ? 'blood' : 'camp';
+      const docId = cleanStr(c.id, 100) || slugifyId(prefix, title);
+      const ref = hRef.collection('campaigns').doc(docId);
+      const existing = await ref.get();
 
-    await Promise.allSettled(tasks);
+      const payload = {
+        title,
+        type,
+        date: cleanStr(c.date, 30),
+        venue: cleanStr(c.venue, 160),
+        description: cleanStr(c.description, 400),
+        active: c.active !== false,
+        autoResultSms: type === 'blood_grouping' ? Boolean(c.autoResultSms) : false,
+        autoResultSmsTemplate: type === 'blood_grouping' ? cleanStr(c.autoResultSmsTemplate, 400) : '',
+        updatedAt: now,
+        updatedBy: authCheck.user.uid,
+        updatedByName: staffName,
+      };
+      if (!existing.exists) {
+        payload.createdAt = now;
+        payload.createdBy = authCheck.user.uid;
+        payload.participantCount = 0;
+      }
 
-    return res.status(200).json({
-      success: true,
-      sent: inAppCount,
-      pushSent: pushCount,
-    });
+      await ref.set(payload, { merge: true });
+      const finalDoc = await ref.get();
+      return res.status(200).json({
+        success: true,
+        campaign: { id: finalDoc.id, ...finalDoc.data() },
+      });
+    }
+
+    // --------------------------------------------------
+    // 4. Delete Campaign
+    // --------------------------------------------------
+    if (action === 'delete_campaign') {
+      const campaignId = cleanStr(body.campaignId, 100);
+      if (!campaignId) {
+        return res.status(400).json({ success: false, error: 'campaignId প্রয়োজন' });
+      }
+      await hRef.collection('campaigns').doc(campaignId).delete();
+      return res.status(200).json({ success: true });
+    }
+
+    // --------------------------------------------------
+    // 5. Save Single Lead / Blood Camp Member (+ optional instant Result SMS)
+    // --------------------------------------------------
+    if (action === 'save_lead') {
+      const moduleType = body.module === 'blood' ? 'blood' : 'general';
+      const colName = getCollectionName(moduleType);
+      const d = body.lead || {};
+      const name = cleanStr(d.name, 100);
+      const mobile = normalizeBDMobileServer(d.mobile);
+      const address = cleanStr(d.address, 220);
+      const age = parseAge(d.age);
+
+      if (name.length < 2) {
+        return res.status(400).json({ success: false, error: 'নাম লিখুন (কমপক্ষে ২ অক্ষর)' });
+      }
+      if (!mobile) {
+        return res.status(400).json({ success: false, error: 'সঠিক ১১ সংখ্যার মোবাইল নম্বর দিন (01XXXXXXXXX)' });
+      }
+
+      const campaignId = cleanStr(d.campaignId || 'manual', 100) || 'manual';
+      const campaignName = cleanStr(d.campaignName || (moduleType === 'blood' ? 'সরাসরি ব্লাড এন্ট্রি' : 'সরাসরি এন্ট্রি'), 140);
+      const docId = cleanStr(d.id, 140) || `${campaignId}__${mobile}`;
+      const ref = hRef.collection(colName).doc(docId);
+      const existing = await ref.get();
+      const prev = existing.exists ? existing.data() : {};
+
+      const payload = {
+        name,
+        age,
+        mobile,
+        address,
+        area: cleanStr(d.area, 80) || extractAreaFromAddress(address),
+        campaignId,
+        campaignName,
+        notes: cleanStr(d.notes, 250),
+        source: existing.exists ? prev.source || 'admin' : 'admin',
+        smsOptOut: d.smsOptOut !== undefined ? Boolean(d.smsOptOut) : Boolean(prev.smsOptOut),
+        updatedAt: now,
+        updatedBy: authCheck.user.uid,
+        createdAt: existing.exists ? prev.createdAt || now : now,
+      };
+
+      let resultSmsSent = false;
+      let resultSmsError = null;
+
+      if (moduleType === 'blood') {
+        const bloodGroup = normalizeBloodGroup(d.bloodGroup);
+        payload.bloodGroup = bloodGroup;
+        payload.gender = ['male', 'female', 'other'].includes(d.gender) ? d.gender : '';
+        payload.willingDonor = d.willingDonor !== undefined ? Boolean(d.willingDonor) : true;
+        payload.lastDonatedDate = /^\d{4}-\d{2}-\d{2}$/.test(String(d.lastDonatedDate || ''))
+          ? String(d.lastDonatedDate)
+          : '';
+        payload.resultSmsSent = Boolean(prev.resultSmsSent);
+        payload.resultSmsSentAt = prev.resultSmsSentAt || '';
+
+        await ref.set(payload, { merge: true });
+
+        if (body.sendResultSmsNow === true && KNOWN_BLOOD_GROUPS.includes(bloodGroup)) {
+          const smsMsg = body.customSmsMessage
+            ? renderTemplate(body.customSmsMessage, payload)
+            : buildDefaultBloodResultSms(name, bloodGroup);
+          const smsRes = await sendSMS(mobile, smsMsg);
+          if (smsRes.sent) {
+            resultSmsSent = true;
+            payload.resultSmsSent = true;
+            payload.resultSmsSentAt = now;
+            await ref.update({ resultSmsSent: true, resultSmsSentAt: now }).catch(() => {});
+            await hRef.collection('smsCampaignLogs').add({
+              channelType: 'blood_result',
+              campaignId,
+              campaignName,
+              message: smsMsg,
+              encoding: /[^\x20-\x7E\r\n\t]/.test(smsMsg) ? 'unicode' : 'text',
+              totalRecipients: 1,
+              sentCount: 1,
+              failedCount: 0,
+              sentBy: authCheck.user.uid,
+              sentByName: staffName,
+              createdAt: now,
+            }).catch(() => {});
+          } else {
+            resultSmsError = smsRes.reason || 'SMS পাঠানো যায়নি';
+          }
+        }
+      } else {
+        await ref.set(payload, { merge: true });
+      }
+
+      if (!existing.exists && campaignId !== 'manual') {
+        await hRef.collection('campaigns').doc(campaignId).update({
+          participantCount: FieldValue.increment(1),
+          updatedAt: now,
+        }).catch(() => {});
+      }
+
+      return res.status(200).json({
+        success: true,
+        lead: { id: docId, ...payload },
+        isUpdate: existing.exists,
+        resultSmsSent,
+        resultSmsError,
+      });
+    }
+
+    // --------------------------------------------------
+    // 6. Delete Leads / Blood Members
+    // --------------------------------------------------
+    if (action === 'delete_leads') {
+      const moduleType = body.module === 'blood' ? 'blood' : 'general';
+      const colName = getCollectionName(moduleType);
+      const ids = Array.isArray(body.ids) ? body.ids.map((x) => cleanStr(x, 140)).filter(Boolean).slice(0, 200) : [];
+      if (ids.length === 0) {
+        return res.status(400).json({ success: false, error: 'ডিলিট করার জন্য আইডি প্রয়োজন' });
+      }
+
+      const batch = db.batch();
+      ids.forEach((id) => {
+        batch.delete(hRef.collection(colName).doc(id));
+      });
+      await batch.commit();
+      return res.status(200).json({ success: true, deleted: ids.length });
+    }
+
+    // --------------------------------------------------
+    // 7. Toggle SMS Opt-Out
+    // --------------------------------------------------
+    if (action === 'toggle_optout') {
+      const moduleType = body.module === 'blood' ? 'blood' : 'general';
+      const colName = getCollectionName(moduleType);
+      const id = cleanStr(body.id, 140);
+      if (!id) {
+        return res.status(400).json({ success: false, error: 'আইডি প্রয়োজন' });
+      }
+      const smsOptOut = Boolean(body.smsOptOut);
+      await hRef.collection(colName).doc(id).update({ smsOptOut, updatedAt: now });
+      return res.status(200).json({ success: true, id, smsOptOut });
+    }
+
+    // --------------------------------------------------
+    // 8. Bulk CSV / Excel Import (Up to 250 rows per chunk via writeBatch)
+    // --------------------------------------------------
+    if (action === 'bulk_import') {
+      const moduleType = body.module === 'blood' ? 'blood' : 'general';
+      const colName = getCollectionName(moduleType);
+      const rows = Array.isArray(body.rows) ? body.rows.slice(0, 250) : [];
+      const campaignId = cleanStr(body.campaignId || 'csv_import', 100) || 'csv_import';
+      const campaignName = cleanStr(body.campaignName || 'CSV ইমপোর্ট', 140);
+      const overwriteDuplicates = Boolean(body.overwriteDuplicates);
+
+      if (rows.length === 0) {
+        return res.status(400).json({ success: false, error: 'ইমপোর্ট করার মতো কোনো ডাটা নেই' });
+      }
+
+      // Deduplicate inside incoming chunk by mobile
+      const uniqueMap = new Map();
+      let invalidCount = 0;
+
+      for (const r of rows) {
+        const mobile = normalizeBDMobileServer(r.mobile);
+        const name = cleanStr(r.name, 100);
+        if (!mobile || name.length < 2) {
+          invalidCount++;
+          continue;
+        }
+        const docId = `${campaignId}__${mobile}`;
+        if (!uniqueMap.has(docId)) {
+          const address = cleanStr(r.address, 220);
+          const item = {
+            docId,
+            name,
+            age: parseAge(r.age),
+            mobile,
+            address,
+            area: cleanStr(r.area, 80) || extractAreaFromAddress(address),
+            campaignId,
+            campaignName,
+            source: 'csv_import',
+            smsOptOut: false,
+            notes: cleanStr(r.notes, 200),
+          };
+          if (moduleType === 'blood') {
+            item.bloodGroup = normalizeBloodGroup(r.bloodGroup);
+            item.gender = ['male', 'female', 'other'].includes(r.gender) ? r.gender : '';
+            item.willingDonor = r.willingDonor !== undefined ? Boolean(r.willingDonor) : true;
+            item.lastDonatedDate = /^\d{4}-\d{2}-\d{2}$/.test(String(r.lastDonatedDate || ''))
+              ? String(r.lastDonatedDate)
+              : '';
+          }
+          uniqueMap.set(docId, item);
+        }
+      }
+
+      const entries = Array.from(uniqueMap.values());
+      if (entries.length === 0) {
+        return res.status(200).json({ success: true, imported: 0, updated: 0, skipped: 0, invalid: invalidCount });
+      }
+
+      const refs = entries.map((e) => hRef.collection(colName).doc(e.docId));
+      const existingDocs = await db.getAll(...refs);
+      const existingMap = new Map();
+      existingDocs.forEach((snap) => {
+        if (snap.exists) existingMap.set(snap.id, snap.data());
+      });
+
+      const batch = db.batch();
+      let imported = 0;
+      let updated = 0;
+      let skipped = 0;
+
+      entries.forEach((item, idx) => {
+        const exists = existingMap.has(item.docId);
+        if (exists && !overwriteDuplicates) {
+          skipped++;
+          return;
+        }
+        const prev = existingMap.get(item.docId) || {};
+        const docPayload = {
+          name: item.name,
+          age: item.age,
+          mobile: item.mobile,
+          address: item.address,
+          area: item.area,
+          campaignId: item.campaignId,
+          campaignName: item.campaignName,
+          source: exists ? prev.source || 'csv_import' : 'csv_import',
+          smsOptOut: exists ? Boolean(prev.smsOptOut) : false,
+          notes: item.notes,
+          updatedAt: now,
+          updatedBy: authCheck.user.uid,
+          createdAt: exists ? prev.createdAt || now : now,
+        };
+        if (moduleType === 'blood') {
+          docPayload.bloodGroup = item.bloodGroup;
+          docPayload.gender = item.gender;
+          docPayload.willingDonor = item.willingDonor;
+          docPayload.lastDonatedDate = item.lastDonatedDate;
+          docPayload.resultSmsSent = Boolean(prev.resultSmsSent);
+          docPayload.resultSmsSentAt = prev.resultSmsSentAt || '';
+        }
+
+        batch.set(refs[idx], docPayload, { merge: true });
+        if (exists) updated++;
+        else imported++;
+      });
+
+      if (imported > 0 || updated > 0) {
+        await batch.commit();
+        if (imported > 0 && campaignId !== 'csv_import' && campaignId !== 'manual') {
+          await hRef.collection('campaigns').doc(campaignId).update({
+            participantCount: FieldValue.increment(imported),
+            updatedAt: now,
+          }).catch(() => {});
+        }
+      }
+
+      return res.status(200).json({
+        success: true,
+        imported,
+        updated,
+        skipped,
+        invalid: invalidCount,
+      });
+    }
+
+    // --------------------------------------------------
+    // 9. Send Bulk / Single SMS Batch (Max 30 per request, concurrency 5)
+    // --------------------------------------------------
+    if (action === 'send_sms_batch') {
+      const recipients = Array.isArray(body.recipients) ? body.recipients.slice(0, 30) : [];
+      const messageTemplate = cleanStr(body.messageTemplate, 800);
+      const moduleType = body.module === 'blood' ? 'blood' : 'general';
+      const markBloodResultSent = Boolean(body.markBloodResultSent) && moduleType === 'blood';
+
+      if (recipients.length === 0) {
+        return res.status(400).json({ success: false, error: 'কোনো প্রাপক নির্বাচন করা হয়নি' });
+      }
+      if (!messageTemplate) {
+        return res.status(400).json({ success: false, error: 'SMS মেসেজ লিখুন' });
+      }
+
+      const sendResults = await runWithConcurrency(recipients, 5, async (recipient) => {
+        const mobile = normalizeBDMobileServer(recipient.mobile);
+        if (!mobile) {
+          return { id: recipient.id || '', mobile: recipient.mobile || '', sent: false, reason: 'অবৈধ মোবাইল নম্বর' };
+        }
+        const personalized = renderTemplate(messageTemplate, recipient);
+        const r = await sendSMS(mobile, personalized);
+        return {
+          id: recipient.id || '',
+          mobile,
+          sent: Boolean(r.sent),
+          reason: r.sent ? null : r.reason || 'ব্যর্থ',
+        };
+      });
+
+      const sentItems = sendResults.filter((r) => r.sent);
+      const failedItems = sendResults.filter((r) => !r.sent);
+
+      if (markBloodResultSent && sentItems.length > 0) {
+        const batch = db.batch();
+        let hasUpdates = false;
+        sentItems.forEach((item) => {
+          if (item.id) {
+            batch.update(hRef.collection('bloodCampMembers').doc(item.id), {
+              resultSmsSent: true,
+              resultSmsSentAt: now,
+            });
+            hasUpdates = true;
+          }
+        });
+        if (hasUpdates) {
+          await batch.commit().catch(() => {});
+        }
+      }
+
+      return res.status(200).json({
+        success: true,
+        sentCount: sentItems.length,
+        failedCount: failedItems.length,
+        results: sendResults,
+      });
+    }
+
+    // --------------------------------------------------
+    // 10. Save Consolidated SMS Campaign Log
+    // --------------------------------------------------
+    if (action === 'save_sms_log') {
+      const log = body.log || {};
+      const payload = {
+        channelType: ['general_marketing', 'blood_marketing', 'blood_result', 'blood_emergency'].includes(log.channelType)
+          ? log.channelType
+          : 'general_marketing',
+        campaignId: cleanStr(log.campaignId, 100),
+        campaignName: cleanStr(log.campaignName, 140),
+        bloodGroupFilter: cleanStr(log.bloodGroupFilter, 20),
+        filterSummary: cleanStr(log.filterSummary, 200),
+        message: cleanStr(log.message, 800),
+        encoding: log.encoding === 'unicode' ? 'unicode' : 'text',
+        smsParts: Math.max(1, parseInt(log.smsParts, 10) || 1),
+        totalRecipients: Math.max(0, parseInt(log.totalRecipients, 10) || 0),
+        sentCount: Math.max(0, parseInt(log.sentCount, 10) || 0),
+        failedCount: Math.max(0, parseInt(log.failedCount, 10) || 0),
+        estimatedCredits: Math.max(0, parseInt(log.estimatedCredits, 10) || 0),
+        sentBy: authCheck.user.uid,
+        sentByName: staffName,
+        createdAt: now,
+      };
+      const docRef = await hRef.collection('smsCampaignLogs').add(payload);
+      return res.status(200).json({ success: true, log: { id: docRef.id, ...payload } });
+    }
+
+    return res.status(400).json({ success: false, error: `Unknown action: ${action}` });
   } catch (error) {
-    console.error('❌ send-promo error:', error);
-    return res.status(500).json({ success: false, error: error.message });
+    console.error('❌ send-promo API error:', error);
+    return res.status(500).json({ success: false, error: error.message || 'Internal server error' });
   }
 }
