@@ -368,7 +368,7 @@ export default function BookingSuccess() {
         {/* Title */}
         <h3 className="success-title">বুকিং সফল হয়েছে!</h3>
         <p className="success-sub">
-          আপনার সিরিয়ালটি সফলভাবে জমা হয়েছে
+          আপনার বুকিং রিকোয়েস্টটি সফলভাবে জমা হয়েছে
         </p>
 
         {/* Info Box */}
@@ -377,8 +377,8 @@ export default function BookingSuccess() {
             <PhoneCall size={22} color="#1c5fa8" />
           </div>
           <p className="success-info-text">
-            আপনার সিরিয়াল নিশ্চিত হলে আপনার মোবাইল নাম্বারে{' '}
-            <strong>মেসেজের মাধ্যমে কনফার্মেশন</strong> পাবেন।
+            আমাদের প্রতিনিধি শীঘ্রই{' '}
+            <strong>কল অথবা মেসেজের (SMS) মাধ্যমে</strong> আপনার চূড়ান্ত সিরিয়াল নম্বর জানিয়ে দেবেন।
           </p>
         </div>
 

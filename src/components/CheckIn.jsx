@@ -468,7 +468,11 @@ export default function CheckIn() {
                 চেক-ইন সফল হয়েছে!
               </h3>
               <p style={{ margin: 0, fontSize: '15px' }}>
-                আপনার সিরিয়াল {appointment?.serialNo} কনফার্ম করা হয়েছে।
+                {appointment?.serialNo &&
+                (appointment?.serialConfirmed ||
+                  ['confirmed', 'checked-in', 'completed'].includes(appointment?.status))
+                  ? `আপনার সিরিয়াল #${appointment.serialNo} চেক-ইন নিশ্চিত করা হয়েছে।`
+                  : 'আপনার উপস্থিতি (চেক-ইন) সফলভাবে নিশ্চিত করা হয়েছে।'}
               </p>
               <p style={{ margin: '4px 0 0 0', fontSize: '14px', color: '#166534' }}>
                 ডাক্তারের কাছে যাওয়ার জন্য প্রস্তুত হন।
@@ -508,7 +512,12 @@ export default function CheckIn() {
                 </div>
                 <div className="checkin-info-row">
                   <Clock size={18} color="#1c5fa8" />
-                  <strong>সিরিয়াল:</strong> {appointment.serialNo}
+                  <strong>সিরিয়াল:</strong>{' '}
+                  {appointment.serialNo &&
+                  (appointment.serialConfirmed ||
+                    ['confirmed', 'checked-in', 'completed'].includes(appointment.status))
+                    ? `#${appointment.serialNo}`
+                    : 'কল বা মেসেজের মাধ্যমে জানানো হবে'}
                 </div>
               </div>
             )}

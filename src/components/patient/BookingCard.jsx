@@ -206,25 +206,43 @@ export default function BookingCard({ booking, onShowQR }) {
               flexShrink: 0,
             }}
           >
-            <div
-              style={{
-                fontSize: '10.5px',
-                opacity: 0.9,
-                fontWeight: '600',
-                marginBottom: '1px',
-              }}
-            >
-              সিরিয়াল
-            </div>
-            <div
-              style={{
-                fontSize: '28px',
-                fontWeight: '800',
-                lineHeight: 1,
-              }}
-            >
-              {booking.serialNo || '-'}
-            </div>
+            {booking.serialNo && (booking.serialConfirmed || ['confirmed', 'checked-in', 'completed'].includes(status)) ? (
+              <>
+                <div
+                  style={{
+                    fontSize: '10.5px',
+                    opacity: 0.9,
+                    fontWeight: '600',
+                    marginBottom: '1px',
+                  }}
+                >
+                  সিরিয়াল
+                </div>
+                <div
+                  style={{
+                    fontSize: '28px',
+                    fontWeight: '800',
+                    lineHeight: 1,
+                  }}
+                >
+                  {booking.serialNo}
+                </div>
+              </>
+            ) : (
+              <>
+                <Stethoscope size={26} color="#ffffff" />
+                <div
+                  style={{
+                    fontSize: '10.5px',
+                    opacity: 0.92,
+                    fontWeight: '700',
+                    marginTop: '3px',
+                  }}
+                >
+                  বুকিং
+                </div>
+              </>
+            )}
           </div>
 
           {/* Doctor info */}
@@ -311,7 +329,11 @@ export default function BookingCard({ booking, onShowQR }) {
           <InfoRow
             icon={Hash}
             label="সিরিয়াল"
-            value={`#${booking.serialNo || '-'}`}
+            value={
+              booking.serialNo && (booking.serialConfirmed || ['confirmed', 'checked-in', 'completed'].includes(status))
+                ? `#${booking.serialNo}`
+                : 'কল / মেসেজে জানানো হবে'
+            }
             accent={style.accentColor}
           />
         </div>

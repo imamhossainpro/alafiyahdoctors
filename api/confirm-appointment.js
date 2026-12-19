@@ -49,14 +49,24 @@ export default async function handler(req, res) {
     }
 
     const data = apptDoc.data();
+    const cleanSerial =
+      customSerial !== undefined && customSerial !== null
+        ? String(customSerial).trim()
+        : '';
     const updates = {
       status: 'confirmed',
       isRead: true,
+      serialConfirmed: true,
       confirmedAt: new Date().toISOString(),
       confirmedBy: authCheck.user.uid || 'admin',
       confirmedByName: authCheck.user.name || authCheck.user.email || 'Admin',
     };
-    if (customSerial !== undefined && customSerial !== '') updates.serialNo = customSerial;
+    if (cleanSerial !== '') {
+      updates.serialNo = cleanSerial;
+      updates.confirmedSerialNo = cleanSerial;
+    } else if (data.serialNo !== undefined && data.serialNo !== '') {
+      updates.confirmedSerialNo = String(data.serialNo);
+    }
     if (customDoctorTime) updates.doctorTime = customDoctorTime;
     if (customNote) updates.confirmNote = customNote;
 

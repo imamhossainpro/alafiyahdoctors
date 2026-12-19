@@ -939,7 +939,7 @@ export default function ChatbotWidget() {
         {
           id: `ok_${Date.now()}`,
           role: 'bot',
-          text: `🎉 অভিনন্দন ${result.patientName}! আপনার সিরিয়ালটি সফলভাবে বুক হয়েছে।\n\n🩺 ডাক্তার: ${result.doctorName}\n📅 তারিখ: ${formatDateReadableBn(result.bookingDate)}${result.doctorTime ? `\n⏰ সময়: ${result.doctorTime}` : ''}\n🔢 সিরিয়াল নম্বর: #${result.serialNo}\n\nআমাদের প্রতিনিধি শীঘ্রই কনফার্ম করবেন। আপনার সুস্থতা কামনা করছি! 💚`,
+          text: `🎉 অভিনন্দন ${result.patientName}! আপনার বুকিং রিকোয়েস্টটি সফলভাবে জমা হয়েছে।\n\n🩺 ডাক্তার: ${result.doctorName}\n📅 তারিখ: ${formatDateReadableBn(result.bookingDate)}${result.doctorTime ? `\n⏰ সময়: ${result.doctorTime}` : ''}\n\n📞 আমাদের প্রতিনিধি শীঘ্রই কল অথবা মেসেজের (SMS) মাধ্যমে আপনার চূড়ান্ত সিরিয়াল নম্বর জানিয়ে দেবেন। আপনার সুস্থতা কামনা করছি! 💚`,
           bookingSuccess: result,
           quickReplies: ['হাসপাতালের ঠিকানা', 'আরও একটি সিরিয়াল নেবো'],
         },
@@ -1016,7 +1016,7 @@ export default function ChatbotWidget() {
         {
           id: `ok_${Date.now()}`,
           role: 'bot',
-          text: `🎉 অভিনন্দন ${result.patientName}! আপনার সিরিয়ালটি সফলভাবে বুক হয়েছে।\n\n🩺 ডাক্তার: ${result.doctorName}\n📅 তারিখ: ${formatDateReadableBn(result.bookingDate)}${result.doctorTime ? `\n⏰ সময়: ${result.doctorTime}` : ''}\n🔢 সিরিয়াল নম্বর: #${result.serialNo}\n\nআমাদের প্রতিনিধি শীঘ্রই কনফার্ম করবেন। আপনার সুস্থতা কামনা করছি! 💚`,
+          text: `🎉 অভিনন্দন ${result.patientName}! আপনার বুকিং রিকোয়েস্টটি সফলভাবে জমা হয়েছে।\n\n🩺 ডাক্তার: ${result.doctorName}\n📅 তারিখ: ${formatDateReadableBn(result.bookingDate)}${result.doctorTime ? `\n⏰ সময়: ${result.doctorTime}` : ''}\n\n📞 আমাদের প্রতিনিধি শীঘ্রই কল অথবা মেসেজের (SMS) মাধ্যমে আপনার চূড়ান্ত সিরিয়াল নম্বর জানিয়ে দেবেন। আপনার সুস্থতা কামনা করছি! 💚`,
           bookingSuccess: result,
           quickReplies: ['হাসপাতালের ঠিকানা', 'আরও একটি সিরিয়াল নেবো'],
         },
