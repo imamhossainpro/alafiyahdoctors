@@ -1,0 +1,1017 @@
+/* src/components/admin/adminShell.css */
+/* ==================================================
+   🏥 Clean Teal Accent Admin Sidebar + Functional Dark / Light Mode
+   ================================================== */
+
+.ad-shell {
+  --ad-bg: #f4f7fa;
+  --ad-surface: #ffffff;
+  --ad-surface-2: #f8fafc;
+  --ad-border: #e2e8f0;
+  --ad-border-soft: #f1f5f9;
+  --ad-text: #0f172a;
+  --ad-text-2: #334155;
+  --ad-muted: #526277;
+  --ad-teal: #0b6e66;
+  --ad-teal-bar: #0d7c73;
+  --ad-teal-bg: #ecfaf8;
+  --ad-teal-border: #a7dfd8;
+  --ad-navy: #12366a;
+  --ad-crimson: #be123c;
+  --ad-crimson-bg: #fff1f2;
+  --ad-hover: #f1f5f9;
+  --ad-input-bg: #f8fafc;
+  --ad-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+
+  display: flex;
+  min-height: calc(100vh - 68px);
+  width: 100%;
+  box-sizing: border-box;
+  background: var(--ad-bg);
+  color: var(--ad-text);
+  font-family: 'Hind Siliguri', 'Noto Sans Bengali', system-ui, -apple-system, sans-serif;
+  transition: background-color 0.2s ease, color 0.2s ease;
+  position: relative;
+}
+
+.ad-shell.ad-dark {
+  --ad-bg: #0b1220;
+  --ad-surface: #111c2f;
+  --ad-surface-2: #17253b;
+  --ad-border: #1e2e47;
+  --ad-border-soft: #1a2840;
+  --ad-text: #f1f5f9;
+  --ad-text-2: #cbd5e1;
+  --ad-muted: #94a3b8;
+  --ad-teal: #2dd4bf;
+  --ad-teal-bar: #14b8a6;
+  --ad-teal-bg: rgba(20, 184, 166, 0.14);
+  --ad-teal-border: rgba(45, 212, 191, 0.32);
+  --ad-navy: #60a5fa;
+  --ad-crimson: #fb7185;
+  --ad-crimson-bg: rgba(244, 63, 94, 0.16);
+  --ad-hover: rgba(148, 163, 184, 0.1);
+  --ad-input-bg: #0f172a;
+  --ad-shadow: 0 10px 28px rgba(0, 0, 0, 0.36);
+}
+
+/* ---------- Sidebar (Desktop Sticky) ---------- */
+.ad-sidebar {
+  width: 254px;
+  flex-shrink: 0;
+  background: var(--ad-surface);
+  border-right: 1px solid var(--ad-border);
+  display: flex;
+  flex-direction: column;
+  position: sticky;
+  top: 0;
+  max-height: 100vh;
+  transition: width 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+  z-index: 30;
+}
+
+.ad-sidebar.collapsed {
+  width: 74px;
+}
+
+.ad-sidebar-head {
+  height: 60px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--ad-border-soft);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.ad-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.ad-brand-badge {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #0d7c73 0%, #12366a 100%);
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 4px 10px rgba(13, 124, 115, 0.25);
+}
+
+.ad-brand-title {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--ad-navy);
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ad-brand-sub {
+  font-size: 11px;
+  color: var(--ad-muted);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.ad-collapse-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid var(--ad-border);
+  background: var(--ad-surface-2);
+  color: var(--ad-text-2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.15s ease;
+}
+
+.ad-collapse-btn:hover {
+  background: var(--ad-hover);
+  color: var(--ad-teal);
+}
+
+.ad-sidebar-nav {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px 10px;
+  scrollbar-width: thin;
+}
+
+.ad-nav-group {
+  margin-bottom: 14px;
+}
+
+.ad-nav-group-title {
+  padding: 0 10px 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.35px;
+  color: var(--ad-muted);
+  text-transform: uppercase;
+}
+
+.ad-nav-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 11px;
+  margin-bottom: 2px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ad-text-2);
+  font-size: 13.5px;
+  font-weight: 600;
+  font-family: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  position: relative;
+  transition: all 0.15s ease;
+  box-sizing: border-box;
+}
+
+.ad-sidebar.collapsed .ad-nav-item {
+  justify-content: center;
+  padding: 10px 6px;
+}
+
+.ad-nav-item:hover {
+  background: var(--ad-hover);
+  color: var(--ad-text);
+}
+
+/* Signature Variant A: Clean Teal Accent Pill + Left 3.5px Vertical Bar */
+.ad-nav-item.active {
+  background: var(--ad-teal-bg);
+  color: var(--ad-teal);
+  font-weight: 700;
+  border-color: var(--ad-teal-border);
+}
+
+.ad-nav-item.active::before {
+  content: '';
+  position: absolute;
+  left: -1px;
+  top: 6px;
+  bottom: 6px;
+  width: 3.5px;
+  border-radius: 0 4px 4px 0;
+  background: var(--ad-teal-bar);
+}
+
+.ad-nav-item.active.is-blood {
+  background: var(--ad-crimson-bg);
+  color: var(--ad-crimson);
+  border-color: rgba(190, 18, 60, 0.28);
+}
+
+.ad-nav-item.active.is-blood::before {
+  background: var(--ad-crimson);
+}
+
+.ad-nav-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.ad-nav-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ad-nav-badge {
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.4;
+  flex-shrink: 0;
+}
+
+.ad-nav-badge.danger {
+  background: #dc2626;
+  color: #ffffff;
+}
+
+.ad-nav-badge.amber {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.ad-dark .ad-nav-badge.amber {
+  background: rgba(245, 158, 11, 0.22);
+  color: #fcd34d;
+}
+
+.ad-nav-badge.neutral {
+  background: var(--ad-surface-2);
+  color: var(--ad-muted);
+  border: 1px solid var(--ad-border);
+}
+
+/* Sidebar Footer User Card */
+.ad-sidebar-foot {
+  padding: 12px;
+  border-top: 1px solid var(--ad-border-soft);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.ad-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #12366a;
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 12.5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.ad-user-name {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ad-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ad-user-role {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ad-teal);
+}
+
+/* ---------- Main Area + Sticky Command Header ---------- */
+.ad-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.ad-topbar {
+  height: 60px;
+  background: var(--ad-surface);
+  border-bottom: 1px solid var(--ad-border);
+  padding: 0 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  position: sticky;
+  top: 0;
+  z-index: 25;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.ad-topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.ad-mobile-menu-btn {
+  display: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid var(--ad-border);
+  background: var(--ad-surface-2);
+  color: var(--ad-text);
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.ad-page-title {
+  margin: 0;
+  font-size: 16.5px;
+  font-weight: 800;
+  color: var(--ad-text) !important;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ad-page-crumb {
+  font-size: 11.5px;
+  color: var(--ad-muted);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.ad-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+/* Quick Jump Search */
+.ad-quick-search-wrap {
+  position: relative;
+  width: 220px;
+}
+
+.ad-quick-search-input {
+  width: 100%;
+  padding: 7px 12px 7px 32px;
+  border-radius: 10px;
+  border: 1px solid var(--ad-border);
+  background: var(--ad-input-bg);
+  color: var(--ad-text);
+  font-size: 12.5px;
+  font-family: inherit;
+  outline: none;
+  box-sizing: border-box;
+}
+
+.ad-quick-search-input::placeholder {
+  color: var(--ad-muted);
+  opacity: 0.92;
+}
+
+.ad-quick-search-input:focus {
+  border-color: var(--ad-teal-bar);
+  box-shadow: 0 0 0 3px rgba(13, 124, 115, 0.14);
+}
+
+.ad-quick-dropdown {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  background: var(--ad-surface);
+  border: 1px solid var(--ad-border);
+  border-radius: 12px;
+  box-shadow: 0 16px 36px rgba(15, 23, 42, 0.2);
+  padding: 6px;
+  z-index: 50;
+  max-height: 280px;
+  overflow-y: auto;
+}
+
+.ad-quick-option {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ad-text);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  text-align: left;
+  text-decoration: none;
+}
+
+.ad-quick-option:hover {
+  background: var(--ad-teal-bg);
+  color: var(--ad-teal);
+}
+
+/* Theme Toggle Pill */
+.ad-theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--ad-border);
+  background: var(--ad-surface-2);
+  color: var(--ad-text);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.16s ease;
+}
+
+.ad-theme-toggle:hover {
+  border-color: var(--ad-teal-bar);
+  color: var(--ad-teal);
+}
+
+.ad-cta-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: #0d7c73;
+  color: #ffffff !important;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background 0.15s ease;
+}
+
+.ad-cta-btn:hover {
+  background: #0a635b;
+}
+
+/* Main Content Stage */
+.ad-content {
+  padding: 20px;
+  flex: 1;
+  min-width: 0;
+}
+
+/* Mobile Drawer & Sticky Bottom Quick Bar */
+.ad-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.52);
+  backdrop-filter: blur(2px);
+  z-index: 9990;
+  display: flex;
+}
+
+.ad-drawer-panel {
+  width: 278px;
+  max-width: 84vw;
+  height: 100%;
+  background: var(--ad-surface);
+  border-right: 1px solid var(--ad-border);
+  display: flex;
+  flex-direction: column;
+  box-shadow: 12px 0 36px rgba(0, 0, 0, 0.25);
+}
+
+.ad-mobile-quickstrip {
+  display: none;
+}
+
+/* ==================================================
+   🌙 COHESIVE DARK MODE ADAPTATION FOR ALL CHILD TABS
+   (Strict exclusion for #alafiyah-editorial-poster-canvas & .mou-preview-body)
+   ================================================== */
+.ad-shell.ad-dark .ad-content {
+  color: #f1f5f9;
+}
+
+/* Headings & text inside dark admin content (never touches poster/print canvases) */
+.ad-shell.ad-dark .ad-content h1:not(#alafiyah-editorial-poster-canvas *, .mou-preview-body *),
+.ad-shell.ad-dark .ad-content h2:not(#alafiyah-editorial-poster-canvas *, .mou-preview-body *),
+.ad-shell.ad-dark .ad-content h3:not(#alafiyah-editorial-poster-canvas *, .mou-preview-body *),
+.ad-shell.ad-dark .ad-content h4:not(#alafiyah-editorial-poster-canvas *, .mou-preview-body *),
+.ad-shell.ad-dark .ad-content strong:not(#alafiyah-editorial-poster-canvas *, .mou-preview-body *) {
+  color: #f8fafc;
+}
+
+.ad-shell.ad-dark .ad-content label:not(#alafiyah-editorial-poster-canvas *, .mou-preview-body *),
+.ad-shell.ad-dark .ad-content p:not(#alafiyah-editorial-poster-canvas *, .mou-preview-body *) {
+  color: #cbd5e1;
+}
+
+/* SMS Campaign Manager & Blood Camp Manager Dark Cards */
+.ad-shell.ad-dark .smc-root,
+.ad-shell.ad-dark .bcm-root {
+  color: #f1f5f9;
+}
+
+.ad-shell.ad-dark .smc-card,
+.ad-shell.ad-dark .smc-kpi,
+.ad-shell.ad-dark .smc-subtabs,
+.ad-shell.ad-dark .smc-modal,
+.ad-shell.ad-dark .bcm-card,
+.ad-shell.ad-dark .bcm-bg-card,
+.ad-shell.ad-dark .bcm-subtabs,
+.ad-shell.ad-dark .bcm-modal,
+.ad-shell.ad-dark .location-drill-content,
+.ad-shell.ad-dark .moum-container,
+.ad-shell.ad-dark .moum-card,
+.ad-shell.ad-dark .moum-confirm,
+.ad-shell.ad-dark .moum-empty {
+  background: #111c2f !important;
+  border-color: #1e2e47 !important;
+  color: #f1f5f9 !important;
+}
+
+.ad-shell.ad-dark .smc-card h3,
+.ad-shell.ad-dark .smc-card h4,
+.ad-shell.ad-dark .smc-modal h3,
+.ad-shell.ad-dark .bcm-card h3,
+.ad-shell.ad-dark .bcm-card h4,
+.ad-shell.ad-dark .bcm-modal h3,
+.ad-shell.ad-dark .location-drill-header h3,
+.ad-shell.ad-dark .moum-title,
+.ad-shell.ad-dark .moum-card-name,
+.ad-shell.ad-dark .moum-empty-title {
+  color: #f8fafc !important;
+}
+
+.ad-shell.ad-dark .smc-kpi-val,
+.ad-shell.ad-dark .bcm-bg-count,
+.ad-shell.ad-dark .smc-sms-stat-val,
+.ad-shell.ad-dark .bcm-sms-stat-val {
+  color: #f8fafc !important;
+}
+
+.ad-shell.ad-dark .bcm-bg-title {
+  color: #fb7185 !important;
+}
+
+.ad-shell.ad-dark .bcm-bg-sub {
+  color: #2dd4bf !important;
+}
+
+.ad-shell.ad-dark .smc-kpi-label,
+.ad-shell.ad-dark .smc-sms-stat-lbl,
+.ad-shell.ad-dark .bcm-sms-stat-lbl,
+.ad-shell.ad-dark .ov-filter-label,
+.ad-shell.ad-dark .moum-sub,
+.ad-shell.ad-dark .moum-empty-sub,
+.ad-shell.ad-dark .moum-card-info-row {
+  color: #cbd5e1 !important;
+}
+
+.ad-shell.ad-dark .ov-filter-result,
+.ad-shell.ad-dark .moum-count-badge {
+  background: rgba(59, 130, 246, 0.2) !important;
+  color: #93c5fd !important;
+}
+
+.ad-shell.ad-dark .smc-filter-bar,
+.ad-shell.ad-dark .smc-sms-meter-box,
+.ad-shell.ad-dark .bcm-sms-meter-box,
+.ad-shell.ad-dark .smc-sms-stat,
+.ad-shell.ad-dark .bcm-sms-stat,
+.ad-shell.ad-dark .moum-filters,
+.ad-shell.ad-dark .moum-search,
+.ad-shell.ad-dark .moum-chip {
+  background: #17253b !important;
+  border-color: #253652 !important;
+  color: #e2e8f0 !important;
+}
+
+.ad-shell.ad-dark .location-drill-header {
+  border-bottom-color: #1e2e47 !important;
+}
+
+.ad-shell.ad-dark .location-drill-body th {
+  background: #17253b !important;
+  color: #cbd5e1 !important;
+}
+
+.ad-shell.ad-dark .location-drill-body td {
+  border-bottom-color: #1a2840 !important;
+  color: #e2e8f0 !important;
+}
+
+.ad-shell.ad-dark .location-drill-body tr:hover td {
+  background: rgba(30, 46, 71, 0.55) !important;
+}
+
+.ad-shell.ad-dark .smc-subtab:not(.active),
+.ad-shell.ad-dark .bcm-subtab:not(.active) {
+  color: #cbd5e1 !important;
+}
+
+.ad-shell.ad-dark .smc-table-wrap,
+.ad-shell.ad-dark .bcm-table-wrap {
+  border-color: #1e2e47 !important;
+}
+
+.ad-shell.ad-dark .smc-table th,
+.ad-shell.ad-dark .bcm-table th {
+  background: #17253b !important;
+  color: #cbd5e1 !important;
+  border-bottom-color: #253652 !important;
+}
+
+.ad-shell.ad-dark .smc-table td,
+.ad-shell.ad-dark .bcm-table td {
+  border-bottom-color: #1a2840 !important;
+  color: #e2e8f0 !important;
+}
+
+.ad-shell.ad-dark .smc-table tr:hover td,
+.ad-shell.ad-dark .bcm-table tr:hover td {
+  background: rgba(30, 46, 71, 0.55) !important;
+}
+
+.ad-shell.ad-dark .smc-btn-outline,
+.ad-shell.ad-dark .bcm-btn-outline,
+.ad-shell.ad-dark .smc-status-tab:not(.active),
+.ad-shell.ad-dark .bcm-role-tab:not(.active),
+.ad-shell.ad-dark .smc-close-btn,
+.ad-shell.ad-dark .bcm-close-btn,
+.ad-shell.ad-dark .ov-filter-preset:not(.active),
+.ad-shell.ad-dark .location-trend-selector button:not(.active),
+.ad-shell.ad-dark .moum-btn-secondary,
+.ad-shell.ad-dark .close-drill-btn {
+  background: #17253b !important;
+  border-color: #2c4060 !important;
+  color: #e2e8f0 !important;
+}
+
+.ad-shell.ad-dark .smc-btn-danger,
+.ad-shell.ad-dark .bcm-btn-danger,
+.ad-shell.ad-dark .moum-btn-danger {
+  background: rgba(220, 38, 38, 0.22) !important;
+  border-color: rgba(248, 113, 113, 0.45) !important;
+  color: #fca5a5 !important;
+}
+
+.ad-shell.ad-dark .bcm-donor-pill.not-donor {
+  background: #17253b !important;
+  border-color: #fb7185 !important;
+  color: #fda4af !important;
+}
+
+.ad-shell.ad-dark .bcm-donor-pill.is-donor {
+  background: rgba(16, 185, 129, 0.2) !important;
+  border-color: #34d399 !important;
+  color: #6ee7b7 !important;
+}
+
+.ad-shell.ad-dark .bcm-bg-card.active {
+  background: rgba(190, 18, 60, 0.24) !important;
+  border-color: #fb7185 !important;
+}
+
+/* Inputs, Selects & Textareas across all child admin modules */
+.ad-shell.ad-dark .ad-content input:not([type="checkbox"]):not([type="radio"]):not(#alafiyah-editorial-poster-canvas *, .mou-preview-body *),
+.ad-shell.ad-dark .ad-content select:not(#alafiyah-editorial-poster-canvas *, .mou-preview-body *),
+.ad-shell.ad-dark .ad-content textarea:not(#alafiyah-editorial-poster-canvas *, .mou-preview-body *) {
+  background: #0f172a !important;
+  border-color: #334155 !important;
+  color: #f8fafc !important;
+}
+
+.ad-shell.ad-dark .ad-content input::placeholder,
+.ad-shell.ad-dark .ad-content textarea::placeholder {
+  color: #94a3b8 !important;
+}
+
+/* White & Light Gray Inline Containers -> Elevated Dark Cards (Excludes Poster & MoU Print Canvases) */
+.ad-shell.ad-dark .ad-content :is(div, section, form)[style*="background: rgb(255, 255, 255)"]:not(#alafiyah-editorial-poster-canvas, #alafiyah-editorial-poster-canvas *, .mou-preview-body, .mou-preview-body *),
+.ad-shell.ad-dark .ad-content :is(div, section, form)[style*="background-color: rgb(255, 255, 255)"]:not(#alafiyah-editorial-poster-canvas, #alafiyah-editorial-poster-canvas *, .mou-preview-body, .mou-preview-body *),
+.ad-shell.ad-dark .ad-content :is(div, section, form)[style*="background:#fff"]:not(#alafiyah-editorial-poster-canvas, #alafiyah-editorial-poster-canvas *, .mou-preview-body, .mou-preview-body *),
+.ad-shell.ad-dark .ad-content :is(div, section, form)[style*="background: #fff"]:not(#alafiyah-editorial-poster-canvas, #alafiyah-editorial-poster-canvas *, .mou-preview-body, .mou-preview-body *),
+.ad-shell.ad-dark .ad-content :is(div, section, form)[style*="background: #ffffff"]:not(#alafiyah-editorial-poster-canvas, #alafiyah-editorial-poster-canvas *, .mou-preview-body, .mou-preview-body *),
+.ad-shell.ad-dark .ad-content .ov-filter-bar {
+  background: #111c2f !important;
+  border-color: #1e2e47 !important;
+  color: #e2e8f0 !important;
+}
+
+.ad-shell.ad-dark .ad-content :is(div, section, form, tr)[style*="background: rgb(248, 250, 252)"]:not(#alafiyah-editorial-poster-canvas, #alafiyah-editorial-poster-canvas *, .mou-preview-body, .mou-preview-body *),
+.ad-shell.ad-dark .ad-content :is(div, section, form, tr)[style*="background: #f8fafc"]:not(#alafiyah-editorial-poster-canvas, #alafiyah-editorial-poster-canvas *, .mou-preview-body, .mou-preview-body *),
+.ad-shell.ad-dark .ad-content :is(div, section, form, tr)[style*="background: rgb(241, 245, 249)"]:not(#alafiyah-editorial-poster-canvas, #alafiyah-editorial-poster-canvas *, .mou-preview-body, .mou-preview-body *),
+.ad-shell.ad-dark .ad-content :is(div, section, form, tr)[style*="background: #f1f5f9"]:not(#alafiyah-editorial-poster-canvas, #alafiyah-editorial-poster-canvas *, .mou-preview-body, .mou-preview-body *),
+.ad-shell.ad-dark .ad-content :is(div, section, form, tr)[style*="background: rgb(249, 250, 251)"]:not(#alafiyah-editorial-poster-canvas, #alafiyah-editorial-poster-canvas *, .mou-preview-body, .mou-preview-body *),
+.ad-shell.ad-dark .ad-content :is(div, section, form, tr)[style*="background: #f9fafb"]:not(#alafiyah-editorial-poster-canvas, #alafiyah-editorial-poster-canvas *, .mou-preview-body, .mou-preview-body *),
+.ad-shell.ad-dark .ad-content .ov-filter-custom {
+  background: #17253b !important;
+  border-color: #253652 !important;
+  color: #e2e8f0 !important;
+}
+
+/* Soft Light-Tinted Banners -> Luminous Translucent Dark Banners */
+.ad-shell.ad-dark .ad-content div[style*="rgb(240, 250, 249)"]:not(#alafiyah-editorial-poster-canvas, #alafiyah-editorial-poster-canvas *, .mou-preview-body, .mou-preview-body *),
+.ad-shell.ad-dark .ad-content div[style*="#f0faf9"]:not(#alafiyah-editorial-poster-canvas, #alafiyah-editorial-poster-canvas *, .mou-preview-body, .mou-preview-body *),
+.ad-shell.ad-dark .ad-content div[style*="rgb(236, 253, 245)"]:not(#alafiyah-editorial-poster-canvas, #alafiyah-editorial-poster-canvas *, .mou-preview-body, .mou-preview-body *),
+.ad-shell.ad-dark .ad-content div[style*="#ecfdf5"]:not(#alafiyah-editorial-poster-canvas, #alafiyah-editorial-poster-canvas *, .mou-preview-body, .mou-preview-body *),
+.ad-shell.ad-dark .ad-content div[style*="rgb(240, 253, 244)"]:not(#alafiyah-editorial-poster-canvas, #alafiyah-editorial-poster-canvas *, .mou-preview-body, .mou-preview-body *),
+.ad-shell.ad-dark .ad-content div[style*="rgb(236, 253, 248)"]:not(#alafiyah-editorial-poster-canvas, #alafiyah-editorial-poster-canvas *, .mou-preview-body, .mou-preview-body *) {
+  background: rgba(20, 184, 166, 0.14) !important;
+  border-color: rgba(45, 212, 191, 0.32) !important;
+  color: #ccfbf1 !important;
+}
+
+.ad-shell.ad-dark .ad-content div[style*="rgb(255, 241, 242)"]:not(#alafiyah-editorial-poster-canvas, #alafiyah-editorial-poster-canvas *, .mou-preview-body, .mou-preview-body *),
+.ad-shell.ad-dark .ad-content div[style*="#fff1f2"]:not(#alafiyah-editorial-poster-canvas, #alafiyah-editorial-poster-canvas *, .mou-preview-body, .mou-preview-body *),
+.ad-shell.ad-dark .ad-content div[style*="rgb(254, 242, 242)"]:not(#alafiyah-editorial-poster-canvas, #alafiyah-editorial-poster-canvas *, .mou-preview-body, .mou-preview-body *),
+.ad-shell.ad-dark .ad-content div[style*="#fef2f2"]:not(#alafiyah-editorial-poster-canvas, #alafiyah-editorial-poster-canvas *, .mou-preview-body, .mou-preview-body *),
+.ad-shell.ad-dark .ad-content div[style*="rgb(255, 250, 251)"]:not(#alafiyah-editorial-poster-canvas, #alafiyah-editorial-poster-canvas *, .mou-preview-body, .mou-preview-body *) {
+  background: rgba(244, 63, 94, 0.14) !important;
+  border-color: rgba(251, 113, 133, 0.32) !important;
+  color: #ffe4e6 !important;
+}
+
+.ad-shell.ad-dark .ad-content div[style*="rgb(239, 246, 255)"]:not(#alafiyah-editorial-poster-canvas, #alafiyah-editorial-poster-canvas *, .mou-preview-body, .mou-preview-body *),
+.ad-shell.ad-dark .ad-content div[style*="#eff6ff"]:not(#alafiyah-editorial-poster-canvas, #alafiyah-editorial-poster-canvas *, .mou-preview-body, .mou-preview-body *),
+.ad-shell.ad-dark .ad-content div[style*="rgb(238, 245, 252)"]:not(#alafiyah-editorial-poster-canvas, #alafiyah-editorial-poster-canvas *, .mou-preview-body, .mou-preview-body *) {
+  background: rgba(59, 130, 246, 0.16) !important;
+  border-color: rgba(96, 165, 250, 0.34) !important;
+  color: #dbeafe !important;
+}
+
+.ad-shell.ad-dark .ad-content div[style*="rgb(255, 251, 235)"]:not(#alafiyah-editorial-poster-canvas, #alafiyah-editorial-poster-canvas *, .mou-preview-body, .mou-preview-body *),
+.ad-shell.ad-dark .ad-content div[style*="#fffbeb"]:not(#alafiyah-editorial-poster-canvas, #alafiyah-editorial-poster-canvas *, .mou-preview-body, .mou-preview-body *) {
+  background: rgba(245, 158, 11, 0.16) !important;
+  border-color: rgba(251, 191, 36, 0.35) !important;
+  color: #fef3c7 !important;
+}
+
+/* Inline White / Light Icon Buttons Inside Tables (Edit / Opt-Out / Card) */
+.ad-shell.ad-dark .ad-content button[style*="background: rgb(255, 255, 255)"]:not(#alafiyah-editorial-poster-canvas *, .mou-preview-body *),
+.ad-shell.ad-dark .ad-content button[style*="background: #fff"]:not(#alafiyah-editorial-poster-canvas *, .mou-preview-body *),
+.ad-shell.ad-dark .ad-content button[style*="background: rgb(241, 245, 249)"]:not(#alafiyah-editorial-poster-canvas *, .mou-preview-body *),
+.ad-shell.ad-dark .ad-content button[style*="background: #f1f5f9"]:not(#alafiyah-editorial-poster-canvas *, .mou-preview-body *),
+.ad-shell.ad-dark .ad-content button[style*="background: rgb(248, 250, 252)"]:not(#alafiyah-editorial-poster-canvas *, .mou-preview-body *) {
+  background: #17253b !important;
+  border-color: #2c4060 !important;
+  color: #e2e8f0 !important;
+}
+
+.ad-shell.ad-dark .ad-content button[style*="background: rgb(240, 250, 249)"],
+.ad-shell.ad-dark .ad-content button[style*="background: rgb(240, 253, 250)"] {
+  background: rgba(20, 184, 166, 0.16) !important;
+  border-color: rgba(45, 212, 191, 0.4) !important;
+  color: #5eead4 !important;
+}
+
+.ad-shell.ad-dark .ad-content button[style*="background: rgb(255, 241, 242)"],
+.ad-shell.ad-dark .ad-content button[style*="background: rgb(254, 242, 242)"] {
+  background: rgba(244, 63, 94, 0.16) !important;
+  border-color: rgba(251, 113, 133, 0.4) !important;
+  color: #fda4af !important;
+}
+
+/* Inline Dark Text Remapping for High Contrast in Dark Mode (Excludes Poster & MoU Print Canvases) */
+.ad-shell.ad-dark .ad-content [style*="color: rgb(15, 23, 42)"]:not(#alafiyah-editorial-poster-canvas, #alafiyah-editorial-poster-canvas *, .mou-preview-body, .mou-preview-body *),
+.ad-shell.ad-dark .ad-content [style*="color: rgb(17, 24, 39)"]:not(#alafiyah-editorial-poster-canvas, #alafiyah-editorial-poster-canvas *, .mou-preview-body, .mou-preview-body *),
+.ad-shell.ad-dark .ad-content [style*="color: rgb(30, 41, 59)"]:not(#alafiyah-editorial-poster-canvas, #alafiyah-editorial-poster-canvas *, .mou-preview-body, .mou-preview-body *),
+.ad-shell.ad-dark .ad-content [style*="color: rgb(30, 41, 55)"]:not(#alafiyah-editorial-poster-canvas, #alafiyah-editorial-poster-canvas *, .mou-preview-body, .mou-preview-body *),
+.ad-shell.ad-dark .ad-content [style*="color: rgb(31, 41, 55)"]:not(#alafiyah-editorial-poster-canvas, #alafiyah-editorial-poster-canvas *, .mou-preview-body, .mou-preview-body *),
+.ad-shell.ad-dark .ad-content [style*="color: rgb(37, 54, 74)"]:not(#alafiyah-editorial-poster-canvas, #alafiyah-editorial-poster-canvas *, .mou-preview-body, .mou-preview-body *) {
+  color: #f8fafc !important;
+}
+
+.ad-shell.ad-dark .ad-content [style*="color: rgb(51, 65, 85)"]:not(#alafiyah-editorial-poster-canvas, #alafiyah-editorial-poster-canvas *, .mou-preview-body, .mou-preview-body *),
+.ad-shell.ad-dark .ad-content [style*="color: rgb(55, 65, 81)"]:not(#alafiyah-editorial-poster-canvas, #alafiyah-editorial-poster-canvas *, .mou-preview-body, .mou-preview-body *),
+.ad-shell.ad-dark .ad-content [style*="color: rgb(74, 93, 115)"]:not(#alafiyah-editorial-poster-canvas, #alafiyah-editorial-poster-canvas *, .mou-preview-body, .mou-preview-body *) {
+  color: #cbd5e1 !important;
+}
+
+.ad-shell.ad-dark .ad-content [style*="color: rgb(71, 85, 105)"]:not(#alafiyah-editorial-poster-canvas, #alafiyah-editorial-poster-canvas *, .mou-preview-body, .mou-preview-body *),
+.ad-shell.ad-dark .ad-content [style*="color: rgb(75, 85, 99)"]:not(#alafiyah-editorial-poster-canvas, #alafiyah-editorial-poster-canvas *, .mou-preview-body, .mou-preview-body *),
+.ad-shell.ad-dark .ad-content [style*="color: rgb(100, 116, 139)"]:not(#alafiyah-editorial-poster-canvas, #alafiyah-editorial-poster-canvas *, .mou-preview-body, .mou-preview-body *) {
+  color: #a8b8cc !important;
+}
+
+.ad-shell.ad-dark .ad-content [style*="color: rgb(15, 48, 87)"]:not(#alafiyah-editorial-poster-canvas, #alafiyah-editorial-poster-canvas *, .mou-preview-body, .mou-preview-body *),
+.ad-shell.ad-dark .ad-content [style*="color: rgb(18, 54, 106)"]:not(#alafiyah-editorial-poster-canvas, #alafiyah-editorial-poster-canvas *, .mou-preview-body, .mou-preview-body *),
+.ad-shell.ad-dark .ad-content [style*="color: rgb(28, 95, 168)"]:not(#alafiyah-editorial-poster-canvas, #alafiyah-editorial-poster-canvas *, .mou-preview-body, .mou-preview-body *),
+.ad-shell.ad-dark .ad-content [style*="color: rgb(30, 64, 175)"]:not(#alafiyah-editorial-poster-canvas, #alafiyah-editorial-poster-canvas *, .mou-preview-body, .mou-preview-body *),
+.ad-shell.ad-dark .ad-content [style*="color: rgb(29, 78, 216)"]:not(#alafiyah-editorial-poster-canvas, #alafiyah-editorial-poster-canvas *, .mou-preview-body, .mou-preview-body *) {
+  color: #93c5fd !important;
+}
+
+.ad-shell.ad-dark .ad-content [style*="color: rgb(3, 105, 161)"]:not(#alafiyah-editorial-poster-canvas, #alafiyah-editorial-poster-canvas *, .mou-preview-body, .mou-preview-body *),
+.ad-shell.ad-dark .ad-content [style*="color: rgb(8, 145, 178)"]:not(#alafiyah-editorial-poster-canvas, #alafiyah-editorial-poster-canvas *, .mou-preview-body, .mou-preview-body *) {
+  color: #7dd3fc !important;
+}
+
+.ad-shell.ad-dark .ad-content [style*="color: rgb(13, 124, 115)"]:not(#alafiyah-editorial-poster-canvas, #alafiyah-editorial-poster-canvas *, .mou-preview-body, .mou-preview-body *),
+.ad-shell.ad-dark .ad-content [style*="color: rgb(15, 118, 110)"]:not(#alafiyah-editorial-poster-canvas, #alafiyah-editorial-poster-canvas *, .mou-preview-body, .mou-preview-body *),
+.ad-shell.ad-dark .ad-content [style*="color: rgb(13, 148, 136)"]:not(#alafiyah-editorial-poster-canvas, #alafiyah-editorial-poster-canvas *, .mou-preview-body, .mou-preview-body *) {
+  color: #5eead4 !important;
+}
+
+.ad-shell.ad-dark .ad-content [style*="color: rgb(136, 19, 55)"]:not(#alafiyah-editorial-poster-canvas, #alafiyah-editorial-poster-canvas *, .mou-preview-body, .mou-preview-body *),
+.ad-shell.ad-dark .ad-content [style*="color: rgb(159, 18, 57)"]:not(#alafiyah-editorial-poster-canvas, #alafiyah-editorial-poster-canvas *, .mou-preview-body, .mou-preview-body *),
+.ad-shell.ad-dark .ad-content [style*="color: rgb(190, 18, 60)"]:not(#alafiyah-editorial-poster-canvas, #alafiyah-editorial-poster-canvas *, .mou-preview-body, .mou-preview-body *) {
+  color: #fda4af !important;
+}
+
+.ad-shell.ad-dark .ad-content [style*="color: rgb(4, 120, 87)"]:not(#alafiyah-editorial-poster-canvas, #alafiyah-editorial-poster-canvas *, .mou-preview-body, .mou-preview-body *),
+.ad-shell.ad-dark .ad-content [style*="color: rgb(6, 95, 70)"]:not(#alafiyah-editorial-poster-canvas, #alafiyah-editorial-poster-canvas *, .mou-preview-body, .mou-preview-body *),
+.ad-shell.ad-dark .ad-content [style*="color: rgb(22, 101, 52)"]:not(#alafiyah-editorial-poster-canvas, #alafiyah-editorial-poster-canvas *, .mou-preview-body, .mou-preview-body *),
+.ad-shell.ad-dark .ad-content [style*="color: rgb(21, 128, 61)"]:not(#alafiyah-editorial-poster-canvas, #alafiyah-editorial-poster-canvas *, .mou-preview-body, .mou-preview-body *) {
+  color: #6ee7b7 !important;
+}
+
+.ad-shell.ad-dark .ad-content [style*="color: rgb(146, 64, 14)"]:not(#alafiyah-editorial-poster-canvas, #alafiyah-editorial-poster-canvas *, .mou-preview-body, .mou-preview-body *),
+.ad-shell.ad-dark .ad-content [style*="color: rgb(180, 83, 9)"]:not(#alafiyah-editorial-poster-canvas, #alafiyah-editorial-poster-canvas *, .mou-preview-body, .mou-preview-body *),
+.ad-shell.ad-dark .ad-content [style*="color: rgb(133, 77, 14)"]:not(#alafiyah-editorial-poster-canvas, #alafiyah-editorial-poster-canvas *, .mou-preview-body, .mou-preview-body *) {
+  color: #fcd34d !important;
+}
+
+.ad-shell.ad-dark .ad-content [style*="color: rgb(153, 27, 27)"]:not(#alafiyah-editorial-poster-canvas, #alafiyah-editorial-poster-canvas *, .mou-preview-body, .mou-preview-body *),
+.ad-shell.ad-dark .ad-content [style*="color: rgb(185, 28, 28)"]:not(#alafiyah-editorial-poster-canvas, #alafiyah-editorial-poster-canvas *, .mou-preview-body, .mou-preview-body *),
+.ad-shell.ad-dark .ad-content [style*="color: rgb(220, 38, 38)"]:not(#alafiyah-editorial-poster-canvas, #alafiyah-editorial-poster-canvas *, .mou-preview-body, .mou-preview-body *) {
+  color: #fca5a5 !important;
+}
+
+.ad-shell.ad-dark .ad-content [style*="color: rgb(109, 40, 217)"]:not(#alafiyah-editorial-poster-canvas, #alafiyah-editorial-poster-canvas *, .mou-preview-body, .mou-preview-body *),
+.ad-shell.ad-dark .ad-content [style*="color: rgb(124, 58, 237)"]:not(#alafiyah-editorial-poster-canvas, #alafiyah-editorial-poster-canvas *, .mou-preview-body, .mou-preview-body *) {
+  color: #c4b5fd !important;
+}
+
+/* Re-protect Solid Pastel Status Pills & Labels so Dark Text on Pastel Background stays Crisp! */
+.ad-shell.ad-dark .ad-content span[style*="background: rgb(220, 252, 231)"],
+.ad-shell.ad-dark .ad-content span[style*="background: rgb(254, 243, 199)"],
+.ad-shell.ad-dark .ad-content span[style*="background: rgb(254, 226, 226)"],
+.ad-shell.ad-dark .ad-content span[style*="background: rgb(219, 234, 254)"],
+.ad-shell.ad-dark .ad-content span[style*="background: rgb(224, 242, 254)"],
+.ad-shell.ad-dark .ad-content span[style*="background: rgb(239, 246, 255)"],
+.ad-shell.ad-dark .ad-content span[style*="background: rgb(237, 233, 254)"],
+.ad-shell.ad-dark .ad-content span[style*="background: rgb(243, 232, 255)"],
+.ad-shell.ad-dark .ad-content span[style*="background: rgb(254, 240, 138)"],
+.ad-shell.ad-dark .ad-content span[style*="background: rgb(226, 232, 240)"],
+.ad-shell.ad-dark .ad-content span[style*="background: rgb(243, 244, 246)"],
+.ad-shell.ad-dark .ad-content span[style*="background: rgb(229, 231, 235)"],
+.ad-shell.ad-dark .ad-content span[style*="background: rgb(240, 253, 244)"],
+.ad-shell.ad-dark .ad-content span[style*="background: rgb(236, 253, 248)"],
+.ad-shell.ad-dark .ad-content span[style*="background: rgb(238, 245, 252)"],
+.ad-shell.ad-dark .ad-content span[style*="background: rgb(255, 241, 242)"],
+.ad-shell.ad-dark .ad-content label[style*="background: rgb(239, 246, 255)"],
+.ad-shell.ad-dark .ad-content strong[style*="background: rgb(254, 240, 138)"] {
+  color: #0f172a !important;
+}
+
+/* Re-protect White Hero Action Buttons (.smc-btn-white / .bcm-btn-white) & Phone SMS Bubbles */
+.ad-shell.ad-dark .smc-btn-white {
+  background: #ffffff !important;
+  color: #0f3057 !important;
+}
+
+.ad-shell.ad-dark .bcm-btn-white {
+  background: #ffffff !important;
+  color: #881337 !important;
+}
+
+.ad-shell.ad-dark .smc-sms-bubble {
+  background: #e6f4f1 !important;
+  color: #0f172a !important;
+}
+
+.ad-shell.ad-dark .bcm-root div[style*="border-radius: 14px 14px 14px 4px"] {
+  background: #ffe4e6 !important;
+  color: #0f172a !important;
+}
+
+.ad-shell.ad-dark .ad-content table:not(#alafiyah-editorial-poster-canvas *, .mou-preview-body *) thead tr {
+  background: #17253b !important;
+  color: #cbd5e1 !important;
+  border-color: #253652 !important;
+}
+
+.ad-shell.ad-dark .ad-content table:not(#alafiyah-editorial-poster-canvas *, .mou-preview-body *) tbody tr {
+  border-color: #1a2840 !important;
+}
+
+.ad-shell.ad-dark .ad-content table:not(#alafiyah-editorial-poster-canvas *, .mou-preview-body *) td,
+.ad-shell.ad-dark .ad-content table:not(#alafiyah-editorial-poster-canvas *, .mou-preview-body *) th {
+  color: #e2e8f0;
+}
+
+.ad-shell.ad-dark .ad-content a[href^="tel:"]:not(#alafiyah-editorial-poster-canvas *, .mou-preview-body *),
+.ad-shell.ad-dark .ad-content a[href^="mailto:"]:not(#alafiyah-editorial-poster-canvas *, .mou-preview-body *) {
+  color: #5eead4 !important;
+}
+
+.ad-shell.ad-dark .recharts-text,
+.ad-shell.ad-dark .recharts-cartesian-axis-tick-value {
+  fill: #cbd5e1 !important;
+}
+
+.ad-shell.ad-dark .recharts-cartesian-grid line {
+  stroke: #24344d !important;
+}
+
+.ad-shell.ad-dark .recharts-default-tooltip {
+  background: #111c2f !important;
+  border-color: #334155 !important;
+  color: #f8fafc !important;
+}
+
+/* ---------- Responsive Mobile Layout ---------- */
+@media (max-width: 960px) {
+  .ad-sidebar {
+    display: none;
+  }
+  .ad-mobile-menu-btn {
+    display: inline-flex;
+  }
+  .ad-topbar {
+    padding: 0 12px;
+    height: 56px;
+  }
+  .ad-quick-search-wrap,
+  .ad-page-crumb,
+  .ad-cta-label-desktop {
+    display: none;
+  }
+  .ad-content {
+    padding: 12px 10px 96px;
+  }
+  .ad-mobile-quickstrip {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    background: var(--ad-surface);
+    border-bottom: 1px solid var(--ad-border);
+    padding: 8px 12px;
+  }
+  .ad-mobile-quickstrip::-webkit-scrollbar {
+    display: none;
+  }
+  .ad-mob-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--ad-border);
+    background: var(--ad-surface-2);
+    color: var(--ad-text-2);
+    font-size: 12.5px;
+    font-weight: 700;
+    font-family: inherit;
+    white-space: nowrap;
+    flex-shrink: 0;
+    cursor: pointer;
+  }
+  .ad-mob-pill.active {
+    background: var(--ad-teal-bg);
+    color: var(--ad-teal);
+    border-color: var(--ad-teal-bar);
+  }
+  .ad-mob-pill.active.is-blood {
+    background: var(--ad-crimson-bg);
+    color: var(--ad-crimson);
+    border-color: var(--ad-crimson);
+  }
+}

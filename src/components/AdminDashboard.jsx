@@ -6,7 +6,37 @@ import { useHospital } from '../context/HospitalContext';
 import { useAuth } from '../context/AuthContext';
 import { usePermission } from '../context/PermissionContext';
 import { db, updateDoc, doc, collection, getDocs, getDoc, onSnapshot, query, where } from '../firebase';
-import { RefreshCw, Shield, FileText, Search, FileSignature, UserCheck, BarChart3, Bot, Star, FlaskConical, Megaphone, Image, Settings, ChevronDown, MessageSquare, Droplets } from 'lucide-react';
+import {
+  Shield,
+  Search,
+  UserCheck,
+  BarChart3,
+  Bot,
+  Star,
+  FlaskConical,
+  Megaphone,
+  Image,
+  MessageSquare,
+  Droplets,
+  LayoutDashboard,
+  ClipboardList,
+  Sliders,
+  TrendingUp,
+  Bell,
+  MapPin,
+  Monitor,
+  Activity,
+  Archive,
+  Sun,
+  Moon,
+  Menu,
+  X,
+  PanelLeftClose,
+  PanelLeftOpen,
+  CalendarPlus,
+  Sparkles,
+} from 'lucide-react';
+import './admin/adminShell.css';
 import {
   updateAppointmentStatus,
   archiveAppointment,
@@ -115,7 +145,7 @@ function AdminPanel({ users = [], onApprove, onSetRole, onDeleteUser }) {
           placeholder="নাম / ইমেইল / রোল / ডেসিগনেশন সার্চ..."
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
-          style={{ border: 'none', background: 'transparent', outline: 'none', padding: '8px 10px', fontSize: '13.5px', width: '100%', fontFamily: 'inherit' }}
+          style={{ border: 'none', background: 'transparent', color: '#0f172a', outline: 'none', padding: '8px 10px', fontSize: '13.5px', width: '100%', fontFamily: 'inherit' }}
         />
       </div>
 
@@ -158,7 +188,7 @@ function AdminPanel({ users = [], onApprove, onSetRole, onDeleteUser }) {
                     <select
                       value={u.role || 'pending'}
                       onChange={(e) => onSetRole(u.id, e.target.value)}
-                      style={{ padding: '6px 10px', borderRadius: '8px', border: '1px solid #e2e6ee', fontSize: '13px', background: '#fff', fontFamily: 'inherit', cursor: 'pointer' }}
+                      style={{ padding: '6px 10px', borderRadius: '8px', border: '1px solid #e2e6ee', fontSize: '13px', background: '#fff', color: '#0f172a', fontFamily: 'inherit', cursor: 'pointer' }}
                     >
                       <option value="pending">পেন্ডিং</option>
                       <option value="admin">অ্যাডমিন</option>
@@ -225,7 +255,23 @@ export default function AdminDashboard({ user: propUser }) {
   const [error, setError] = useState(null);
   const [tab, setTab] = useState('overview');
   const [showArchived, setShowArchived] = useState(false);
-  const [moreSettingsOpen, setMoreSettingsOpen] = useState(false);
+  const [darkMode, setDarkMode] = useState(() => {
+    try {
+      return localStorage.getItem('alafiyah_admin_theme') === 'dark';
+    } catch {
+      return false;
+    }
+  });
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem('alafiyah_admin_sidebar_collapsed') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const [quickJumpTerm, setQuickJumpTerm] = useState('');
+  const [quickJumpOpen, setQuickJumpOpen] = useState(false);
   const [marketingTeam, setMarketingTeam] = useState([]);
   const [startDate, setStartDate] = useState('2020-01-01');
   const [endDate, setEndDate] = useState('2030-12-31');
@@ -676,6 +722,221 @@ export default function AdminDashboard({ user: propUser }) {
     });
   }, [activityLogs, startDate, endDate, logUserFilter, logModuleFilter, logActionFilter]);
 
+  const pendingBookingsCount = useMemo(
+    () => activeAppointments.filter((a) => !a.status || a.status === 'pending').length,
+    [activeAppointments]
+  );
+
+  const toggleDarkMode = () => {
+    setDarkMode((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('alafiyah_admin_theme', next ? 'dark' : 'light');
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  };
+
+  const toggleSidebarCollapse = () => {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('alafiyah_admin_sidebar_collapsed', next ? '1' : '0');
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  };
+
+  const navGroups = useMemo(() => {
+    const groups = [
+      {
+        id: 'ops',
+        title: 'দৈনন্দিন অপারেশন',
+        items: [
+          can('dashboard.view') && { id: 'overview', label: 'পরিসংখ্যান', icon: LayoutDashboard },
+          can('booking.view') && {
+            id: 'appointments',
+            label: 'বুকিং লিস্ট',
+            icon: ClipboardList,
+            badge: pendingBookingsCount > 0 ? pendingBookingsCount : null,
+            badgeTone: 'amber',
+          },
+          can('booking.view') && { id: 'queue', label: 'Queue Control', icon: Sliders },
+          can('dashboard.view') && {
+            id: 'diagnostics',
+            label: 'ডায়াগনস্টিক',
+            icon: FlaskConical,
+            badge: pendingDiagnosticRequests > 0 ? pendingDiagnosticRequests : null,
+            badgeTone: 'danger',
+          },
+        ].filter(Boolean),
+      },
+      {
+        id: 'growth',
+        title: 'ক্যাম্পেইন ও গ্রোথ',
+        items: [
+          can('dashboard.view') && { id: 'sms_marketing', label: 'SMS মার্কেটিং', icon: MessageSquare },
+          can('dashboard.view') && { id: 'blood_camp', label: 'ব্লাড ক্যাম্প', icon: Droplets, isBlood: true },
+          can('dashboard.view') && { id: 'poster_studio', label: 'পোস্টার স্টুডিও', icon: Image },
+          can('marketing_report.view') && { id: 'marketing', label: 'মার্কেটিং রিপোর্ট', icon: TrendingUp },
+        ].filter(Boolean),
+      },
+      {
+        id: 'content',
+        title: 'কন্টেন্ট ও রোগী',
+        items: [
+          can('dashboard.view') && { id: 'blog', label: 'ব্লগ ও নোটিশ', icon: Megaphone },
+          can('dashboard.view') && {
+            id: 'reviews',
+            label: 'রিভিউ',
+            icon: Star,
+            badge: pendingReviews > 0 ? pendingReviews : null,
+            badgeTone: 'danger',
+          },
+          can('dashboard.view') && { id: 'promo', label: 'Promo নোটিফিকেশন', icon: Bell },
+          (user?.role === 'admin' || user?.role === 'sub-admin') && {
+            id: 'profile_requests',
+            label: 'Profile Requests',
+            icon: UserCheck,
+            badge: pendingProfileRequests > 0 ? pendingProfileRequests : null,
+            badgeTone: 'danger',
+          },
+        ].filter(Boolean),
+      },
+      {
+        id: 'system',
+        title: 'সিস্টেম ও সেটিংস',
+        items: [
+          can('dashboard.view') && { id: 'analytics', label: 'Analytics', icon: BarChart3 },
+          { id: 'chatbot_analytics', label: 'চ্যাটবট অ্যানালিটিক্স', icon: Bot },
+          { id: 'train_chatbot', label: 'চ্যাটবট ট্রেইনিং', icon: Sparkles, to: '/admin/train-chatbot' },
+          can('location.view') && { id: 'locations', label: 'লোকেশন ম্যানেজার', icon: MapPin },
+          can('display.view') && { id: 'display', label: 'ডিসপ্লে সেটিংস', icon: Monitor },
+          can('user.view') && { id: 'user_access', label: 'User Access', icon: Shield },
+          can('activity_log.view') && { id: 'logs', label: 'Activity Log', icon: Activity },
+          can('archive.view') && {
+            id: 'archived',
+            label: 'Archived বুকিং',
+            icon: Archive,
+            badge: archivedAppointments.length > 0 ? archivedAppointments.length : null,
+            badgeTone: 'neutral',
+          },
+        ].filter(Boolean),
+      },
+    ];
+    return groups.filter((g) => g.items.length > 0);
+  }, [
+    can,
+    user?.role,
+    pendingBookingsCount,
+    pendingDiagnosticRequests,
+    pendingReviews,
+    pendingProfileRequests,
+    archivedAppointments.length,
+  ]);
+
+  const flatNavItems = useMemo(
+    () => navGroups.flatMap((g) => g.items.map((it) => ({ ...it, groupTitle: g.title }))),
+    [navGroups]
+  );
+
+  const activeNavKey = showArchived ? 'archived' : tab;
+  const activeNavMeta = useMemo(
+    () => flatNavItems.find((it) => it.id === activeNavKey) || { label: 'অ্যাডমিন ড্যাশবোর্ড', groupTitle: 'আল-আফিয়াহ হসপিটাল' },
+    [flatNavItems, activeNavKey]
+  );
+
+  const quickJumpMatches = useMemo(() => {
+    const q = quickJumpTerm.trim().toLowerCase();
+    if (!q) return flatNavItems.slice(0, 8);
+    return flatNavItems.filter(
+      (it) => it.label.toLowerCase().includes(q) || it.groupTitle.toLowerCase().includes(q)
+    );
+  }, [flatNavItems, quickJumpTerm]);
+
+  const handleSelectNav = (itemId) => {
+    setMobileDrawerOpen(false);
+    setQuickJumpOpen(false);
+    setQuickJumpTerm('');
+    if (itemId === 'archived') {
+      setShowArchived(true);
+      setTab('appointments');
+    } else {
+      setShowArchived(false);
+      setTab(itemId);
+    }
+  };
+
+  const userInitials = useMemo(() => {
+    const raw = (user?.name || user?.displayName || user?.email || 'AD').trim();
+    const parts = raw.split(/\s+/).filter(Boolean);
+    if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+    return raw.slice(0, 2).toUpperCase();
+  }, [user]);
+
+  const mobileQuickItems = useMemo(() => {
+    const preferred = ['overview', 'appointments', 'sms_marketing', 'blood_camp', 'diagnostics', 'queue', 'poster_studio'];
+    return preferred
+      .map((id) => flatNavItems.find((it) => it.id === id))
+      .filter(Boolean);
+  }, [flatNavItems]);
+
+  const renderSidebarNavItems = (isCollapsedView) => (
+    <div className="ad-sidebar-nav">
+      {navGroups.map((group) => (
+        <div key={group.id} className="ad-nav-group">
+          {!isCollapsedView && <div className="ad-nav-group-title">{group.title}</div>}
+          {group.items.map((item) => {
+            const Icon = item.icon;
+            const isActive = activeNavKey === item.id;
+            const cls = `ad-nav-item ${isActive ? 'active' : ''} ${item.isBlood ? 'is-blood' : ''}`;
+
+            if (item.to) {
+              return (
+                <Link
+                  key={item.id}
+                  to={item.to}
+                  title={item.label}
+                  className={cls}
+                  onClick={() => setMobileDrawerOpen(false)}
+                >
+                  <span className="ad-nav-left">
+                    <Icon size={17} />
+                    {!isCollapsedView && <span className="ad-nav-label">{item.label}</span>}
+                  </span>
+                </Link>
+              );
+            }
+
+            return (
+              <button
+                key={item.id}
+                type="button"
+                title={item.label}
+                className={cls}
+                onClick={() => handleSelectNav(item.id)}
+              >
+                <span className="ad-nav-left">
+                  <Icon size={17} />
+                  {!isCollapsedView && <span className="ad-nav-label">{item.label}</span>}
+                </span>
+                {!isCollapsedView && item.badge !== null && item.badge !== undefined && (
+                  <span className={`ad-nav-badge ${item.badgeTone || 'neutral'}`}>
+                    {item.badge}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      ))}
+    </div>
+  );
+
   if (loading) return <OverviewSkeleton />;
 
   if (error) {
@@ -707,534 +968,215 @@ export default function AdminDashboard({ user: propUser }) {
   }
 
   return (
-    <div className="admin-dash-root" style={{ padding: '20px', width: '100%', boxSizing: 'border-box', background: '#f9fafb', color: '#1f2937' }}>
-      <style>{`
-        .admin-dash-tabs::-webkit-scrollbar { display: none; }
-        @media (max-width: 768px) {
-          .admin-dash-root { padding: 12px 10px 92px !important; }
-          .admin-dash-header { flex-direction: column !important; align-items: stretch !important; gap: 10px !important; margin-bottom: 14px !important; }
-          .admin-dash-header h2 { font-size: 18px !important; margin: 0 !important; }
-          .admin-dash-tabs {
-            flex-wrap: nowrap !important;
-            overflow-x: auto !important;
-            -webkit-overflow-scrolling: touch;
-            scrollbar-width: none;
-            padding: 2px 0 6px !important;
-            gap: 7px !important;
-            width: 100%;
-          }
-          .admin-dash-tabs > button {
-            flex-shrink: 0 !important;
-            white-space: nowrap !important;
-            padding: 7px 13px !important;
-            font-size: 13px !important;
-            border-radius: 999px !important;
-          }
-        }
-      `}</style>
-      <div className="admin-dash-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: moreSettingsOpen ? '10px' : '20px', flexWrap: 'wrap', gap: '10px' }}>
-        <h2>অ্যাডমিন ড্যাশবোর্ড</h2>
-        <div className="admin-dash-tabs" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
+    <div className={`ad-shell ${darkMode ? 'ad-dark' : ''}`} data-theme={darkMode ? 'dark' : 'light'}>
+      {/* ✅ Desktop Clean Teal Accent Sidebar (Collapsible) */}
+      <aside className={`ad-sidebar ${sidebarCollapsed ? 'collapsed' : ''}`} aria-label="অ্যাডমিন নেভিগেশন">
+        <div className="ad-sidebar-head">
+          <div className="ad-brand">
+            <div className="ad-brand-badge">আ</div>
+            {!sidebarCollapsed && (
+              <div style={{ minWidth: 0 }}>
+                <div className="ad-brand-title">আল-আফিয়াহ হসপিটাল</div>
+                <div className="ad-brand-sub">অ্যাডমিন প্যানেল</div>
+              </div>
+            )}
+          </div>
+          <button
+            type="button"
+            className="ad-collapse-btn"
+            onClick={toggleSidebarCollapse}
+            title={sidebarCollapsed ? 'সাইডবার বড় করুন' : 'সাইডবার ছোট করুন'}
+          >
+            {sidebarCollapsed ? <PanelLeftOpen size={15} /> : <PanelLeftClose size={15} />}
+          </button>
+        </div>
 
-          {can('dashboard.view') && (
-            <button
-              onClick={() => { setShowArchived(false); setMoreSettingsOpen(false); setTab('overview'); }}
-              style={{
-                padding: '8px 15px',
-                background: tab === 'overview' && !showArchived ? '#1c5fa8' : '#ffffff',
-                color: tab === 'overview' && !showArchived ? '#ffffff' : '#333333',
-                border: '1px solid #e2e8f0',
-                borderRadius: '6px',
-                cursor: 'pointer',
-                fontWeight: '600',
-              }}
-            >
-              পরিসংখ্যান
-            </button>
-          )}
+        {renderSidebarNavItems(sidebarCollapsed)}
 
-          {can('booking.view') && (
-            <button
-              onClick={() => { setShowArchived(false); setMoreSettingsOpen(false); setTab('appointments'); }}
-              style={{
-                padding: '8px 15px',
-                background: tab === 'appointments' && !showArchived ? '#1c5fa8' : '#ffffff',
-                color: tab === 'appointments' && !showArchived ? '#ffffff' : '#333333',
-                border: '1px solid #e2e8f0',
-                borderRadius: '6px',
-                cursor: 'pointer',
-                fontWeight: '600',
-              }}
-            >
-              বুকিং লিস্ট
-            </button>
-          )}
+        {!sidebarCollapsed && (
+          <div className="ad-sidebar-foot">
+            <div className="ad-avatar">{userInitials}</div>
+            <div style={{ minWidth: 0, flex: 1 }}>
+              <div className="ad-user-name">{user?.name || user?.displayName || user?.email || 'Admin'}</div>
+              <div className="ad-user-role">● {user?.role || 'staff'}</div>
+            </div>
+          </div>
+        )}
+      </aside>
 
-          {can('booking.view') && (
-            <button
-              onClick={() => { setShowArchived(false); setMoreSettingsOpen(false); setTab('queue'); }}
-              style={{
-                padding: '8px 15px',
-                background: tab === 'queue' ? '#1c5fa8' : '#ffffff',
-                color: tab === 'queue' ? '#ffffff' : '#333333',
-                border: '1px solid #e2e8f0',
-                borderRadius: '6px',
-                cursor: 'pointer',
-                fontWeight: '600',
-              }}
-            >
-              🎛️ Queue Control
-            </button>
-          )}
-
-          {can('dashboard.view') && (
-            <button
-              onClick={() => { setShowArchived(false); setMoreSettingsOpen(false); setTab('diagnostics'); }}
-              style={{
-                padding: '8px 15px',
-                background: tab === 'diagnostics' ? '#0d9488' : '#ffffff',
-                color: tab === 'diagnostics' ? '#ffffff' : '#333333',
-                border: '1px solid #e2e8f0',
-                borderRadius: '6px',
-                cursor: 'pointer',
-                fontWeight: '600',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-              }}
-            >
-              <FlaskConical size={14} /> ডায়াগনস্টিক
-              {pendingDiagnosticRequests > 0 && (
-                <span style={{
-                  background: '#dc2626',
-                  color: '#fff',
-                  fontSize: '11px',
-                  fontWeight: 700,
-                  padding: '1px 7px',
-                  borderRadius: '999px',
-                }}>
-                  {pendingDiagnosticRequests}
-                </span>
-              )}
-            </button>
-          )}
-
-          {can('dashboard.view') && (
-            <button
-              onClick={() => { setShowArchived(false); setMoreSettingsOpen(false); setTab('blog'); }}
-              style={{
-                padding: '8px 15px',
-                background: tab === 'blog' ? '#0d9488' : '#ffffff',
-                color: tab === 'blog' ? '#ffffff' : '#333333',
-                border: '1px solid #e2e8f0',
-                borderRadius: '6px',
-                cursor: 'pointer',
-                fontWeight: '600',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-              }}
-            >
-              <Megaphone size={14} /> ব্লগ ও নোটিশ
-            </button>
-          )}
-
-          {can('dashboard.view') && (
-            <button
-              onClick={() => { setShowArchived(false); setMoreSettingsOpen(false); setTab('sms_marketing'); }}
-              style={{
-                padding: '8px 15px',
-                background: tab === 'sms_marketing' ? '#0d7c73' : '#ffffff',
-                color: tab === 'sms_marketing' ? '#ffffff' : '#333333',
-                border: '1px solid #e2e8f0',
-                borderRadius: '6px',
-                cursor: 'pointer',
-                fontWeight: '600',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-              }}
-            >
-              <MessageSquare size={14} /> SMS মার্কেটিং
-            </button>
-          )}
-
-          {can('dashboard.view') && (
-            <button
-              onClick={() => { setShowArchived(false); setMoreSettingsOpen(false); setTab('blood_camp'); }}
-              style={{
-                padding: '8px 15px',
-                background: tab === 'blood_camp' ? '#be123c' : '#ffffff',
-                color: tab === 'blood_camp' ? '#ffffff' : '#333333',
-                border: '1px solid #fecdd3',
-                borderRadius: '6px',
-                cursor: 'pointer',
-                fontWeight: '600',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-              }}
-            >
-              <Droplets size={14} /> ব্লাড ক্যাম্প
-            </button>
-          )}
-
-          {can('dashboard.view') && (
-            <button
-              onClick={() => { setShowArchived(false); setMoreSettingsOpen(false); setTab('poster_studio'); }}
-              style={{
-                padding: '8px 15px',
-                background: tab === 'poster_studio' ? '#12366A' : '#ffffff',
-                color: tab === 'poster_studio' ? '#ffffff' : '#333333',
-                border: '1px solid #e2e8f0',
-                borderRadius: '6px',
-                cursor: 'pointer',
-                fontWeight: '600',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-              }}
-            >
-              <Image size={14} /> পোস্টার স্টুডিও
-            </button>
-          )}
-
-          {can('dashboard.view') && (
-            <button
-              onClick={() => { setShowArchived(false); setMoreSettingsOpen(false); setTab('reviews'); }}
-              style={{
-                padding: '8px 15px',
-                background: tab === 'reviews' ? '#1c5fa8' : '#ffffff',
-                color: tab === 'reviews' ? '#ffffff' : '#333333',
-                border: '1px solid #e2e8f0',
-                borderRadius: '6px',
-                cursor: 'pointer',
-                fontWeight: '600',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-              }}
-            >
-              <Star size={14} /> রিভিউ
-              {pendingReviews > 0 && (
-                <span style={{
-                  background: '#dc2626',
-                  color: '#fff',
-                  fontSize: '11px',
-                  fontWeight: 700,
-                  padding: '1px 7px',
-                  borderRadius: '999px',
-                }}>
-                  {pendingReviews}
-                </span>
-              )}
-            </button>
-          )}
-
-          {can('marketing_report.view') && (
-            <button
-              onClick={() => { setShowArchived(false); setMoreSettingsOpen(false); setTab('marketing'); }}
-              style={{
-                padding: '8px 15px',
-                background: tab === 'marketing' ? '#1c5fa8' : '#ffffff',
-                color: tab === 'marketing' ? '#ffffff' : '#333333',
-                border: '1px solid #e2e8f0',
-                borderRadius: '6px',
-                cursor: 'pointer',
-                fontWeight: '600',
-              }}
-            >
-              মার্কেটিং রিপোর্ট
-            </button>
-          )}
-
-          {/* ✅ আরও সেটিংস (More Settings) — কম ব্যবহৃত ট্যাবগুলো এক জায়গায় পরিষ্কারভাবে রাখা হয়েছে */}
-          {(() => {
-            const moreActiveLabels = {
-              analytics: 'Analytics',
-              chatbot_analytics: 'চ্যাটবট অ্যানালিটিক্স',
-              promo: 'Promo',
-              profile_requests: 'Profile Requests',
-              display: 'ডিসপ্লে সেটিংস',
-              locations: 'লোকেশন ম্যানেজার',
-              logs: 'Activity Log',
-              user_access: 'User Access',
-            };
-            const isMoreTabActive = showArchived || Boolean(moreActiveLabels[tab]);
-            const activeSubLabel = showArchived ? 'Archived' : moreActiveLabels[tab];
-            return (
+      {/* ✅ Mobile Slide-Over Drawer */}
+      {mobileDrawerOpen && (
+        <div className="ad-drawer-backdrop" onClick={() => setMobileDrawerOpen(false)}>
+          <div className="ad-drawer-panel" onClick={(e) => e.stopPropagation()}>
+            <div className="ad-sidebar-head">
+              <div className="ad-brand">
+                <div className="ad-brand-badge">আ</div>
+                <div>
+                  <div className="ad-brand-title">আল-আফিয়াহ হসপিটাল</div>
+                  <div className="ad-brand-sub">অ্যাডমিন মেন্যু</div>
+                </div>
+              </div>
               <button
                 type="button"
-                aria-expanded={moreSettingsOpen}
-                onClick={() => setMoreSettingsOpen((prev) => !prev)}
-                style={{
-                  padding: '8px 15px',
-                  background: isMoreTabActive || moreSettingsOpen ? '#0f172a' : '#f8fafc',
-                  color: isMoreTabActive || moreSettingsOpen ? '#ffffff' : '#1e293b',
-                  border: '1px solid #cbd5e1',
-                  borderRadius: '6px',
-                  cursor: 'pointer',
-                  fontWeight: '700',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                }}
+                className="ad-collapse-btn"
+                onClick={() => setMobileDrawerOpen(false)}
+                aria-label="মেন্যু বন্ধ করুন"
               >
-                <Settings size={14} />
-                <span>{activeSubLabel ? `আরও: ${activeSubLabel}` : 'আরও সেটিংস'}</span>
-                {pendingProfileRequests > 0 && (
-                  <span style={{
-                    background: '#dc2626',
-                    color: '#fff',
-                    fontSize: '11px',
-                    fontWeight: 700,
-                    padding: '1px 6px',
-                    borderRadius: '999px',
-                  }}>
-                    {pendingProfileRequests}
-                  </span>
-                )}
-                <ChevronDown
-                  size={14}
-                  style={{
-                    transform: moreSettingsOpen ? 'rotate(180deg)' : 'none',
-                    transition: 'transform 0.16s ease',
-                  }}
-                />
+                <X size={16} />
               </button>
-            );
-          })()}
-        </div>
-      </div>
+            </div>
 
-      {/* ✅ Collapsible "আরও সেটিংস" Tray (Zero horizontal overflow clipping on mobile or desktop) */}
-      {moreSettingsOpen && (
-        <div
-          style={{
-            background: '#ffffff',
-            border: '1px solid #cbd5e1',
-            borderRadius: '12px',
-            padding: '14px 16px',
-            marginBottom: '18px',
-            boxShadow: '0 10px 28px -12px rgba(15, 23, 42, 0.18)',
-          }}
-        >
-          <div style={{ fontSize: '12px', fontWeight: '700', color: '#64748b', marginBottom: '10px' }}>
-            আরও সেটিংস ও অ্যাডভান্সড টুলস
-          </div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
-            {can('dashboard.view') && (
+            {renderSidebarNavItems(false)}
+
+            <div className="ad-sidebar-foot" style={{ justifyContent: 'space-between' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 9, minWidth: 0 }}>
+                <div className="ad-avatar">{userInitials}</div>
+                <div style={{ minWidth: 0 }}>
+                  <div className="ad-user-name">{user?.name || user?.email || 'Admin'}</div>
+                  <div className="ad-user-role">● {user?.role || 'staff'}</div>
+                </div>
+              </div>
               <button
-                onClick={() => { setShowArchived(false); setTab('analytics'); setMoreSettingsOpen(false); }}
-                style={{
-                  padding: '8px 14px',
-                  background: tab === 'analytics' ? '#1c5fa8' : '#f8fafc',
-                  color: tab === 'analytics' ? '#ffffff' : '#1e293b',
-                  border: '1px solid #e2e8f0',
-                  borderRadius: '8px',
-                  cursor: 'pointer',
-                  fontWeight: '600',
-                  fontSize: '13px',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                }}
+                type="button"
+                className="ad-theme-toggle"
+                style={{ padding: '6px 10px' }}
+                onClick={toggleDarkMode}
               >
-                <BarChart3 size={14} /> Analytics
+                {darkMode ? <Sun size={14} /> : <Moon size={14} />}
               </button>
-            )}
-
-            <button
-              onClick={() => { setShowArchived(false); setTab('chatbot_analytics'); setMoreSettingsOpen(false); }}
-              style={{
-                padding: '8px 14px',
-                background: tab === 'chatbot_analytics' ? '#0d9488' : '#f8fafc',
-                color: tab === 'chatbot_analytics' ? '#ffffff' : '#1e293b',
-                border: '1px solid #e2e8f0',
-                borderRadius: '8px',
-                cursor: 'pointer',
-                fontWeight: '600',
-                fontSize: '13px',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-              }}
-            >
-              <Bot size={14} /> চ্যাটবট অ্যানালিটিক্স
-            </button>
-
-            <Link
-              to="/admin/train-chatbot"
-              onClick={() => setMoreSettingsOpen(false)}
-              style={{
-                padding: '8px 14px',
-                background: '#f8fafc',
-                color: '#1e293b',
-                border: '1px solid #e2e8f0',
-                borderRadius: '8px',
-                cursor: 'pointer',
-                fontWeight: '600',
-                fontSize: '13px',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                textDecoration: 'none',
-              }}
-            >
-              <Bot size={14} /> চ্যাটবট ট্রেইনিং
-            </Link>
-
-            {can('dashboard.view') && (
-              <button
-                onClick={() => { setShowArchived(false); setTab('promo'); setMoreSettingsOpen(false); }}
-                style={{
-                  padding: '8px 14px',
-                  background: tab === 'promo' ? '#1c5fa8' : '#f8fafc',
-                  color: tab === 'promo' ? '#ffffff' : '#1e293b',
-                  border: '1px solid #e2e8f0',
-                  borderRadius: '8px',
-                  cursor: 'pointer',
-                  fontWeight: '600',
-                  fontSize: '13px',
-                }}
-              >
-                📢 Promo
-              </button>
-            )}
-
-            {(user?.role === 'admin' || user?.role === 'sub-admin') && (
-              <button
-                onClick={() => { setShowArchived(false); setTab('profile_requests'); setMoreSettingsOpen(false); }}
-                style={{
-                  padding: '8px 14px',
-                  background: tab === 'profile_requests' ? '#1c5fa8' : '#f8fafc',
-                  color: tab === 'profile_requests' ? '#ffffff' : '#1e293b',
-                  border: '1px solid #e2e8f0',
-                  borderRadius: '8px',
-                  cursor: 'pointer',
-                  fontWeight: '600',
-                  fontSize: '13px',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                }}
-              >
-                <UserCheck size={14} /> Profile Requests
-                {pendingProfileRequests > 0 && (
-                  <span style={{
-                    background: '#dc2626',
-                    color: '#fff',
-                    fontSize: '11px',
-                    fontWeight: 700,
-                    borderRadius: '10px',
-                    padding: '1px 7px',
-                    minWidth: '18px',
-                    textAlign: 'center',
-                  }}>
-                    {pendingProfileRequests}
-                  </span>
-                )}
-              </button>
-            )}
-
-            {can('display.view') && (
-              <button
-                onClick={() => { setShowArchived(false); setTab('display'); setMoreSettingsOpen(false); }}
-                style={{
-                  padding: '8px 14px',
-                  background: tab === 'display' ? '#1c5fa8' : '#f8fafc',
-                  color: tab === 'display' ? '#ffffff' : '#1e293b',
-                  border: '1px solid #e2e8f0',
-                  borderRadius: '8px',
-                  cursor: 'pointer',
-                  fontWeight: '600',
-                  fontSize: '13px',
-                }}
-              >
-                📺 ডিসপ্লে সেটিংস
-              </button>
-            )}
-
-            {can('location.view') && (
-              <button
-                onClick={() => { setShowArchived(false); setTab('locations'); setMoreSettingsOpen(false); }}
-                style={{
-                  padding: '8px 14px',
-                  background: tab === 'locations' ? '#1c5fa8' : '#f8fafc',
-                  color: tab === 'locations' ? '#ffffff' : '#1e293b',
-                  border: '1px solid #e2e8f0',
-                  borderRadius: '8px',
-                  cursor: 'pointer',
-                  fontWeight: '600',
-                  fontSize: '13px',
-                }}
-              >
-                📍 লোকেশন ম্যানেজার
-              </button>
-            )}
-
-            {can('activity_log.view') && (
-              <button
-                onClick={() => { setShowArchived(false); setTab('logs'); setMoreSettingsOpen(false); }}
-                style={{
-                  padding: '8px 14px',
-                  background: tab === 'logs' ? '#1c5fa8' : '#f8fafc',
-                  color: tab === 'logs' ? '#ffffff' : '#1e293b',
-                  border: '1px solid #e2e8f0',
-                  borderRadius: '8px',
-                  cursor: 'pointer',
-                  fontWeight: '600',
-                  fontSize: '13px',
-                }}
-              >
-                Activity Log
-              </button>
-            )}
-
-            {can('user.view') && (
-              <button
-                onClick={() => { setShowArchived(false); setTab('user_access'); setMoreSettingsOpen(false); }}
-                style={{
-                  padding: '8px 14px',
-                  background: tab === 'user_access' ? '#1c5fa8' : '#f8fafc',
-                  color: tab === 'user_access' ? '#ffffff' : '#1e293b',
-                  border: '1px solid #e2e8f0',
-                  borderRadius: '8px',
-                  cursor: 'pointer',
-                  fontWeight: '600',
-                  fontSize: '13px',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                }}
-              >
-                <Shield size={14} /> User Access
-              </button>
-            )}
-
-            {can('archive.view') && (
-              <button
-                onClick={() => { setShowArchived(!showArchived); setTab('appointments'); setMoreSettingsOpen(false); }}
-                style={{
-                  padding: '8px 14px',
-                  background: showArchived ? '#374151' : '#f8fafc',
-                  color: showArchived ? '#ffffff' : '#1e293b',
-                  border: '1px solid #e2e8f0',
-                  borderRadius: '8px',
-                  cursor: 'pointer',
-                  fontWeight: '600',
-                  fontSize: '13px',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                }}
-              >
-                {showArchived ? '← Active List' : `📦 Archived (${archivedAppointments.length})`}
-              </button>
-            )}
+            </div>
           </div>
         </div>
       )}
+
+      {/* ✅ Main Workspace Column */}
+      <div className="ad-main">
+        {/* Sticky Slim Top Command Header */}
+        <header className="ad-topbar">
+          <div className="ad-topbar-left">
+            <button
+              type="button"
+              className="ad-mobile-menu-btn"
+              onClick={() => setMobileDrawerOpen(true)}
+              aria-label="ড্যাশবোর্ড মেন্যু খুলুন"
+            >
+              <Menu size={18} />
+            </button>
+            <div style={{ minWidth: 0 }}>
+              <h2 className="ad-page-title">{activeNavMeta.label}</h2>
+              <div className="ad-page-crumb">
+                {activeNavMeta.groupTitle} · {getBDTodayString()}
+              </div>
+            </div>
+          </div>
+
+          <div className="ad-topbar-right">
+            {/* Quick Jump Search */}
+            <div className="ad-quick-search-wrap">
+              <Search
+                size={14}
+                style={{
+                  position: 'absolute',
+                  left: 10,
+                  top: '50%',
+                  transform: 'translateY(-50%)',
+                  color: 'var(--ad-muted)',
+                  pointerEvents: 'none',
+                }}
+              />
+              <input
+                type="text"
+                className="ad-quick-search-input"
+                placeholder="মেন্যু খুঁজুন (যেমন: SMS, ব্লাড)..."
+                value={quickJumpTerm}
+                onFocus={() => setQuickJumpOpen(true)}
+                onBlur={() => setTimeout(() => setQuickJumpOpen(false), 180)}
+                onChange={(e) => {
+                  setQuickJumpTerm(e.target.value);
+                  setQuickJumpOpen(true);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && quickJumpMatches.length > 0) {
+                    const first = quickJumpMatches[0];
+                    if (first.to) navigate(first.to);
+                    else handleSelectNav(first.id);
+                  }
+                }}
+              />
+              {quickJumpOpen && quickJumpMatches.length > 0 && (
+                <div className="ad-quick-dropdown">
+                  {quickJumpMatches.map((item) => {
+                    const Icon = item.icon;
+                    if (item.to) {
+                      return (
+                        <Link key={item.id} to={item.to} className="ad-quick-option">
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                            <Icon size={14} /> {item.label}
+                          </span>
+                          <span style={{ fontSize: 11, color: 'var(--ad-muted)' }}>{item.groupTitle}</span>
+                        </Link>
+                      );
+                    }
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        className="ad-quick-option"
+                        onMouseDown={() => handleSelectNav(item.id)}
+                      >
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                          <Icon size={14} /> {item.label}
+                        </span>
+                        <span style={{ fontSize: 11, color: 'var(--ad-muted)' }}>{item.groupTitle}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* Functional Dark / Light Mode Toggle */}
+            <button
+              type="button"
+              className="ad-theme-toggle"
+              onClick={toggleDarkMode}
+              title={darkMode ? 'লাইট মোড চালু করুন' : 'ডার্ক মোড চালু করুন'}
+            >
+              {darkMode ? <Sun size={15} /> : <Moon size={15} />}
+              <span>{darkMode ? 'লাইট' : 'ডার্ক'}</span>
+            </button>
+
+            <Link to="/booking" className="ad-cta-btn">
+              <CalendarPlus size={15} />
+              <span className="ad-cta-label-desktop">নতুন সিরিয়াল</span>
+            </Link>
+          </div>
+        </header>
+
+        {/* Mobile Quick Horizontal Pill Strip (Zero overlap with bottom app nav) */}
+        <div className="ad-mobile-quickstrip">
+          {mobileQuickItems.map((item) => {
+            const Icon = item.icon;
+            const isActive = activeNavKey === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                className={`ad-mob-pill ${isActive ? 'active' : ''} ${item.isBlood ? 'is-blood' : ''}`}
+                onClick={() => handleSelectNav(item.id)}
+              >
+                <Icon size={13} />
+                <span>{item.label}</span>
+                {item.badge !== null && item.badge !== undefined && (
+                  <span className={`ad-nav-badge ${item.badgeTone || 'neutral'}`}>{item.badge}</span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Active Tab Content Stage */}
+        <main className="ad-content">
 
       {tab === 'overview' && !showArchived && can('dashboard.view') && (
         <SafeArea>
@@ -1431,7 +1373,7 @@ export default function AdminDashboard({ user: propUser }) {
               <select
                 value={logUserFilter}
                 onChange={(e) => setLogUserFilter(e.target.value)}
-                style={{ padding: '6px 12px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '13px', background: '#fff', fontFamily: 'inherit', cursor: 'pointer' }}
+                style={{ padding: '6px 12px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '13px', background: '#fff', color: '#0f172a', fontFamily: 'inherit', cursor: 'pointer' }}
               >
                 <option value="all">👤 সব ইউজার</option>
                 {uniqueLogUsers.map((u) => (
@@ -1442,7 +1384,7 @@ export default function AdminDashboard({ user: propUser }) {
               <select
                 value={logModuleFilter}
                 onChange={(e) => setLogModuleFilter(e.target.value)}
-                style={{ padding: '6px 12px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '13px', background: '#fff', fontFamily: 'inherit', cursor: 'pointer' }}
+                style={{ padding: '6px 12px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '13px', background: '#fff', color: '#0f172a', fontFamily: 'inherit', cursor: 'pointer' }}
               >
                 <option value="all">📦 সব Module</option>
                 <option value="Booking List">Booking List</option>
@@ -1456,7 +1398,7 @@ export default function AdminDashboard({ user: propUser }) {
               <select
                 value={logActionFilter}
                 onChange={(e) => setLogActionFilter(e.target.value)}
-                style={{ padding: '6px 12px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '13px', background: '#fff', fontFamily: 'inherit', cursor: 'pointer' }}
+                style={{ padding: '6px 12px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '13px', background: '#fff', color: '#0f172a', fontFamily: 'inherit', cursor: 'pointer' }}
               >
                 <option value="all">⚡ সব Action</option>
                 <option value="CREATE">CREATE</option>
@@ -1477,7 +1419,7 @@ export default function AdminDashboard({ user: propUser }) {
                   setLogModuleFilter('all');
                   setLogActionFilter('all');
                 }}
-                style={{ padding: '6px 14px', background: '#f1f5f9', border: '1px solid #cbd5e1', borderRadius: '6px', cursor: 'pointer', fontSize: '12.5px', fontWeight: '600', fontFamily: 'inherit' }}
+                style={{ padding: '6px 14px', background: '#f1f5f9', color: '#1e293b', border: '1px solid #cbd5e1', borderRadius: '6px', cursor: 'pointer', fontSize: '12.5px', fontWeight: '600', fontFamily: 'inherit' }}
               >
                 ✕ রিসেট
               </button>
@@ -1500,6 +1442,8 @@ export default function AdminDashboard({ user: propUser }) {
           </div>
         </SafeArea>
       )}
+        </main>
+      </div>
     </div>
   );
 }
