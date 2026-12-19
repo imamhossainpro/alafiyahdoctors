@@ -1030,6 +1030,9 @@ export default function DiagnosticLayout({ children, hideMobileBottomNav = false
             <Link to="/blog" className={`af-nav-link ${pathname.startsWith('/blog') ? 'active' : ''}`}>
               হেলথ টিপস
             </Link>
+            <Link to="/reviews" className={`af-nav-link ${pathname === '/reviews' ? 'active' : ''}`}>
+              রিভিউ
+            </Link>
           </nav>
 
           <div className="af-header-right">

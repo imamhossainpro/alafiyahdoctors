@@ -366,6 +366,14 @@ export default function Header({
           >
             হেলথ টিপস
           </Link>
+
+          <Link
+            to="/reviews"
+            className="pill-nav-link"
+            onClick={closeAllDropdowns}
+          >
+            রিভিউ
+          </Link>
         </nav>
 
         {/* Zone 3 (Right): Desktop Actions · Mobile Call Pill · Notification Bell */}
