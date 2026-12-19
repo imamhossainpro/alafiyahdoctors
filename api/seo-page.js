@@ -195,6 +195,7 @@ function renderPage({ title, description, keywords, canonicalUrl, image, jsonLdL
       <a href="${APP_PUBLIC_URL}/surgery">অপারেশন ও সার্জারি (OT)</a> |
       <a href="${APP_PUBLIC_URL}/physiotherapy-hijama">ফিজিওথেরাপি ও হিজামা</a> |
       <a href="${APP_PUBLIC_URL}/pharmacy">২৪/৭ ফার্মেসি</a> |
+      <a href="${APP_PUBLIC_URL}/reviews">রোগীদের রিভিউ</a> |
       <a href="${APP_PUBLIC_URL}/services">২৪/৭ জরুরি ও NICU</a> |
       <a href="${APP_PUBLIC_URL}/diagnostics">ডায়াগনস্টিক সেবা</a> |
       <a href="${APP_PUBLIC_URL}/tests">পরীক্ষার তালিকা</a> |
@@ -516,6 +517,28 @@ export default async function handler(req, res) {
         '24 hour pharmacy bakalia chattogram, 24/7 pharmacy near me chittagong, emergency medicine shop bakalia, ২৪ ঘণ্টা ফার্মেসি চট্টগ্রাম',
       canonicalUrl,
       jsonLdList: [pharmacySchema, faqSchema],
+      bodyHtml,
+    });
+  }
+
+  if (!html && type === 'reviews') {
+    const canonicalUrl = `${APP_PUBLIC_URL}/reviews`;
+    const title =
+      'রোগীদের আসল রিভিউ ও মতামত গ্যালারি | আল-আফিয়াহ হসপিটাল অ্যান্ড ডায়াগনস্টিক সেন্টার, চট্টগ্রাম';
+    const description =
+      'চট্টগ্রাম বাকলিয়ায় আল-আফিয়াহ হসপিটালে চিকিৎসা, অপারেশন, ডেলিভারি, NICU ও ডায়াগনস্টিক সেবা নেওয়া সন্তুষ্ট রোগীদের আসল রিভিউ ও অভিজ্ঞতার গ্যালারি।';
+    const bodyHtml = `
+      <h1>রোগীদের আসল রিভিউ ও আস্থার গ্যালারি — আল-আফিয়াহ হসপিটাল, বাকলিয়া, চট্টগ্রাম</h1>
+      <p>${esc(description)}</p>
+      <p><a href="${APP_PUBLIC_URL}/booking">অনলাইনে ডাক্তার সিরিয়াল নিন</a> | <a href="${APP_PUBLIC_URL}/all-doctors">সকল বিশেষজ্ঞ ডাক্তার</a></p>
+    `;
+    html = renderPage({
+      title,
+      description,
+      keywords:
+        'al afiyah hospital reviews chattogram, bakalia hospital patient reviews, আল-আফিয়াহ হসপিটাল রিভিউ চট্টগ্রাম',
+      canonicalUrl,
+      jsonLdList: [{ '@context': 'https://schema.org', ...HOSPITAL_SCHEMA_BASE }],
       bodyHtml,
     });
   }

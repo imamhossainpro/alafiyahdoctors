@@ -138,6 +138,7 @@ export default async function handler(req, res) {
     { loc: `${SITE_ORIGIN}/surgery`, changefreq: 'weekly', priority: '0.95' },
     { loc: `${SITE_ORIGIN}/physiotherapy-hijama`, changefreq: 'weekly', priority: '0.94' },
     { loc: `${SITE_ORIGIN}/pharmacy`, changefreq: 'weekly', priority: '0.94' },
+    { loc: `${SITE_ORIGIN}/reviews`, changefreq: 'weekly', priority: '0.9' },
     { loc: `${SITE_ORIGIN}/health-tools`, changefreq: 'weekly', priority: '0.95' },
     { loc: `${SITE_ORIGIN}/home-sample-collection`, changefreq: 'weekly', priority: '0.95' },
     { loc: `${SITE_ORIGIN}/symptoms`, changefreq: 'weekly', priority: '0.92' },

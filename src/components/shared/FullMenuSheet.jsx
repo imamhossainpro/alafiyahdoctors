@@ -177,6 +177,9 @@ export default function FullMenuSheet({ isOpen, onClose }) {
           <Link to="/pharmacy" onClick={onClose} style={tileStyle(pathname === '/pharmacy')}>
             <Siren size={16} color="#dc2626" /> ২৪/৭ ফার্মেসি
           </Link>
+          <Link to="/reviews" onClick={onClose} style={tileStyle(pathname === '/reviews')}>
+            <BookOpen size={16} color="#b45309" /> রোগীদের রিভিউ
+          </Link>
           <Link to="/home-sample-collection" onClick={onClose} style={tileTealStyle(pathname === '/home-sample-collection')}>
             <Home size={16} /> হোম স্যাম্পল কালেকশন
           </Link>

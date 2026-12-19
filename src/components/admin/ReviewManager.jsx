@@ -3,14 +3,16 @@
 // ⭐ Admin Verified Patient Review Moderation Panel
 // ==================================================
 import { useState, useEffect, useCallback } from 'react';
-import { Star, CheckCircle2, EyeOff, Trash2, RefreshCw, ExternalLink } from 'lucide-react';
+import { Star, CheckCircle2, EyeOff, Trash2, RefreshCw, ExternalLink, Image as ImageIcon } from 'lucide-react';
 import {
   getAllReviewsForAdmin,
   updateReviewStatus,
   deleteReviewById,
 } from '../../services/reviewService';
+import ReviewGalleryManager from './ReviewGalleryManager';
 
 export default function ReviewManager({ hospitalId = 'alafiyah_main', user, onPendingCountChange }) {
+  const [sectionTab, setSectionTab] = useState('gallery'); // 'gallery' | 'doctor_reviews'
   const [reviews, setReviews] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('pending');
@@ -98,6 +100,63 @@ export default function ReviewManager({ hospitalId = 'alafiyah_main', user, onPe
 
   return (
     <div style={{ background: '#fff', borderRadius: 12, padding: 20, boxShadow: '0 2px 10px rgba(15,23,42,0.05)' }}>
+      {/* Section Switcher: Image Review Gallery Uploader vs Doctor Profile Text Reviews */}
+      <div
+        style={{
+          display: 'flex',
+          gap: 8,
+          flexWrap: 'wrap',
+          paddingBottom: 16,
+          marginBottom: 18,
+          borderBottom: '1px solid #e2e8f0',
+        }}
+      >
+        <button
+          type="button"
+          onClick={() => setSectionTab('gallery')}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 7,
+            padding: '9px 16px',
+            borderRadius: 10,
+            border: sectionTab === 'gallery' ? '1.5px solid #0D7C73' : '1px solid #cbd5e1',
+            background: sectionTab === 'gallery' ? '#0D7C73' : '#f8fafc',
+            color: sectionTab === 'gallery' ? '#ffffff' : '#334155',
+            fontWeight: 700,
+            fontSize: 13.5,
+            cursor: 'pointer',
+            fontFamily: 'inherit',
+          }}
+        >
+          <ImageIcon size={15} /> রিভিউ ছবি গ্যালারি আপলোড (/reviews)
+        </button>
+        <button
+          type="button"
+          onClick={() => setSectionTab('doctor_reviews')}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 7,
+            padding: '9px 16px',
+            borderRadius: 10,
+            border: sectionTab === 'doctor_reviews' ? '1.5px solid #12366A' : '1px solid #cbd5e1',
+            background: sectionTab === 'doctor_reviews' ? '#12366A' : '#f8fafc',
+            color: sectionTab === 'doctor_reviews' ? '#ffffff' : '#334155',
+            fontWeight: 700,
+            fontSize: 13.5,
+            cursor: 'pointer',
+            fontFamily: 'inherit',
+          }}
+        >
+          <Star size={15} /> ডাক্তার প্রোফাইল টেক্সট রিভিউ ({counts.pending} পেন্ডিং)
+        </button>
+      </div>
+
+      {sectionTab === 'gallery' ? (
+        <ReviewGalleryManager hospitalId={hospitalId} user={user} />
+      ) : (
+        <>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 16 }}>
         <div>
           <h3 style={{ margin: 0, fontSize: 18, color: '#0f172a', display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -242,6 +301,8 @@ export default function ReviewManager({ hospitalId = 'alafiyah_main', user, onPe
             </div>
           ))}
         </div>
+      )}
+        </>
       )}
     </div>
   );

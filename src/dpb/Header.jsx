@@ -274,6 +274,13 @@ export default function Header({
                       ২৪/৭ ফার্মেসি →
                     </Link>
                     <Link
+                      to="/reviews"
+                      onClick={() => setDiagMenuOpen(false)}
+                      style={{ fontSize: 14, fontWeight: 700, color: '#B45309', textDecoration: 'none' }}
+                    >
+                      রোগীদের রিভিউ →
+                    </Link>
+                    <Link
                       to="/home-sample-collection"
                       onClick={() => setDiagMenuOpen(false)}
                       style={{ fontSize: 14, fontWeight: 700, color: '#0D7C73', textDecoration: 'none' }}

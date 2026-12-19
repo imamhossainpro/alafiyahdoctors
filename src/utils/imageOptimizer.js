@@ -57,6 +57,15 @@ export const IMAGE_PRESETS = {
     minQuality: 0.65,
     preserveAlpha: true,
   },
+  review: {
+    id: 'review',
+    label: 'রোগীর রিভিউ ছবি / স্ক্রিনশট (ক্রিস্প টেক্সট)',
+    maxWidth: 1200,
+    maxHeight: 2400,
+    targetMaxKB: 190,
+    initialQuality: 0.88,
+    minQuality: 0.66,
+  },
 };
 
 export function formatFileSize(bytes = 0) {

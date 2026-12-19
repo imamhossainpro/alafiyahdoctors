@@ -595,6 +595,7 @@ export function SiteFooter({ services = DIAGNOSTIC_SERVICES }) {
               <li><Link to="/surgery">অপারেশন ও সার্জারি (OT)</Link></li>
               <li><Link to="/physiotherapy-hijama">ফিজিওথেরাপি ও হিজামা</Link></li>
               <li><Link to="/pharmacy">২৪/৭ সার্বক্ষণিক ফার্মেসি</Link></li>
+              <li><Link to="/reviews">রোগীদের আসল রিভিউ</Link></li>
               <li><Link to="/tests">পরীক্ষার তালিকা ও সার্চ</Link></li>
               <li><Link to="/home-sample-collection">বাসা থেকে হোম স্যাম্পল</Link></li>
               <li><Link to="/symptoms">বাংলা রোগ ও লক্ষণ গাইড</Link></li>
@@ -971,6 +972,19 @@ export default function DiagnosticLayout({ children, hideMobileBottomNav = false
                         onClick={() => setMegaOpen(false)}
                       >
                         ২৪/৭ ফার্মেসি →
+                      </Link>
+                      <Link
+                        to="/reviews"
+                        style={{
+                          textAlign: 'center',
+                          fontSize: 13,
+                          fontWeight: 700,
+                          color: '#B45309',
+                          textDecoration: 'none',
+                        }}
+                        onClick={() => setMegaOpen(false)}
+                      >
+                        রোগীদের রিভিউ গ্যালারি →
                       </Link>
                       <Link
                         to="/symptoms"

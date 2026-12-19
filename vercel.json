@@ -177,6 +177,17 @@
       "destination": "/api/seo-page?type=pharmacy"
     },
     {
+      "source": "/reviews",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(?i).*(facebookexternalhit|facebot|meta-externalagent|whatsapp|twitterbot|telegrambot|linkedinbot|slackbot|discordbot|googlebot|bingbot|applebot|pinterest|skypeuripreview|viber).*"
+        }
+      ],
+      "destination": "/api/seo-page?type=reviews"
+    },
+    {
       "source": "/health-tools",
       "has": [
         {
