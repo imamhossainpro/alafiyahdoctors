@@ -27,12 +27,18 @@ import { useHospital } from '../../context/HospitalContext';
 import {
   getReviewGallery,
   REVIEW_CATEGORIES,
+  REVIEW_SOURCES,
   getReviewCategoryLabel,
   getReviewSourceMeta,
 } from '../../services/reviewGalleryService';
 import { GOOGLE_REVIEW_URL, WHATSAPP_NUMBER } from '../../data/seoGrowthData';
 import { applyPageSEO } from '../../utils/seoMeta';
 import './seoGrowthPages.css';
+
+const BN_DIGITS = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+function toBn(val) {
+  return String(val ?? '').replace(/\d/g, (d) => BN_DIGITS[Number(d)]);
+}
 
 export default function PatientReviewsPage() {
   const { currentHospital } = useHospital();
@@ -137,6 +143,18 @@ export default function PatientReviewsPage() {
     return (sum / items.length).toFixed(1);
   }, [items]);
 
+  const sourceBreakdown = useMemo(() => {
+    const counts = {};
+    items.forEach((it) => {
+      const key = it.source || 'facebook';
+      counts[key] = (counts[key] || 0) + 1;
+    });
+    return REVIEW_SOURCES.map((src) => ({
+      ...src,
+      count: counts[src.id] || 0,
+    })).filter((src) => src.count > 0);
+  }, [items]);
+
   const whatsappReviewUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
     'আসসালামু আলাইকুম! আমি আল-আফিয়াহ হসপিটালের সেবা সম্পর্কে আমার মতামত/রিভিউ জানাতে চাই।'
   )}`;
@@ -145,19 +163,311 @@ export default function PatientReviewsPage() {
     <DiagnosticLayout>
       <div className="sg-page rev-wall-page">
         <style>{`
+          .rev-hero {
+            position: relative;
+            overflow: hidden;
+            padding: 34px 0 42px;
+            background:
+              radial-gradient(620px 320px at 88% 18%, rgba(13, 124, 115, 0.12), transparent 68%),
+              radial-gradient(480px 280px at 10% 85%, rgba(18, 54, 106, 0.08), transparent 66%),
+              linear-gradient(180deg, #F5FBFA 0%, #FFFFFF 100%);
+            border-bottom: 1px solid #E2E8F0;
+          }
+          .rev-hero-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1.25fr) minmax(300px, 0.85fr);
+            gap: 32px;
+            align-items: center;
+            margin-top: 10px;
+          }
+          .rev-hero-title {
+            font-family: 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
+            font-size: clamp(28px, 3.6vw, 42px);
+            font-weight: 800;
+            line-height: 1.24;
+            color: #0F172A;
+            margin: 12px 0 12px;
+            letter-spacing: 0;
+          }
+          .rev-hero-title span {
+            color: #0D7C73;
+          }
+          .rev-hero-sub {
+            font-size: 15.5px;
+            line-height: 1.72;
+            color: #475569;
+            max-width: 580px;
+            margin: 0 0 22px;
+          }
+          .rev-cta-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+          }
+          .rev-btn-primary {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 11px 22px;
+            border-radius: 999px;
+            background: linear-gradient(135deg, #0D7C73 0%, #0F968B 100%);
+            color: #FFFFFF;
+            font-size: 14.5px;
+            font-weight: 700;
+            text-decoration: none;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            box-shadow: 0 10px 24px -8px rgba(13, 124, 115, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+            transition: transform 0.18s ease, box-shadow 0.18s ease;
+          }
+          .rev-btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 14px 28px -8px rgba(13, 124, 115, 0.62);
+          }
+          .rev-btn-glass {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 10.5px 18px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            color: #12366A;
+            font-size: 14px;
+            font-weight: 700;
+            text-decoration: none;
+            border: 1px solid #CBD5E1;
+            box-shadow: 0 4px 14px -6px rgba(15, 23, 42, 0.1);
+            transition: border-color 0.18s ease, background 0.18s ease, transform 0.18s ease;
+          }
+          .rev-btn-glass:hover {
+            border-color: #0D7C73;
+            background: #FFFFFF;
+            transform: translateY(-1px);
+          }
+          .rev-btn-wa {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            padding: 10.5px 16px;
+            border-radius: 999px;
+            background: #ECFDF5;
+            color: #15803D;
+            font-size: 14px;
+            font-weight: 700;
+            text-decoration: none;
+            border: 1px solid #BBF7D0;
+            transition: background 0.18s ease, transform 0.18s ease;
+          }
+          .rev-btn-wa:hover {
+            background: #DCFCE7;
+            transform: translateY(-1px);
+          }
+
+          /* Apple Glassmorphism Trust & Rating Card (Right Column) */
+          .rev-trust-glass {
+            position: relative;
+            background: rgba(255, 255, 255, 0.82);
+            backdrop-filter: blur(24px) saturate(185%);
+            -webkit-backdrop-filter: blur(24px) saturate(185%);
+            border: 1px solid rgba(255, 255, 255, 0.95);
+            border-radius: 24px;
+            padding: 22px 24px;
+            box-shadow:
+              0 20px 44px -18px rgba(13, 124, 115, 0.22),
+              0 4px 16px -6px rgba(15, 23, 42, 0.08),
+              inset 0 1px 0 rgba(255, 255, 255, 0.95);
+            outline: 1px solid rgba(203, 213, 225, 0.55);
+          }
+          .rev-score-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid #E2E8F0;
+          }
+          .rev-score-big {
+            display: flex;
+            align-items: baseline;
+            gap: 4px;
+            line-height: 1;
+          }
+          .rev-score-num {
+            font-family: 'Hind Siliguri', sans-serif;
+            font-size: 46px;
+            font-weight: 800;
+            color: #0F172A;
+            letter-spacing: 0;
+          }
+          .rev-score-out {
+            font-size: 16px;
+            font-weight: 700;
+            color: #64748B;
+          }
+          .rev-verified-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 5px 11px;
+            border-radius: 999px;
+            background: #ECFDF5;
+            border: 1px solid #A7F3D0;
+            color: #047857;
+            font-size: 12px;
+            font-weight: 700;
+            white-space: nowrap;
+          }
+          .rev-trust-stats {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin: 14px 0;
+          }
+          .rev-src-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 11px;
+            border-radius: 999px;
+            font-size: 12.5px;
+            font-weight: 700;
+          }
+          .rev-trust-foot {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 10px 13px;
+            border-radius: 14px;
+            background: #F8FAFC;
+            border: 1px solid #E2E8F0;
+            font-size: 12.5px;
+            color: #334155;
+            font-weight: 600;
+          }
+
+          /* Filter Dock */
+          .rev-filter-dock {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            padding: 10px 14px;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(20px) saturate(180%);
+            -webkit-backdrop-filter: blur(20px) saturate(180%);
+            border: 1px solid rgba(226, 232, 240, 0.92);
+            box-shadow: 0 12px 30px -12px rgba(15, 23, 42, 0.08), inset 0 1px 0 #ffffff;
+            margin-bottom: 26px;
+          }
+          .rev-filter-pills {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+          }
+          .rev-filter-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 14px;
+            border-radius: 999px;
+            border: 1px solid #E2E8F0;
+            background: #FFFFFF;
+            color: #334155;
+            font-size: 13.5px;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.16s ease;
+          }
+          .rev-filter-btn:hover {
+            border-color: #0D7C73;
+            color: #0D7C73;
+          }
+          .rev-filter-btn--active {
+            background: #0D7C73;
+            border-color: #0D7C73;
+            color: #FFFFFF;
+            box-shadow: 0 6px 16px -6px rgba(13, 124, 115, 0.5);
+          }
+          .rev-filter-btn--active:hover {
+            color: #FFFFFF;
+          }
+          .rev-filter-count {
+            font-size: 11.5px;
+            padding: 1px 7px;
+            border-radius: 999px;
+            background: rgba(15, 23, 42, 0.07);
+          }
+          .rev-filter-btn--active .rev-filter-count {
+            background: rgba(255, 255, 255, 0.22);
+            color: #FFFFFF;
+          }
+
           .rev-masonry {
             column-count: 3;
             column-gap: 20px;
           }
           @media (max-width: 992px) {
+            .rev-hero-grid {
+              grid-template-columns: 1fr;
+              gap: 22px;
+            }
             .rev-masonry {
               column-count: 2;
               column-gap: 16px;
             }
           }
-          @media (max-width: 600px) {
+          @media (max-width: 640px) {
+            .rev-hero {
+              padding: 22px 0 28px;
+            }
+            .rev-hero-sub {
+              font-size: 14.5px;
+            }
+            .rev-cta-row {
+              flex-direction: column;
+              align-items: stretch;
+            }
+            .rev-trust-glass {
+              padding: 18px;
+              border-radius: 20px;
+            }
+            .rev-score-num {
+              font-size: 38px;
+            }
+            .rev-filter-dock {
+              padding: 10px;
+              border-radius: 16px;
+            }
+            .rev-filter-pills {
+              flex-wrap: nowrap;
+              overflow-x: auto;
+              width: 100%;
+              padding-bottom: 2px;
+              -webkit-overflow-scrolling: touch;
+              scrollbar-width: none;
+            }
+            .rev-filter-pills::-webkit-scrollbar {
+              display: none;
+            }
             .rev-masonry {
               column-count: 1;
+            }
+            .rev-zoom-pill {
+              opacity: 0.92;
+            }
+            .rev-nav-circle {
+              width: 38px;
+              height: 38px;
             }
           }
           .rev-tile {
@@ -166,10 +476,10 @@ export default function PatientReviewsPage() {
             page-break-inside: avoid;
             margin-bottom: 20px;
             background: #FFFFFF;
-            border: 1px solid #E2E8F0;
+            border: 1px solid rgba(226, 232, 240, 0.9);
             border-radius: 18px;
             overflow: hidden;
-            box-shadow: 0 6px 22px -8px rgba(15, 23, 42, 0.08);
+            box-shadow: 0 6px 22px -10px rgba(15, 23, 42, 0.08);
             transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
             cursor: pointer;
             display: flex;
@@ -178,7 +488,7 @@ export default function PatientReviewsPage() {
           .rev-tile:hover {
             transform: translateY(-4px);
             border-color: #0D7C73;
-            box-shadow: 0 18px 36px -12px rgba(13, 124, 115, 0.2);
+            box-shadow: 0 18px 36px -14px rgba(13, 124, 115, 0.22);
           }
           .rev-img-stage {
             position: relative;
@@ -207,7 +517,7 @@ export default function PatientReviewsPage() {
             gap: 5px;
             padding: 6px 11px;
             border-radius: 999px;
-            background: rgba(15, 23, 42, 0.72);
+            background: rgba(15, 23, 42, 0.74);
             backdrop-filter: blur(10px);
             -webkit-backdrop-filter: blur(10px);
             color: #FFFFFF;
@@ -220,7 +530,7 @@ export default function PatientReviewsPage() {
             opacity: 1;
           }
           .rev-tile-meta {
-            padding: 14px 16px 15px;
+            padding: 13px 16px 14px;
             border-top: 1px solid #F1F5F9;
             display: flex;
             flex-direction: column;
@@ -286,19 +596,10 @@ export default function PatientReviewsPage() {
           .rev-nav-circle:hover {
             background: #0D7C73;
           }
-          @media (max-width: 640px) {
-            .rev-zoom-pill {
-              opacity: 0.9;
-            }
-            .rev-nav-circle {
-              width: 38px;
-              height: 38px;
-            }
-          }
         `}</style>
 
-        {/* Hero */}
-        <section className="sg-hero">
+        {/* Balanced 2-Column Editorial + Apple Glassmorphism Hero */}
+        <section className="rev-hero">
           <div className="af-wrap">
             <nav className="sg-breadcrumb" aria-label="Breadcrumb">
               <Link to="/">হোম</Link>
@@ -306,41 +607,93 @@ export default function PatientReviewsPage() {
               <span>রোগীদের রিভিউ ও অভিজ্ঞতা</span>
             </nav>
 
-            <div className="sg-glass-pill">
-              <Sparkles size={15} />
-              <span>সন্তুষ্ট রোগী ও পরিবারের ভালোবাসা ও আসল মতামত</span>
-            </div>
+            <div className="rev-hero-grid">
+              {/* Left Column: Editorial Headline + Clear CTA Hierarchy */}
+              <div>
+                <div className="sg-glass-pill">
+                  <Sparkles size={14} />
+                  <span>সন্তুষ্ট রোগী ও পরিবারের ভালোবাসা</span>
+                </div>
 
-            <h1 className="sg-hero-title">
-              রোগীদের আসল রিভিউ ও আস্থার গ্যালারি
-            </h1>
-            <p className="sg-hero-sub">
-              আল-আফিয়াহ হসপিটাল অ্যান্ড ডায়াগনস্টিক সেন্টার, বাকলিয়া, চট্টগ্রামে চিকিৎসা, অপারেশন, ডেলিভারি, NICU ও ডায়াগনস্টিক সেবা নেওয়া রোগী ও স্বজনদের সরাসরি মতামত ও অভিজ্ঞতা দেখুন।
-            </p>
+                <h1 className="rev-hero-title">
+                  রোগীদের আসল রিভিউ ও <span>আস্থার গ্যালারি</span>
+                </h1>
 
-            {/* Summary Stats Strip (Apple Glassmorphism) */}
-            <div className="sg-meta-row">
-              <span className="sg-meta-chip sg-meta-chip--amber">
-                <Star size={15} fill="#D97706" color="#D97706" /> গড় রেটিং: {avgRating} / 5.0
-              </span>
-              <span className="sg-meta-chip sg-meta-chip--teal">
-                <ShieldCheck size={15} /> মোট ভেরিফায়েড ছবি রিভিউ: {items.length}টি
-              </span>
-              <span className="sg-meta-chip sg-meta-chip--navy">
-                <ZoomIn size={15} /> যেকোনো রিভিউয়ে ক্লিক করে বড় করে পড়ুন
-              </span>
-            </div>
+                <p className="rev-hero-sub">
+                  আল-আফিয়াহ হসপিটাল অ্যান্ড ডায়াগনস্টিক সেন্টার, বাকলিয়া, চট্টগ্রামে চিকিৎসা, অপারেশন, ডেলিভারি, NICU ও ডায়াগনস্টিক সেবা নেওয়া রোগী ও স্বজনদের সরাসরি অভিজ্ঞতা ও মতামত।
+                </p>
 
-            <div className="sg-btn-row">
-              <a href={GOOGLE_REVIEW_URL} target="_blank" rel="noreferrer" className="sg-btn sg-btn--teal">
-                <Star size={16} /> Google-এ আপনার রিভিউ দিন <ExternalLink size={14} />
-              </a>
-              <Link to="/booking" className="sg-btn sg-btn--navy">
-                <CalendarPlus size={16} /> অনলাইনে ডাক্তার সিরিয়াল নিন
-              </Link>
-              <a href={whatsappReviewUrl} target="_blank" rel="noreferrer" className="sg-btn sg-btn--whatsapp">
-                <MessageCircle size={16} /> WhatsApp-এ মতামত জানান
-              </a>
+                <div className="rev-cta-row">
+                  <Link to="/booking" className="rev-btn-primary">
+                    <CalendarPlus size={16} /> অনলাইনে ডাক্তার সিরিয়াল নিন
+                  </Link>
+                  <a href={GOOGLE_REVIEW_URL} target="_blank" rel="noreferrer" className="rev-btn-glass">
+                    <Star size={15} fill="#F59E0B" color="#F59E0B" /> Google-এ রিভিউ দিন <ExternalLink size={13} />
+                  </a>
+                  <a href={whatsappReviewUrl} target="_blank" rel="noreferrer" className="rev-btn-wa">
+                    <MessageCircle size={15} /> WhatsApp-এ মতামত
+                  </a>
+                </div>
+              </div>
+
+              {/* Right Column: Apple Glassmorphism Trust & Rating Card */}
+              <div className="rev-trust-glass">
+                <div className="rev-score-row">
+                  <div>
+                    <div className="rev-score-big">
+                      <span className="rev-score-num">{toBn(avgRating)}</span>
+                      <span className="rev-score-out">/ ৫.০</span>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 3, marginTop: 6 }}>
+                      {[1, 2, 3, 4, 5].map((n) => (
+                        <Star key={n} size={16} fill="#F59E0B" color="#F59E0B" />
+                      ))}
+                    </div>
+                  </div>
+
+                  <div style={{ textAlign: 'right' }}>
+                    <span className="rev-verified-tag">
+                      <ShieldCheck size={14} /> ১০০% আসল রিভিউ
+                    </span>
+                    <div style={{ fontSize: 13.5, fontWeight: 700, color: '#12366A', marginTop: 8 }}>
+                      মোট {toBn(items.length)}টি ভেরিফায়েড ছবি
+                    </div>
+                    <div style={{ fontSize: 12, color: '#64748B', marginTop: 2 }}>
+                      সন্তুষ্ট রোগী ও স্বজনদের মতামত
+                    </div>
+                  </div>
+                </div>
+
+                {sourceBreakdown.length > 0 && (
+                  <div className="rev-trust-stats">
+                    {sourceBreakdown.map((src) => (
+                      <span
+                        key={src.id}
+                        className="rev-src-chip"
+                        style={{ color: src.color, background: src.bg }}
+                      >
+                        <span
+                          style={{
+                            width: 7,
+                            height: 7,
+                            borderRadius: '50%',
+                            background: src.color,
+                            display: 'inline-block',
+                          }}
+                        />
+                        {src.label}: {toBn(src.count)}
+                      </span>
+                    ))}
+                  </div>
+                )}
+
+                <div className="rev-trust-foot">
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                    <ZoomIn size={15} color="#0D7C73" />
+                    যেকোনো রিভিউয়ে ক্লিক করে বড় করে পড়ুন
+                  </span>
+                </div>
+              </div>
             </div>
           </div>
         </section>
@@ -349,33 +702,26 @@ export default function PatientReviewsPage() {
         <section className="sg-section">
           <div className="af-wrap">
             {visibleCategories.length > 1 && (
-              <div
-                style={{
-                  display: 'flex',
-                  flexWrap: 'wrap',
-                  justifyContent: 'center',
-                  gap: 8,
-                  padding: 8,
-                  borderRadius: 20,
-                  background: 'rgba(255, 255, 255, 0.85)',
-                  backdropFilter: 'blur(20px) saturate(185%)',
-                  WebkitBackdropFilter: 'blur(20px) saturate(185%)',
-                  border: '1px solid rgba(226, 232, 240, 0.9)',
-                  boxShadow: '0 12px 30px -10px rgba(15, 23, 42, 0.09), inset 0 1px 0 #ffffff',
-                  marginBottom: 28,
-                }}
-              >
-                {visibleCategories.map((cat) => (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    onClick={() => setActiveCategory(cat.id)}
-                    className={`sg-area-pill ${activeCategory === cat.id ? 'sg-area-pill--active' : ''}`}
-                    style={{ cursor: 'pointer', fontSize: 13.5, padding: '8px 15px' }}
-                  >
-                    {cat.label} ({categoryCounts[cat.id] || 0})
-                  </button>
-                ))}
+              <div className="rev-filter-dock">
+                <div className="rev-filter-pills">
+                  {visibleCategories.map((cat) => {
+                    const isActive = activeCategory === cat.id;
+                    return (
+                      <button
+                        key={cat.id}
+                        type="button"
+                        onClick={() => setActiveCategory(cat.id)}
+                        className={`rev-filter-btn ${isActive ? 'rev-filter-btn--active' : ''}`}
+                      >
+                        <span>{cat.label}</span>
+                        <span className="rev-filter-count">{toBn(categoryCounts[cat.id] || 0)}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <span style={{ fontSize: 12.5, fontWeight: 700, color: '#64748B', whiteSpace: 'nowrap' }}>
+                  দেখানো হচ্ছে: {toBn(filteredItems.length)}টি রিভিউ
+                </span>
               </div>
             )}
 
@@ -526,6 +872,18 @@ export default function PatientReviewsPage() {
                   </strong>
                   <span style={{ fontSize: 12.5, color: '#0D7C73', fontWeight: 700 }}>
                     {getReviewCategoryLabel(activeLightboxItem.category)}
+                  </span>
+                  <span
+                    style={{
+                      fontSize: 12,
+                      fontWeight: 700,
+                      color: '#64748B',
+                      background: '#F1F5F9',
+                      padding: '2px 9px',
+                      borderRadius: 999,
+                    }}
+                  >
+                    {toBn(lightboxIdx + 1)} / {toBn(filteredItems.length)}
                   </span>
                 </div>
                 <button
