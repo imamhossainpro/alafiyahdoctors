@@ -160,10 +160,46 @@ export function renderSmsTemplate(template, contact = {}) {
     .replace(/\{\{\s*age\s*\}\}/gi, contact.age !== '' && contact.age !== undefined ? String(contact.age) : '')
     .replace(/\{\{\s*address\s*\}\}/gi, contact.address || contact.area || '')
     .replace(/\{\{\s*area\s*\}\}/gi, contact.area || contact.address || '')
+    .replace(/\{\{\s*department\s*\}\}/gi, contact.department || 'বিশেষজ্ঞ চেম্বার')
     .replace(/\{\{\s*bloodGroup\s*\}\}/gi, contact.bloodGroup || '')
     .replace(/\{\{\s*campaign\s*\}\}/gi, contact.campaignName || 'আল-আফিয়াহ হসপিটাল')
     .replace(/\s{2,}/g, ' ')
     .trim();
+}
+
+export function deduplicateLeadsByMobile(rows = []) {
+  const byMobile = new Map();
+  rows.forEach((r) => {
+    const mob = normalizeBDMobile(r.mobile);
+    if (!mob) return;
+    const prev = byMobile.get(mob);
+    if (!prev) {
+      byMobile.set(mob, {
+        ...r,
+        mobile: mob,
+        allSources: r.campaignName ? [r.campaignName] : [],
+      });
+    } else {
+      const mergedSources = new Set(prev.allSources || []);
+      if (r.campaignName) mergedSources.add(r.campaignName);
+      byMobile.set(mob, {
+        ...prev,
+        name: prev.name || r.name,
+        age: prev.age !== '' && prev.age !== undefined ? prev.age : r.age,
+        address: prev.address || r.address,
+        area: prev.area || r.area,
+        thana: prev.thana || r.thana,
+        district: prev.district || r.district,
+        department: prev.department || r.department,
+        departments: Array.from(new Set([...(prev.departments || []), ...(r.departments || []), ...(r.department ? [r.department] : [])])),
+        lastDoctorName: prev.lastDoctorName || r.lastDoctorName,
+        visitCount: Math.max(prev.visitCount || 0, r.visitCount || 0),
+        smsOptOut: Boolean(prev.smsOptOut || r.smsOptOut),
+        allSources: Array.from(mergedSources),
+      });
+    }
+  });
+  return Array.from(byMobile.values());
 }
 
 export function analyzeSmsMetrics(text = '') {
@@ -369,11 +405,24 @@ export function exportLeadsToCsv(rows = [], moduleType = 'general', filename = '
   const isBlood = moduleType === 'blood';
   const headers = isBlood
     ? ['নাম', 'বয়স', 'লিঙ্গ', 'মোবাইল', 'ব্লাড গ্রুপ', 'ঠিকানা', 'রক্তদানে আগ্রহী', 'শেষ রক্তদান', 'ক্যাম্পেইন', 'রেজাল্ট SMS']
-    : ['নাম', 'বয়স', 'মোবাইল', 'ঠিকানা', 'ক্যাম্পেইন', 'উৎস', 'তারিখ'];
+    : ['নাম', 'বয়স', 'মোবাইল', 'এলাকা', 'থানা', 'জেলা', 'সম্পূর্ণ ঠিকানা', 'বিভাগ', 'সর্বশেষ ডাক্তার', 'মোট ভিজিট', 'ক্যাম্পেইন / উৎস', 'তারিখ'];
 
   const lines = [headers.map(escapeCsvCell).join(',')];
 
   rows.forEach((r) => {
+    const sourceText =
+      Array.isArray(r.allSources) && r.allSources.length > 0
+        ? r.allSources.join(' | ')
+        : r.campaignName ||
+          (r.source === 'serial_sync'
+            ? 'অনলাইন সিরিয়াল রোগী'
+            : r.source === 'diagnostic_sync'
+            ? 'ডায়াগনস্টিক বুকিং'
+            : r.source === 'qr_form'
+            ? 'QR ফর্ম'
+            : r.source === 'csv_import'
+            ? 'CSV আপলোড'
+            : 'অ্যাডমিন');
     const vals = isBlood
       ? [
           r.name || '',
@@ -391,10 +440,17 @@ export function exportLeadsToCsv(rows = [], moduleType = 'general', filename = '
           r.name || '',
           r.age ?? '',
           r.mobile || '',
+          r.area || '',
+          r.thana || '',
+          r.district || '',
           r.address || '',
-          r.campaignName || '',
-          r.source === 'qr_form' ? 'QR ফর্ম' : r.source === 'csv_import' ? 'CSV আপলোড' : 'অ্যাডমিন',
-          String(r.createdAt || '').slice(0, 10),
+          Array.isArray(r.departments) && r.departments.length > 0
+            ? r.departments.join(' | ')
+            : r.department || '',
+          r.lastDoctorName || '',
+          r.visitCount || 1,
+          sourceText,
+          String(r.lastVisitDate || r.createdAt || '').slice(0, 10),
         ];
     lines.push(vals.map(escapeCsvCell).join(','));
   });
@@ -832,6 +888,19 @@ export async function saveCustomSmsTemplate({
 
 export async function deleteCustomSmsTemplate(id, hospitalId = DEFAULT_HOSPITAL_ID) {
   return apiPost({ action: 'delete_sms_template', hospitalId, id });
+}
+
+export async function syncSerialPatientsToSms({
+  includeDiagnostic = true,
+  includeCancelled = false,
+  hospitalId = DEFAULT_HOSPITAL_ID,
+} = {}) {
+  return apiPost({
+    action: 'sync_serial_patients',
+    hospitalId,
+    includeDiagnostic,
+    includeCancelled,
+  });
 }
 
 export async function bulkImportLeads({

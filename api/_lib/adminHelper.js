@@ -301,12 +301,34 @@ export async function sendSMS(phoneNumber, message, options = {}) {
 // ==================================================
 // 💰 Check Automas SMS Account Balance (Live)
 // ==================================================
-function extractNumericBalance(rawData) {
-  if (rawData === null || rawData === undefined) return null;
-  if (typeof rawData === 'number' && Number.isFinite(rawData)) {
-    return rawData;
-  }
+const AUTOMAS_STATUS_ERRORS = {
+  '101': 'Invalid Message Length (101)',
+  '102': 'Sender Not Valid (102)',
+  '103': 'Authentication Failed (103)',
+  '104': 'Invalid User / Param Mismatch (104)',
+  '105': 'Invalid MSISDN (105)',
+  '106': 'Incorrect API Key (106)',
+  '107': 'User Account Suspended (107)',
+  '108': 'IP Address Not Allowed (108)',
+  '109': 'API Access Not Allowed (109)',
+  '110': 'Do Not Disturb (110)',
+  '111': 'Spam Word Detected (111)',
+  '1000': 'Insufficient Balance (1000)',
+  '2300': 'Destination Route Issue (2300)',
+  '2400': 'API Access Not Allowed (2400)',
+  '3300': 'System Error (3300)',
+};
+
+function parseAutomasBalanceResponse(rawData) {
+  if (rawData === null || rawData === undefined) return { balance: null, errorCode: null };
+
   if (typeof rawData === 'object') {
+    if (Array.isArray(rawData)) return { balance: null, errorCode: null };
+    // Reject explicit error status objects
+    if (rawData.status !== undefined && rawData.status !== 0 && rawData.status !== '0' && rawData.status !== 'success') {
+      const code = String(rawData.status);
+      return { balance: null, errorCode: AUTOMAS_STATUS_ERRORS[code] ? code : null };
+    }
     const candidate =
       rawData.balance ??
       rawData.Balance ??
@@ -315,16 +337,30 @@ function extractNumericBalance(rawData) {
       rawData.amount ??
       rawData.response;
     if (candidate !== undefined && candidate !== null && typeof candidate !== 'object') {
-      return extractNumericBalance(candidate);
+      return parseAutomasBalanceResponse(candidate);
     }
-    return null;
+    return { balance: null, errorCode: null };
   }
+
   const str = String(rawData).trim();
-  if (!str || /error|invalid|denied|not found|html|<!doctype/i.test(str)) return null;
-  const match = str.match(/-?\d+(?:[.,]\d+)?/);
-  if (!match) return null;
-  const num = parseFloat(match[0].replace(/,/g, ''));
-  return Number.isFinite(num) ? num : null;
+  if (!str || /error|invalid|denied|not found|html|<!doctype/i.test(str)) {
+    return { balance: null, errorCode: null };
+  }
+
+  // CRITICAL: Never mistake an exact Automas status code ("104", "106", "108", "2400", etc.) for a BDT balance!
+  // Note: real Automas balance strings are formatted with decimals (e.g. "428.50" or "104.00"), whereas status codes are bare integers.
+  if (AUTOMAS_STATUS_ERRORS[str]) {
+    return { balance: null, errorCode: str };
+  }
+
+  const match = str.match(/^-?\d+(?:[.,]\d+)?$/) || str.match(/(?:BDT|TK|৳|balance|credit)[^\d-]*(-?\d+(?:[.,]\d+)?)/i);
+  if (!match) return { balance: null, errorCode: null };
+  const numStr = (match[1] ?? match[0]).replace(/,/g, '');
+  if (AUTOMAS_STATUS_ERRORS[numStr]) {
+    return { balance: null, errorCode: numStr };
+  }
+  const num = parseFloat(numStr);
+  return Number.isFinite(num) && num >= 0 ? { balance: num, errorCode: null } : { balance: null, errorCode: null };
 }
 
 export async function getAutomasBalance() {
@@ -346,31 +382,60 @@ export async function getAutomasBalance() {
 
   if (customUrl) {
     candidates.push({
+      label: 'custom',
       url: customUrl.includes('{API_KEY}') ? customUrl.replace('{API_KEY}', encodedKey) : customUrl,
       method: 'GET',
+      headers: { 'Api-Key': apiKey },
     });
   } else {
+    // Official Automas /getbalance endpoint across all documented auth parameter styles (apikey, Api-Key header, api_key, GET & POST)
     candidates.push(
-      { url: `https://api.automas.com.bd/miscapi/${encodedKey}/getBalance`, method: 'GET' },
-      { url: `https://api.automas.com.bd/balanceapi?api_key=${encodedKey}`, method: 'GET' },
-      { url: `https://api.automas.com.bd/getbalance?api_key=${encodedKey}`, method: 'GET' },
-      { url: `https://api.automas.com.bd/smsapiv4/balance?api_key=${encodedKey}`, method: 'GET' },
-      { url: `https://sms.automas.com.bd/miscapi/${encodedKey}/getBalance`, method: 'GET' },
       {
-        url: 'https://api.automas.com.bd/balanceapi',
+        label: 'getbalance?apikey',
+        url: `https://api.automas.com.bd/getbalance?apikey=${encodedKey}`,
+        method: 'GET',
+      },
+      {
+        label: 'getbalance header Api-Key',
+        url: 'https://api.automas.com.bd/getbalance',
+        method: 'GET',
+        headers: { 'Api-Key': apiKey },
+      },
+      {
+        label: 'getbalance?Api-Key',
+        url: `https://api.automas.com.bd/getbalance?Api-Key=${encodedKey}`,
+        method: 'GET',
+      },
+      {
+        label: 'getbalance POST json apikey',
+        url: 'https://api.automas.com.bd/getbalance',
         method: 'POST',
-        body: JSON.stringify({ api_key: apiKey }),
+        headers: { 'Content-Type': 'application/json', 'Api-Key': apiKey },
+        body: JSON.stringify({ apikey: apiKey, api_key: apiKey }),
+      },
+      {
+        label: 'getbalance POST form',
+        url: 'https://api.automas.com.bd/getbalance',
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Api-Key': apiKey },
+        body: `apikey=${encodedKey}&api_key=${encodedKey}`,
+      },
+      {
+        label: 'getbalance?api_key',
+        url: `https://api.automas.com.bd/getbalance?api_key=${encodedKey}`,
+        method: 'GET',
       }
     );
   }
 
+  let lastErrorCode = null;
   const attempts = candidates.map(async (c) => {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 4500);
+    const timer = setTimeout(() => controller.abort(), 5000);
     try {
       const resp = await fetch(c.url, {
         method: c.method,
-        headers: c.method === 'POST' ? { 'Content-Type': 'application/json' } : undefined,
+        headers: c.headers,
         body: c.body,
         signal: controller.signal,
       });
@@ -383,7 +448,8 @@ export async function getAutomasBalance() {
       } catch {
         // plain text response
       }
-      const balance = extractNumericBalance(parsed);
+      const { balance, errorCode } = parseAutomasBalanceResponse(parsed);
+      if (errorCode && !lastErrorCode) lastErrorCode = errorCode;
       if (balance !== null) {
         return {
           ok: true,
@@ -411,7 +477,10 @@ export async function getAutomasBalance() {
     configured: true,
     senderId,
     balance: null,
-    reason: 'Automas ব্যালেন্স API লিংক স্বয়ংক্রিয়ভাবে সাড়া দেয়নি (Vercel-এ AUTOMAS_BALANCE_URL সেট করলে সরাসরি দেখাবে)',
+    errorCode: lastErrorCode,
+    reason: lastErrorCode
+      ? `Automas ব্যালেন্স API এরর: ${AUTOMAS_STATUS_ERRORS[lastErrorCode] || lastErrorCode}`
+      : 'Automas ব্যালেন্স API স্বয়ংক্রিয়ভাবে সাড়া দেয়নি (Vercel-এ AUTOMAS_BALANCE_URL সেট করতে পারেন)',
     checkedAt: new Date().toISOString(),
   };
 }

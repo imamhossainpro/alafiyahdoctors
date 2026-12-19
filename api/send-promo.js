@@ -82,6 +82,7 @@ function renderTemplate(template, r = {}) {
     .replace(/\{\{\s*age\s*\}\}/gi, r.age !== '' && r.age !== undefined ? String(r.age) : '')
     .replace(/\{\{\s*address\s*\}\}/gi, r.address || r.area || '')
     .replace(/\{\{\s*area\s*\}\}/gi, r.area || r.address || '')
+    .replace(/\{\{\s*department\s*\}\}/gi, r.department || 'বিশেষজ্ঞ চেম্বার')
     .replace(/\{\{\s*bloodGroup\s*\}\}/gi, r.bloodGroup || '')
     .replace(/\{\{\s*campaign\s*\}\}/gi, r.campaignName || 'আল-আফিয়াহ হসপিটাল')
     .replace(/\s{2,}/g, ' ')
@@ -98,6 +99,46 @@ function extractAreaFromAddress(address) {
   if (!clean) return '';
   const firstPart = clean.split(/[,،|/-]/)[0]?.trim() || clean;
   return firstPart.slice(0, 60);
+}
+
+function extractPatientLocationFields(doc = {}) {
+  const bl = doc.bookingLocation && typeof doc.bookingLocation === 'object' ? doc.bookingLocation : {};
+  const areaRaw = cleanStr(doc.patientArea || bl.area || doc.area || '', 80);
+  const thana = cleanStr(doc.patientThana || bl.thana || doc.thana || '', 80);
+  const district = cleanStr(doc.patientDistrict || bl.district || doc.district || '', 80);
+  const rawSummary =
+    doc.bookingLocationSummary && doc.bookingLocationSummary !== 'Location not captured'
+      ? cleanStr(doc.bookingLocationSummary, 220)
+      : '';
+
+  const structuredParts = [];
+  [areaRaw, thana, district].forEach((p) => {
+    if (p && !structuredParts.some((x) => x.toLowerCase() === p.toLowerCase())) {
+      structuredParts.push(p);
+    }
+  });
+  const structuredAddr = structuredParts.join(', ');
+  const rawAddr = cleanStr(
+    doc.address || bl.fullAddress || rawSummary || doc.location || structuredAddr || '',
+    220
+  );
+  const address = rawAddr || structuredAddr;
+  const area = areaRaw || extractAreaFromAddress(address);
+
+  return { area, thana, district, address };
+}
+
+function toIsoDateOrder(val) {
+  if (!val) return '';
+  if (typeof val === 'string') return val;
+  if (typeof val?.toDate === 'function') {
+    try {
+      return val.toDate().toISOString();
+    } catch {
+      return '';
+    }
+  }
+  return '';
 }
 
 async function runWithConcurrency(items, concurrency, fn) {
@@ -198,7 +239,7 @@ async function handleGet(req, res) {
 
     const [campSnap, leadsSnap, logsSnap, tplSnap] = await Promise.all([
       hRef.collection('campaigns').where('type', '==', campType).get(),
-      hRef.collection(colName).limit(2500).get(),
+      hRef.collection(colName).limit(5000).get(),
       hRef.collection('smsCampaignLogs').limit(120).get(),
       hRef.collection('smsTemplates').where('module', '==', tplModule).get(),
     ]);
@@ -864,6 +905,206 @@ export default async function handler(req, res) {
       }
       await hRef.collection('smsTemplates').doc(id).delete();
       return res.status(200).json({ success: true, id });
+    }
+
+    // --------------------------------------------------
+    // 7f. Sync Unique Serial (Appointments) & Diagnostic Patients into SMS CRM
+    // --------------------------------------------------
+    if (action === 'sync_serial_patients') {
+      const includeDiagnostic = body.includeDiagnostic !== false;
+      const includeCancelled = Boolean(body.includeCancelled);
+
+      const [apptSnap, diagSnap] = await Promise.all([
+        hRef.collection('appointments').limit(5000).get(),
+        includeDiagnostic
+          ? hRef.collection('diagnosticBookings').limit(2500).get()
+          : Promise.resolve({ docs: [] }),
+      ]);
+
+      // Sort chronologically oldest -> newest so latest non-empty details win
+      const appts = apptSnap.docs
+        .map((d) => ({ id: d.id, ...d.data() }))
+        .sort((a, b) =>
+          (a.bookingDate || toIsoDateOrder(a.timestamp) || toIsoDateOrder(a.createdAt)).localeCompare(
+            b.bookingDate || toIsoDateOrder(b.timestamp) || toIsoDateOrder(b.createdAt)
+          )
+        );
+
+      const diags = diagSnap.docs
+        .map((d) => ({ id: d.id, ...d.data() }))
+        .sort((a, b) =>
+          (toIsoDateOrder(a.createdAt) || '').localeCompare(toIsoDateOrder(b.createdAt) || '')
+        );
+
+      const uniqueMap = new Map();
+      let skippedCancelled = 0;
+      let skippedInvalid = 0;
+
+      for (const a of appts) {
+        if (!includeCancelled && a.status === 'cancelled') {
+          skippedCancelled++;
+          continue;
+        }
+        const mobile = normalizeBDMobileServer(a.mobile);
+        const name = cleanStr(a.name || a.nameEn || '', 100);
+        if (!mobile || name.length < 2) {
+          skippedInvalid++;
+          continue;
+        }
+        const loc = extractPatientLocationFields(a);
+        const age = parseAge(a.age);
+        const dept = cleanStr(a.doctorDept || a.department || '', 90);
+        const docName = cleanStr(a.doctorName || a.doctorNameEn || '', 100);
+        const visitDate = cleanStr(a.bookingDate || toIsoDateOrder(a.timestamp).slice(0, 10), 20);
+
+        const prev = uniqueMap.get(mobile);
+        if (!prev) {
+          uniqueMap.set(mobile, {
+            mobile,
+            name,
+            age,
+            address: loc.address,
+            area: loc.area,
+            thana: loc.thana,
+            district: loc.district,
+            department: dept,
+            departments: dept ? [dept] : [],
+            lastDoctorName: docName,
+            lastVisitDate: visitDate,
+            visitCount: 1,
+            hasAppointment: true,
+            hasDiagnostic: false,
+            firstSeenAt: toIsoDateOrder(a.timestamp) || toIsoDateOrder(a.createdAt) || now,
+          });
+        } else {
+          prev.name = name || prev.name;
+          if (age !== '') prev.age = age;
+          if (loc.address) prev.address = loc.address;
+          if (loc.area) prev.area = loc.area;
+          if (loc.thana) prev.thana = loc.thana;
+          if (loc.district) prev.district = loc.district;
+          if (dept) {
+            prev.department = dept;
+            if (!prev.departments.includes(dept)) prev.departments.push(dept);
+          }
+          if (docName) prev.lastDoctorName = docName;
+          if (visitDate && visitDate >= (prev.lastVisitDate || '')) prev.lastVisitDate = visitDate;
+          prev.visitCount += 1;
+          prev.hasAppointment = true;
+        }
+      }
+
+      for (const dg of diags) {
+        if (!includeCancelled && dg.status === 'cancelled') continue;
+        const mobile = normalizeBDMobileServer(dg.mobile);
+        const name = cleanStr(dg.patientName || dg.name || '', 100);
+        if (!mobile || name.length < 2) continue;
+
+        const loc = extractPatientLocationFields(dg);
+        const age = parseAge(dg.age);
+        const diagLabel = cleanStr(dg.serviceName || dg.packageName || 'ডায়াগনস্টিক ও ল্যাব', 90);
+        const visitDate = cleanStr(dg.preferredDate || toIsoDateOrder(dg.createdAt).slice(0, 10), 20);
+
+        const prev = uniqueMap.get(mobile);
+        if (!prev) {
+          uniqueMap.set(mobile, {
+            mobile,
+            name,
+            age,
+            address: loc.address,
+            area: loc.area,
+            thana: loc.thana,
+            district: loc.district,
+            department: 'ডায়াগনস্টিক ও ল্যাব',
+            departments: ['ডায়াগনস্টিক ও ল্যাব'],
+            lastDoctorName: diagLabel,
+            lastVisitDate: visitDate,
+            visitCount: 1,
+            hasAppointment: false,
+            hasDiagnostic: true,
+            firstSeenAt: toIsoDateOrder(dg.createdAt) || now,
+          });
+        } else {
+          if (!prev.address && loc.address) prev.address = loc.address;
+          if (!prev.area && loc.area) prev.area = loc.area;
+          if (!prev.thana && loc.thana) prev.thana = loc.thana;
+          if (!prev.district && loc.district) prev.district = loc.district;
+          if (prev.age === '' && age !== '') prev.age = age;
+          if (!prev.departments.includes('ডায়াগনস্টিক ও ল্যাব')) {
+            prev.departments.push('ডায়াগনস্টিক ও ল্যাব');
+          }
+          prev.visitCount += 1;
+          prev.hasDiagnostic = true;
+        }
+      }
+
+      const entries = Array.from(uniqueMap.values());
+      let imported = 0;
+      let updated = 0;
+      let serialUniqueCount = 0;
+      let diagnosticOnlyCount = 0;
+
+      // Process in safe chunks of 200 (getAll + writeBatch)
+      const CHUNK = 200;
+      for (let i = 0; i < entries.length; i += CHUNK) {
+        const slice = entries.slice(i, i + CHUNK);
+        const refs = slice.map((item) => {
+          const prefix = item.hasAppointment ? 'serial_sync' : 'diagnostic_sync';
+          return hRef.collection('campaignLeads').doc(`${prefix}__${item.mobile}`);
+        });
+
+        const existingSnaps = await db.getAll(...refs);
+        const batch = db.batch();
+
+        slice.forEach((item, idx) => {
+          const snap = existingSnaps[idx];
+          const prevDoc = snap.exists ? snap.data() : {};
+          const isSerial = item.hasAppointment;
+          if (isSerial) serialUniqueCount++;
+          else diagnosticOnlyCount++;
+
+          const payload = {
+            name: item.name,
+            age: item.age,
+            mobile: item.mobile,
+            address: item.address,
+            area: item.area,
+            thana: item.thana,
+            district: item.district,
+            department: item.department,
+            departments: item.departments.slice(0, 10),
+            lastDoctorName: item.lastDoctorName,
+            lastVisitDate: item.lastVisitDate,
+            visitCount: item.visitCount,
+            campaignId: isSerial ? 'serial_sync' : 'diagnostic_sync',
+            campaignName: isSerial ? 'অনলাইন সিরিয়াল রোগী' : 'ডায়াগনস্টিক বুকিং রোগী',
+            source: isSerial ? 'serial_sync' : 'diagnostic_sync',
+            smsOptOut: snap.exists ? Boolean(prevDoc.smsOptOut) : false,
+            updatedAt: now,
+            updatedBy: authCheck.user.uid,
+            createdAt: snap.exists ? prevDoc.createdAt || item.firstSeenAt || now : item.firstSeenAt || now,
+          };
+
+          batch.set(refs[idx], payload, { merge: true });
+          if (snap.exists) updated++;
+          else imported++;
+        });
+
+        await batch.commit();
+      }
+
+      return res.status(200).json({
+        success: true,
+        scannedAppointments: appts.length,
+        scannedDiagnostics: diags.length,
+        uniqueTotal: entries.length,
+        serialUniqueCount,
+        diagnosticOnlyCount,
+        imported,
+        updated,
+        skippedCancelled,
+        skippedInvalid,
+      });
     }
 
     // --------------------------------------------------

@@ -31,12 +31,15 @@ import {
   Wallet,
   BookmarkPlus,
   Clock,
+  Database,
+  Stethoscope,
 } from 'lucide-react';
 import {
   CAMPAIGN_STATUS_OPTIONS,
   GENERAL_SMS_TEMPLATES,
   analyzeSmsMetrics,
   bulkImportLeads,
+  deduplicateLeadsByMobile,
   deleteCampaignRecord,
   deleteCustomSmsTemplate,
   deleteLeadRecords,
@@ -56,6 +59,7 @@ import {
   saveLeadRecord,
   saveSmsCampaignLog,
   sendSmsBatch,
+  syncSerialPatientsToSms,
   toBanglaNum,
   toggleLeadOptOut,
   updateCampaignStatus,
@@ -100,10 +104,14 @@ export default function SmsCampaignManager({ hospitalId = 'alafiyah_main', user 
   // Filters
   const [searchTerm, setSearchTerm] = useState('');
   const [campaignFilter, setCampaignFilter] = useState('all');
+  const [departmentFilter, setDepartmentFilter] = useState('all');
   const [areaFilter, setAreaFilter] = useState('all');
   const [agePreset, setAgePreset] = useState('all');
   const [customMinAge, setCustomMinAge] = useState('');
   const [customMaxAge, setCustomMaxAge] = useState('');
+  const [uniqueOnlyView, setUniqueOnlyView] = useState(true);
+  const [syncingSerials, setSyncingSerials] = useState(false);
+  const [lastSyncInfo, setLastSyncInfo] = useState(null);
   const [campaignStatusFilter, setCampaignStatusFilter] = useState('all');
   const [updatingStatusId, setUpdatingStatusId] = useState('');
   const [selectedLeadIds, setSelectedLeadIds] = useState(new Set());
@@ -274,31 +282,66 @@ export default function SmsCampaignManager({ hospitalId = 'alafiyah_main', user 
     };
   }, [qrModalCamp]);
 
-  // Area options extracted from leads
+  // Area & Thana options extracted from leads
   const areaOptions = useMemo(() => {
     const counts = new Map();
     leads.forEach((l) => {
-      const a = String(l.area || l.address || '').trim();
+      const a = String(l.area || l.thana || l.address || '').trim();
       if (!a) return;
       counts.set(a, (counts.get(a) || 0) + 1);
     });
     return Array.from(counts.entries())
       .sort((a, b) => b[1] - a[1])
-      .slice(0, 20);
+      .slice(0, 35);
   }, [leads]);
 
-  // Filtered leads
+  // Department options extracted from synced serial / diagnostic patients
+  const departmentOptions = useMemo(() => {
+    const counts = new Map();
+    leads.forEach((l) => {
+      const depts = Array.isArray(l.departments) && l.departments.length > 0
+        ? l.departments
+        : l.department
+        ? [l.department]
+        : [];
+      depts.forEach((d) => {
+        const clean = String(d || '').trim();
+        if (!clean) return;
+        counts.set(clean, (counts.get(clean) || 0) + 1);
+      });
+    });
+    return Array.from(counts.entries()).sort((a, b) => b[1] - a[1]);
+  }, [leads]);
+
+  const serialLeadCount = useMemo(
+    () => leads.filter((l) => l.campaignId === 'serial_sync' || l.source === 'serial_sync').length,
+    [leads]
+  );
+  const diagLeadCount = useMemo(
+    () => leads.filter((l) => l.campaignId === 'diagnostic_sync' || l.source === 'diagnostic_sync').length,
+    [leads]
+  );
+
+  // Filtered leads (with optional cross-campaign unique mobile deduplication)
   const filteredLeads = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
     const presetObj = AGE_PRESETS.find((p) => p.id === agePreset);
     const minA = customMinAge !== '' ? Number(customMinAge) : presetObj?.min !== '' ? Number(presetObj.min) : null;
     const maxA = customMaxAge !== '' ? Number(customMaxAge) : presetObj?.max !== '' ? Number(presetObj.max) : null;
 
-    return leads.filter((l) => {
+    const matched = leads.filter((l) => {
       if (campaignFilter !== 'all' && l.campaignId !== campaignFilter) return false;
+      if (departmentFilter !== 'all') {
+        const depts = Array.isArray(l.departments) && l.departments.length > 0
+          ? l.departments
+          : l.department
+          ? [l.department]
+          : [];
+        if (!depts.includes(departmentFilter)) return false;
+      }
       if (areaFilter !== 'all') {
-        const a = String(l.area || l.address || '').trim();
-        if (a !== areaFilter && !String(l.address || '').toLowerCase().includes(areaFilter.toLowerCase())) {
+        const locHay = `${l.area || ''} ${l.thana || ''} ${l.district || ''} ${l.address || ''}`.toLowerCase();
+        if (!locHay.includes(areaFilter.toLowerCase())) {
           return false;
         }
       }
@@ -309,12 +352,14 @@ export default function SmsCampaignManager({ hospitalId = 'alafiyah_main', user 
         if (maxA !== null && numAge > maxA) return false;
       }
       if (q) {
-        const hay = `${l.name || ''} ${l.mobile || ''} ${l.address || ''} ${l.campaignName || ''}`.toLowerCase();
+        const hay = `${l.name || ''} ${l.mobile || ''} ${l.address || ''} ${l.area || ''} ${l.thana || ''} ${l.department || ''} ${l.lastDoctorName || ''} ${l.campaignName || ''}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
-  }, [leads, campaignFilter, areaFilter, agePreset, customMinAge, customMaxAge, searchTerm]);
+
+    return uniqueOnlyView ? deduplicateLeadsByMobile(matched) : matched;
+  }, [leads, campaignFilter, departmentFilter, areaFilter, agePreset, customMinAge, customMaxAge, searchTerm, uniqueOnlyView]);
 
   const filteredCampaigns = useMemo(() => {
     if (campaignStatusFilter === 'all') return campaigns;
@@ -571,6 +616,27 @@ export default function SmsCampaignManager({ hospitalId = 'alafiyah_main', user 
     }
   };
 
+  const handleSyncSerialPatients = async () => {
+    setSyncingSerials(true);
+    try {
+      const res = await syncSerialPatientsToSms({
+        includeDiagnostic: true,
+        includeCancelled: false,
+        hospitalId,
+      });
+      setLastSyncInfo(res);
+      showToast(
+        'success',
+        `সিঙ্ক সম্পন্ন! মোট ${toBanglaNum(res.uniqueTotal)} জন ইউনিক রোগী (নতুন: ${toBanglaNum(res.imported)}, আপডেট: ${toBanglaNum(res.updated)})`
+      );
+      await loadData();
+    } catch (err) {
+      showToast('error', `সিরিয়াল সিঙ্ক ব্যর্থ: ${err.message}`);
+    } finally {
+      setSyncingSerials(false);
+    }
+  };
+
   const handleSaveCustomTemplate = async () => {
     if (newTplLabel.trim().length < 2) {
       showToast('error', 'টেমপ্লেটের নাম লিখুন (যেমন: শুক্রবার চেকআপ অফার)');
@@ -661,6 +727,7 @@ export default function SmsCampaignManager({ hospitalId = 'alafiyah_main', user 
           mobile: r.mobile,
           address: r.address,
           area: r.area,
+          department: r.department || '',
           campaignName: r.campaignName,
         }));
 
@@ -684,8 +751,15 @@ export default function SmsCampaignManager({ hospitalId = 'alafiyah_main', user 
       }
 
       const activeCamp = campaigns.find((c) => c.id === campaignFilter);
+      const sourceTitle =
+        campaignFilter === 'serial_sync'
+          ? 'অনলাইন সিরিয়াল রোগী'
+          : campaignFilter === 'diagnostic_sync'
+          ? 'ডায়াগনস্টিক বুকিং রোগী'
+          : activeCamp?.title || 'সাধারণ SMS মার্কেটিং';
       const filterDesc = [
-        activeCamp ? activeCamp.title : 'সব ক্যাম্পেইন',
+        sourceTitle,
+        departmentFilter !== 'all' ? `বিভাগ: ${departmentFilter}` : null,
         areaFilter !== 'all' ? `এলাকা: ${areaFilter}` : null,
         agePreset !== 'all' ? AGE_PRESETS.find((p) => p.id === agePreset)?.label : null,
         selectedLeadIds.size > 0 ? `নির্বাচিত ${selectedLeadIds.size} জন` : null,
@@ -697,7 +771,7 @@ export default function SmsCampaignManager({ hospitalId = 'alafiyah_main', user 
         {
           channelType: 'general_marketing',
           campaignId: campaignFilter === 'all' ? '' : campaignFilter,
-          campaignName: activeCamp?.title || 'সাধারণ SMS মার্কেটিং',
+          campaignName: sourceTitle,
           filterSummary: filterDesc,
           message: smsMessage,
           encoding: smsMetrics.encoding,
@@ -953,6 +1027,14 @@ export default function SmsCampaignManager({ hospitalId = 'alafiyah_main', user 
           <button
             type="button"
             className="smc-btn smc-btn-white"
+            disabled={syncingSerials}
+            onClick={handleSyncSerialPatients}
+          >
+            <Database size={16} /> {syncingSerials ? 'সিঙ্ক হচ্ছে...' : 'সিরিয়াল রোগী সিঙ্ক'}
+          </button>
+          <button
+            type="button"
+            className="smc-btn smc-btn-glass"
             onClick={() => {
               setCampForm({
                 id: '',
@@ -1036,6 +1118,33 @@ export default function SmsCampaignManager({ hospitalId = 'alafiyah_main', user 
           }}
         >
           ⚠️ {error}
+        </div>
+      )}
+
+      {lastSyncInfo && (
+        <div
+          style={{
+            background: '#ecfdf5',
+            border: '1px solid #a7f3d0',
+            color: '#065f46',
+            borderRadius: 12,
+            padding: '11px 16px',
+            marginBottom: 14,
+            fontSize: 13.5,
+            display: 'flex',
+            flexWrap: 'wrap',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: 8,
+          }}
+        >
+          <span>
+            ✅ <strong>সিরিয়াল ও ডায়াগনস্টিক সিঙ্ক সম্পন্ন:</strong> {toBanglaNum(lastSyncInfo.scannedAppointments)} টি সিরিয়াল ও {toBanglaNum(lastSyncInfo.scannedDiagnostics)} টি ডায়াগনস্টিক বুকিং থেকে মোট{' '}
+            <strong>{toBanglaNum(lastSyncInfo.uniqueTotal)} জন ইউনিক রোগী</strong> (নতুন {toBanglaNum(lastSyncInfo.imported)}, আপডেট {toBanglaNum(lastSyncInfo.updated)}) যুক্ত হয়েছে।
+          </span>
+          <button type="button" onClick={() => setLastSyncInfo(null)} className="smc-close-btn" style={{ width: 26, height: 26 }}>
+            <X size={14} />
+          </button>
         </div>
       )}
 
@@ -1129,25 +1238,44 @@ export default function SmsCampaignManager({ hospitalId = 'alafiyah_main', user 
                   value={campaignFilter}
                   onChange={(e) => setCampaignFilter(e.target.value)}
                 >
-                  <option value="all">সব ক্যাম্পেইন ({toBanglaNum(leads.length)})</option>
+                  <option value="all">সব উৎস (ক্যাম্পেইন + সিরিয়াল)</option>
+                  <option value="serial_sync">🏥 অনলাইন সিরিয়াল রোগী ({toBanglaNum(serialLeadCount)})</option>
+                  {diagLeadCount > 0 && (
+                    <option value="diagnostic_sync">🧪 ডায়াগনস্টিক বুকিং ({toBanglaNum(diagLeadCount)})</option>
+                  )}
                   {campaigns.map((c) => (
                     <option key={c.id} value={c.id}>
-                      {c.title}
+                      📋 {c.title}
                     </option>
                   ))}
                   <option value="manual">সরাসরি এন্ট্রি</option>
                   <option value="csv_import">CSV আপলোড</option>
                 </select>
 
+                {departmentOptions.length > 0 && (
+                  <select
+                    className="smc-select"
+                    value={departmentFilter}
+                    onChange={(e) => setDepartmentFilter(e.target.value)}
+                  >
+                    <option value="all">সব বিভাগ ({toBanglaNum(departmentOptions.length)})</option>
+                    {departmentOptions.map(([dept, count]) => (
+                      <option key={dept} value={dept}>
+                        🩺 {dept} ({toBanglaNum(count)})
+                      </option>
+                    ))}
+                  </select>
+                )}
+
                 <select
                   className="smc-select"
                   value={areaFilter}
                   onChange={(e) => setAreaFilter(e.target.value)}
                 >
-                  <option value="all">সব এলাকা</option>
+                  <option value="all">সব এলাকা / লোকেশন</option>
                   {areaOptions.map(([area, count]) => (
                     <option key={area} value={area}>
-                      {area} ({toBanglaNum(count)})
+                      📍 {area} ({toBanglaNum(count)})
                     </option>
                   ))}
                 </select>
@@ -1210,14 +1338,24 @@ export default function SmsCampaignManager({ hospitalId = 'alafiyah_main', user 
                   marginBottom: 14,
                 }}
               >
-                <div style={{ fontSize: 13.5, color: '#475569' }}>
-                  ফিল্টারকৃত: <strong>{toBanglaNum(filteredLeads.length)}</strong> জন · SMS যোগ্য ইউনিক:{' '}
-                  <strong style={{ color: '#0d7c73' }}>{toBanglaNum(smsAudience.unique.length)}</strong> জন
-                  {selectedLeadIds.size > 0 && (
-                    <span style={{ marginLeft: 8, color: '#12366a', fontWeight: 700 }}>
-                      ({toBanglaNum(selectedLeadIds.size)} জন নির্বাচিত)
-                    </span>
-                  )}
+                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12, fontSize: 13.5, color: '#334155' }}>
+                  <span>
+                    ফিল্টারকৃত: <strong>{toBanglaNum(filteredLeads.length)}</strong> জন · SMS যোগ্য ইউনিক:{' '}
+                    <strong style={{ color: '#0d7c73' }}>{toBanglaNum(smsAudience.unique.length)}</strong> জন
+                    {selectedLeadIds.size > 0 && (
+                      <span style={{ marginLeft: 8, color: '#12366a', fontWeight: 700 }}>
+                        ({toBanglaNum(selectedLeadIds.size)} জন নির্বাচিত)
+                      </span>
+                    )}
+                  </span>
+                  <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12.5, fontWeight: 700, color: '#0f3057', cursor: 'pointer', background: '#eff6ff', padding: '4px 10px', borderRadius: 999, border: '1px solid #bfdbfe' }}>
+                    <input
+                      type="checkbox"
+                      checked={uniqueOnlyView}
+                      onChange={(e) => setUniqueOnlyView(e.target.checked)}
+                    />
+                    শুধু ইউনিক নম্বর (ডুপ্লিকেট লুকান)
+                  </label>
                 </div>
 
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
@@ -1235,14 +1373,14 @@ export default function SmsCampaignManager({ hospitalId = 'alafiyah_main', user 
                     className="smc-btn smc-btn-outline"
                     onClick={() =>
                       exportLeadsToCsv(
-                        filteredLeads,
+                        deduplicateLeadsByMobile(filteredLeads),
                         'general',
-                        `alafiyah-campaign-leads-${getBDTodayString()}.csv`
+                        `alafiyah-unique-master-contacts-${getBDTodayString()}.csv`
                       )
                     }
                     disabled={filteredLeads.length === 0}
                   >
-                    <Download size={14} /> CSV ডাউনলোড
+                    <Download size={14} /> মাস্টার ইউনিক CSV ব্যাকআপ
                   </button>
                   <button
                     type="button"
@@ -1315,9 +1453,17 @@ export default function SmsCampaignManager({ hospitalId = 'alafiyah_main', user 
                             </td>
                             <td>
                               <div style={{ fontWeight: 700, color: '#0f172a' }}>{lead.name}</div>
-                              <div style={{ fontSize: 11.5, color: '#64748b' }}>
-                                {lead.source === 'qr_form' ? '📱 QR ফর্ম' : lead.source === 'csv_import' ? '📊 CSV আপলোড' : '👤 অ্যাডমিন'} ·{' '}
-                                {String(lead.createdAt || '').slice(0, 10)}
+                              <div style={{ fontSize: 11.5, color: '#475569' }}>
+                                {lead.source === 'serial_sync'
+                                  ? `🏥 সিরিয়াল রোগী${lead.visitCount > 1 ? ` · ${toBanglaNum(lead.visitCount)} বার ভিজিট` : ''}`
+                                  : lead.source === 'diagnostic_sync'
+                                  ? '🧪 ডায়াগনস্টিক রোগী'
+                                  : lead.source === 'qr_form'
+                                  ? '📱 QR ফর্ম'
+                                  : lead.source === 'csv_import'
+                                  ? '📊 CSV আপলোড'
+                                  : '👤 অ্যাডমিন'}{' '}
+                                · {String(lead.lastVisitDate || lead.createdAt || '').slice(0, 10)}
                               </div>
                             </td>
                             <td>{lead.age !== '' && lead.age !== undefined ? `${toBanglaNum(lead.age)} বছর` : '—'}</td>
@@ -1329,21 +1475,35 @@ export default function SmsCampaignManager({ hospitalId = 'alafiyah_main', user 
                                 {lead.mobile}
                               </a>
                             </td>
-                            <td style={{ maxWidth: 220, color: '#334155' }}>{lead.address || '—'}</td>
+                            <td style={{ maxWidth: 220, color: '#334155' }}>
+                              <div>{lead.address || '—'}</div>
+                              {lead.thana && !String(lead.address || '').includes(lead.thana) && (
+                                <div style={{ fontSize: 11.5, color: '#0f766e', fontWeight: 600 }}>থানা: {lead.thana}</div>
+                              )}
+                            </td>
                             <td>
-                              <span
-                                style={{
-                                  display: 'inline-block',
-                                  background: '#e0f2fe',
-                                  color: '#0369a1',
-                                  padding: '3px 9px',
-                                  borderRadius: 999,
-                                  fontSize: 12,
-                                  fontWeight: 600,
-                                }}
-                              >
-                                {lead.campaignName || 'সরাসরি'}
-                              </span>
+                              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 4 }}>
+                                <span
+                                  style={{
+                                    display: 'inline-block',
+                                    background: lead.source === 'serial_sync' ? '#dcfce7' : lead.source === 'diagnostic_sync' ? '#f3e8ff' : '#e0f2fe',
+                                    color: lead.source === 'serial_sync' ? '#166534' : lead.source === 'diagnostic_sync' ? '#6b21a8' : '#0369a1',
+                                    padding: '3px 9px',
+                                    borderRadius: 999,
+                                    fontSize: 12,
+                                    fontWeight: 600,
+                                  }}
+                                >
+                                  {Array.isArray(lead.allSources) && lead.allSources.length > 1
+                                    ? `${lead.allSources[0]} +${toBanglaNum(lead.allSources.length - 1)}`
+                                    : lead.campaignName || 'সরাসরি'}
+                                </span>
+                                {lead.department && (
+                                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11.5, color: '#0f766e', fontWeight: 700 }}>
+                                    <Stethoscope size={11} /> {lead.department}
+                                  </span>
+                                )}
+                              </div>
                             </td>
                             <td>
                               {lead.smsOptOut ? (
@@ -1414,9 +1574,14 @@ export default function SmsCampaignManager({ hospitalId = 'alafiyah_main', user 
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
                           <div>
                             <div style={{ fontWeight: 700, fontSize: 15, color: '#0f172a' }}>{lead.name}</div>
-                            <div style={{ fontSize: 12.5, color: '#64748b' }}>
+                            <div style={{ fontSize: 12.5, color: '#475569' }}>
                               বয়স: {lead.age !== '' && lead.age !== undefined ? `${toBanglaNum(lead.age)} বছর` : '—'} · {lead.campaignName || 'সরাসরি'}
                             </div>
+                            {lead.department && (
+                              <div style={{ fontSize: 12, color: '#0f766e', fontWeight: 700, marginTop: 2 }}>
+                                🩺 {lead.department}{lead.visitCount > 1 ? ` · ${toBanglaNum(lead.visitCount)} বার ভিজিট` : ''}
+                              </div>
+                            )}
                           </div>
                           <span
                             style={{
@@ -1730,47 +1895,59 @@ export default function SmsCampaignManager({ hospitalId = 'alafiyah_main', user 
                     <Sparkles size={18} color="#0d7c73" /> বাল্ক SMS কম্পোজার
                   </h3>
 
-                {/* Audience Filter Inside Composer */}
-                <div className="smc-filter-bar" style={{ marginBottom: 14 }}>
-                  <Filter size={15} color="#0d7c73" />
-                  <select className="smc-select" value={campaignFilter} onChange={(e) => setCampaignFilter(e.target.value)}>
-                    <option value="all">সব ক্যাম্পেইন</option>
-                    {campaigns.map((c) => (
-                      <option key={c.id} value={c.id}>{c.title}</option>
-                    ))}
-                    <option value="manual">সরাসরি এন্ট্রি</option>
-                    <option value="csv_import">CSV আপলোড</option>
-                  </select>
-                  <select className="smc-select" value={areaFilter} onChange={(e) => setAreaFilter(e.target.value)}>
-                    <option value="all">সব এলাকা</option>
-                    {areaOptions.map(([area, count]) => (
-                      <option key={area} value={area}>{area} ({toBanglaNum(count)})</option>
-                    ))}
-                  </select>
-                  <select
-                    className="smc-select"
-                    value={agePreset}
-                    onChange={(e) => {
-                      setAgePreset(e.target.value);
-                      setCustomMinAge('');
-                      setCustomMaxAge('');
-                    }}
-                  >
-                    {AGE_PRESETS.map((p) => (
-                      <option key={p.id} value={p.id}>{p.label}</option>
-                    ))}
-                  </select>
-                  {selectedLeadIds.size > 0 && (
-                    <button
-                      type="button"
-                      className="smc-btn smc-btn-outline"
-                      style={{ padding: '6px 10px', fontSize: 12 }}
-                      onClick={() => setSelectedLeadIds(new Set())}
+                  {/* Audience Filter Inside Composer */}
+                  <div className="smc-filter-bar" style={{ marginBottom: 14 }}>
+                    <Filter size={15} color="#0d7c73" />
+                    <select className="smc-select" value={campaignFilter} onChange={(e) => setCampaignFilter(e.target.value)}>
+                      <option value="all">সব উৎস (ক্যাম্পেইন + সিরিয়াল)</option>
+                      <option value="serial_sync">🏥 অনলাইন সিরিয়াল রোগী ({toBanglaNum(serialLeadCount)})</option>
+                      {diagLeadCount > 0 && (
+                        <option value="diagnostic_sync">🧪 ডায়াগনস্টিক বুকিং ({toBanglaNum(diagLeadCount)})</option>
+                      )}
+                      {campaigns.map((c) => (
+                        <option key={c.id} value={c.id}>📋 {c.title}</option>
+                      ))}
+                      <option value="manual">সরাসরি এন্ট্রি</option>
+                      <option value="csv_import">CSV আপলোড</option>
+                    </select>
+                    {departmentOptions.length > 0 && (
+                      <select className="smc-select" value={departmentFilter} onChange={(e) => setDepartmentFilter(e.target.value)}>
+                        <option value="all">সব বিভাগ</option>
+                        {departmentOptions.map(([dept, count]) => (
+                          <option key={dept} value={dept}>🩺 {dept} ({toBanglaNum(count)})</option>
+                        ))}
+                      </select>
+                    )}
+                    <select className="smc-select" value={areaFilter} onChange={(e) => setAreaFilter(e.target.value)}>
+                      <option value="all">সব এলাকা / লোকেশন</option>
+                      {areaOptions.map(([area, count]) => (
+                        <option key={area} value={area}>📍 {area} ({toBanglaNum(count)})</option>
+                      ))}
+                    </select>
+                    <select
+                      className="smc-select"
+                      value={agePreset}
+                      onChange={(e) => {
+                        setAgePreset(e.target.value);
+                        setCustomMinAge('');
+                        setCustomMaxAge('');
+                      }}
                     >
-                      সিলেকশন ক্লিয়ার ({toBanglaNum(selectedLeadIds.size)})
-                    </button>
-                  )}
-                </div>
+                      {AGE_PRESETS.map((p) => (
+                        <option key={p.id} value={p.id}>{p.label}</option>
+                      ))}
+                    </select>
+                    {selectedLeadIds.size > 0 && (
+                      <button
+                        type="button"
+                        className="smc-btn smc-btn-outline"
+                        style={{ padding: '6px 10px', fontSize: 12 }}
+                        onClick={() => setSelectedLeadIds(new Set())}
+                      >
+                        সিলেকশন ক্লিয়ার ({toBanglaNum(selectedLeadIds.size)})
+                      </button>
+                    )}
+                  </div>
 
                 {/* Ready Templates + Custom Saved Templates */}
                 <div style={{ marginBottom: 12 }}>
@@ -1898,6 +2075,7 @@ export default function SmsCampaignManager({ hospitalId = 'alafiyah_main', user 
                     ['{{name}}', '+ নাম'],
                     ['{{age}}', '+ বয়স'],
                     ['{{area}}', '+ এলাকা'],
+                    ['{{department}}', '+ বিভাগ'],
                     ['{{campaign}}', '+ ক্যাম্পেইন'],
                   ].map(([token, label]) => (
                     <button
