@@ -253,6 +253,27 @@ export default function Header({
                       অনলাইন রিপোর্ট →
                     </Link>
                     <Link
+                      to="/home-sample-collection"
+                      onClick={() => setDiagMenuOpen(false)}
+                      style={{ fontSize: 14, fontWeight: 700, color: '#0D7C73', textDecoration: 'none' }}
+                    >
+                      হোম স্যাম্পল →
+                    </Link>
+                    <Link
+                      to="/symptoms"
+                      onClick={() => setDiagMenuOpen(false)}
+                      style={{ fontSize: 14, fontWeight: 700, color: '#12366A', textDecoration: 'none' }}
+                    >
+                      রোগ ও লক্ষণ গাইড →
+                    </Link>
+                    <Link
+                      to="/health-tools#labchecker"
+                      onClick={() => setDiagMenuOpen(false)}
+                      style={{ fontSize: 14, fontWeight: 700, color: '#b8256e', textDecoration: 'none' }}
+                    >
+                      রিপোর্ট ভ্যালু চেকার →
+                    </Link>
+                    <Link
                       to="/blog"
                       onClick={() => setDiagMenuOpen(false)}
                       style={{ fontSize: 14, fontWeight: 700, color: '#b45309', textDecoration: 'none' }}

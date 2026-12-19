@@ -39,6 +39,7 @@ import {
   Shield,
 } from 'lucide-react';
 import { DIAGNOSTIC_SERVICES } from '../../data/diagnosticsData';
+import { CHATTOGRAM_LOCAL_AREAS } from '../../data/seoGrowthData';
 import { useAuth } from '../../context/AuthContext';
 import FullMenuSheet from '../shared/FullMenuSheet';
 import {
@@ -592,10 +593,12 @@ export function SiteFooter({ services = DIAGNOSTIC_SERVICES }) {
               <li><Link to="/diagnostics">সকল ডায়াগনস্টিক সেবা</Link></li>
               <li><Link to="/services">২৪/৭ জরুরি, NICU ও মাতৃসেবা</Link></li>
               <li><Link to="/tests">পরীক্ষার তালিকা ও সার্চ</Link></li>
+              <li><Link to="/home-sample-collection">বাসা থেকে হোম স্যাম্পল</Link></li>
+              <li><Link to="/symptoms">বাংলা রোগ ও লক্ষণ গাইড</Link></li>
               <li><Link to="/reports">অনলাইন ল্যাব রিপোর্ট</Link></li>
               <li><Link to="/packages">হেলথ চেকআপ প্যাকেজ</Link></li>
               <li><Link to="/blog">হেলথ টিপস ও ক্যাম্প নোটিশ</Link></li>
-              <li><Link to="/health-tools">হেলথ ক্যালকুলেটর হাব</Link></li>
+              <li><Link to="/health-tools">হেলথ ক্যালকুলেটর ও রিপোর্ট চেকার</Link></li>
             </ul>
           </div>
 
@@ -674,10 +677,35 @@ export function SiteFooter({ services = DIAGNOSTIC_SERVICES }) {
           </div>
         </div>
 
+        {/* Chattogram Hyper-Local SEO Area Links */}
         <div
           style={{
-            marginTop: 40,
-            paddingTop: 22,
+            marginTop: 28,
+            paddingTop: 18,
+            borderTop: '1px solid #1e293b',
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            gap: '8px 14px',
+            fontSize: 13,
+          }}
+        >
+          <span style={{ color: '#94a3b8', fontWeight: 700 }}>চট্টগ্রাম সেবা এলাকা:</span>
+          {CHATTOGRAM_LOCAL_AREAS.map((area) => (
+            <Link
+              key={area.slug}
+              to={`/chattogram/${area.slug}`}
+              style={{ color: '#cbd5e1', textDecoration: 'none' }}
+            >
+              {area.nameBn}
+            </Link>
+          ))}
+        </div>
+
+        <div
+          style={{
+            marginTop: 22,
+            paddingTop: 18,
             borderTop: '1px solid #1e293b',
             display: 'flex',
             justifyContent: 'space-between',
@@ -874,6 +902,33 @@ export default function DiagnosticLayout({ children, hideMobileBottomNav = false
                         হেলথ চেকআপ প্যাকেজ →
                       </Link>
                       <Link
+                        to="/home-sample-collection"
+                        style={{
+                          textAlign: 'center',
+                          fontSize: 13,
+                          fontWeight: 700,
+                          color: '#0D7C73',
+                          textDecoration: 'none',
+                          paddingTop: 4,
+                        }}
+                        onClick={() => setMegaOpen(false)}
+                      >
+                        বাসা থেকে হোম স্যাম্পল →
+                      </Link>
+                      <Link
+                        to="/symptoms"
+                        style={{
+                          textAlign: 'center',
+                          fontSize: 13,
+                          fontWeight: 700,
+                          color: '#12366A',
+                          textDecoration: 'none',
+                        }}
+                        onClick={() => setMegaOpen(false)}
+                      >
+                        রোগ ও লক্ষণ গাইড →
+                      </Link>
+                      <Link
                         to="/health-tools"
                         style={{
                           textAlign: 'center',
@@ -884,7 +939,7 @@ export default function DiagnosticLayout({ children, hideMobileBottomNav = false
                         }}
                         onClick={() => setMegaOpen(false)}
                       >
-                        হেলথ ক্যালকুলেটর →
+                        হেলথ ক্যালকুলেটর ও রিপোর্ট চেকার →
                       </Link>
                     </div>
                   </div>

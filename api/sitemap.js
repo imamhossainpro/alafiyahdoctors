@@ -11,8 +11,13 @@ import {
   SITE_ORIGIN,
   getSlugForDepartment,
 } from '../src/utils/seoDepartments.js';
-import { DIAGNOSTIC_SERVICES } from '../src/data/diagnosticsData.js';
+import { DIAGNOSTIC_SERVICES, DIAGNOSTIC_TESTS } from '../src/data/diagnosticsData.js';
 import { DEFAULT_HEALTH_POSTS } from '../src/data/healthBlogData.js';
+import {
+  CHATTOGRAM_LOCAL_AREAS,
+  SYMPTOM_GUIDES,
+  getTestSlug,
+} from '../src/data/seoGrowthData.js';
 
 const DEFAULT_HOSPITAL_ID = process.env.HOSPITAL_ID || 'alafiyah_main';
 const FIREBASE_PROJECT_ID = process.env.FIREBASE_PROJECT_ID || 'alafiyahdoctors';
@@ -131,6 +136,8 @@ export default async function handler(req, res) {
     { loc: `${SITE_ORIGIN}/diagnostics`, changefreq: 'weekly', priority: '0.95' },
     { loc: `${SITE_ORIGIN}/services`, changefreq: 'weekly', priority: '0.95' },
     { loc: `${SITE_ORIGIN}/health-tools`, changefreq: 'weekly', priority: '0.95' },
+    { loc: `${SITE_ORIGIN}/home-sample-collection`, changefreq: 'weekly', priority: '0.95' },
+    { loc: `${SITE_ORIGIN}/symptoms`, changefreq: 'weekly', priority: '0.92' },
     { loc: `${SITE_ORIGIN}/tests`, changefreq: 'weekly', priority: '0.9' },
     { loc: `${SITE_ORIGIN}/reports`, changefreq: 'weekly', priority: '0.9' },
     { loc: `${SITE_ORIGIN}/blog`, changefreq: 'daily', priority: '0.9' },
@@ -140,6 +147,21 @@ export default async function handler(req, res) {
       loc: `${SITE_ORIGIN}/diagnostics/${encodeURIComponent(svc.slug)}`,
       changefreq: 'weekly',
       priority: '0.85',
+    })),
+    ...DIAGNOSTIC_TESTS.map((t) => ({
+      loc: `${SITE_ORIGIN}/test/${encodeURIComponent(getTestSlug(t))}`,
+      changefreq: 'monthly',
+      priority: '0.82',
+    })),
+    ...CHATTOGRAM_LOCAL_AREAS.map((area) => ({
+      loc: `${SITE_ORIGIN}/chattogram/${encodeURIComponent(area.slug)}`,
+      changefreq: 'weekly',
+      priority: '0.88',
+    })),
+    ...SYMPTOM_GUIDES.map((g) => ({
+      loc: `${SITE_ORIGIN}/symptoms/${encodeURIComponent(g.slug)}`,
+      changefreq: 'weekly',
+      priority: '0.86',
     })),
     ...blogSlugs.map((slug) => ({
       loc: `${SITE_ORIGIN}/blog/${encodeURIComponent(slug)}`,

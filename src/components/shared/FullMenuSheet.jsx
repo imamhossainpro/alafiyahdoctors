@@ -24,6 +24,8 @@ import {
   ShieldCheck,
   Baby,
   Calculator,
+  Home,
+  HeartPulse,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
@@ -163,7 +165,13 @@ export default function FullMenuSheet({ isOpen, onClose }) {
             <BookOpen size={16} color="#0d9488" /> হেলথ টিপস ও ক্যাম্প
           </Link>
           <Link to="/health-tools" onClick={onClose} style={tileStyle(pathname === '/health-tools')}>
-            <Calculator size={16} color="#a21c66" /> হেলথ ক্যালকুলেটর
+            <Calculator size={16} color="#a21c66" /> হেলথ ক্যালকুলেটর ও রিপোর্ট চেকার
+          </Link>
+          <Link to="/home-sample-collection" onClick={onClose} style={tileTealStyle(pathname === '/home-sample-collection')}>
+            <Home size={16} /> হোম স্যাম্পল কালেকশন
+          </Link>
+          <Link to="/symptoms" onClick={onClose} style={tileStyle(pathname.startsWith('/symptoms'))}>
+            <HeartPulse size={16} color="#dc2626" /> রোগ ও লক্ষণ গাইড
           </Link>
           <a href="tel:01886776512" style={tileTealStyle(false)}>
             <PhoneCall size={16} /> হটলাইন কল

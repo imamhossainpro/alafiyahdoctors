@@ -1,0 +1,601 @@
+/* src/components/diagnostics/seoGrowthPages.css
+ * ==================================================
+ * Al-Afiyah Organic SEO & Growth Pages Design System
+ * Preserves Brand Medical Teal (#0D7C73), Deep Navy (#12366A), Berry (#B8256E),
+ * Hind Siliguri + Noto Sans Bengali + Inter Typography, and Apple Glassmorphism
+ * ================================================== */
+
+.sg-page {
+  padding-bottom: 72px;
+  background: #F3F7F9;
+  color: #0F172A;
+  font-family: 'Noto Sans Bengali', 'Hind Siliguri', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.sg-page h1,
+.sg-page h2,
+.sg-page h3,
+.sg-page h4 {
+  font-family: 'Hind Siliguri', 'Noto Sans Bengali', -apple-system, sans-serif;
+  line-height: 1.3;
+  letter-spacing: 0;
+}
+
+/* ---- Hero Banner ---- */
+.sg-hero {
+  position: relative;
+  padding: 40px 0 44px;
+  background: linear-gradient(135deg, #EEF7F6 0%, #F7FBFC 52%, #FFFFFF 100%);
+  border-bottom: 1px solid #DCEBE9;
+  overflow: hidden;
+}
+
+.sg-hero::before {
+  content: '+';
+  position: absolute;
+  right: 7%;
+  top: -12px;
+  font-size: 180px;
+  font-weight: 800;
+  color: rgba(13, 124, 115, 0.045);
+  pointer-events: none;
+  line-height: 1;
+}
+
+.sg-hero--berry {
+  background: linear-gradient(135deg, #FDF2F7 0%, #F8FAFC 55%, #FFFFFF 100%);
+  border-bottom-color: #F3D4E4;
+}
+
+.sg-breadcrumb {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 13.5px;
+  color: #64748B;
+  margin-bottom: 16px;
+}
+
+.sg-breadcrumb a {
+  color: #0D7C73;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.sg-breadcrumb a:hover {
+  text-decoration: underline;
+}
+
+.sg-glass-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(13, 124, 115, 0.22);
+  box-shadow: 0 4px 16px rgba(13, 124, 115, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: #0D7C73;
+  font-size: 13px;
+  font-weight: 700;
+  font-family: 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
+  margin-bottom: 14px;
+}
+
+.sg-hero-title {
+  font-size: clamp(24px, 3.2vw, 36px);
+  font-weight: 800;
+  color: #12366A;
+  margin: 0 0 12px;
+  line-height: 1.26;
+}
+
+.sg-hero-sub {
+  font-size: 16px;
+  color: #475569;
+  max-width: 760px;
+  line-height: 1.7;
+  margin: 0 0 22px;
+}
+
+/* ---- Meta Chips Row ---- */
+.sg-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 24px;
+}
+
+.sg-meta-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #1E293B;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+}
+
+.sg-meta-chip--teal {
+  background: #ECFDF8;
+  border-color: #A7F3D0;
+  color: #0F766E;
+}
+
+.sg-meta-chip--amber {
+  background: #FFFBEB;
+  border-color: #FDE68A;
+  color: #B45309;
+}
+
+.sg-meta-chip--navy {
+  background: #EFF6FF;
+  border-color: #BFDBFE;
+  color: #12366A;
+}
+
+/* ---- Buttons ---- */
+.sg-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+
+.sg-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 20px;
+  border-radius: 999px;
+  font-family: 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
+  font-size: 14.5px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, background 0.16s ease, border-color 0.16s ease;
+  white-space: nowrap;
+}
+
+.sg-btn:hover {
+  transform: translateY(-1px);
+}
+
+.sg-btn--teal {
+  background: linear-gradient(135deg, #0D7C73 0%, #0F968C 100%);
+  color: #FFFFFF;
+  box-shadow: 0 8px 20px -6px rgba(13, 124, 115, 0.45);
+}
+
+.sg-btn--teal:hover {
+  background: linear-gradient(135deg, #0A6961 0%, #0D7C73 100%);
+}
+
+.sg-btn--navy {
+  background: #12366A;
+  color: #FFFFFF;
+  box-shadow: 0 8px 20px -6px rgba(18, 54, 106, 0.4);
+}
+
+.sg-btn--navy:hover {
+  background: #0D2952;
+}
+
+.sg-btn--whatsapp {
+  background: #16A34A;
+  color: #FFFFFF;
+  box-shadow: 0 8px 20px -6px rgba(22, 163, 74, 0.38);
+}
+
+.sg-btn--whatsapp:hover {
+  background: #15803D;
+}
+
+.sg-btn--outline {
+  background: #FFFFFF;
+  color: #12366A;
+  border-color: #CBD5E1;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+.sg-btn--outline:hover {
+  border-color: #0D7C73;
+  color: #0D7C73;
+  background: #F0FAF9;
+}
+
+/* ---- Main Layout Grids ---- */
+.sg-section {
+  padding-top: 32px;
+}
+
+.sg-two-col {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(300px, 0.95fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.sg-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.sg-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.sg-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+/* ---- Cards ---- */
+.sg-card {
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 18px;
+  padding: 24px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.04);
+}
+
+.sg-card--sticky {
+  position: sticky;
+  top: 96px;
+}
+
+.sg-card-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 19px;
+  font-weight: 700;
+  color: #12366A;
+  margin: 0 0 14px;
+}
+
+.sg-icon-badge {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: #ECFDF8;
+  color: #0D7C73;
+}
+
+.sg-icon-badge--navy {
+  background: #EFF6FF;
+  color: #12366A;
+}
+
+.sg-icon-badge--red {
+  background: #FEF2F2;
+  color: #DC2626;
+}
+
+.sg-icon-badge--berry {
+  background: #FDF2F7;
+  color: #B8256E;
+}
+
+/* ---- Reference Range Table ---- */
+.sg-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border-radius: 14px;
+  border: 1px solid #E2E8F0;
+}
+
+.sg-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14.5px;
+}
+
+.sg-table th {
+  background: #F0FAF9;
+  color: #12366A;
+  font-weight: 700;
+  text-align: left;
+  padding: 12px 16px;
+  border-bottom: 1px solid #D5ECE9;
+  font-family: 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
+}
+
+.sg-table td {
+  padding: 12px 16px;
+  border-bottom: 1px solid #F1F5F9;
+  color: #334155;
+}
+
+.sg-table tr:last-child td {
+  border-bottom: none;
+}
+
+.sg-table td:last-child {
+  font-weight: 700;
+  color: #0D7C73;
+  font-family: 'Inter', 'Hind Siliguri', sans-serif;
+}
+
+/* ---- Checklist & Alert Boxes ---- */
+.sg-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sg-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 15px;
+  color: #334155;
+  line-height: 1.6;
+}
+
+.sg-alert-red {
+  background: #FEF2F2;
+  border: 1px solid #FECACA;
+  border-left: 4px solid #DC2626;
+  border-radius: 14px;
+  padding: 18px 20px;
+}
+
+.sg-alert-teal {
+  background: #F0FAF9;
+  border: 1px solid #B2E2DC;
+  border-left: 4px solid #0D7C73;
+  border-radius: 14px;
+  padding: 18px 20px;
+}
+
+/* ---- Live Doctor Mini Card (Consistent with SaaS Doctor Cards) ---- */
+.sg-doc-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.sg-doc-card:hover {
+  transform: translateY(-3px);
+  border-color: #0D7C73;
+  box-shadow: 0 12px 28px rgba(13, 124, 115, 0.12);
+}
+
+.sg-doc-strip {
+  height: 48px;
+  background: linear-gradient(135deg, #E6F4F7 0%, #D4EEF2 100%);
+  padding: 10px 14px;
+  display: flex;
+  justify-content: flex-end;
+  align-items: flex-start;
+}
+
+.sg-doc-body {
+  padding: 0 18px 16px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.sg-doc-top {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  margin-top: -28px;
+  margin-bottom: 10px;
+}
+
+.sg-doc-avatar {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 3px solid #FFFFFF;
+  background: #E6F4F7;
+  box-shadow: 0 4px 10px rgba(15, 23, 42, 0.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #0D7C73;
+  flex-shrink: 0;
+}
+
+.sg-doc-dept {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #E0F2FE;
+  color: #0369A1;
+  font-size: 12px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.sg-doc-name {
+  font-size: 17.5px;
+  font-weight: 700;
+  color: #12366A;
+  margin: 0 0 4px;
+  line-height: 1.3;
+}
+
+.sg-doc-deg {
+  font-size: 13px;
+  color: #475569;
+  line-height: 1.5;
+  margin: 0 0 6px;
+}
+
+.sg-doc-spec {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #0D7C73;
+  margin: 0 0 8px;
+}
+
+.sg-doc-foot {
+  margin-top: auto;
+  padding: 12px 16px;
+  background: #F8FAFC;
+  border-top: 1px solid #E2E8F0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sg-doc-days {
+  font-size: 12.5px;
+  color: #475569;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sg-doc-actions {
+  display: flex;
+  gap: 8px;
+}
+
+/* ---- Clickable Pill Chips & Cards ---- */
+.sg-chip-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.sg-area-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 15px;
+  border-radius: 999px;
+  background: #FFFFFF;
+  border: 1px solid #D9E6EC;
+  color: #12366A;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: all 0.16s ease;
+}
+
+.sg-area-pill:hover,
+.sg-area-pill--active {
+  background: #0D7C73;
+  border-color: #0D7C73;
+  color: #FFFFFF;
+  box-shadow: 0 6px 16px -6px rgba(13, 124, 115, 0.45);
+}
+
+/* ---- Symptom Hub Card ---- */
+.sg-sym-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 16px;
+  padding: 20px;
+  text-decoration: none;
+  color: inherit;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.sg-sym-card:hover {
+  transform: translateY(-3px);
+  border-color: #0D7C73;
+  box-shadow: 0 12px 26px rgba(13, 124, 115, 0.11);
+}
+
+/* ---- Form Inputs (Home Sample Page) ---- */
+.sg-input,
+.sg-select,
+.sg-textarea {
+  width: 100%;
+  padding: 11px 14px;
+  border: 1.5px solid #CBD5E1;
+  border-radius: 12px;
+  font-size: 14.5px;
+  color: #0F172A;
+  background: #FFFFFF;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.sg-input:focus,
+.sg-select:focus,
+.sg-textarea:focus {
+  border-color: #0D7C73;
+  box-shadow: 0 0 0 3px rgba(13, 124, 115, 0.12);
+}
+
+.sg-label {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #1E293B;
+  margin-bottom: 6px;
+  font-family: 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
+}
+
+/* ---- Responsive ---- */
+@media (max-width: 992px) {
+  .sg-two-col {
+    grid-template-columns: 1fr;
+  }
+  .sg-card--sticky {
+    position: static;
+  }
+  .sg-grid-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .sg-grid-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .sg-hero {
+    padding: 28px 0 32px;
+  }
+  .sg-card {
+    padding: 18px;
+  }
+  .sg-grid-2,
+  .sg-grid-3,
+  .sg-grid-4 {
+    grid-template-columns: 1fr;
+  }
+  .sg-btn-row .sg-btn {
+    width: 100%;
+  }
+}

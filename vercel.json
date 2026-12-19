@@ -177,6 +177,72 @@
       "destination": "/api/seo-page?type=blog"
     },
     {
+      "source": "/all-doctors",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(?i).*(facebookexternalhit|facebot|meta-externalagent|whatsapp|twitterbot|telegrambot|linkedinbot|slackbot|discordbot|googlebot|bingbot|applebot|pinterest|skypeuripreview|viber).*"
+        }
+      ],
+      "destination": "/api/seo-page?type=all-doctors"
+    },
+    {
+      "source": "/test/:slug",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(?i).*(facebookexternalhit|facebot|meta-externalagent|whatsapp|twitterbot|telegrambot|linkedinbot|slackbot|discordbot|googlebot|bingbot|applebot|pinterest|skypeuripreview|viber).*"
+        }
+      ],
+      "destination": "/api/seo-page?type=test-detail&slug=:slug"
+    },
+    {
+      "source": "/chattogram/:slug",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(?i).*(facebookexternalhit|facebot|meta-externalagent|whatsapp|twitterbot|telegrambot|linkedinbot|slackbot|discordbot|googlebot|bingbot|applebot|pinterest|skypeuripreview|viber).*"
+        }
+      ],
+      "destination": "/api/seo-page?type=local-area&slug=:slug"
+    },
+    {
+      "source": "/symptoms",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(?i).*(facebookexternalhit|facebot|meta-externalagent|whatsapp|twitterbot|telegrambot|linkedinbot|slackbot|discordbot|googlebot|bingbot|applebot|pinterest|skypeuripreview|viber).*"
+        }
+      ],
+      "destination": "/api/seo-page?type=symptoms"
+    },
+    {
+      "source": "/symptoms/:slug",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(?i).*(facebookexternalhit|facebot|meta-externalagent|whatsapp|twitterbot|telegrambot|linkedinbot|slackbot|discordbot|googlebot|bingbot|applebot|pinterest|skypeuripreview|viber).*"
+        }
+      ],
+      "destination": "/api/seo-page?type=symptom-detail&slug=:slug"
+    },
+    {
+      "source": "/home-sample-collection",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(?i).*(facebookexternalhit|facebot|meta-externalagent|whatsapp|twitterbot|telegrambot|linkedinbot|slackbot|discordbot|googlebot|bingbot|applebot|pinterest|skypeuripreview|viber).*"
+        }
+      ],
+      "destination": "/api/seo-page?type=home-sample"
+    },
+    {
       "source": "/blog/:slug",
       "has": [
         {

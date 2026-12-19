@@ -54,6 +54,16 @@ export const GENERAL_SMS_TEMPLATES = [
     label: 'মা ও নারী স্বাস্থ্যসেবা',
     text: 'প্রিয় {{name}}, আল-আফিয়াহ হসপিটালে সম্পূর্ণ পর্দার সাথে ২৪/৭ গাইনী, প্রসূতি ও আধুনিক NICU সেবা। সিরিয়াল: 01886-776512।',
   },
+  {
+    id: 'google_review_bn',
+    label: '⭐ Google Review রিকোয়েস্ট (বাংলা)',
+    text: 'প্রিয় {{name}}, আল-আফিয়াহ হসপিটালে সেবা নেওয়ার জন্য ধন্যবাদ! আমাদের সেবা ভালো লাগলে গুগল ম্যাপে ৫★ রিভিউ দিন: https://maps.google.com/?q=22.3508119,91.8475064',
+  },
+  {
+    id: 'google_review_en',
+    label: '⭐ Google Review (1 SMS · Low Cost)',
+    text: 'Dear {{name}}, thank you for visiting Al-Afiyah Hospital! Please share a 5-star review on Google: https://maps.google.com/?q=22.3508119,91.8475064',
+  },
 ];
 
 export const BLOOD_SMS_TEMPLATES = {

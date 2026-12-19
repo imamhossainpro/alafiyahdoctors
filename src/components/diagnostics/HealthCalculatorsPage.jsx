@@ -33,6 +33,8 @@ import {
 import DiagnosticLayout from './DiagnosticLayout';
 import { applyPageSEO } from '../../utils/seoMeta';
 import { toBengaliDigits } from '../../utils/timeSlots';
+import { DIAGNOSTIC_TESTS } from '../../data/diagnosticsData';
+import { LAB_CHECKER_ITEMS, getTestSlug, LAB_PHONE_DISPLAY, LAB_PHONE_TEL } from '../../data/seoGrowthData';
 
 const SITE_ORIGIN = 'https://doctors.alafiyahhospital.com';
 
@@ -114,8 +116,14 @@ export default function HealthCalculatorsPage() {
 
   const [activeTool, setActiveTool] = useState(() => {
     const hash = (location.hash || '').replace('#', '').toLowerCase();
-    return ['pregnancy', 'bmi', 'diabetes'].includes(hash) ? hash : 'pregnancy';
+    if (hash === 'report' || hash === 'labchecker') return 'labchecker';
+    return ['pregnancy', 'bmi', 'diabetes', 'labchecker'].includes(hash) ? hash : 'pregnancy';
   });
+
+  // 4. Bangla Lab Report Value Checker State
+  const [selectedLabId, setSelectedLabId] = useState('hb');
+  const [selectedLabGroup, setSelectedLabGroup] = useState('female');
+  const [labInputValue, setLabInputValue] = useState('11.2');
 
   // 1. Pregnancy EDD State
   const [lmpDate, setLmpDate] = useState(getDefaultLmpDateStr);
@@ -142,12 +150,12 @@ export default function HealthCalculatorsPage() {
   useEffect(() => {
     applyPageSEO({
       title:
-        'বাংলা হেলথ ক্যালকুলেটর — প্রেগন্যান্সি ডিউ ডেট (EDD), BMI ও ডায়াবেটিস চেকার | আল-আফিয়াহ হসপিটাল',
+        'বাংলা হেলথ ক্যালকুলেটর — প্রেগন্যান্সি EDD, BMI, ডায়াবেটিস ও ল্যাব রিপোর্ট চেকার | আল-আফিয়াহ হসপিটাল',
       description:
-        'ফ্রি বাংলা স্বাস্থ্য ক্যালকুলেটর: গর্ভাবস্থার সম্ভাব্য তারিখ (Pregnancy EDD), BMI ও আদর্শ ওজন এবং ডায়াবেটিস/HbA1c ঝুঁকি যাচাই করুন। আল-আফিয়াহ হসপিটাল, বাকলিয়া, চট্টগ্রাম।',
+        'ফ্রি বাংলা স্বাস্থ্য ক্যালকুলেটর ও ল্যাব রিপোর্ট ভ্যালু চেকার: গর্ভাবস্থার তারিখ (EDD), BMI, ডায়াবেটিস, হিমোগ্লোবিন, TSH, ক্রিয়েটিনিন, প্লেটলেট ও বিলিরুবিন যাচাই করুন। আল-আফিয়াহ হসপিটাল, চট্টগ্রাম।',
       path: '/health-tools',
       keywords:
-        'pregnancy due date calculator bangla, edd calculator bangladesh, bmi calculator bangla, diabetes risk checker bangla, hba1c chart bangla, আল-আফিয়াহ হসপিটাল চট্টগ্রাম',
+        'pregnancy due date calculator bangla, lab report value checker bangla, hemoglobin tsh creatinine normal range bangla, bmi calculator bangla, diabetes risk checker bangla, আল-আফিয়াহ হসপিটাল চট্টগ্রাম',
       jsonLd: {
         '@context': 'https://schema.org',
         '@graph': [
@@ -412,10 +420,113 @@ export default function HealthCalculatorsPage() {
 
   const cycleProgressPct = Math.round(((cycleLength - 21) / (35 - 21)) * 100);
 
+  // 4. Bangla Lab Report Value Checker Evaluation
+  const activeLabItem = useMemo(
+    () => LAB_CHECKER_ITEMS.find((item) => item.id === selectedLabId) || LAB_CHECKER_ITEMS[0],
+    [selectedLabId]
+  );
+
+  const labCheckResult = useMemo(() => {
+    const bnDigits = '০১২৩৪৫৬৭৮৯';
+    const normalized = String(labInputValue || '')
+      .replace(/[০-৯]/g, (d) => String(bnDigits.indexOf(d)))
+      .replace(/,/g, '')
+      .trim();
+    const num = parseFloat(normalized);
+    if (Number.isNaN(num) || num <= 0) return null;
+
+    if (activeLabItem.hasGroup && Array.isArray(activeLabItem.groups)) {
+      const grp =
+        activeLabItem.groups.find((g) => g.id === selectedLabGroup) || activeLabItem.groups[0];
+      const rangeText = `${toBengaliDigits(grp.min)} – ${toBengaliDigits(grp.max)} ${activeLabItem.unit} (${grp.label})`;
+      if (num < grp.min) {
+        return {
+          status: 'কম (Low)',
+          color: '#B91C1C',
+          bg: '#FEF2F2',
+          border: '#FECACA',
+          advice: activeLabItem.lowAdvice,
+          rangeText,
+          valDisplay: `${toBengaliDigits(num)} ${activeLabItem.unit}`,
+        };
+      }
+      if (num > grp.max) {
+        return {
+          status: 'বেশি (High)',
+          color: '#B45309',
+          bg: '#FFFBEB',
+          border: '#FDE68A',
+          advice: activeLabItem.highAdvice,
+          rangeText,
+          valDisplay: `${toBengaliDigits(num)} ${activeLabItem.unit}`,
+        };
+      }
+      return {
+        status: 'স্বাভাবিক (Normal)',
+        color: '#0D7C73',
+        bg: '#F0FAF9',
+        border: '#B9E8E2',
+        advice: activeLabItem.normalAdvice,
+        rangeText,
+        valDisplay: `${toBengaliDigits(num)} ${activeLabItem.unit}`,
+      };
+    }
+
+    const r = activeLabItem.ranges || {};
+    const rangeText = `${toBengaliDigits(r.lowMin)} – ${toBengaliDigits(r.normalMax)} ${activeLabItem.unit}`;
+    if (num < r.lowMin) {
+      return {
+        status: activeLabItem.id === 'platelet' ? 'কম — সতর্কতা (Low Platelet)' : 'স্বাভাবিকের কম (Low)',
+        color: activeLabItem.id === 'platelet' ? '#B91C1C' : '#1D4ED8',
+        bg: activeLabItem.id === 'platelet' ? '#FEF2F2' : '#EFF6FF',
+        border: activeLabItem.id === 'platelet' ? '#FECACA' : '#BFDBFE',
+        advice: activeLabItem.lowAdvice,
+        rangeText,
+        valDisplay: `${toBengaliDigits(num)} ${activeLabItem.unit}`,
+      };
+    }
+    if (num <= r.normalMax) {
+      return {
+        status: 'স্বাভাবিক (Normal)',
+        color: '#0D7C73',
+        bg: '#F0FAF9',
+        border: '#B9E8E2',
+        advice: activeLabItem.normalAdvice,
+        rangeText,
+        valDisplay: `${toBengaliDigits(num)} ${activeLabItem.unit}`,
+      };
+    }
+    if (r.borderMax && num <= r.borderMax) {
+      return {
+        status: 'বর্ডারলাইন / সতর্কতা (Borderline)',
+        color: '#B45309',
+        bg: '#FFFBEB',
+        border: '#FDE68A',
+        advice: activeLabItem.borderAdvice || activeLabItem.highAdvice,
+        rangeText,
+        valDisplay: `${toBengaliDigits(num)} ${activeLabItem.unit}`,
+      };
+    }
+    return {
+      status: 'বেশি (High)',
+      color: '#B91C1C',
+      bg: '#FEF2F2',
+      border: '#FECACA',
+      advice: activeLabItem.highAdvice,
+      rangeText,
+      valDisplay: `${toBengaliDigits(num)} ${activeLabItem.unit}`,
+    };
+  }, [activeLabItem, selectedLabGroup, labInputValue]);
+
+  const linkedLabTestSlug = useMemo(() => {
+    const found = DIAGNOSTIC_TESTS.find((t) => t.code === activeLabItem.testCode);
+    return found ? getTestSlug(found) : '';
+  }, [activeLabItem]);
+
   const tabs = [
     {
       id: 'pregnancy',
-      label: 'প্রেগন্যান্সি EDD ক্যালকুলেটর',
+      label: 'প্রেগন্যান্সি EDD',
       icon: Baby,
     },
     {
@@ -425,8 +536,13 @@ export default function HealthCalculatorsPage() {
     },
     {
       id: 'diabetes',
-      label: 'ডায়াবেটিস ও HbA1c চেকার',
+      label: 'ডায়াবেটিস ঝুঁকি',
       icon: Droplets,
+    },
+    {
+      id: 'labchecker',
+      label: 'রিপোর্ট ভ্যালু চেকার',
+      icon: FlaskConical,
     },
   ];
 
@@ -1249,6 +1365,229 @@ export default function HealthCalculatorsPage() {
             </div>
           )}
 
+          {/* ==================================================
+              TOOL 4: BANGLA LAB REPORT VALUE CHECKER (8 TESTS)
+              ================================================== */}
+          {activeTool === 'labchecker' && (
+            <div className="hc-two-col">
+              {/* Left Card: Test Picker & Value Input */}
+              <div className="hc-card">
+                <div className="hc-card-header">
+                  <div className="hc-icon-badge hc-icon-teal">
+                    <FlaskConical size={22} />
+                  </div>
+                  <div>
+                    <h2 className="hc-card-title">বাংলা ল্যাব রিপোর্ট ভ্যালু চেকার</h2>
+                    <p className="hc-card-desc">
+                      আপনার রক্ত পরীক্ষার মান লিখুন — সাথে সাথেই বাংলায় জানুন নরমাল, কম নাকি বেশি
+                    </p>
+                  </div>
+                </div>
+
+                <div className="hc-form-body">
+                  <div className="hc-field">
+                    <label className="hc-label">১. পরীক্ষার নাম নির্বাচন করুন (৮টি প্রধান টেস্ট)</label>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                      {LAB_CHECKER_ITEMS.map((item) => {
+                        const isSel = item.id === activeLabItem.id;
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => {
+                              setSelectedLabId(item.id);
+                              if (item.hasGroup && item.groups?.length) {
+                                setSelectedLabGroup(item.groups[0].id);
+                              }
+                              const sampleVal = String(item.placeholder || '').replace(/[^0-9.]/g, '');
+                              setLabInputValue(sampleVal || '');
+                            }}
+                            style={{
+                              padding: '8px 13px',
+                              borderRadius: 999,
+                              border: isSel ? '1.5px solid #0D7C73' : '1px solid #CBD5E1',
+                              background: isSel ? '#0D7C73' : '#F8FAFC',
+                              color: isSel ? '#FFFFFF' : '#1E293B',
+                              fontSize: 13.5,
+                              fontWeight: 700,
+                              cursor: 'pointer',
+                              fontFamily: 'inherit',
+                              transition: 'all 0.15s ease',
+                            }}
+                          >
+                            {item.shortBn}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {activeLabItem.hasGroup && activeLabItem.groups && (
+                    <div className="hc-field">
+                      <label className="hc-label">২. রোগীর ধরন নির্বাচন করুন</label>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                        {activeLabItem.groups.map((grp) => {
+                          const isGrp = selectedLabGroup === grp.id;
+                          return (
+                            <button
+                              key={grp.id}
+                              type="button"
+                              onClick={() => setSelectedLabGroup(grp.id)}
+                              style={{
+                                padding: '8px 16px',
+                                borderRadius: 10,
+                                border: isGrp ? '1.5px solid #B8256E' : '1px solid #CBD5E1',
+                                background: isGrp ? '#FDF2F7' : '#FFFFFF',
+                                color: isGrp ? '#B8256E' : '#334155',
+                                fontSize: 14,
+                                fontWeight: 700,
+                                cursor: 'pointer',
+                                fontFamily: 'inherit',
+                              }}
+                            >
+                              {grp.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="hc-field">
+                    <label className="hc-label" htmlFor="hc-lab-val">
+                      রিপোর্টে প্রাপ্ত মান লিখুন ({activeLabItem.nameBn}) — একক: {activeLabItem.unit}
+                    </label>
+                    <input
+                      id="hc-lab-val"
+                      type="text"
+                      inputMode="decimal"
+                      value={labInputValue}
+                      onChange={(e) => setLabInputValue(e.target.value)}
+                      placeholder={activeLabItem.placeholder}
+                      className="hc-input"
+                    />
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={triggerCalculateFeedback}
+                    className="hc-btn-teal-full"
+                  >
+                    <Calculator size={17} />
+                    <span>রিপোর্ট মান যাচাই করুন</span>
+                  </button>
+
+                  <div className="hc-soft-pink-alert" style={{ background: '#F0FAF9', borderColor: '#B9E8E2', color: '#0F5132' }}>
+                    <Info size={16} color="#0D7C73" style={{ flexShrink: 0, marginTop: 2 }} />
+                    <span>
+                      বাংলা বা ইংরেজি যেকোনো সংখ্যায় মান লিখতে পারবেন (যেমন: <strong>11.5</strong> বা{' '}
+                      <strong>১১.৫</strong>)।
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Right Card: Interpretation & Doctor CTA */}
+              <div
+                ref={resultCardRef}
+                className={`hc-card ${pulseResult ? 'hc-card-pulse' : ''}`}
+              >
+                <div className="hc-card-header">
+                  <div className="hc-icon-badge hc-icon-rose">
+                    <Activity size={22} />
+                  </div>
+                  <div>
+                    <h2 className="hc-card-title">তাৎক্ষণিক বাংলা রিপোর্ট বিশ্লেষণ</h2>
+                    <p className="hc-card-desc">{activeLabItem.nameBn}</p>
+                  </div>
+                </div>
+
+                <div className="hc-form-body">
+                  {labCheckResult ? (
+                    <>
+                      <div
+                        style={{
+                          padding: '18px 20px',
+                          borderRadius: 16,
+                          background: labCheckResult.bg,
+                          border: `1.5px solid ${labCheckResult.border}`,
+                          textAlign: 'center',
+                        }}
+                      >
+                        <div style={{ fontSize: 13, fontWeight: 700, color: '#475569', marginBottom: 4 }}>
+                          আপনার প্রবেশকৃত মান: <strong>{labCheckResult.valDisplay}</strong>
+                        </div>
+                        <div
+                          style={{
+                            fontSize: 24,
+                            fontWeight: 800,
+                            color: labCheckResult.color,
+                            lineHeight: 1.25,
+                          }}
+                        >
+                          {labCheckResult.status}
+                        </div>
+                        <div style={{ fontSize: 13.5, color: '#334155', marginTop: 6 }}>
+                          স্বাভাবিক রেফারেন্স রেঞ্জ: <strong>{labCheckResult.rangeText}</strong>
+                        </div>
+                      </div>
+
+                      <div
+                        style={{
+                          padding: '16px 18px',
+                          borderRadius: 14,
+                          background: '#F0F9FF',
+                          border: '1px solid #BAE6FD',
+                          borderLeft: '4px solid #0D7C73',
+                          fontSize: 14.5,
+                          color: '#1E293B',
+                          lineHeight: 1.65,
+                        }}
+                      >
+                        <div style={{ fontWeight: 800, color: '#12366A', marginBottom: 4 }}>
+                          প্রাথমিক বাংলা পরামর্শ:
+                        </div>
+                        {labCheckResult.advice}
+                      </div>
+                    </>
+                  ) : (
+                    <div
+                      style={{
+                        padding: '28px 18px',
+                        borderRadius: 14,
+                        background: '#F8FAFC',
+                        border: '1px dashed #CBD5E1',
+                        textAlign: 'center',
+                        color: '#64748B',
+                        fontSize: 14.5,
+                      }}
+                    >
+                      বাম পাশের ঘরে আপনার রিপোর্টের সংখ্যাটি লিখুন (যেমন: {activeLabItem.placeholder})।
+                    </div>
+                  )}
+
+                  <div className="hc-actions-stack" style={{ marginTop: 'auto' }}>
+                    <Link to="/all-doctors" className="hc-btn-teal-full">
+                      <Stethoscope size={17} />
+                      <span>{activeLabItem.deptLabel} দেখান</span>
+                      <ArrowRight size={16} />
+                    </Link>
+                    {linkedLabTestSlug && (
+                      <Link to={`/test/${linkedLabTestSlug}`} className="hc-btn-teal-outline-full">
+                        <FlaskConical size={16} />
+                        <span>এই পরীক্ষার বিস্তারিত, প্রস্তুতি ও রেঞ্জ দেখুন</span>
+                      </Link>
+                    )}
+                    <a href={`tel:${LAB_PHONE_TEL}`} className="hc-btn-soft-gray-full">
+                      <PhoneCall size={16} />
+                      <span>ডায়াগনস্টিক ও ল্যাব হটলাইন: {LAB_PHONE_DISPLAY}</span>
+                    </a>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* Medical Disclaimer */}
           <div className="hc-disclaimer">
             <Info size={18} color="#0D7C73" style={{ flexShrink: 0, marginTop: 2 }} />
@@ -1402,7 +1741,7 @@ export default function HealthCalculatorsPage() {
           padding-bottom: 64px;
         }
         .hc-tab-dock {
-          max-width: 820px;
+          max-width: 980px;
           margin: -34px auto 28px;
           position: relative;
           z-index: 10;
@@ -1414,7 +1753,7 @@ export default function HealthCalculatorsPage() {
           padding: 7px;
           box-shadow: 0 16px 38px -10px rgba(15, 23, 42, 0.12), inset 0 1px 0 #ffffff;
           display: grid;
-          grid-template-columns: repeat(3, minmax(0, 1fr));
+          grid-template-columns: repeat(4, minmax(0, 1fr));
           gap: 6px;
         }
         .hc-tab-btn {
@@ -1985,14 +2324,23 @@ export default function HealthCalculatorsPage() {
         }
 
         /* Responsive Breakpoints */
+        @media (max-width: 960px) {
+          .hc-tab-dock {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+          }
+        }
         @media (max-width: 860px) {
           .hc-two-col,
           .hc-faq-grid {
             grid-template-columns: 1fr;
           }
           .hc-tab-dock {
-            grid-template-columns: 1fr;
             margin-top: -28px;
+          }
+        }
+        @media (max-width: 560px) {
+          .hc-tab-dock {
+            grid-template-columns: 1fr;
           }
         }
         @media (max-width: 600px) {

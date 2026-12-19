@@ -20,6 +20,14 @@ import {
   SIGNATURE_HOSPITAL_SERVICES,
   HOSPITAL_SERVICES_FAQS,
 } from '../src/data/hospitalServicesData.js';
+import {
+  CHATTOGRAM_LOCAL_AREAS,
+  SYMPTOM_GUIDES,
+  findTestBySlug,
+  findLocalAreaBySlug,
+  findSymptomGuideBySlug,
+  getTestSlug,
+} from '../src/data/seoGrowthData.js';
 
 const FIREBASE_PROJECT_ID = process.env.VITE_FIREBASE_PROJECT_ID || 'alafiyahdoctors';
 const DEFAULT_HOSPITAL_ID = process.env.HOSPITAL_ID || 'alafiyah_main';
@@ -31,7 +39,37 @@ function decodeFsVal(val) {
   if ('integerValue' in val) return Number(val.integerValue);
   if ('doubleValue' in val) return Number(val.doubleValue);
   if ('timestampValue' in val) return val.timestampValue;
+  if ('arrayValue' in val) return (val.arrayValue?.values || []).map(decodeFsVal);
+  if ('mapValue' in val) {
+    const out = {};
+    for (const [k, v] of Object.entries(val.mapValue?.fields || {})) {
+      out[k] = decodeFsVal(v);
+    }
+    return out;
+  }
   return null;
+}
+
+async function loadPublicDepartments() {
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 3500);
+    const url = `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents/hospitals/${DEFAULT_HOSPITAL_ID}/departments?pageSize=100`;
+    const res = await fetch(url, { signal: controller.signal });
+    clearTimeout(timer);
+    if (!res.ok) return [];
+    const json = await res.json();
+    return (json.documents || []).map((docObj) => {
+      const id = String(docObj.name || '').split('/').pop() || '';
+      const out = { id };
+      for (const [k, v] of Object.entries(docObj.fields || {})) {
+        out[k] = decodeFsVal(v);
+      }
+      return out;
+    });
+  } catch {
+    return [];
+  }
 }
 
 async function loadMergedHealthPosts() {
@@ -140,6 +178,9 @@ function renderPage({ title, description, keywords, canonicalUrl, image, jsonLdL
       <a href="${APP_PUBLIC_URL}/all-doctors">বিশেষজ্ঞ ডাক্তার</a> |
       <a href="${APP_PUBLIC_URL}/diagnostics">ডায়াগনস্টিক সেবা</a> |
       <a href="${APP_PUBLIC_URL}/tests">পরীক্ষার তালিকা</a> |
+      <a href="${APP_PUBLIC_URL}/home-sample-collection">হোম স্যাম্পল</a> |
+      <a href="${APP_PUBLIC_URL}/symptoms">রোগ ও লক্ষণ গাইড</a> |
+      <a href="${APP_PUBLIC_URL}/health-tools">হেলথ ক্যালকুলেটর</a> |
       <a href="${APP_PUBLIC_URL}/reports">অনলাইন রিপোর্ট</a> |
       <a href="${APP_PUBLIC_URL}/blog">হেলথ টিপস ও ক্যাম্প</a> |
       <a href="${APP_PUBLIC_URL}/packages">হেলথ প্যাকেজ</a>
@@ -161,7 +202,200 @@ export default async function handler(req, res) {
 
   let html = '';
 
-  if (type === 'blog-post' && slug) {
+  if (type === 'all-doctors') {
+    const depts = await loadPublicDepartments();
+    const canonicalUrl = `${APP_PUBLIC_URL}/all-doctors`;
+    const title = 'সকল বিশেষজ্ঞ ডাক্তারের তালিকা — চট্টগ্রাম বাকলিয়া | আল-আফিয়াহ হসপিটাল';
+    const description =
+      'চট্টগ্রাম বাকলিয়া আল-আফিয়াহ হসপিটালের মেডিসিন, গাইনী ও প্রসূতি, শিশু, হৃদরোগ, সার্জারী, অর্থোপেডিক, ডেন্টাল, চর্ম ও নাক-কান-গলা বিশেষজ্ঞ ডাক্তারদের সম্পূর্ণ তালিকা ও অনলাইন সিরিয়াল।';
+    const bodyHtml = `
+      <h1>সকল বিশেষজ্ঞ ডাক্তারের তালিকা — আল-আফিয়াহ হসপিটাল, চট্টগ্রাম</h1>
+      <p>${esc(description)}</p>
+      ${depts
+        .map((dept) => {
+          const docs = Array.isArray(dept.doctors) ? dept.doctors : [];
+          if (!docs.length) return '';
+          return `<section><h2>${esc(dept.name)}</h2><ul>${docs
+            .map(
+              (d) =>
+                `<li><a href="${APP_PUBLIC_URL}/dr/${esc(d.id)}"><strong>${esc(d.name)}</strong></a>${d.degree || d.quals ? ` — ${esc(d.degree || d.quals)}` : ''}${d.specialty ? ` (${esc(d.specialty)})` : ''}</li>`
+            )
+            .join('')}</ul></section>`;
+        })
+        .join('\n')}
+    `;
+    html = renderPage({
+      title,
+      description,
+      keywords:
+        'chattogram specialist doctor list, bakalia doctor chamber, al afiyah hospital doctors, চট্টগ্রাম বিশেষজ্ঞ ডাক্তার তালিকা',
+      canonicalUrl,
+      jsonLdList: [{ '@context': 'https://schema.org', ...HOSPITAL_SCHEMA_BASE }],
+      bodyHtml,
+    });
+  }
+
+  if (!html && type === 'test-detail' && slug) {
+    const test = findTestBySlug(slug);
+    if (test) {
+      const canonicalUrl = `${APP_PUBLIC_URL}/test/${encodeURIComponent(test.slug)}`;
+      const title = `${test.name} (${test.nameBn || test.name}) টেস্ট, নরমাল রেঞ্জ ও প্রস্তুতি — চট্টগ্রাম | আল-আফিয়াহ হসপিটাল`;
+      const description = `${test.name} (${test.nameBn || ''}) পরীক্ষা চট্টগ্রাম বাকলিয়ায় আল-আফিয়াহ হসপিটালে। নমুনা: ${test.sample}, রিপোর্ট: ${test.reportTime || 'একই দিনে রাত ৮টায়'}। ল্যাব কল: ০১৮৯৮-৭৯২৩০৫।`;
+      const testSchema = {
+        '@context': 'https://schema.org',
+        '@type': 'MedicalTest',
+        name: `${test.name} (${test.nameBn || test.name})`,
+        description: test.whyBn,
+        normalRange:
+          test.ranges?.length > 0
+            ? test.ranges.map((r) => `${r.param}: ${r.range}`).join('; ')
+            : undefined,
+        provider: HOSPITAL_SCHEMA_BASE,
+      };
+      const faqSchema = {
+        '@context': 'https://schema.org',
+        '@type': 'FAQPage',
+        mainEntity: (test.faqs || []).map((f) => ({
+          '@type': 'Question',
+          name: f.q,
+          acceptedAnswer: { '@type': 'Answer', text: f.a },
+        })),
+      };
+      const rangeRows = (test.ranges || [])
+        .map((r) => `<tr><td>${esc(r.param)}</td><td>${esc(r.range)}</td></tr>`)
+        .join('');
+      const bodyHtml = `
+        <h1>${esc(test.name)} — ${esc(test.nameBn || '')}</h1>
+        <p>${esc(test.whyBn)}</p>
+        <p><strong>নমুনা:</strong> ${esc(test.sample)} | <strong>রিপোর্ট:</strong> ${esc(test.reportTime || 'একই দিনে রাত ৮টায়')} | <strong>প্রস্তুতি:</strong> ${test.fasting ? '৮–১২ ঘণ্টা খালি পেটে' : 'খালি পেটের প্রয়োজন নেই'}</p>
+        ${rangeRows ? `<h2>স্বাভাবিক রেফারেন্স রেঞ্জ</h2><table><thead><tr><th>প্যারামিটার</th><th>রেঞ্জ</th></tr></thead><tbody>${rangeRows}</tbody></table>` : ''}
+        <h2>সাধারণ জিজ্ঞাসা</h2>
+        ${(test.faqs || []).map((f) => `<h3>${esc(f.q)}</h3><p>${esc(f.a)}</p>`).join('')}
+        <p><a href="${APP_PUBLIC_URL}/home-sample-collection">বাসা থেকে হোম স্যাম্পল বুক করুন</a> | <a href="${APP_PUBLIC_URL}/tests">সকল পরীক্ষা দেখুন</a></p>
+      `;
+      html = renderPage({
+        title,
+        description,
+        keywords: `${test.name} price chattogram, ${test.name} normal range bangla, ${test.nameBn || ''}, al afiyah diagnostic`,
+        canonicalUrl,
+        jsonLdList: [testSchema, faqSchema],
+        bodyHtml,
+      });
+    }
+  }
+
+  if (!html && type === 'local-area' && slug) {
+    const area = findLocalAreaBySlug(slug);
+    if (area) {
+      const canonicalUrl = `${APP_PUBLIC_URL}/chattogram/${encodeURIComponent(area.slug)}`;
+      const clinicSchema = {
+        '@context': 'https://schema.org',
+        '@type': 'MedicalClinic',
+        name: 'Al-Afiyah Hospital & Diagnostic Centre Ltd.',
+        description: area.seoDesc,
+        url: canonicalUrl,
+        telephone: '+8801886776512',
+        areaServed: { '@type': 'Place', name: area.nameEn },
+        address: HOSPITAL_SCHEMA_BASE.address,
+      };
+      const bodyHtml = `
+        <h1>${esc(area.nameBn)} এলাকার রোগীদের জন্য আল-আফিয়াহ হসপিটাল ও ডায়াগনস্টিক সেন্টার</h1>
+        <p>${esc(area.introBn)}</p>
+        <p><strong>দূরত্ব:</strong> ${esc(area.distanceBn)} | <strong>সময়:</strong> ${esc(area.travelTimeBn)}</p>
+        <p><strong>রুট নির্দেশিকা:</strong> ${esc(area.routeHintBn)}</p>
+        <p><a href="${APP_PUBLIC_URL}/all-doctors">সকল বিশেষজ্ঞ ডাক্তার</a> | <a href="${APP_PUBLIC_URL}/home-sample-collection">হোম স্যাম্পল কালেকশন</a> | <a href="${APP_PUBLIC_URL}/booking">অনলাইন সিরিয়াল</a></p>
+        <h2>চট্টগ্রামের অন্যান্য এলাকা</h2>
+        <ul>${CHATTOGRAM_LOCAL_AREAS.map((a) => `<li><a href="${APP_PUBLIC_URL}/chattogram/${esc(a.slug)}">${esc(a.nameBn)}</a></li>`).join('')}</ul>
+      `;
+      html = renderPage({
+        title: area.seoTitle,
+        description: area.seoDesc,
+        keywords: area.keywords,
+        canonicalUrl,
+        jsonLdList: [clinicSchema],
+        bodyHtml,
+      });
+    }
+  }
+
+  if (!html && type === 'symptom-detail' && slug) {
+    const guide = findSymptomGuideBySlug(slug);
+    if (guide) {
+      const canonicalUrl = `${APP_PUBLIC_URL}/symptoms/${encodeURIComponent(guide.slug)}`;
+      const webPageSchema = {
+        '@context': 'https://schema.org',
+        '@type': 'MedicalWebPage',
+        name: guide.titleBn,
+        description: guide.seoDesc,
+        url: canonicalUrl,
+        inLanguage: 'bn-BD',
+      };
+      const bodyHtml = `
+        <h1>${esc(guide.titleBn)}</h1>
+        <p>${esc(guide.summaryBn)}</p>
+        <h2>সাধারণ লক্ষণসমূহ</h2>
+        <ul>${guide.symptomsBn.map((s) => `<li>${esc(s)}</li>`).join('')}</ul>
+        <h2>বিপদচিহ্ন (জরুরি বিভাগ)</h2>
+        <ul>${guide.redFlagsBn.map((r) => `<li>${esc(r)}</li>`).join('')}</ul>
+        <h2>প্রাথমিক করণীয়</h2>
+        <ul>${guide.tipsBn.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
+        <p><a href="${APP_PUBLIC_URL}/all-doctors">বিশেষজ্ঞ ডাক্তার সিরিয়াল নিন</a> | <a href="${APP_PUBLIC_URL}/symptoms">সকল লক্ষণ গাইড</a></p>
+      `;
+      html = renderPage({
+        title: `${guide.titleBn} | আল-আফিয়াহ হসপিটাল চট্টগ্রাম`,
+        description: guide.seoDesc,
+        keywords: `${guide.shortTitleBn}, ${guide.categoryBn}, আল-আফিয়াহ হসপিটাল চট্টগ্রাম`,
+        canonicalUrl,
+        jsonLdList: [webPageSchema],
+        bodyHtml,
+      });
+    }
+  }
+
+  if (!html && type === 'symptoms') {
+    const canonicalUrl = `${APP_PUBLIC_URL}/symptoms`;
+    const title = 'বাংলা রোগ ও লক্ষণ গাইড — কোন লক্ষণে কোন ডাক্তার দেখাবেন | আল-আফিয়াহ হসপিটাল চট্টগ্রাম';
+    const description =
+      'ডেঙ্গু জ্বর, গর্ভকালীন যত্ন, শিশুর নিউমোনিয়া, বুকে ব্যথা, থাইরয়েড, ডায়াবেটিস, গ্যাস্ট্রিক, কোমর ব্যথা ও জন্ডিসের লক্ষণ ও বিশেষজ্ঞ ডাক্তার বুকিং গাইড।';
+    const bodyHtml = `
+      <h1>বাংলা রোগ ও লক্ষণ গাইড — আল-আফিয়াহ হসপিটাল চট্টগ্রাম</h1>
+      <p>${esc(description)}</p>
+      <ul>${SYMPTOM_GUIDES.map((g) => `<li><a href="${APP_PUBLIC_URL}/symptoms/${esc(g.slug)}"><strong>${esc(g.titleBn)}</strong></a> — ${esc(g.summaryBn)}</li>`).join('')}</ul>
+    `;
+    html = renderPage({
+      title,
+      description,
+      keywords: 'রোগ ও লক্ষণ গাইড বাংলা, ডেঙ্গু, থাইরয়েড, ডায়াবেটিস, বুকে ব্যথা, আল-আফিয়াহ হসপিটাল',
+      canonicalUrl,
+      jsonLdList: [{ '@context': 'https://schema.org', ...HOSPITAL_SCHEMA_BASE }],
+      bodyHtml,
+    });
+  }
+
+  if (!html && type === 'home-sample') {
+    const canonicalUrl = `${APP_PUBLIC_URL}/home-sample-collection`;
+    const title = 'বাসা থেকে রক্ত ও ল্যাব টেস্ট (হোম স্যাম্পল কালেকশন) চট্টগ্রাম | আল-আফিয়াহ হসপিটাল';
+    const description =
+      'চট্টগ্রামের বাকলিয়া, চকবাজার, বহদ্দারহাট, চান্দগাঁও, মুরাদপুর ও কোতোয়ালী এলাকায় বাসা থেকে নিরাপদ রক্ত ও ইউরিন স্যাম্পল কালেকশন। একই দিনে অনলাইন রিপোর্ট। কল: ০১৮৯৮-৭৯২৩০৫।';
+    const bodyHtml = `
+      <h1>বাসা থেকে রক্ত ও ল্যাব টেস্ট (হোম স্যাম্পল কালেকশন) — চট্টগ্রাম</h1>
+      <p>${esc(description)}</p>
+      <h2>চট্টগ্রামের সেবা এলাকাসমূহ</h2>
+      <ul>${CHATTOGRAM_LOCAL_AREAS.map((a) => `<li><a href="${APP_PUBLIC_URL}/chattogram/${esc(a.slug)}">${esc(a.nameBn)}</a></li>`).join('')}</ul>
+      <h2>জনপ্রিয় হোম টেস্ট</h2>
+      <ul>${DIAGNOSTIC_TESTS.slice(0, 12).map((t) => `<li><a href="${APP_PUBLIC_URL}/test/${esc(getTestSlug(t))}">${esc(t.name)} (${esc(t.nameBn)})</a></li>`).join('')}</ul>
+    `;
+    html = renderPage({
+      title,
+      description,
+      keywords: 'home sample collection chattogram, home blood test chittagong, বাসা থেকে রক্ত পরীক্ষা চট্টগ্রাম',
+      canonicalUrl,
+      jsonLdList: [{ '@context': 'https://schema.org', ...HOSPITAL_SCHEMA_BASE }],
+      bodyHtml,
+    });
+  }
+
+  if (!html && type === 'blog-post' && slug) {
     const posts = await loadMergedHealthPosts();
     const post = posts.find((p) => p.slug === slug);
     if (post) {

@@ -26,6 +26,10 @@ const HealthBlogPage = lazy(() => import('./components/diagnostics/HealthBlogPag
 const HealthBlogDetailPage = lazy(() => import('./components/diagnostics/HealthBlogDetailPage'));
 const HospitalServicesPage = lazy(() => import('./components/diagnostics/HospitalServicesPage'));
 const HealthCalculatorsPage = lazy(() => import('./components/diagnostics/HealthCalculatorsPage'));
+const TestDetailPage = lazy(() => import('./components/diagnostics/TestDetailPage'));
+const LocalAreaPage = lazy(() => import('./components/diagnostics/LocalAreaPage'));
+const SymptomGuidePage = lazy(() => import('./components/diagnostics/SymptomGuidePage'));
+const HomeSamplePage = lazy(() => import('./components/diagnostics/HomeSamplePage'));
 const PublicCampaignForm = lazy(() => import('./components/PublicCampaignForm'));
 
 const Loader = () => (
@@ -92,6 +96,11 @@ function App() {
           <Route path="/diagnostics" element={<DiagnosticsPage />} />
           <Route path="/diagnostics/:slug" element={<DiagnosticDetailPage />} />
           <Route path="/tests" element={<TestDirectoryPage />} />
+          <Route path="/test/:slug" element={<TestDetailPage />} />
+          <Route path="/chattogram/:areaSlug" element={<LocalAreaPage />} />
+          <Route path="/symptoms" element={<SymptomGuidePage />} />
+          <Route path="/symptoms/:slug" element={<SymptomGuidePage />} />
+          <Route path="/home-sample-collection" element={<HomeSamplePage />} />
           <Route path="/packages" element={<HealthPackagesPage />} />
           <Route path="/reports" element={<OnlineReportsPage />} />
           <Route path="/blog" element={<HealthBlogPage />} />

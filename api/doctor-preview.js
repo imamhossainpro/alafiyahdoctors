@@ -242,14 +242,28 @@ async function loadReviewSummary(hospitalId, doctorId) {
       const ratings = snap.docs
         .map((d) => Number(d.data()?.rating || 0))
         .filter((r) => r >= 1 && r <= 5);
-      if (ratings.length === 0) return { averageRating: 0, totalCount: 0 };
-      const avg = Number((ratings.reduce((a, b) => a + b, 0) / ratings.length).toFixed(1));
-      return { averageRating: avg, totalCount: ratings.length };
+      if (ratings.length > 0) {
+        const avg = Number((ratings.reduce((a, b) => a + b, 0) / ratings.length).toFixed(1));
+        return { averageRating: avg, totalCount: ratings.length };
+      }
     } catch {
-      return { averageRating: 0, totalCount: 0 };
+      // fall through to REST fallback
     }
   }
-  return { averageRating: 0, totalCount: 0 };
+
+  // Fallback to Firestore REST API for public approved reviews (enables 5-star Rich Results without Admin SDK)
+  try {
+    const allReviews = await fetchCollectionViaRest(`hospitals/${hospitalId}/doctorReviews`);
+    const ratings = allReviews
+      .filter((r) => String(r.doctorId || '') === String(doctorId) && r.status === 'approved')
+      .map((r) => Number(r.rating || 0))
+      .filter((n) => n >= 1 && n <= 5);
+    if (ratings.length === 0) return { averageRating: 0, totalCount: 0 };
+    const avg = Number((ratings.reduce((a, b) => a + b, 0) / ratings.length).toFixed(1));
+    return { averageRating: avg, totalCount: ratings.length };
+  } catch {
+    return { averageRating: 0, totalCount: 0 };
+  }
 }
 
 export default async function handler(req, res) {

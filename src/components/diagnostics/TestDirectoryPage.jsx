@@ -21,6 +21,7 @@ import {
   resolveDiagnosticCatalog,
 } from '../../services/diagnosticService';
 import { applyPageSEO } from '../../utils/seoMeta';
+import { getTestSlug } from '../../data/seoGrowthData';
 
 export default function TestDirectoryPage() {
   const navigate = useNavigate();
@@ -238,13 +239,28 @@ export default function TestDirectoryPage() {
                       </span>
                     </div>
                     <div style={{ fontSize: 13.5, color: '#475569', marginTop: 2 }}>{t.nameBn}</div>
-                    {t.fasting && (
-                      <div style={{ marginTop: 5 }}>
+                    <div style={{ marginTop: 6, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+                      {t.fasting && (
                         <span className="af-fasting-tag">
                           <AlertTriangle size={12} /> খালি পেটে আসতে হবে
                         </span>
-                      </div>
-                    )}
+                      )}
+                      <Link
+                        to={`/test/${getTestSlug(t)}`}
+                        onClick={(e) => e.stopPropagation()}
+                        style={{
+                          fontSize: 12.5,
+                          fontWeight: 700,
+                          color: '#0D7C73',
+                          textDecoration: 'none',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 3,
+                        }}
+                      >
+                        বিস্তারিত ও নরমাল রেঞ্জ <ArrowRight size={12} />
+                      </Link>
+                    </div>
                   </div>
 
                   <div className="af-dir-col">
