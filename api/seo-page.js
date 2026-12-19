@@ -18,6 +18,9 @@ import {
 import { DEFAULT_HEALTH_POSTS } from '../src/data/healthBlogData.js';
 import {
   SIGNATURE_HOSPITAL_SERVICES,
+  SURGERY_DEPARTMENTS,
+  ADDITIONAL_HOSPITAL_SERVICES,
+  SURGERY_FAQS,
   HOSPITAL_SERVICES_FAQS,
 } from '../src/data/hospitalServicesData.js';
 import {
@@ -176,6 +179,8 @@ function renderPage({ title, description, keywords, canonicalUrl, image, jsonLdL
     <nav>
       <a href="${APP_PUBLIC_URL}/">হোম</a> |
       <a href="${APP_PUBLIC_URL}/all-doctors">বিশেষজ্ঞ ডাক্তার</a> |
+      <a href="${APP_PUBLIC_URL}/surgery">অপারেশন ও সার্জারি (OT)</a> |
+      <a href="${APP_PUBLIC_URL}/services">২৪/৭ জরুরি ও NICU</a> |
       <a href="${APP_PUBLIC_URL}/diagnostics">ডায়াগনস্টিক সেবা</a> |
       <a href="${APP_PUBLIC_URL}/tests">পরীক্ষার তালিকা</a> |
       <a href="${APP_PUBLIC_URL}/home-sample-collection">হোম স্যাম্পল</a> |
@@ -368,6 +373,49 @@ export default async function handler(req, res) {
       keywords: 'রোগ ও লক্ষণ গাইড বাংলা, ডেঙ্গু, থাইরয়েড, ডায়াবেটিস, বুকে ব্যথা, আল-আফিয়াহ হসপিটাল',
       canonicalUrl,
       jsonLdList: [{ '@context': 'https://schema.org', ...HOSPITAL_SCHEMA_BASE }],
+      bodyHtml,
+    });
+  }
+
+  if (!html && type === 'surgery') {
+    const canonicalUrl = `${APP_PUBLIC_URL}/surgery`;
+    const title =
+      'আধুনিক অপারেশন (OT) ও সার্জারি বিভাগ — সিজার, গাইনী, শিশু, জেনারেল, অর্থোপেডিক ও ENT | আল-আফিয়াহ হসপিটাল চট্টগ্রাম';
+    const description =
+      'চট্টগ্রাম বাকলিয়ায় আল-আফিয়াহ হসপিটালে সম্পূর্ণ পর্দার সাথে নরমাল ও সিজারিয়ান ডেলিভারি, অবস্ এন্ড গাইনি সার্জারি, শিশু সার্জারি, জেনারেল সার্জারি, অর্থোপেডিক্স সার্জারি, ENT সার্জারি এবং ফিজিওথেরাপি ও হিজামা সেবা। রিসিপশন: ০১৮৯৮-৭৯২৩০৫।';
+    const faqSchema = {
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: SURGERY_FAQS.map((f) => ({
+        '@type': 'Question',
+        name: f.q,
+        acceptedAnswer: { '@type': 'Answer', text: f.a },
+      })),
+    };
+    const bodyHtml = `
+      <h1>আধুনিক অপারেশন থিয়েটার (OT) ও সার্জারি বিভাগ — আল-আফিয়াহ হসপিটাল, বাকলিয়া, চট্টগ্রাম</h1>
+      <p>${esc(description)}</p>
+      <h2>আমাদের ৬টি প্রধান অপারেশন বিভাগ</h2>
+      ${SURGERY_DEPARTMENTS.map(
+        (op) => `
+        <section>
+          <h3>${esc(op.titleBn)} (${esc(op.titleEn)})</h3>
+          <p>${esc(op.summaryBn)}</p>
+          <ul>${op.proceduresBn.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>
+        </section>`
+      ).join('\n')}
+      <h2>অন্যান্য বিশেষায়িত সেবা</h2>
+      <ul>${ADDITIONAL_HOSPITAL_SERVICES.map((a) => `<li><strong>${esc(a.titleBn)}</strong>: ${esc(a.descBn)}</li>`).join('')}</ul>
+      <h2>সাধারণ জিজ্ঞাসা</h2>
+      ${SURGERY_FAQS.map((f) => `<h3>${esc(f.q)}</h3><p>${esc(f.a)}</p>`).join('')}
+    `;
+    html = renderPage({
+      title,
+      description,
+      keywords:
+        'surgery hospital bakalia chattogram, cesarean delivery chattogram porda, general surgery bakalia, pediatric surgery chittagong, orthopedic surgery chattogram, ent surgery chattogram, physiotherapy hijama chattogram',
+      canonicalUrl,
+      jsonLdList: [{ '@context': 'https://schema.org', ...HOSPITAL_SCHEMA_BASE }, faqSchema],
       bodyHtml,
     });
   }

@@ -592,6 +592,7 @@ export function SiteFooter({ services = DIAGNOSTIC_SERVICES }) {
               <li><Link to="/booking">অনলাইন সিরিয়াল বুকিং</Link></li>
               <li><Link to="/diagnostics">সকল ডায়াগনস্টিক সেবা</Link></li>
               <li><Link to="/services">২৪/৭ জরুরি, NICU ও মাতৃসেবা</Link></li>
+              <li><Link to="/surgery">অপারেশন ও সার্জারি (OT)</Link></li>
               <li><Link to="/tests">পরীক্ষার তালিকা ও সার্চ</Link></li>
               <li><Link to="/home-sample-collection">বাসা থেকে হোম স্যাম্পল</Link></li>
               <li><Link to="/symptoms">বাংলা রোগ ও লক্ষণ গাইড</Link></li>
@@ -914,6 +915,19 @@ export default function DiagnosticLayout({ children, hideMobileBottomNav = false
                         onClick={() => setMegaOpen(false)}
                       >
                         বাসা থেকে হোম স্যাম্পল →
+                      </Link>
+                      <Link
+                        to="/surgery"
+                        style={{
+                          textAlign: 'center',
+                          fontSize: 13,
+                          fontWeight: 700,
+                          color: '#12366A',
+                          textDecoration: 'none',
+                        }}
+                        onClick={() => setMegaOpen(false)}
+                      >
+                        অপারেশন ও সার্জারি (OT) →
                       </Link>
                       <Link
                         to="/symptoms"

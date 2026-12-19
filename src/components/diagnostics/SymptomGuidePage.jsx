@@ -5,7 +5,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import {
-  Stethoscope,
   Search,
   AlertTriangle,
   CheckCircle2,
@@ -13,8 +12,6 @@ import {
   FlaskConical,
   PhoneCall,
   CalendarPlus,
-  CalendarDays,
-  User,
   ChevronRight,
   ArrowRight,
   ArrowLeft,
@@ -22,6 +19,8 @@ import {
   Sparkles,
 } from 'lucide-react';
 import DiagnosticLayout from './DiagnosticLayout';
+import DoctorCard from '../all-doctors/DoctorCard';
+import DoctorDetailsModal from '../all-doctors/DoctorDetailsModal';
 import { useHospital } from '../../context/HospitalContext';
 import { fetchAllDoctors } from '../../services/allDoctorsService';
 import { DIAGNOSTIC_TESTS } from '../../data/diagnosticsData';
@@ -47,6 +46,7 @@ export default function SymptomGuidePage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [departments, setDepartments] = useState([]);
   const [loadingDocs, setLoadingDocs] = useState(Boolean(slug));
+  const [selectedDoctor, setSelectedDoctor] = useState(null);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -151,7 +151,7 @@ export default function SymptomGuidePage() {
       const deptName = String(dept.name || '').toLowerCase();
       const deptMatch = kws.some((kw) => deptName.includes(kw));
       (dept.doctors || []).forEach((doc) => {
-        const docText = `${doc.name || ''} ${doc.specialty || ''} ${doc.degree || ''}`.toLowerCase();
+        const docText = `${doc.name || ''} ${doc.specialty || ''} ${doc.quals || ''}`.toLowerCase();
         if (deptMatch || kws.some((kw) => docText.includes(kw))) {
           matched.push(doc);
         }
@@ -480,49 +480,14 @@ export default function SymptomGuidePage() {
                   <div>সংশ্লিষ্ট বিশেষজ্ঞ ডাক্তার লোড হচ্ছে...</div>
                 </div>
               ) : (
-                <div className="sg-grid-3">
+                <div className="ad-grid">
                   {matchedDoctors.map((doc) => (
-                    <article key={doc.id} className="sg-doc-card">
-                      <div className="sg-doc-strip" />
-                      <div className="sg-doc-body">
-                        <div className="sg-doc-top">
-                          {doc.photo ? (
-                            <img src={doc.photo} alt={doc.name} className="sg-doc-avatar" loading="lazy" />
-                          ) : (
-                            <div className="sg-doc-avatar">
-                              <Stethoscope size={24} />
-                            </div>
-                          )}
-                          <span className="sg-doc-dept">{doc.deptName}</span>
-                        </div>
-                        <h3 className="sg-doc-name">{doc.name}</h3>
-                        {doc.degree && <p className="sg-doc-deg">{doc.degree}</p>}
-                        {doc.specialty && <p className="sg-doc-spec">{doc.specialty}</p>}
-                      </div>
-                      <div className="sg-doc-foot">
-                        <div className="sg-doc-days">
-                          <CalendarDays size={14} color="#0D7C73" />
-                          <span>চেম্বার: {(doc.chamberDays || []).join(', ')}</span>
-                        </div>
-                        <div className="sg-doc-actions">
-                          <button
-                            type="button"
-                            className="sg-btn sg-btn--navy"
-                            style={{ flex: 1, minHeight: 38, padding: '6px 12px', fontSize: 13.5 }}
-                            onClick={() => navigate(`/booking/${doc.id}`)}
-                          >
-                            <CalendarPlus size={14} /> সিরিয়াল নিন
-                          </button>
-                          <Link
-                            to={`/dr/${doc.id}`}
-                            className="sg-btn sg-btn--outline"
-                            style={{ minHeight: 38, padding: '6px 12px', fontSize: 13.5 }}
-                          >
-                            <User size={14} /> প্রোফাইল
-                          </Link>
-                        </div>
-                      </div>
-                    </article>
+                    <DoctorCard
+                      key={doc.id}
+                      doctor={doc}
+                      onShowDetails={(d) => setSelectedDoctor(d)}
+                      onBook={(d) => navigate(`/booking/${d.id}`)}
+                    />
                   ))}
                 </div>
               )}
@@ -544,6 +509,16 @@ export default function SymptomGuidePage() {
             </div>
           </div>
         </section>
+        {selectedDoctor && (
+          <DoctorDetailsModal
+            doctor={selectedDoctor}
+            onClose={() => setSelectedDoctor(null)}
+            onBook={(d) => {
+              setSelectedDoctor(null);
+              navigate(`/booking/${d.id}`);
+            }}
+          />
+        )}
       </div>
     </DiagnosticLayout>
   );

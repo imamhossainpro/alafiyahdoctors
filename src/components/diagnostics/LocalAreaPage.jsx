@@ -10,20 +10,19 @@ import {
   Navigation,
   PhoneCall,
   CalendarPlus,
-  Stethoscope,
   ShieldAlert,
   Baby,
   HeartHandshake,
   FlaskConical,
   Home,
   ChevronRight,
-  User,
-  CalendarDays,
   Loader2,
   ArrowRight,
   HelpCircle,
 } from 'lucide-react';
 import DiagnosticLayout from './DiagnosticLayout';
+import DoctorCard from '../all-doctors/DoctorCard';
+import DoctorDetailsModal from '../all-doctors/DoctorDetailsModal';
 import { useHospital } from '../../context/HospitalContext';
 import { fetchAllDoctors } from '../../services/allDoctorsService';
 import {
@@ -49,6 +48,7 @@ export default function LocalAreaPage() {
   const [departments, setDepartments] = useState([]);
   const [selectedDept, setSelectedDept] = useState('all');
   const [loadingDocs, setLoadingDocs] = useState(true);
+  const [selectedDoctor, setSelectedDoctor] = useState(null);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -317,49 +317,14 @@ export default function LocalAreaPage() {
                 <div>বিশেষজ্ঞ ডাক্তারদের তালিকা লোড হচ্ছে...</div>
               </div>
             ) : (
-              <div className="sg-grid-3">
+              <div className="ad-grid">
                 {visibleDoctors.map((doc) => (
-                  <article key={doc.id} className="sg-doc-card">
-                    <div className="sg-doc-strip" />
-                    <div className="sg-doc-body">
-                      <div className="sg-doc-top">
-                        {doc.photo ? (
-                          <img src={doc.photo} alt={doc.name} className="sg-doc-avatar" loading="lazy" />
-                        ) : (
-                          <div className="sg-doc-avatar">
-                            <Stethoscope size={24} />
-                          </div>
-                        )}
-                        <span className="sg-doc-dept">{doc.deptName}</span>
-                      </div>
-                      <h3 className="sg-doc-name">{doc.name}</h3>
-                      {doc.degree && <p className="sg-doc-deg">{doc.degree}</p>}
-                      {doc.specialty && <p className="sg-doc-spec">{doc.specialty}</p>}
-                    </div>
-                    <div className="sg-doc-foot">
-                      <div className="sg-doc-days">
-                        <CalendarDays size={14} color="#0D7C73" />
-                        <span>চেম্বার: {(doc.chamberDays || []).join(', ')}</span>
-                      </div>
-                      <div className="sg-doc-actions">
-                        <button
-                          type="button"
-                          className="sg-btn sg-btn--navy"
-                          style={{ flex: 1, minHeight: 38, padding: '6px 12px', fontSize: 13.5 }}
-                          onClick={() => navigate(`/booking/${doc.id}`)}
-                        >
-                          <CalendarPlus size={14} /> সিরিয়াল নিন
-                        </button>
-                        <Link
-                          to={`/dr/${doc.id}`}
-                          className="sg-btn sg-btn--outline"
-                          style={{ minHeight: 38, padding: '6px 12px', fontSize: 13.5 }}
-                        >
-                          <User size={14} /> প্রোফাইল
-                        </Link>
-                      </div>
-                    </div>
-                  </article>
+                  <DoctorCard
+                    key={doc.id}
+                    doctor={doc}
+                    onShowDetails={(d) => setSelectedDoctor(d)}
+                    onBook={(d) => navigate(`/booking/${d.id}`)}
+                  />
                 ))}
               </div>
             )}
@@ -407,6 +372,16 @@ export default function LocalAreaPage() {
             </div>
           </div>
         </section>
+        {selectedDoctor && (
+          <DoctorDetailsModal
+            doctor={selectedDoctor}
+            onClose={() => setSelectedDoctor(null)}
+            onBook={(d) => {
+              setSelectedDoctor(null);
+              navigate(`/booking/${d.id}`);
+            }}
+          />
+        )}
       </div>
     </DiagnosticLayout>
   );

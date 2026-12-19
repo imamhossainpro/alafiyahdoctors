@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import {
   SIGNATURE_HOSPITAL_SERVICES,
+  SURGERY_DEPARTMENTS,
   HOSPITAL_MAPS_DIRECTIONS_URL,
   HOSPITAL_WHATSAPP_SERVICE,
 } from '../data/hospitalServicesData';
@@ -332,6 +333,87 @@ export function EmergencyQuickStrip() {
           grid-template-columns: repeat(2, minmax(0, 1fr));
           gap: 8px;
         }
+        /* Compact Apple Glassmorphism Surgery & OT Strip */
+        .hss-surgery-glass {
+          margin-top: 12px;
+          padding: 12px 16px;
+          border-radius: 16px;
+          background: linear-gradient(180deg, rgba(255, 255, 255, 0.9) 0%, rgba(244, 250, 250, 0.82) 100%);
+          backdrop-filter: blur(18px) saturate(185%);
+          -webkit-backdrop-filter: blur(18px) saturate(185%);
+          border: 1px solid rgba(13, 124, 115, 0.2);
+          box-shadow: 0 8px 24px -10px rgba(15, 23, 42, 0.08), inset 0 1px 0 #ffffff;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 12px;
+          flex-wrap: wrap;
+        }
+        .hss-surgery-head {
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          font-size: 13.5px;
+          font-weight: 800;
+          color: #12366A;
+          white-space: nowrap;
+        }
+        .hss-surgery-badge {
+          display: inline-flex;
+          align-items: center;
+          padding: 3px 9px;
+          border-radius: 999px;
+          background: #ECFDF8;
+          border: 1px solid #B8ECE0;
+          color: #0D7C73;
+          font-size: 11.5px;
+          font-weight: 700;
+        }
+        .hss-surgery-pills {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          gap: 7px;
+          flex: 1;
+          min-width: 220px;
+        }
+        .hss-surgery-pill {
+          display: inline-flex;
+          align-items: center;
+          padding: 5px 11px;
+          border-radius: 999px;
+          background: rgba(255, 255, 255, 0.94);
+          border: 1px solid #DBE7EC;
+          color: #1E293B;
+          font-size: 12.5px;
+          font-weight: 700;
+          text-decoration: none;
+          transition: all 0.16s ease;
+        }
+        .hss-surgery-pill:hover {
+          background: #0D7C73;
+          border-color: #0D7C73;
+          color: #FFFFFF;
+          transform: translateY(-1px);
+        }
+        .hss-surgery-cta {
+          display: inline-flex;
+          align-items: center;
+          gap: 5px;
+          padding: 7px 14px;
+          border-radius: 999px;
+          background: linear-gradient(135deg, #0D7C73 0%, #0F968C 100%);
+          color: #FFFFFF;
+          font-size: 12.5px;
+          font-weight: 700;
+          text-decoration: none;
+          white-space: nowrap;
+          box-shadow: 0 6px 14px -5px rgba(13, 124, 115, 0.45);
+          transition: transform 0.15s ease;
+        }
+        .hss-surgery-cta:hover {
+          transform: translateY(-1px);
+        }
         @media (max-width: 768px) {
           .hss-strip-root { padding: 0 10px; margin-top: 8px; }
           .hss-strip-meta { margin-bottom: 6px; }
@@ -432,6 +514,30 @@ export function EmergencyQuickStrip() {
             />
           );
         })}
+      </div>
+
+      {/* Compact Apple Glassmorphism Surgery / OT & Additional Services Highlight Ribbon */}
+      <div className="hss-surgery-glass" aria-label="অপারেশন ও বিশেষায়িত হাসপাতাল সেবা">
+        <div className="hss-surgery-head">
+          <span className="hss-surgery-badge">আধুনিক OT</span>
+          <span>আমাদের অপারেশন ও বিশেষায়িত সেবা:</span>
+        </div>
+        <div className="hss-surgery-pills">
+          {SURGERY_DEPARTMENTS.map((op) => (
+            <Link key={op.id} to={`/surgery#${op.id}`} className="hss-surgery-pill">
+              {op.id === 'cesarean-normal-delivery' ? 'নরমাল ও সিজার ডেলিভারি' : op.titleBn}
+            </Link>
+          ))}
+          <Link to="/surgery" className="hss-surgery-pill">
+            ফিজিওথেরাপি ও হিজামা
+          </Link>
+          <Link to="/services" className="hss-surgery-pill">
+            ২৪/৭ ফার্মেসি
+          </Link>
+        </div>
+        <Link to="/surgery" className="hss-surgery-cta">
+          সব অপারেশন দেখুন <ArrowRight size={13} />
+        </Link>
       </div>
 
       {/* Quick Detail Popup Modal (No Online Booking Form — Direct Call / WhatsApp / Map) */}

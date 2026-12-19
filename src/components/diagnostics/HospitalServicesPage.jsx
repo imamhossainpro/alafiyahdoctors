@@ -25,6 +25,8 @@ import {
 import DiagnosticLayout from './DiagnosticLayout';
 import {
   SIGNATURE_HOSPITAL_SERVICES,
+  SURGERY_DEPARTMENTS,
+  ADDITIONAL_HOSPITAL_SERVICES,
   HOSPITAL_SERVICE_PHONES,
   HOSPITAL_MAPS_DIRECTIONS_URL,
   HOSPITAL_WHATSAPP_SERVICE,
@@ -379,6 +381,137 @@ export default function HospitalServicesPage() {
             </section>
           );
         })}
+
+        {/* ==================================================
+            MODERN OPERATION THEATRE (OT) & 6 SURGERY DEPARTMENTS
+            ================================================== */}
+        <section
+          id="surgery-ot-services"
+          style={{
+            marginTop: 32,
+            marginBottom: 32,
+            padding: '28px 24px',
+            borderRadius: 22,
+            background: 'linear-gradient(180deg, rgba(255,255,255,0.92) 0%, rgba(244,250,250,0.88) 100%)',
+            backdropFilter: 'blur(20px) saturate(180%)',
+            WebkitBackdropFilter: 'blur(20px) saturate(180%)',
+            border: '1px solid #d9ecea',
+            boxShadow: '0 16px 36px -14px rgba(15, 23, 42, 0.08), inset 0 1px 0 #ffffff',
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 12, marginBottom: 20 }}>
+            <div>
+              <span
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  padding: '4px 12px',
+                  borderRadius: 999,
+                  background: '#ECFDF8',
+                  border: '1px solid #B8ECE0',
+                  color: '#0D7C73',
+                  fontSize: 12.5,
+                  fontWeight: 700,
+                  marginBottom: 8,
+                }}
+              >
+                <ShieldCheck size={14} /> আধুনিক অপারেশন থিয়েটার (OT)
+              </span>
+              <h2 className="af-h2" style={{ margin: '0 0 6px', color: '#12366A' }}>
+                আমাদের এখানে যেসব অপারেশন (সার্জারি) সম্পন্ন হয়
+              </h2>
+              <p style={{ fontSize: 14.5, color: '#475569', margin: 0 }}>
+                অভিজ্ঞ সার্জন, দক্ষ অ্যানেসথেসিয়া টিম এবং শতভাগ জীবাণুমুক্ত পরিবেশে ৬টি বিভাগে নিয়মিত ও জরুরি অপারেশন সেবা।
+              </p>
+            </div>
+            <Link to="/surgery" className="af-btn-emerald" style={{ padding: '10px 18px', fontSize: 14 }}>
+              অপারেশন ও সার্জন বিস্তারিত <ArrowRight size={15} />
+            </Link>
+          </div>
+
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+              gap: 14,
+            }}
+          >
+            {SURGERY_DEPARTMENTS.map((op) => (
+              <Link
+                key={op.id}
+                to={`/surgery#${op.id}`}
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  padding: '18px 18px',
+                  borderRadius: 16,
+                  background: '#ffffff',
+                  border: '1px solid #e2e8f0',
+                  borderLeft: `4px solid ${op.accent}`,
+                  textDecoration: 'none',
+                  color: 'inherit',
+                  boxShadow: '0 4px 14px rgba(15, 23, 42, 0.04)',
+                }}
+              >
+                <span
+                  style={{
+                    alignSelf: 'flex-start',
+                    fontSize: 11.5,
+                    fontWeight: 700,
+                    color: op.accent,
+                    background: op.softBg,
+                    padding: '3px 9px',
+                    borderRadius: 999,
+                    marginBottom: 8,
+                  }}
+                >
+                  {op.badgeBn}
+                </span>
+                <h3 style={{ fontSize: 16.5, fontWeight: 700, color: '#12366A', margin: '0 0 6px', lineHeight: 1.35 }}>
+                  {op.titleBn}
+                </h3>
+                <p style={{ fontSize: 13.5, color: '#475569', lineHeight: 1.6, margin: '0 0 10px' }}>
+                  {op.proceduresBn.slice(0, 2).join(' · ')}
+                </p>
+                <span style={{ marginTop: 'auto', fontSize: 13, fontWeight: 700, color: '#0D7C73', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                  বিস্তারিত দেখুন <ArrowRight size={13} />
+                </span>
+              </Link>
+            ))}
+          </div>
+
+          {/* Additional Leaflet Services Grid */}
+          <div style={{ marginTop: 24, paddingTop: 20, borderTop: '1px solid #e2e8f0' }}>
+            <h3 style={{ fontSize: 18, fontWeight: 700, color: '#12366A', marginBottom: 14 }}>
+              অন্যান্য বিশেষায়িত সেবা — ফিজিওথেরাপি ও হিজামা, ডেন্টাল, ডায়েট ও ২৪/৭ ফার্মেসি
+            </h3>
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+                gap: 12,
+              }}
+            >
+              {ADDITIONAL_HOSPITAL_SERVICES.map((svc) => (
+                <div
+                  key={svc.id}
+                  style={{
+                    padding: '14px 16px',
+                    borderRadius: 14,
+                    background: '#ffffff',
+                    border: '1px solid #e2e8f0',
+                  }}
+                >
+                  <div style={{ fontSize: 15, fontWeight: 700, color: '#12366A', marginBottom: 4 }}>
+                    {svc.titleBn}
+                  </div>
+                  <div style={{ fontSize: 13, color: '#475569', lineHeight: 1.55 }}>{svc.descBn}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
 
         {/* FAQ Section */}
         <section className="af-faq-grid">

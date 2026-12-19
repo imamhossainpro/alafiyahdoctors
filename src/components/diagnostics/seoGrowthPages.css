@@ -567,6 +567,457 @@
   font-family: 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
 }
 
+/* ---- AllDoctors Identical Doctor Card + Modal Styles ---- */
+.sg-page .ad-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 18px;
+}
+
+.sg-page .ad-doctor-card,
+.ad-modal,
+.ad-modal * {
+  font-family: 'Hind Siliguri', 'Noto Sans Bengali', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+}
+
+.sg-page .ad-doctor-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition: all 0.22s ease;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+.sg-page .ad-doctor-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 14px 32px rgba(15, 23, 42, 0.1);
+  border-color: #cbd5e1;
+}
+
+.sg-page .ad-doctor-card-head {
+  display: flex;
+  gap: 14px;
+  padding: 18px 18px 12px;
+  align-items: flex-start;
+}
+
+.sg-page .ad-doctor-avatar {
+  width: 70px;
+  height: 70px;
+  border-radius: 50%;
+  background: #f1f5f9;
+  border: 3px solid #ffffff;
+  outline: 1px solid #e2e8f0;
+  overflow: hidden;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sg-page .ad-doctor-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.sg-page .ad-doctor-identity {
+  flex: 1;
+  min-width: 0;
+}
+
+.sg-page .ad-doctor-name {
+  margin: 0 0 2px 0;
+  font-size: 17px;
+  font-weight: 800;
+  color: #0f172a;
+  line-height: 1.35;
+  word-break: break-word;
+}
+
+.sg-page .ad-doctor-name-en {
+  margin: 0 0 6px 0;
+  font-size: 12.5px;
+  color: #64748b;
+  font-style: italic;
+  word-break: break-word;
+}
+
+.sg-page .ad-doctor-specialty {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #7c3aed;
+  background: #f3e8ff;
+  padding: 3px 10px;
+  border-radius: 12px;
+  word-break: break-word;
+}
+
+.sg-page .ad-doctor-card-body {
+  padding: 0 18px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+}
+
+.sg-page .ad-doctor-info-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13px;
+  color: #475569;
+  line-height: 1.55;
+}
+
+.sg-page .ad-doctor-info-row svg {
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+
+.sg-page .ad-doctor-info-text {
+  flex: 1;
+  min-width: 0;
+  word-break: break-word;
+}
+
+.sg-page .ad-doctor-dept-badge {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 10px;
+}
+
+.sg-page .ad-doctor-chamber {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.sg-page .ad-doctor-chamber-label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.sg-page .ad-doctor-chamber-days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.sg-page .ad-doctor-day-chip {
+  background: #ecfdf5;
+  color: #065f46;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 12px;
+  border: 1px solid #a7f3d0;
+}
+
+.sg-page .ad-doctor-time {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.sg-page .ad-doctor-time-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 12px;
+}
+
+.sg-page .ad-doctor-card-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 14px 18px 18px;
+  border-top: 1px solid #f1f5f9;
+  margin-top: auto;
+}
+
+.sg-page .ad-btn,
+.ad-modal .ad-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  white-space: nowrap;
+  text-decoration: none;
+  font-family: inherit;
+}
+
+.sg-page .ad-btn-outline,
+.ad-modal .ad-btn-outline {
+  background: #ffffff;
+  color: #1c5fa8;
+  border: 1.5px solid #1c5fa8;
+}
+
+.sg-page .ad-btn-outline:hover,
+.ad-modal .ad-btn-outline:hover {
+  background: #eff6ff;
+}
+
+.sg-page .ad-btn-primary,
+.ad-modal .ad-btn-primary {
+  background: linear-gradient(135deg, #1c5fa8, #0d9488);
+  color: #ffffff;
+  border: none;
+  box-shadow: 0 4px 12px rgba(28, 95, 168, 0.28);
+}
+
+.sg-page .ad-btn-primary:hover,
+.ad-modal .ad-btn-primary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(28, 95, 168, 0.4);
+}
+
+/* Shared DoctorDetailsModal styles */
+.ad-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  padding: 20px;
+}
+
+.ad-modal {
+  background: #ffffff;
+  border-radius: 20px;
+  max-width: 640px;
+  width: 100%;
+  max-height: 92vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 30px 80px rgba(15, 23, 42, 0.35);
+}
+
+.ad-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 18px 24px;
+  border-bottom: 1px solid #e2e8f0;
+  background: #f8fafc;
+}
+
+.ad-modal-header h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.ad-modal-close {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  color: #64748b;
+  padding: 6px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+}
+
+.ad-modal-close:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+.ad-modal-body {
+  padding: 22px 24px;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.ad-modal-identity {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  padding-bottom: 18px;
+  border-bottom: 1px solid #f1f5f9;
+  margin-bottom: 18px;
+}
+
+.ad-modal-avatar {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background: #f1f5f9;
+  border: 4px solid #ffffff;
+  outline: 1px solid #e2e8f0;
+  overflow: hidden;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ad-modal-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ad-modal-name {
+  margin: 0 0 3px;
+  font-size: 22px;
+  font-weight: 800;
+  color: #0f172a;
+  line-height: 1.3;
+  word-break: break-word;
+}
+
+.ad-modal-name-en {
+  margin: 0 0 8px;
+  font-size: 13.5px;
+  color: #64748b;
+  font-style: italic;
+}
+
+.ad-modal-specialty {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #7c3aed;
+}
+
+.ad-modal-dept {
+  display: inline-block;
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 4px 12px;
+  border-radius: 12px;
+}
+
+.ad-modal-section {
+  margin-bottom: 18px;
+}
+
+.ad-modal-section-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 800;
+  color: #1c5fa8;
+  margin-bottom: 10px;
+  padding-bottom: 6px;
+  border-bottom: 1px dashed #e2e8f0;
+}
+
+.ad-modal-text {
+  margin: 0;
+  font-size: 14px;
+  color: #334155;
+  line-height: 1.7;
+  white-space: pre-line;
+  word-break: break-word;
+}
+
+.ad-modal-schedule {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ad-modal-schedule-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 14px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+}
+
+.ad-modal-schedule-day {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #0f172a;
+  min-width: 90px;
+  flex-shrink: 0;
+}
+
+.ad-modal-schedule-times {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex: 1;
+}
+
+.ad-modal-schedule-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 12px;
+}
+
+.ad-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 16px 24px;
+  border-top: 1px solid #e2e8f0;
+  background: #f8fafc;
+}
+
+@media (max-width: 640px) {
+  .sg-page .ad-grid {
+    grid-template-columns: 1fr;
+  }
+  .sg-page .ad-doctor-card-actions {
+    padding: 12px 14px 14px;
+    gap: 7px;
+  }
+  .sg-page .ad-btn {
+    padding: 9px 10px;
+    font-size: 12.5px;
+  }
+}
+
 /* ---- Responsive ---- */
 @media (max-width: 992px) {
   .sg-two-col {

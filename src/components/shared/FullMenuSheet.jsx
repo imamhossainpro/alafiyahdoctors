@@ -26,6 +26,7 @@ import {
   Calculator,
   Home,
   HeartPulse,
+  Activity,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
@@ -166,6 +167,9 @@ export default function FullMenuSheet({ isOpen, onClose }) {
           </Link>
           <Link to="/health-tools" onClick={onClose} style={tileStyle(pathname === '/health-tools')}>
             <Calculator size={16} color="#a21c66" /> হেলথ ক্যালকুলেটর ও রিপোর্ট চেকার
+          </Link>
+          <Link to="/surgery" onClick={onClose} style={tileStyle(pathname === '/surgery')}>
+            <Activity size={16} color="#12366A" /> অপারেশন ও সার্জারি (OT)
           </Link>
           <Link to="/home-sample-collection" onClick={onClose} style={tileTealStyle(pathname === '/home-sample-collection')}>
             <Home size={16} /> হোম স্যাম্পল কালেকশন
