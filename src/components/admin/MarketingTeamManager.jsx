@@ -181,7 +181,8 @@ export default function MarketingTeamManager({ user, onTeamUpdate }) {
 
       <div style={{ 
         display: 'grid', 
-        gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', 
+        gridTemplateColumns: 'repeat(auto-fill, minmax(min(280px, 100%), 1fr))',
+        alignItems: 'stretch',
         gap: '16px' 
       }}>
         {team.length === 0 ? (

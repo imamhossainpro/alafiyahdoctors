@@ -912,17 +912,17 @@ export default function BloodCampManager({ hospitalId = 'alafiyah_main', user })
           padding: 20px 24px;
           color: #fff;
           display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px;
-          margin-bottom: 18px;
+          margin-bottom: 20px;
           box-shadow: 0 10px 28px -12px rgba(190, 18, 60, 0.48);
         }
-        .bcm-hero h2 { margin: 0 0 4px; font-size: 21px; font-weight: 700; display: flex; align-items: center; gap: 10px; color: #ffffff !important; }
+        .bcm-hero h2 { margin: 0 0 4px; font-size: 21px; font-weight: 700; display: flex; align-items: center; gap: 8px; color: #ffffff !important; }
         .bcm-hero p { margin: 0; font-size: 13.5px; color: rgba(255,255,255,0.95) !important; }
         .bcm-card h3, .bcm-card h4, .bcm-modal h3 { color: #0f172a !important; }
         .bcm-close-btn { border: none; background: #f1f5f9; color: #334155 !important; border-radius: 8px; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
         .bcm-close-btn:hover { background: #e2e8f0; color: #0f172a !important; }
         .bcm-btn {
-          display: inline-flex; align-items: center; justify-content: center; gap: 7px;
-          padding: 9px 14px; border-radius: 10px; font-size: 13.5px; font-weight: 600;
+          display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+          min-height: 38px; padding: 8px 16px; border-radius: 10px; font-size: 13.5px; font-weight: 600;
           cursor: pointer; border: 1px solid transparent; transition: all 0.16s ease;
           font-family: inherit;
         }
@@ -968,12 +968,15 @@ export default function BloodCampManager({ hospitalId = 'alafiyah_main', user })
         .bcm-bg-grid {
           display: grid;
           grid-template-columns: repeat(8, minmax(0, 1fr));
-          gap: 10px;
-          margin-bottom: 16px;
+          gap: 12px;
+          margin-bottom: 20px;
+          align-items: stretch;
         }
         .bcm-bg-card {
           background: #fff; border: 1.5px solid #e2e8f0; border-radius: 14px;
-          padding: 12px 8px; text-align: center; cursor: pointer;
+          padding: 12px 8px; height: 100%; display: flex; flex-direction: column;
+          align-items: center; justify-content: center; gap: 4px;
+          text-align: center; cursor: pointer;
           transition: all 0.16s ease;
         }
         .bcm-bg-card:hover { border-color: #fb7185; transform: translateY(-2px); }
@@ -985,23 +988,23 @@ export default function BloodCampManager({ hospitalId = 'alafiyah_main', user })
         .bcm-bg-count { font-size: 13px; font-weight: 700; color: #0f172a; margin-top: 2px; }
         .bcm-bg-sub { font-size: 11px; color: #0d7c73; font-weight: 600; }
         .bcm-subtabs {
-          display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px;
-          background: #fff; padding: 6px; border-radius: 12px; border: 1px solid #e2e8f0;
+          display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px;
+          background: #fff; padding: 4px; border-radius: 12px; border: 1px solid #e2e8f0;
         }
         .bcm-subtab {
-          flex: 1; min-width: 145px; padding: 10px 14px; border-radius: 9px; border: none;
+          flex: 1; min-width: 145px; min-height: 40px; padding: 8px 16px; border-radius: 8px; border: none;
           background: transparent; color: #334155 !important; font-weight: 700; font-size: 13.5px;
-          cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+          cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
           font-family: inherit;
         }
         .bcm-subtab.active { background: #be123c; color: #ffffff !important; box-shadow: 0 4px 12px rgba(190,18,60,0.28); }
         .bcm-card {
           background: #fff; border: 1px solid #e2e8f0; border-radius: 16px;
-          padding: 18px 20px; box-shadow: 0 4px 18px rgba(15,23,42,0.035);
-          margin-bottom: 16px;
+          padding: 20px; box-shadow: 0 4px 18px rgba(15,23,42,0.035);
+          margin-bottom: 20px;
         }
         .bcm-input, .bcm-select, .bcm-textarea {
-          padding: 9px 12px; border: 1.5px solid #cbd5e1; border-radius: 9px;
+          min-height: 38px; padding: 8px 12px; border: 1.5px solid #cbd5e1; border-radius: 8px;
           font-size: 13.5px; font-family: inherit; background: #fff; color: #0f172a;
           outline: none; box-sizing: border-box;
         }
@@ -1012,11 +1015,11 @@ export default function BloodCampManager({ hospitalId = 'alafiyah_main', user })
         .bcm-table { width: 100%; border-collapse: collapse; min-width: 820px; font-size: 13.5px; }
         .bcm-table th {
           background: #fff1f2; color: #881337; font-weight: 700; text-align: left;
-          padding: 11px 12px; border-bottom: 1.5px solid #fecdd3; font-size: 12.5px;
+          padding: 12px; border-bottom: 1.5px solid #fecdd3; font-size: 12.5px;
         }
-        .bcm-table td { padding: 11px 12px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+        .bcm-table td { padding: 12px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
         .bcm-mobile-list { display: none; }
-        .bcm-sms-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.95fr); gap: 18px; }
+        .bcm-sms-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.95fr); gap: 20px; align-items: start; }
         .bcm-modal-overlay {
           position: fixed; inset: 0; background: rgba(15,23,42,0.55); z-index: 9999;
           display: flex; align-items: center; justify-content: center; padding: 16px;
@@ -1832,7 +1835,7 @@ export default function BloodCampManager({ hospitalId = 'alafiyah_main', user })
                   এই স্ট্যাটাসে কোনো ব্লাড গ্রুপিং ক্যাম্প পাওয়া যায়নি।
                 </div>
               ) : (
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(310px, 1fr))', gap: 14 }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(300px, 100%), 1fr))', gap: 16, alignItems: 'stretch' }}>
                   {filteredCampaigns.map((camp) => {
                     const count = members.filter((m) => m.campaignId === camp.id).length;
                     const donorCount = members.filter((m) => m.campaignId === camp.id && m.willingDonor).length;

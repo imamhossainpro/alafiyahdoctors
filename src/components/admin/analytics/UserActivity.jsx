@@ -240,7 +240,8 @@ export default function UserActivity({ data, loading, error }) {
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))',
+          alignItems: 'stretch',
           gap: '16px',
         }}
       >

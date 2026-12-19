@@ -1392,17 +1392,17 @@ const handleConfirmSuccess = async () => {
           style={{
             background: '#f8fafc',
             border: '1px solid #e2e8f0',
-            borderRadius: '10px',
-            padding: isMobile ? '10px 12px' : '14px 16px',
-            marginBottom: '15px',
+            borderRadius: '12px',
+            padding: isMobile ? '12px' : '16px',
+            marginBottom: '16px',
           }}
         >
           <div
             style={{
               display: 'flex',
               alignItems: 'center',
-              gap: '6px',
-              marginBottom: '10px',
+              gap: '8px',
+              marginBottom: '12px',
             }}
           >
             <Calendar size={14} color="#1c5fa8" />
@@ -1414,9 +1414,9 @@ const handleConfirmSuccess = async () => {
           <div
             style={{
               display: 'flex',
-              gap: '6px',
+              gap: '8px',
               flexWrap: 'wrap',
-              marginBottom: '10px',
+              marginBottom: '12px',
             }}
           >
             {[
@@ -1549,16 +1549,20 @@ const handleConfirmSuccess = async () => {
           gap: '8px',
           alignItems: 'center',
           flexWrap: 'wrap',
-          marginBottom: '15px',
+          marginBottom: '16px',
         }}
       >
         <div
           style={{
             display: 'flex',
             alignItems: 'center',
+            gap: '8px',
             background: '#f1f5f9',
+            border: '1px solid #e2e8f0',
             borderRadius: '8px',
-            padding: '4px 10px',
+            height: '36px',
+            padding: '0 12px',
+            boxSizing: 'border-box',
           }}
         >
           <Search size={14} color="#64748b" />
@@ -1571,9 +1575,10 @@ const handleConfirmSuccess = async () => {
               border: 'none',
               background: 'transparent',
               outline: 'none',
-              padding: '5px',
-              fontSize: '12px',
-              width: '150px',
+              padding: 0,
+              height: '100%',
+              fontSize: '12.5px',
+              width: '160px',
             }}
           />
         </div>
@@ -1583,11 +1588,13 @@ const handleConfirmSuccess = async () => {
             value={filterOfficer}
             onChange={(e) => setFilterOfficer(e.target.value)}
             style={{
-              padding: '5px 8px',
+              height: '36px',
+              padding: '0 12px',
               border: '1px solid #e2e8f0',
-              borderRadius: '6px',
-              fontSize: '12px',
+              borderRadius: '8px',
+              fontSize: '12.5px',
               background: '#fff',
+              boxSizing: 'border-box',
             }}
           >
             <option value="all">সব অফিসার</option>
@@ -1607,11 +1614,13 @@ const handleConfirmSuccess = async () => {
           value={filterStatus}
           onChange={(e) => setFilterStatus(e.target.value)}
           style={{
-            padding: '5px 8px',
+            height: '36px',
+            padding: '0 12px',
             border: '1px solid #e2e8f0',
-            borderRadius: '6px',
-            fontSize: '12px',
+            borderRadius: '8px',
+            fontSize: '12.5px',
             background: '#fff',
+            boxSizing: 'border-box',
           }}
         >
           <option value="all">সব স্ট্যাটাস</option>
@@ -1628,11 +1637,13 @@ const handleConfirmSuccess = async () => {
           value={filterDoctor}
           onChange={(e) => setFilterDoctor(e.target.value)}
           style={{
-            padding: '5px 8px',
+            height: '36px',
+            padding: '0 12px',
             border: '1px solid #e2e8f0',
-            borderRadius: '6px',
-            fontSize: '12px',
+            borderRadius: '8px',
+            fontSize: '12.5px',
             background: '#fff',
+            boxSizing: 'border-box',
           }}
         >
           <option value="all">সব ডাক্তার</option>
@@ -1651,11 +1662,13 @@ const handleConfirmSuccess = async () => {
             value={filterSource}
             onChange={(e) => setFilterSource(e.target.value)}
             style={{
-              padding: '5px 8px',
+              height: '36px',
+              padding: '0 12px',
               border: '1px solid #e2e8f0',
-              borderRadius: '6px',
-              fontSize: '12px',
+              borderRadius: '8px',
+              fontSize: '12.5px',
               background: '#fff',
+              boxSizing: 'border-box',
             }}
           >
             <option value="all">সব সোর্স</option>
@@ -1667,15 +1680,17 @@ const handleConfirmSuccess = async () => {
         <button
           onClick={resetFilters}
           style={{
-            padding: '5px 10px',
+            height: '36px',
+            padding: '0 12px',
             background: '#f1f5f9',
             border: '1px solid #e2e8f0',
-            borderRadius: '6px',
+            borderRadius: '8px',
             cursor: 'pointer',
-            fontSize: '12px',
-            display: 'flex',
+            fontSize: '12.5px',
+            display: 'inline-flex',
             alignItems: 'center',
             gap: '4px',
+            boxSizing: 'border-box',
           }}
         >
           <XCircleIcon size={12} /> রিসেট
@@ -1684,15 +1699,17 @@ const handleConfirmSuccess = async () => {
         <button
           onClick={() => setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc')}
           style={{
-            padding: '5px 10px',
+            height: '36px',
+            padding: '0 12px',
             background: '#e2e8f0',
             border: '1px solid #cbd5e1',
-            borderRadius: '6px',
+            borderRadius: '8px',
             cursor: 'pointer',
-            fontSize: '12px',
-            display: 'flex',
+            fontSize: '12.5px',
+            display: 'inline-flex',
             alignItems: 'center',
             gap: '4px',
+            boxSizing: 'border-box',
           }}
         >
           <ArrowUpDown size={12} />{' '}
@@ -1702,17 +1719,21 @@ const handleConfirmSuccess = async () => {
         {!isArchivedView && (
           <div
             style={{
-              display: 'flex',
+              display: 'inline-flex',
+              alignItems: 'center',
               gap: '4px',
               background: '#f1f5f9',
-              padding: '3px',
+              height: '36px',
+              padding: '4px',
               borderRadius: '8px',
+              boxSizing: 'border-box',
             }}
           >
             <button
               onClick={() => setViewMode('list')}
               style={{
-                padding: '5px 10px',
+                height: '28px',
+                padding: '0 12px',
                 borderRadius: '6px',
                 border: 'none',
                 cursor: 'pointer',
@@ -1720,7 +1741,7 @@ const handleConfirmSuccess = async () => {
                 color: viewMode === 'list' ? '#fff' : '#475569',
                 fontWeight: '600',
                 fontSize: '12px',
-                display: 'flex',
+                display: 'inline-flex',
                 alignItems: 'center',
                 gap: '4px',
               }}
@@ -1730,7 +1751,8 @@ const handleConfirmSuccess = async () => {
             <button
               onClick={() => setViewMode('doctor')}
               style={{
-                padding: '5px 10px',
+                height: '28px',
+                padding: '0 12px',
                 borderRadius: '6px',
                 border: 'none',
                 cursor: 'pointer',
@@ -1738,7 +1760,7 @@ const handleConfirmSuccess = async () => {
                 color: viewMode === 'doctor' ? '#fff' : '#475569',
                 fontWeight: '600',
                 fontSize: '12px',
-                display: 'flex',
+                display: 'inline-flex',
                 alignItems: 'center',
                 gap: '4px',
               }}

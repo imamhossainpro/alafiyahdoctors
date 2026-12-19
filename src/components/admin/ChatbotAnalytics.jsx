@@ -427,7 +427,7 @@ export default function ChatbotAnalytics({ hospitalId = 'alafiyah_main' }) {
       </div>
 
       {/* Top Departments + Top Topics */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '16px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(300px, 100%), 1fr))', gap: '20px', alignItems: 'stretch' }}>
         {/* Top Searched Departments */}
         <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '16px 18px' }}>
           <h4 style={{ margin: '0 0 12px', fontSize: '15.5px', color: '#0f172a', display: 'flex', alignItems: 'center', gap: '7px' }}>

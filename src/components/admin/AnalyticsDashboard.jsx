@@ -224,7 +224,7 @@ export default function AnalyticsDashboard({ user }) {
           alignItems: 'center',
           marginBottom: '20px',
           flexWrap: 'wrap',
-          gap: '10px',
+          gap: '12px',
         }}
       >
         <div>
@@ -235,7 +235,7 @@ export default function AnalyticsDashboard({ user }) {
               color: '#1e293b',
               display: 'flex',
               alignItems: 'center',
-              gap: '10px',
+              gap: '8px',
             }}
           >
             <BarChart3 size={24} color="#1c5fa8" />
@@ -260,11 +260,12 @@ export default function AnalyticsDashboard({ user }) {
                 fontSize: '11.5px',
                 color: '#64748b',
                 background: '#f1f5f9',
-                padding: '5px 10px',
-                borderRadius: '6px',
-                display: 'flex',
+                height: '36px',
+                padding: '0 12px',
+                borderRadius: '8px',
+                display: 'inline-flex',
                 alignItems: 'center',
-                gap: '5px',
+                gap: '8px',
               }}
             >
               <Clock size={12} />
@@ -277,7 +278,8 @@ export default function AnalyticsDashboard({ user }) {
             onClick={loadAllData}
             disabled={loading}
             style={{
-              padding: '8px 16px',
+              height: '36px',
+              padding: '0 16px',
               background: loading ? '#cbd5e1' : '#1c5fa8',
               color: '#fff',
               border: 'none',
@@ -285,9 +287,9 @@ export default function AnalyticsDashboard({ user }) {
               cursor: loading ? 'not-allowed' : 'pointer',
               fontSize: '13px',
               fontWeight: '600',
-              display: 'flex',
+              display: 'inline-flex',
               alignItems: 'center',
-              gap: '6px',
+              gap: '8px',
             }}
           >
             {loading ? (
@@ -342,8 +344,9 @@ export default function AnalyticsDashboard({ user }) {
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(320px, 100%), 1fr))',
           gap: '20px',
+          alignItems: 'stretch',
           marginBottom: '20px',
         }}
       >

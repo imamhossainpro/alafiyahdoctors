@@ -212,7 +212,7 @@ const OVERVIEW_CSS = `
   .ov-wrap {
     display: flex;
     flex-direction: column;
-    gap: 18px;
+    gap: 20px;
     color: var(--ad-text, #0f172a);
   }
 
@@ -226,7 +226,7 @@ const OVERVIEW_CSS = `
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
+    gap: 12px;
     box-shadow: var(--ad-shadow, 0 4px 16px rgba(15, 23, 42, 0.04));
   }
 
@@ -241,15 +241,16 @@ const OVERVIEW_CSS = `
   .ov-preset-group {
     display: inline-flex;
     flex-wrap: wrap;
-    gap: 5px;
+    gap: 4px;
     background: var(--ad-surface-2, #f8fafc);
     border: 1px solid var(--ad-border, #e2e8f0);
     padding: 4px;
-    border-radius: 11px;
+    border-radius: 12px;
   }
 
   .ov-preset-btn {
-    padding: 6px 12px;
+    height: 32px;
+    padding: 0 12px;
     border-radius: 8px;
     border: none;
     background: transparent;
@@ -257,6 +258,9 @@ const OVERVIEW_CSS = `
     font-size: 12.5px;
     font-weight: 700;
     font-family: inherit;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     cursor: pointer;
     transition: all 0.15s ease;
     white-space: nowrap;
@@ -276,7 +280,7 @@ const OVERVIEW_CSS = `
   .ov-custom-dates {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
     flex-wrap: wrap;
     padding: 4px 8px;
     border-radius: 10px;
@@ -285,9 +289,10 @@ const OVERVIEW_CSS = `
   }
 
   .ov-custom-dates input[type="date"] {
-    padding: 5px 8px;
+    height: 32px;
+    padding: 0 8px;
     border: 1px solid var(--ad-border, #cbd5e1);
-    border-radius: 7px;
+    border-radius: 8px;
     font-size: 12.5px;
     background: var(--ad-input-bg, #ffffff);
     color: var(--ad-text, #0f172a);
@@ -299,19 +304,23 @@ const OVERVIEW_CSS = `
     background: var(--ad-surface-2, #f8fafc);
     border: 1px solid var(--ad-border, #e2e8f0);
     border-radius: 10px;
-    padding: 3px;
-    gap: 3px;
+    padding: 4px;
+    gap: 4px;
   }
 
   .ov-scope-btn {
-    padding: 5px 11px;
-    border-radius: 7px;
+    height: 32px;
+    padding: 0 12px;
+    border-radius: 8px;
     border: none;
     background: transparent;
     color: var(--ad-muted, #526277);
     font-size: 12px;
     font-weight: 700;
     font-family: inherit;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     cursor: pointer;
     transition: all 0.15s ease;
     white-space: nowrap;
@@ -326,8 +335,9 @@ const OVERVIEW_CSS = `
   .ov-sync-pill {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    padding: 6px 12px;
+    gap: 8px;
+    height: 36px;
+    padding: 0 12px;
     border-radius: 999px;
     background: var(--ad-teal-bg, #ecfaf8);
     border: 1px solid var(--ad-teal-border, #a7dfd8);
@@ -342,18 +352,18 @@ const OVERVIEW_CSS = `
     background: var(--ad-surface, #ffffff);
     border: 1px solid var(--ad-border, #e2e8f0);
     border-radius: 12px;
-    padding: 10px 14px;
+    padding: 12px 16px;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
+    gap: 12px;
   }
 
   .ov-pulse-title {
     display: inline-flex;
     align-items: center;
-    gap: 7px;
+    gap: 8px;
     font-size: 12.5px;
     font-weight: 800;
     color: var(--ad-text-2, #334155);
@@ -377,8 +387,9 @@ const OVERVIEW_CSS = `
   .ov-pulse-chip {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    padding: 5px 11px;
+    gap: 8px;
+    height: 32px;
+    padding: 0 12px;
     border-radius: 999px;
     border: 1px solid var(--ad-border, #e2e8f0);
     background: var(--ad-surface-2, #f8fafc);
@@ -432,7 +443,8 @@ const OVERVIEW_CSS = `
   .ov-hero-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 14px;
+    gap: 16px;
+    align-items: stretch;
   }
 
   @media (max-width: 1120px) {
@@ -446,12 +458,13 @@ const OVERVIEW_CSS = `
   .ov-kpi-card {
     background: var(--ad-surface, #ffffff);
     border: 1px solid var(--ad-border, #e2e8f0);
-    border-radius: 15px;
-    padding: 16px 18px;
+    border-radius: 16px;
+    padding: 20px;
+    height: 100%;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    gap: 10px;
+    gap: 12px;
     position: relative;
     overflow: hidden;
     cursor: pointer;
@@ -566,20 +579,22 @@ const OVERVIEW_CSS = `
   .ov-card {
     background: var(--ad-surface, #ffffff);
     border: 1px solid var(--ad-border, #e2e8f0);
-    border-radius: 15px;
-    padding: 18px;
+    border-radius: 16px;
+    padding: 20px;
+    height: 100%;
     box-shadow: var(--ad-shadow, 0 4px 16px rgba(15, 23, 42, 0.04));
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 16px;
     min-width: 0;
   }
 
   .ov-card-head {
+    min-height: 36px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
+    gap: 12px;
     flex-wrap: wrap;
   }
 
@@ -602,7 +617,7 @@ const OVERVIEW_CSS = `
   /* 6-Stage Interactive Status Funnel */
   .ov-funnel-bar {
     width: 100%;
-    height: 10px;
+    height: 8px;
     border-radius: 999px;
     overflow: hidden;
     display: flex;
@@ -613,7 +628,8 @@ const OVERVIEW_CSS = `
   .ov-funnel-pills {
     display: grid;
     grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 8px;
+    gap: 12px;
+    align-items: stretch;
   }
 
   @media (max-width: 1024px) {
@@ -625,13 +641,15 @@ const OVERVIEW_CSS = `
   }
 
   .ov-status-pill {
-    padding: 9px 11px;
-    border-radius: 11px;
+    padding: 12px;
+    height: 100%;
+    border-radius: 12px;
     border: 1px solid var(--ad-border, #e2e8f0);
     background: var(--ad-surface-2, #f8fafc);
     display: flex;
     flex-direction: column;
-    gap: 3px;
+    justify-content: space-between;
+    gap: 4px;
     cursor: pointer;
     text-align: left;
     font-family: inherit;
@@ -682,19 +700,22 @@ const OVERVIEW_CSS = `
   .ov-grid-2-1 {
     display: grid;
     grid-template-columns: minmax(0, 1.85fr) minmax(0, 1fr);
-    gap: 16px;
+    gap: 20px;
+    align-items: stretch;
   }
 
   .ov-grid-1-1 {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
+    gap: 20px;
+    align-items: stretch;
   }
 
   .ov-grid-3 {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 16px;
+    gap: 20px;
+    align-items: stretch;
   }
 
   @media (max-width: 1120px) {
@@ -711,18 +732,22 @@ const OVERVIEW_CSS = `
     gap: 4px;
     background: var(--ad-surface-2, #f8fafc);
     border: 1px solid var(--ad-border, #e2e8f0);
-    padding: 3px;
-    border-radius: 9px;
+    padding: 4px;
+    border-radius: 10px;
   }
 
   .ov-mini-tab {
-    padding: 4px 10px;
+    height: 28px;
+    padding: 0 12px;
     border-radius: 6px;
     border: none;
     background: transparent;
     color: var(--ad-muted, #526277);
     font-size: 12px;
     font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     cursor: pointer;
     font-family: inherit;
   }
@@ -736,19 +761,19 @@ const OVERVIEW_CSS = `
   .ov-rank-list {
     display: flex;
     flex-direction: column;
-    gap: 9px;
+    gap: 8px;
     flex: 1;
   }
 
   .ov-rank-row {
     width: 100%;
-    padding: 9px 11px;
-    border-radius: 11px;
+    padding: 12px;
+    border-radius: 12px;
     border: 1px solid var(--ad-border-soft, #f1f5f9);
     background: var(--ad-surface-2, #f8fafc);
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 8px;
     cursor: pointer;
     text-align: left;
     font-family: inherit;
@@ -860,7 +885,9 @@ const OVERVIEW_CSS = `
 
   .ov-link-btn {
     width: 100%;
-    padding: 9px 12px;
+    height: 36px;
+    padding: 0 12px;
+    margin-top: auto;
     border-radius: 10px;
     border: 1px dashed var(--ad-border, #cbd5e1);
     background: transparent;
@@ -872,7 +899,7 @@ const OVERVIEW_CSS = `
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
+    gap: 8px;
     transition: background 0.15s ease, border-color 0.15s ease;
   }
 
@@ -882,7 +909,8 @@ const OVERVIEW_CSS = `
   }
 
   .ov-insight-strip {
-    padding: 9px 12px;
+    padding: 12px;
+    margin-top: auto;
     border-radius: 10px;
     background: var(--ad-teal-bg, #ecfaf8);
     border: 1px solid var(--ad-teal-border, #a7dfd8);
@@ -1781,6 +1809,10 @@ export default function Overview({
               <span className="ov-delta-badge flat">সর্বমোট</span>
             )}
           </div>
+          <div className="ov-mini-track">
+            <div style={{ width: `${total > 0 ? (sourceStats.website / total) * 100 : 0}%`, background: '#0d7c73' }} />
+            <div style={{ width: `${total > 0 ? (sourceStats.chatbot / total) * 100 : 0}%`, background: '#0369a1' }} />
+          </div>
           <div className="ov-kpi-sub">
             <span>চ্যাটবট: {toBnNum(sourceStats.chatbot)} · ওয়েব: {toBnNum(sourceStats.website)}</span>
             <ChevronRight size={14} />
@@ -2222,7 +2254,7 @@ export default function Overview({
 
           {/* Channel Segmented Bar */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <div className="ov-funnel-bar" style={{ height: 9 }}>
+            <div className="ov-funnel-bar">
               {sourceStats.website > 0 && (
                 <div
                   style={{ width: `${breakdownTotal > 0 ? (sourceStats.website / breakdownTotal) * 100 : 0}%`, background: '#0d7c73' }}
@@ -2335,11 +2367,11 @@ export default function Overview({
             </BarChart>
           </ResponsiveContainer>
 
-          <div style={{ borderTop: '1px solid var(--ad-border-soft)', paddingTop: 10, display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <div style={{ borderTop: '1px solid var(--ad-border-soft)', paddingTop: 12, marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: 8 }}>
             <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--ad-muted)' }}>
               রোগীর ধরন (মোট {toBnNum(total)} টি সিরিয়াল)
             </div>
-            <div className="ov-funnel-bar" style={{ height: 9 }}>
+            <div className="ov-funnel-bar">
               <div style={{ width: `${total > 0 ? (categorizedCounts.new / total) * 100 : 0}%`, background: '#10b981' }} />
               <div style={{ width: `${total > 0 ? (categorizedCounts.report / total) * 100 : 0}%`, background: '#f59e0b' }} />
               <div style={{ width: `${total > 0 ? (categorizedCounts.followup / total) * 100 : 0}%`, background: '#7c3aed' }} />

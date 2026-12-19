@@ -853,18 +853,18 @@ export default function SmsCampaignManager({ hospitalId = 'alafiyah_main', user 
           justify-content: space-between;
           align-items: center;
           gap: 16px;
-          margin-bottom: 18px;
+          margin-bottom: 20px;
           box-shadow: 0 10px 28px -12px rgba(13, 124, 115, 0.45);
         }
-        .smc-hero h2 { margin: 0 0 4px 0; font-size: 21px; font-weight: 700; display: flex; align-items: center; gap: 10px; color: #ffffff !important; }
+        .smc-hero h2 { margin: 0 0 4px 0; font-size: 21px; font-weight: 700; display: flex; align-items: center; gap: 8px; color: #ffffff !important; }
         .smc-hero p { margin: 0; font-size: 13.5px; color: rgba(255,255,255,0.94) !important; }
         .smc-card h3, .smc-card h4, .smc-modal h3 { color: #0f172a !important; }
         .smc-close-btn { border: none; background: #f1f5f9; color: #334155 !important; border-radius: 8px; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
         .smc-close-btn:hover { background: #e2e8f0; color: #0f172a !important; }
         .smc-hero-actions { display: flex; flex-wrap: wrap; gap: 8px; }
         .smc-btn {
-          display: inline-flex; align-items: center; justify-content: center; gap: 7px;
-          padding: 9px 15px; border-radius: 10px; font-size: 13.5px; font-weight: 600;
+          display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+          min-height: 38px; padding: 8px 16px; border-radius: 10px; font-size: 13.5px; font-weight: 600;
           cursor: pointer; border: 1px solid transparent; transition: all 0.16s ease;
           font-family: inherit;
         }
@@ -902,38 +902,40 @@ export default function SmsCampaignManager({ hospitalId = 'alafiyah_main', user 
         .smc-kpi-grid {
           display: grid;
           grid-template-columns: repeat(4, minmax(0, 1fr));
-          gap: 12px;
-          margin-bottom: 18px;
+          gap: 16px;
+          margin-bottom: 20px;
+          align-items: stretch;
         }
         .smc-kpi {
           background: #fff; border: 1px solid #e2e8f0; border-radius: 14px;
-          padding: 14px 16px; box-shadow: 0 4px 14px rgba(15,23,42,0.03);
+          padding: 16px; height: 100%; display: flex; flex-direction: column; justify-content: space-between;
+          box-shadow: 0 4px 14px rgba(15,23,42,0.03);
         }
         .smc-kpi-label { font-size: 12.5px; color: #64748b; font-weight: 600; }
         .smc-kpi-val { font-size: 26px; font-weight: 800; color: #0f172a; margin-top: 4px; font-family: 'Inter', 'Hind Siliguri', sans-serif; }
         .smc-subtabs {
-          display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px;
-          background: #fff; padding: 6px; border-radius: 12px; border: 1px solid #e2e8f0;
+          display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px;
+          background: #fff; padding: 4px; border-radius: 12px; border: 1px solid #e2e8f0;
         }
         .smc-subtab {
-          flex: 1; min-width: 140px; padding: 10px 14px; border-radius: 9px; border: none;
+          flex: 1; min-width: 140px; min-height: 40px; padding: 8px 16px; border-radius: 8px; border: none;
           background: transparent; color: #334155 !important; font-weight: 700; font-size: 13.5px;
-          cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+          cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
           font-family: inherit; transition: all 0.15s ease;
         }
         .smc-subtab.active { background: #0d7c73; color: #ffffff !important; box-shadow: 0 4px 12px rgba(13,124,115,0.28); }
         .smc-card {
           background: #fff; border: 1px solid #e2e8f0; border-radius: 16px;
-          padding: 18px 20px; box-shadow: 0 4px 18px rgba(15,23,42,0.035);
-          margin-bottom: 16px;
+          padding: 20px; box-shadow: 0 4px 18px rgba(15,23,42,0.035);
+          margin-bottom: 20px;
         }
         .smc-filter-bar {
-          display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
-          background: #f8fafc; padding: 12px 14px; border-radius: 12px;
-          border: 1px solid #e2e8f0; margin-bottom: 14px;
+          display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+          background: #f8fafc; padding: 12px 16px; border-radius: 12px;
+          border: 1px solid #e2e8f0; margin-bottom: 16px;
         }
         .smc-input, .smc-select, .smc-textarea {
-          padding: 9px 12px; border: 1.5px solid #cbd5e1; border-radius: 9px;
+          min-height: 38px; padding: 8px 12px; border: 1.5px solid #cbd5e1; border-radius: 8px;
           font-size: 13.5px; font-family: inherit; background: #fff; color: #0f172a;
           outline: none; box-sizing: border-box;
         }
@@ -944,16 +946,16 @@ export default function SmsCampaignManager({ hospitalId = 'alafiyah_main', user 
         .smc-table { width: 100%; border-collapse: collapse; min-width: 760px; font-size: 13.5px; }
         .smc-table th {
           background: #f8fafc; color: #475569; font-weight: 700; text-align: left;
-          padding: 11px 12px; border-bottom: 1.5px solid #e2e8f0; font-size: 12.5px;
+          padding: 12px; border-bottom: 1.5px solid #e2e8f0; font-size: 12.5px;
         }
-        .smc-table td { padding: 11px 12px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+        .smc-table td { padding: 12px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
         .smc-table tr:hover td { background: #f8fafc; }
         .smc-mobile-list { display: none; }
         .smc-camp-grid {
-          display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 14px;
+          display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 16px; align-items: stretch;
         }
         .smc-sms-grid {
-          display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.95fr); gap: 18px;
+          display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.95fr); gap: 20px; align-items: start;
         }
         .smc-modal-overlay {
           position: fixed; inset: 0; background: rgba(15,23,42,0.55); z-index: 9999;
