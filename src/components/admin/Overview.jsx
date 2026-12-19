@@ -590,28 +590,47 @@ const OVERVIEW_CSS = `
   }
 
   .ov-card-head {
-    min-height: 36px;
+    min-height: 44px;
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: space-between;
     gap: 12px;
     flex-wrap: wrap;
+  }
+
+  .ov-card-head > div:first-child {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
   }
 
   .ov-card-title {
     margin: 0;
     font-size: 15px;
     font-weight: 800;
+    line-height: 1.3;
     color: var(--ad-text, #0f172a) !important;
-    display: inline-flex;
+    display: flex;
     align-items: center;
     gap: 8px;
   }
 
+  .ov-card-title svg {
+    flex-shrink: 0;
+  }
+
   .ov-card-sub {
+    display: block;
     font-size: 12px;
     font-weight: 600;
+    line-height: 1.4;
     color: var(--ad-muted, #526277);
+  }
+
+  .ov-card-head > .ov-card-sub {
+    align-self: center;
+    flex-shrink: 0;
   }
 
   /* 6-Stage Interactive Status Funnel */
