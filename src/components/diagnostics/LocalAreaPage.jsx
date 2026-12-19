@@ -402,7 +402,7 @@ export default function LocalAreaPage() {
                 ))}
               </div>
               <div style={{ marginTop: 16, fontSize: 13.5, color: '#64748B' }}>
-                ডাক্তার সিরিয়াল হটলাইন: <strong>{CHAMBER_PHONE_1}</strong> · <strong>{CHAMBER_PHONE_2}</strong> | ডায়াগনস্টিক ও ল্যাব: <strong>{LAB_PHONE_DISPLAY}</strong>
+                ডাক্তার সিরিয়াল হটলাইন: <strong>{CHAMBER_PHONE_1}</strong> · <strong>{CHAMBER_PHONE_2}</strong> | রিসিপশন, ডায়াগনস্টিক ও ল্যাব: <strong>{LAB_PHONE_DISPLAY}</strong>
               </div>
             </div>
           </div>

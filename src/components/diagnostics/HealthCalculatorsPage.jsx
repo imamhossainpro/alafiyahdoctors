@@ -1580,7 +1580,7 @@ export default function HealthCalculatorsPage() {
                     )}
                     <a href={`tel:${LAB_PHONE_TEL}`} className="hc-btn-soft-gray-full">
                       <PhoneCall size={16} />
-                      <span>ডায়াগনস্টিক ও ল্যাব হটলাইন: {LAB_PHONE_DISPLAY}</span>
+                      <span>রিসিপশন, ডায়াগনস্টিক ও ল্যাব: {LAB_PHONE_DISPLAY}</span>
                     </a>
                   </div>
                 </div>

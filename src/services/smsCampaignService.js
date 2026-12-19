@@ -625,7 +625,7 @@ export async function downloadBloodGroupCardPng(member) {
 
   ctx.fillStyle = '#12366A';
   ctx.font = '700 22px "Hind Siliguri", "Noto Sans Bengali", sans-serif';
-  ctx.fillText('ডাক্তার চেম্বার: 01886-776512 · 01886-776513   |   ডায়াগনস্টিক ও ল্যাব: 01898-792305', 48, H - 62);
+  ctx.fillText('ডাক্তার চেম্বার: 01886-776512 · 01886-776513   |   রিসিপশন, ডায়াগনস্টিক ও ল্যাব: 01898-792305', 48, H - 62);
 
   ctx.fillStyle = '#0D7C73';
   ctx.font = '600 20px Inter, sans-serif';
@@ -736,7 +736,7 @@ export async function downloadCampaignQrPosterPng(campaign, publicUrl) {
   ctx.fillRect(0, H - 115, W, 115);
   ctx.fillStyle = '#FFFFFF';
   ctx.font = '700 25px "Hind Siliguri", "Noto Sans Bengali", sans-serif';
-  ctx.fillText('চেম্বার: 01886-776512 · 01886-776513  |  ডায়াগনস্টিক ও ল্যাব: 01898-792305', W / 2, H - 64);
+  ctx.fillText('চেম্বার: 01886-776512 · 01886-776513  |  রিসিপশন, ডায়াগনস্টিক ও ল্যাব: 01898-792305', W / 2, H - 64);
   ctx.fillStyle = '#94A3B8';
   ctx.font = '500 20px Inter, sans-serif';
   ctx.fillText('doctors.alafiyahhospital.com', W / 2, H - 26);

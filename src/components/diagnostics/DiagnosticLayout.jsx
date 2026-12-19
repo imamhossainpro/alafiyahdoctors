@@ -546,7 +546,7 @@ export function SiteFooter({ services = DIAGNOSTIC_SERVICES }) {
               <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
                 <FlaskConical size={14} color="#0D7C73" style={{ flexShrink: 0 }} />
                 <span>
-                  <span style={{ fontSize: 12.5, color: '#64748b', fontWeight: 600 }}>ডায়াগনস্টিক ও ল্যাব: </span>
+                  <span style={{ fontSize: 12.5, color: '#64748b', fontWeight: 600 }}>রিসিপশন, ডায়াগনস্টিক ও ল্যাব: </span>
                   <a href="tel:01898792305">০১৮৯৮-৭৯২৩০৫</a>
                 </span>
               </div>
@@ -631,7 +631,7 @@ export function SiteFooter({ services = DIAGNOSTIC_SERVICES }) {
               <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
                 <FlaskConical size={15} color="#38bdf8" style={{ flexShrink: 0, marginTop: 3 }} />
                 <div>
-                  <div style={{ fontSize: 12, color: '#94a3b8' }}>ডায়াগনস্টিক ও ল্যাব</div>
+                  <div style={{ fontSize: 12, color: '#94a3b8' }}>রিসিপশন, ডায়াগনস্টিক ও ল্যাব</div>
                   <a href="tel:01898792305" style={{ color: '#ffffff', fontWeight: 700 }}>০১৮৯৮-৭৯২৩০৫</a>
                 </div>
               </div>

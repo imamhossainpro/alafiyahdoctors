@@ -803,7 +803,7 @@ export default function PublicCampaignForm({ mode = 'general' }) {
             <span>ডাক্তার চেম্বার: <strong>01886-776512 · 01886-776513</strong></span>
           </div>
           <div>
-            ডায়াগনস্টিক ও ল্যাব: <strong>01898-792305</strong> · হোয়াটসঅ্যাপ: <strong>01886-776512</strong>
+            রিসিপশন, ডায়াগনস্টিক ও ল্যাব: <strong>01898-792305</strong> · হোয়াটসঅ্যাপ: <strong>01886-776512</strong>
           </div>
         </div>
       </div>

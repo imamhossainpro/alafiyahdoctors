@@ -10,7 +10,7 @@
 export const HOSPITAL_SERVICE_PHONES = [
   { display: '01886-776512', displayBn: '০১৮৮৬-৭৭৬৫১২', tel: '01886776512', label: 'চেম্বার ও সিরিয়াল ১' },
   { display: '01886-776513', displayBn: '০১৮৮৬-৭৭৬৫১৩', tel: '01886776513', label: 'চেম্বার ও জরুরি সেবা' },
-  { display: '01898-792305', displayBn: '০১৮৯৮-৭৯২৩০৫', tel: '01898792305', label: 'ডায়াগনস্টিক ও ল্যাব' },
+  { display: '01898-792305', displayBn: '০১৮৯৮-৭৯২৩০৫', tel: '01898792305', label: 'রিসিপশন, ডায়াগনস্টিক ও ল্যাব' },
 ];
 
 export const HOSPITAL_MAPS_DIRECTIONS_URL =

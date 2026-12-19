@@ -478,7 +478,7 @@ function buildSystemInstruction(directory, websiteText, upcomingDays) {
 - নাম: আল-আফিয়াহ হসপিটাল অ্যান্ড ডায়াগনস্টিক সেন্টার (Al-Afiyah Hospital & Diagnostic Centre)
 - ঠিকানা: বাকলিয়া এক্সেস রোড, বাকলিয়া, চট্টগ্রাম।
 - ডাক্তার চেম্বার ও সিরিয়াল: 01886-776512, 01886-776513
-- ডায়াগনস্টিক ও ল্যাব এন্ট্রি যোগাযোগ: 01898-792305
+- রিসিপশন, ডায়াগনস্টিক ও ল্যাব যোগাযোগ: 01898-792305
 - হোয়াটসঅ্যাপ (সকল তথ্য ও প্রেসক্রিপশন): 01886-776512
 - ওয়েবসাইট: https://alafiyahhospital.com | অনলাইন সিরিয়াল: https://doctors.alafiyahhospital.com
 - ফেসবুক: https://www.facebook.com/profile.php?id=61575751396330

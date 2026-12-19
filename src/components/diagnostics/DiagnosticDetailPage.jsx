@@ -678,7 +678,7 @@ export default function DiagnosticDetailPage() {
                   }}
                 >
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 13, color: '#475569', fontWeight: 600 }}>
-                    <PhoneCall size={15} color="#1c5fa8" /> ডায়াগনস্টিক ও ল্যাব
+                    <PhoneCall size={15} color="#1c5fa8" /> রিসিপশন, ডায়াগনস্টিক ও ল্যাব
                   </span>
                   <strong style={{ fontSize: 14, color: '#1c5fa8' }}>০১৮৯৮-৭৯২৩০৫</strong>
                 </a>
