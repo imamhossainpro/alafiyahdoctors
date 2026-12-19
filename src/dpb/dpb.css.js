@@ -402,13 +402,17 @@ export const DPB_CSS = `
   .dpb .preview-wrap{padding:10px 12px 24px;}
   .dpb .preview-toolbar{gap:6px;justify-content:flex-start;}
   .dpb .toolbar-pill-btn{padding:5px 11px;font-size:12px;}
-  .dpb .poster-header{padding:14px 12px;}
-  .dpb .poster-header h1{font-size:19px;line-height:1.28;}
-  .dpb .dept-ribbon{font-size:15px;padding:5px 12px 5px 18px;min-height:30px;}
-  .dpb .dept-icon-box{width:30px;height:30px;}
-  .dpb .doctor-name{font-size:18.5px;}
-  .dpb .doctor-specialty{font-size:14px;}
-  .dpb .doctor-time-slot-item{font-size:12px;padding:4px 12px;max-width:100%;}
+  .dpb .poster-header{padding:15px 12px;}
+  .dpb .poster-header h1{font-size:22px;line-height:1.3;}
+  .dpb .dept-ribbon{font-size:18.5px;padding:7px 14px 7px 22px;min-height:36px;}
+  .dpb .dept-icon-box{width:36px;height:36px;}
+  .dpb .doctor-entry{margin-bottom:18px;padding:2px 0 2px 12px;}
+  .dpb .doctor-name{font-size:22.5px;line-height:1.32;}
+  .dpb .doctor-quals{font-size:14.5px;line-height:1.55;margin-top:3px;}
+  .dpb .doctor-specialty{font-size:16px;line-height:1.45;margin-top:4px;}
+  .dpb .doctor-workplace{font-size:14px;line-height:1.5;margin-top:3px;}
+  .dpb .doctor-time-slot-item{font-size:14px;padding:5px 14px;max-width:100%;}
+  .dpb .doctor-time-label{font-size:14px;}
   .dpb .poster-footer{padding:18px 14px 14px;gap:14px;}
   .dpb .footer-phone-btn{font-size:14.5px;padding:9px 14px;}
   .dpb .footer-social-btn{font-size:13px;padding:9px 14px;}

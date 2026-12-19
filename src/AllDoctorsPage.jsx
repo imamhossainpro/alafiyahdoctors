@@ -529,20 +529,28 @@ const ALL_DOCTORS_CSS = `
 
   /* Section title (শিশু বিভাগ, গাইনী বিভাগ) */
   .ad-page .ad-section-title{
-    font-size:22px;
+    font-size:24px;
     margin:26px 0 14px;
     gap:10px;
   }
   .ad-section-title::before{
-    width:5px;height:26px;
+    width:5px;height:28px;
   }
   .ad-section-title svg{
-    width:20px;height:20px;
+    width:22px;height:22px;
   }
   .ad-section-count{
-    font-size:12.5px;
-    padding:3px 10px;
+    font-size:13.5px;
+    padding:3px 11px;
   }
+
+  /* Larger mobile typography for Doctor Cards */
+  .ad-doctor-name{font-size:19.5px;line-height:1.35;}
+  .ad-doctor-name-en{font-size:13.5px;}
+  .ad-doctor-specialty{font-size:13.5px;padding:4px 11px;}
+  .ad-doctor-info-row{font-size:14.5px;line-height:1.58;}
+  .ad-doctor-day-chip{font-size:12.5px;padding:4px 11px;}
+  .ad-doctor-time-chip{font-size:12.5px;padding:4px 11px;}
 
   /* Grid */
   .ad-grid{grid-template-columns:1fr;gap:14px;}
