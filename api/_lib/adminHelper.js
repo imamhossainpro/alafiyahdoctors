@@ -378,111 +378,62 @@ export async function getAutomasBalance() {
 
   const encodedKey = encodeURIComponent(apiKey);
   const customUrl = String(process.env.AUTOMAS_BALANCE_URL || '').trim();
-  const candidates = [];
+  const balanceUrl = customUrl
+    ? customUrl.includes('{API_KEY}')
+      ? customUrl.replace('{API_KEY}', encodedKey)
+      : customUrl
+    : `https://api.automas.com.bd/getbalancev3?apikey=${encodedKey}`;
 
-  if (customUrl) {
-    candidates.push({
-      label: 'custom',
-      url: customUrl.includes('{API_KEY}') ? customUrl.replace('{API_KEY}', encodedKey) : customUrl,
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 6000);
+  try {
+    const resp = await fetch(balanceUrl, {
       method: 'GET',
-      headers: { 'Api-Key': apiKey },
+      signal: controller.signal,
     });
-  } else {
-    // Official Automas /getbalance endpoint across all documented auth parameter styles (apikey, Api-Key header, api_key, GET & POST)
-    candidates.push(
-      {
-        label: 'getbalance?apikey',
-        url: `https://api.automas.com.bd/getbalance?apikey=${encodedKey}`,
-        method: 'GET',
-      },
-      {
-        label: 'getbalance header Api-Key',
-        url: 'https://api.automas.com.bd/getbalance',
-        method: 'GET',
-        headers: { 'Api-Key': apiKey },
-      },
-      {
-        label: 'getbalance?Api-Key',
-        url: `https://api.automas.com.bd/getbalance?Api-Key=${encodedKey}`,
-        method: 'GET',
-      },
-      {
-        label: 'getbalance POST json apikey',
-        url: 'https://api.automas.com.bd/getbalance',
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Api-Key': apiKey },
-        body: JSON.stringify({ apikey: apiKey, api_key: apiKey }),
-      },
-      {
-        label: 'getbalance POST form',
-        url: 'https://api.automas.com.bd/getbalance',
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Api-Key': apiKey },
-        body: `apikey=${encodedKey}&api_key=${encodedKey}`,
-      },
-      {
-        label: 'getbalance?api_key',
-        url: `https://api.automas.com.bd/getbalance?api_key=${encodedKey}`,
-        method: 'GET',
-      }
-    );
-  }
-
-  let lastErrorCode = null;
-  const attempts = candidates.map(async (c) => {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 5000);
+    const text = await resp.text();
+    let parsed = text;
     try {
-      const resp = await fetch(c.url, {
-        method: c.method,
-        headers: c.headers,
-        body: c.body,
-        signal: controller.signal,
-      });
-      if (!resp.ok) return null;
-      const text = await resp.text();
-      if (!text || text.trim().startsWith('<')) return null;
-      let parsed = text;
-      try {
-        parsed = JSON.parse(text);
-      } catch {
-        // plain text response
-      }
-      const { balance, errorCode } = parseAutomasBalanceResponse(parsed);
-      if (errorCode && !lastErrorCode) lastErrorCode = errorCode;
-      if (balance !== null) {
-        return {
-          ok: true,
-          configured: true,
-          senderId,
-          balance,
-          raw: typeof parsed === 'string' ? parsed.slice(0, 120) : JSON.stringify(parsed).slice(0, 120),
-          checkedAt: new Date().toISOString(),
-        };
-      }
-      return null;
+      parsed = JSON.parse(text);
     } catch {
-      return null;
-    } finally {
-      clearTimeout(timer);
+      // plain text fallback
     }
-  });
 
-  const results = await Promise.all(attempts);
-  const found = results.find(Boolean);
-  if (found) return found;
+    const { balance, errorCode } = parseAutomasBalanceResponse(parsed);
+    if (balance !== null) {
+      return {
+        ok: true,
+        configured: true,
+        senderId,
+        balance,
+        raw: typeof parsed === 'string' ? parsed.slice(0, 120) : JSON.stringify(parsed).slice(0, 120),
+        checkedAt: new Date().toISOString(),
+      };
+    }
 
-  return {
-    ok: false,
-    configured: true,
-    senderId,
-    balance: null,
-    errorCode: lastErrorCode,
-    reason: lastErrorCode
-      ? `Automas ব্যালেন্স API এরর: ${AUTOMAS_STATUS_ERRORS[lastErrorCode] || lastErrorCode}`
-      : 'Automas ব্যালেন্স API স্বয়ংক্রিয়ভাবে সাড়া দেয়নি (Vercel-এ AUTOMAS_BALANCE_URL সেট করতে পারেন)',
-    checkedAt: new Date().toISOString(),
-  };
+    return {
+      ok: false,
+      configured: true,
+      senderId,
+      balance: null,
+      errorCode,
+      reason: errorCode
+        ? `Automas ব্যালেন্স API এরর: ${AUTOMAS_STATUS_ERRORS[errorCode] || errorCode}`
+        : `Automas ব্যালেন্স API সাড়া দেয়নি (HTTP ${resp.status})`,
+      checkedAt: new Date().toISOString(),
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      configured: true,
+      senderId,
+      balance: null,
+      reason: `ব্যালেন্স চেক ব্যর্থ: ${err.message}`,
+      checkedAt: new Date().toISOString(),
+    };
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 // ==================================================
