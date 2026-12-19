@@ -441,21 +441,25 @@ export function EmergencyQuickStrip() {
             display: flex;
           }
           .hss-surgery-glass {
-            padding: 12px 12px;
-            gap: 9px;
+            flex-direction: column;
+            align-items: stretch;
+            padding: 13px 14px;
+            gap: 10px;
           }
           .hss-surgery-head {
-            font-size: 13px;
+            width: 100%;
+            font-size: 13.5px;
             white-space: normal;
           }
           .hss-surgery-pills {
+            flex: none;
             flex-wrap: nowrap;
             overflow-x: auto;
             -webkit-overflow-scrolling: touch;
             scrollbar-width: none;
             min-width: 0;
             width: 100%;
-            padding-bottom: 2px;
+            padding: 2px 0;
           }
           .hss-surgery-pills::-webkit-scrollbar {
             display: none;
