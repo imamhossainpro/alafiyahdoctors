@@ -45,8 +45,8 @@ const POPULAR_HOME_CODES = [
 ];
 
 const TIME_SLOTS = [
-  'সকাল (৭:৩০ - ১০:০০ — খালি পেটে টেস্টের জন্য সেরা)',
-  'বেলা (১০:০০ - দুপুর ১:০০)',
+  'সকাল (৮:৩০ - ১০:৩০ — খালি পেটে টেস্টের জন্য সেরা)',
+  'বেলা (১০:৩০ - দুপুর ১:০০)',
   'বিকাল (৩:০০ - সন্ধ্যা ৬:০০)',
   'সন্ধ্যা (৬:০০ - রাত ৯:০০)',
 ];
@@ -452,7 +452,7 @@ export default function HomeSamplePage() {
                   </div>
                   <p style={{ fontSize: 13.5, color: '#64748B' }}>
                     <Clock size={14} style={{ verticalAlign: 'middle', marginRight: 5 }} />
-                    প্রতিদিন সকাল ৭:৩০ থেকে রাত ৯:০০ পর্যন্ত হোম স্যাম্পল কালেকশন বুক করা যায়।
+                    প্রতিদিন সকাল ৮:৩০ থেকে রাত ৯:০০ পর্যন্ত হোম স্যাম্পল কালেকশন বুক করা যায়।
                   </p>
                 </div>
 
@@ -470,7 +470,7 @@ export default function HomeSamplePage() {
                     </li>
                     <li>
                       <CheckCircle2 size={17} color="#0D7C73" style={{ flexShrink: 0, marginTop: 3 }} />
-                      <span>খালি পেটের টেস্ট (FBS, Lipid Profile) সকাল ৭:৩০-এ বাসায় নেওয়া যায়।</span>
+                      <span>খালি পেটের টেস্ট (FBS, Lipid Profile) সকাল ৮:৩০-এ বাসায় নেওয়া যায়।</span>
                     </li>
                     <li>
                       <CheckCircle2 size={17} color="#0D7C73" style={{ flexShrink: 0, marginTop: 3 }} />
