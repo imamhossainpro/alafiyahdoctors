@@ -974,7 +974,18 @@ export default function AdminDashboard({ user: propUser }) {
       <aside className={`ad-sidebar ${sidebarCollapsed ? 'collapsed' : ''}`} aria-label="অ্যাডমিন নেভিগেশন">
         <div className="ad-sidebar-head">
           <div className="ad-brand">
-            <div className="ad-brand-badge">আ</div>
+            <div className="ad-brand-badge">
+              <img
+                src="/logo-88.webp"
+                alt="আল-আফিয়াহ হসপিটাল লোগো"
+                onError={(e) => {
+                  if (!e.currentTarget.dataset.fallback) {
+                    e.currentTarget.dataset.fallback = '1';
+                    e.currentTarget.src = '/logo.png';
+                  }
+                }}
+              />
+            </div>
             {!sidebarCollapsed && (
               <div style={{ minWidth: 0 }}>
                 <div className="ad-brand-title">আল-আফিয়াহ হসপিটাল</div>
@@ -1011,7 +1022,18 @@ export default function AdminDashboard({ user: propUser }) {
           <div className="ad-drawer-panel" onClick={(e) => e.stopPropagation()}>
             <div className="ad-sidebar-head">
               <div className="ad-brand">
-                <div className="ad-brand-badge">আ</div>
+                <div className="ad-brand-badge">
+                  <img
+                    src="/logo-88.webp"
+                    alt="আল-আফিয়াহ হসপিটাল লোগো"
+                    onError={(e) => {
+                      if (!e.currentTarget.dataset.fallback) {
+                        e.currentTarget.dataset.fallback = '1';
+                        e.currentTarget.src = '/logo.png';
+                      }
+                    }}
+                  />
+                </div>
                 <div>
                   <div className="ad-brand-title">আল-আফিয়াহ হসপিটাল</div>
                   <div className="ad-brand-sub">অ্যাডমিন মেন্যু</div>
