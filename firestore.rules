@@ -496,6 +496,25 @@ service cloud.firestore {
         allow update: if false;
         allow delete: if isAdmin(hospitalId);
       }
+
+      // ==================================================
+      // 📝 smsTemplates (Reusable Custom SMS Marketing Templates — Staff Only)
+      // ==================================================
+      function isValidSmsTemplate(data) {
+        return data.module in ['general', 'blood']
+          && data.label is string
+          && data.label.size() >= 2
+          && data.label.size() <= 80
+          && data.text is string
+          && data.text.size() >= 4
+          && data.text.size() <= 800;
+      }
+
+      match /smsTemplates/{templateId} {
+        allow read: if isStaff(hospitalId);
+        allow create, update: if isStaff(hospitalId) && isValidSmsTemplate(request.resource.data);
+        allow delete: if isStaff(hospitalId);
+      }
     }
 
     // ==================================================

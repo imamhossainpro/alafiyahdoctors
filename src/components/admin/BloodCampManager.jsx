@@ -27,6 +27,11 @@ import {
   ExternalLink,
   PauseCircle,
   X,
+  Wallet,
+  BookmarkPlus,
+  Clock,
+  FlaskConical,
+  Heart,
 } from 'lucide-react';
 import {
   ALL_BLOOD_GROUP_OPTIONS,
@@ -36,19 +41,27 @@ import {
   analyzeSmsMetrics,
   bulkImportLeads,
   deleteCampaignRecord,
+  deleteCustomSmsTemplate,
   deleteLeadRecords,
   downloadBloodGroupCardPng,
   downloadCampaignQrPosterPng,
   downloadSampleCsv,
   exportLeadsToCsv,
+  fetchAutomasBalance,
   fetchCampaignModuleData,
   getCampaignStatus,
   getCampaignStatusMeta,
+  getDaysUntilEligible,
+  getNextFridayDateString,
   isEligibleToDonate,
+  markBloodDonationCompleted,
   normalizeBDMobile,
+  normalizeDigitsToEnglish,
   parseCsvOrExcelText,
+  quickUpdateBloodGroup,
   renderSmsTemplate,
   saveCampaignRecord,
+  saveCustomSmsTemplate,
   saveLeadRecord,
   saveSmsCampaignLog,
   sendSmsBatch,
@@ -56,7 +69,7 @@ import {
   toggleBloodDonorStatus,
   updateCampaignStatus,
 } from '../../services/smsCampaignService';
-import { getBDTodayString } from '../../utils/bdDate';
+import { getBDTodayString, getBDOffsetDateString } from '../../utils/bdDate';
 
 const PUBLIC_ORIGIN = typeof window !== 'undefined' ? window.location.origin : 'https://doctors.alafiyahhospital.com';
 
@@ -70,6 +83,32 @@ export default function BloodCampManager({ hospitalId = 'alafiyah_main', user })
   const [campaigns, setCampaigns] = useState([]);
   const [members, setMembers] = useState([]);
   const [logs, setLogs] = useState([]);
+  const [customTemplates, setCustomTemplates] = useState([]);
+
+  // Automas Live Balance State
+  const [balanceState, setBalanceState] = useState({ loading: false, ok: false, balance: null, senderId: 'AL AFIYAH', reason: '' });
+
+  // Custom Template Save State
+  const [saveTplOpen, setSaveTplOpen] = useState(false);
+  const [newTplLabel, setNewTplLabel] = useState('');
+  const [savingTpl, setSavingTpl] = useState(false);
+
+  // Scheduled SMS State
+  const [sendMode, setSendMode] = useState('now'); // 'now' | 'schedule'
+  const [scheduleDate, setScheduleDate] = useState(getNextFridayDateString());
+  const [scheduleTime, setScheduleTime] = useState('09:00');
+
+  // Lab Mode Quick-Update State
+  const [labSearch, setLabSearch] = useState('');
+  const [labOnlyPending, setLabOnlyPending] = useState(true);
+  const [labAutoSms, setLabAutoSms] = useState(true);
+  const [labCampFilter, setLabCampFilter] = useState('all');
+  const [labUpdatingKey, setLabUpdatingKey] = useState('');
+  const [labRecentUpdates, setLabRecentUpdates] = useState([]);
+  const labSearchInputRef = useRef(null);
+
+  // Donation Done action loading
+  const [markingDonatedId, setMarkingDonatedId] = useState('');
 
   // Filters
   const [searchTerm, setSearchTerm] = useState('');
@@ -153,11 +192,37 @@ export default function BloodCampManager({ hospitalId = 'alafiyah_main', user })
       setCampaigns(res.campaigns || []);
       setMembers(res.leads || []);
       setLogs(res.logs || []);
+      setCustomTemplates(res.customTemplates || []);
       setSmsGatewayReady(Boolean(res.smsGatewayReady));
+      if (res.senderId) {
+        setBalanceState((prev) => ({ ...prev, senderId: res.senderId }));
+      }
     } catch (err) {
       setError(err.message || 'ডেটা লোড করা যায়নি');
     } finally {
       setLoading(false);
+    }
+  }, [hospitalId]);
+
+  const checkBalance = useCallback(async () => {
+    setBalanceState((prev) => ({ ...prev, loading: true }));
+    try {
+      const res = await fetchAutomasBalance(hospitalId);
+      setBalanceState({
+        loading: false,
+        ok: Boolean(res.ok),
+        balance: res.balance,
+        senderId: res.senderId || 'AL AFIYAH',
+        reason: res.reason || '',
+        checkedAt: res.checkedAt || '',
+      });
+    } catch (err) {
+      setBalanceState((prev) => ({
+        ...prev,
+        loading: false,
+        ok: false,
+        reason: err.message || 'ব্যালেন্স চেক ব্যর্থ',
+      }));
     }
   }, [hospitalId]);
 
@@ -169,7 +234,11 @@ export default function BloodCampManager({ hospitalId = 'alafiyah_main', user })
         setCampaigns(res.campaigns || []);
         setMembers(res.leads || []);
         setLogs(res.logs || []);
+        setCustomTemplates(res.customTemplates || []);
         setSmsGatewayReady(Boolean(res.smsGatewayReady));
+        if (res.senderId) {
+          setBalanceState((prev) => ({ ...prev, senderId: res.senderId }));
+        }
         setError('');
       })
       .catch((err) => {
@@ -182,6 +251,28 @@ export default function BloodCampManager({ hospitalId = 'alafiyah_main', user })
       cancelled = true;
     };
   }, [hospitalId]);
+
+  // Auto-check Automas balance when SMS tab opens
+  useEffect(() => {
+    if (subTab !== 'sms') return undefined;
+    let cancelled = false;
+    fetchAutomasBalance(hospitalId)
+      .then((res) => {
+        if (cancelled) return;
+        setBalanceState({
+          loading: false,
+          ok: Boolean(res.ok),
+          balance: res.balance,
+          senderId: res.senderId || 'AL AFIYAH',
+          reason: res.reason || '',
+          checkedAt: res.checkedAt || '',
+        });
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [subTab, hospitalId]);
 
   // Generate QR preview
   useEffect(() => {
@@ -261,6 +352,32 @@ export default function BloodCampManager({ hospitalId = 'alafiyah_main', user })
     if (campaignStatusFilter === 'all') return campaigns;
     return campaigns.filter((c) => getCampaignStatus(c) === campaignStatusFilter);
   }, [campaigns, campaignStatusFilter]);
+
+  // Lab Mode matched participants (prioritizes exact last-4-digit mobile match!)
+  const labMatches = useMemo(() => {
+    const rawQ = normalizeDigitsToEnglish(labSearch).trim().toLowerCase();
+    const digitsOnly = rawQ.replace(/[^0-9]/g, '');
+
+    const pool = members.filter((m) => {
+      if (labCampFilter !== 'all' && m.campaignId !== labCampFilter) return false;
+      if (labOnlyPending && BLOOD_GROUPS.includes(m.bloodGroup)) return false;
+      if (!rawQ) return true;
+      const mob = String(m.mobile || '');
+      if (digitsOnly.length >= 2 && mob.endsWith(digitsOnly)) return true;
+      if (digitsOnly.length >= 3 && mob.includes(digitsOnly)) return true;
+      const hay = `${m.name || ''} ${mob} ${m.address || ''}`.toLowerCase();
+      return hay.includes(rawQ);
+    });
+
+    if (digitsOnly.length >= 2) {
+      return [...pool].sort((a, b) => {
+        const aEnds = String(a.mobile || '').endsWith(digitsOnly) ? 1 : 0;
+        const bEnds = String(b.mobile || '').endsWith(digitsOnly) ? 1 : 0;
+        return bEnds - aEnds;
+      });
+    }
+    return pool;
+  }, [members, labSearch, labOnlyPending, labCampFilter]);
 
   // SMS recipients based on selected smsMode
   const smsRecipients = useMemo(() => {
@@ -395,6 +512,115 @@ export default function BloodCampManager({ hospitalId = 'alafiyah_main', user })
       showToast('error', err.message);
     } finally {
       setTogglingDonorId('');
+    }
+  };
+
+  const handleMarkDonated = async (member) => {
+    const today = getBDTodayString();
+    if (
+      !window.confirm(
+        `${member.name} (${member.bloodGroup || ''}) কি আজ (${today}) রক্তদান করেছেন?\n\nআজকের তারিখ সেভ হলে আগামী ৯০ দিন তাঁকে জরুরি রক্তের অ্যালার্ট SMS পাঠানো হবে না।`
+      )
+    ) {
+      return;
+    }
+    setMarkingDonatedId(member.id);
+    try {
+      const res = await markBloodDonationCompleted({ id: member.id, donatedDate: today, hospitalId });
+      setMembers((prev) =>
+        prev.map((m) =>
+          m.id === member.id
+            ? {
+                ...m,
+                willingDonor: true,
+                lastDonatedDate: res.lastDonatedDate,
+                donationCount: res.donationCount,
+                donationHistory: res.donationHistory,
+              }
+            : m
+        )
+      );
+      showToast(
+        'success',
+        `🩸 ${member.name}-এর রক্তদান (${today}) সংরক্ষিত হয়েছে! আগামী ৯০ দিন বিশ্রামে থাকবেন।`
+      );
+    } catch (err) {
+      showToast('error', err.message);
+    } finally {
+      setMarkingDonatedId('');
+    }
+  };
+
+  const handleLabQuickAssignGroup = async (member, bloodGroup) => {
+    const key = `${member.id}_${bloodGroup}`;
+    setLabUpdatingKey(key);
+    try {
+      const camp = campaigns.find((c) => c.id === member.campaignId);
+      const res = await quickUpdateBloodGroup({
+        id: member.id,
+        bloodGroup,
+        sendResultSmsNow: labAutoSms,
+        customSmsMessage: camp?.autoResultSmsTemplate || BLOOD_SMS_TEMPLATES.result_bn,
+        hospitalId,
+      });
+      setMembers((prev) => prev.map((m) => (m.id === member.id ? res.member : m)));
+      setLabRecentUpdates((prev) => [
+        { ...res.member, smsSentNow: res.resultSmsSent, smsErrorNow: res.resultSmsError },
+        ...prev.filter((x) => x.id !== member.id),
+      ].slice(0, 8));
+      showToast(
+        res.resultSmsError ? 'error' : 'success',
+        res.resultSmsSent
+          ? `✅ ${member.name} → ${bloodGroup} সেভ ও রেজাল্ট SMS পাঠানো হয়েছে!`
+          : labAutoSms && res.resultSmsError
+          ? `${member.name} → ${bloodGroup} সেভ হয়েছে, তবে SMS যায়নি (${res.resultSmsError})`
+          : `✅ ${member.name} → ${bloodGroup} সেভ করা হয়েছে!`
+      );
+      setLabSearch('');
+      setTimeout(() => labSearchInputRef.current?.focus(), 60);
+    } catch (err) {
+      showToast('error', err.message);
+    } finally {
+      setLabUpdatingKey('');
+    }
+  };
+
+  const handleSaveCustomTemplate = async () => {
+    if (newTplLabel.trim().length < 2) {
+      showToast('error', 'টেমপ্লেটের নাম লিখুন (যেমন: জরুরি রক্তের অ্যালার্ট বাংলা)');
+      return;
+    }
+    if (smsMessage.trim().length < 4) {
+      showToast('error', 'আগে মেসেজ লিখুন');
+      return;
+    }
+    setSavingTpl(true);
+    try {
+      const res = await saveCustomSmsTemplate({
+        module: 'blood',
+        label: newTplLabel.trim(),
+        text: smsMessage.trim(),
+        hospitalId,
+      });
+      setCustomTemplates((prev) => [res.template, ...prev.filter((t) => t.id !== res.template.id)]);
+      setNewTplLabel('');
+      setSaveTplOpen(false);
+      showToast('success', `"${res.template.label}" টেমপ্লেট সেভ হয়েছে!`);
+    } catch (err) {
+      showToast('error', err.message);
+    } finally {
+      setSavingTpl(false);
+    }
+  };
+
+  const handleDeleteCustomTemplate = async (tpl) => {
+    if (!window.confirm(`"${tpl.label}" টেমপ্লেটটি ডিলিট করতে চান?`)) return;
+    try {
+      await deleteCustomSmsTemplate(tpl.id, hospitalId);
+      setCustomTemplates((prev) => prev.filter((t) => t.id !== tpl.id));
+      showToast('success', 'টেমপ্লেট ডিলিট করা হয়েছে');
+    } catch (err) {
+      showToast('error', err.message);
     }
   };
 
@@ -555,10 +781,16 @@ export default function BloodCampManager({ hospitalId = 'alafiyah_main', user })
         ? '📩 বাকি সবার ব্লাড গ্রুপ রেজাল্ট SMS'
         : '📣 ব্লাড ক্যাম্প ফলো-আপ SMS';
 
+    const scheduledDateTime =
+      sendMode === 'schedule' && scheduleDate && scheduleTime
+        ? `${scheduleDate} ${scheduleTime}:00`
+        : '';
+
     const credits = smsMetrics.parts * smsRecipients.length;
+    const schedLine = scheduledDateTime ? `\n⏰ শিডিউল সময়: ${scheduledDateTime}` : '\n⚡ এখনই পাঠানো হবে';
     if (
       !window.confirm(
-        `${modeLabel}\nমোট প্রাপক: ${toBanglaNum(smsRecipients.length)} জন\nআনুমানিক খরচ: ~${toBanglaNum(credits)} SMS ক্রেডিট\n\nপাঠাতে চান?`
+        `${modeLabel}\nমোট প্রাপক: ${toBanglaNum(smsRecipients.length)} জন${schedLine}\nআনুমানিক খরচ: ~${toBanglaNum(credits)} SMS ক্রেডিট\n\nনিশ্চিত করুন?`
       )
     ) {
       return;
@@ -594,6 +826,7 @@ export default function BloodCampManager({ hospitalId = 'alafiyah_main', user })
           hospitalId,
           messageTemplate: smsMessage,
           markBloodResultSent: smsMode === 'result_batch',
+          scheduledDateTime,
           recipients: batch,
         });
 
@@ -634,17 +867,19 @@ export default function BloodCampManager({ hospitalId = 'alafiyah_main', user })
           sentCount: totalSent,
           failedCount: totalFailed,
           estimatedCredits: totalSent * Math.max(1, smsMetrics.parts),
+          scheduledDateTime,
         },
         hospitalId
       ).catch(() => null);
 
       if (logRes?.log) setLogs((prev) => [logRes.log, ...prev]);
 
-      setBulkSummary({ processed, totalSent, totalFailed, stopped: cancelBulkRef.current });
+      setBulkSummary({ processed, totalSent, totalFailed, stopped: cancelBulkRef.current, scheduledDateTime });
       showToast(
         totalSent > 0 ? 'success' : 'error',
-        `ব্লাড SMS সম্পন্ন! সফল: ${toBanglaNum(totalSent)} · ব্যর্থ: ${toBanglaNum(totalFailed)}`
+        `ব্লাড SMS ${scheduledDateTime ? 'শিডিউল' : 'সম্পন্ন'}! সফল: ${toBanglaNum(totalSent)} · ব্যর্থ: ${toBanglaNum(totalFailed)}`
       );
+      if (totalSent > 0) checkBalance();
     } catch (err) {
       showToast('error', err.message);
     } finally {
@@ -917,11 +1152,26 @@ export default function BloodCampManager({ hospitalId = 'alafiyah_main', user })
         <button type="button" className={`bcm-subtab ${subTab === 'members' ? 'active' : ''}`} onClick={() => setSubTab('members')}>
           <HeartHandshake size={16} /> ডোনার ও সদস্য ({toBanglaNum(members.length)})
         </button>
+        <button
+          type="button"
+          className={`bcm-subtab ${subTab === 'lab_mode' ? 'active' : ''}`}
+          onClick={() => {
+            setSubTab('lab_mode');
+            setTimeout(() => labSearchInputRef.current?.focus(), 80);
+          }}
+        >
+          <FlaskConical size={16} /> ল্যাব কুইক-আপডেট
+          {bloodStats.pendingGroup > 0 && (
+            <span style={{ background: '#fef08a', color: '#854d0e', padding: '1px 7px', borderRadius: 999, fontSize: 11, fontWeight: 800 }}>
+              {toBanglaNum(bloodStats.pendingGroup)}
+            </span>
+          )}
+        </button>
         <button type="button" className={`bcm-subtab ${subTab === 'campaigns' ? 'active' : ''}`} onClick={() => setSubTab('campaigns')}>
           <QrCode size={16} /> ব্লাড ক্যাম্প ও QR ({toBanglaNum(campaigns.length)})
         </button>
         <button type="button" className={`bcm-subtab ${subTab === 'sms' ? 'active' : ''}`} onClick={() => setSubTab('sms')}>
-          <Siren size={16} /> জরুরি অ্যালার্ট ও রেজাল্ট SMS
+          <Siren size={16} /> জরুরি অ্যালার্ট ও SMS
           {bloodStats.unsentResultCount > 0 && (
             <span style={{ background: '#fef08a', color: '#854d0e', padding: '1px 7px', borderRadius: 999, fontSize: 11, fontWeight: 800 }}>
               {toBanglaNum(bloodStats.unsentResultCount)}
@@ -929,7 +1179,7 @@ export default function BloodCampManager({ hospitalId = 'alafiyah_main', user })
           )}
         </button>
         <button type="button" className={`bcm-subtab ${subTab === 'logs' ? 'active' : ''}`} onClick={() => setSubTab('logs')}>
-          <History size={16} /> ব্লাড SMS লগ ({toBanglaNum(logs.length)})
+          <History size={16} /> SMS লগ ({toBanglaNum(logs.length)})
         </button>
       </div>
 
@@ -1110,7 +1360,7 @@ export default function BloodCampManager({ hospitalId = 'alafiyah_main', user })
                                 <div style={{ fontSize: 12, color: '#475569', maxWidth: 210 }}>{m.address || '—'}</div>
                               </td>
                               <td>
-                                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 4 }}>
+                                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 5 }}>
                                   <button
                                     type="button"
                                     disabled={togglingDonorId === m.id}
@@ -1124,9 +1374,40 @@ export default function BloodCampManager({ hospitalId = 'alafiyah_main', user })
                                       ? '🩸 ডোনার (সিলেক্টেড)'
                                       : '+ ডোনার করুন'}
                                   </button>
+
+                                  {m.willingDonor && eligible && (
+                                    <button
+                                      type="button"
+                                      disabled={markingDonatedId === m.id}
+                                      onClick={() => handleMarkDonated(m)}
+                                      style={{
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        gap: 4,
+                                        padding: '4px 9px',
+                                        borderRadius: 8,
+                                        border: '1px solid #0d7c73',
+                                        background: '#f0faf9',
+                                        color: '#0f766e',
+                                        fontSize: 11.5,
+                                        fontWeight: 700,
+                                        cursor: 'pointer',
+                                        fontFamily: 'inherit',
+                                      }}
+                                    >
+                                      <Heart size={12} /> {markingDonatedId === m.id ? 'সেভ হচ্ছে...' : 'রক্তদান সম্পন্ন'}
+                                    </button>
+                                  )}
+
                                   {m.willingDonor && !eligible && (
-                                    <span style={{ fontSize: 11, color: '#92400e', fontWeight: 600 }}>
-                                      বিশ্রামে ({m.lastDonatedDate})
+                                    <span style={{ fontSize: 11.5, color: '#92400e', background: '#fef3c7', padding: '2px 8px', borderRadius: 999, fontWeight: 700 }}>
+                                      বিশ্রামে · আর {toBanglaNum(getDaysUntilEligible(m.lastDonatedDate))} দিন বাকি
+                                    </span>
+                                  )}
+
+                                  {(m.donationCount || 0) > 0 && (
+                                    <span style={{ fontSize: 11, color: '#475569', fontWeight: 600 }}>
+                                      মোট রক্তদান: {toBanglaNum(m.donationCount)} বার
                                     </span>
                                   )}
                                 </div>
@@ -1248,6 +1529,17 @@ export default function BloodCampManager({ hospitalId = 'alafiyah_main', user })
                             >
                               {togglingDonorId === m.id ? '...' : m.willingDonor ? '🩸 ডোনার ✓' : '+ ডোনার করুন'}
                             </button>
+                            {m.willingDonor && isEligibleToDonate(m.lastDonatedDate) && (
+                              <button
+                                type="button"
+                                disabled={markingDonatedId === m.id}
+                                className="bcm-btn bcm-btn-teal"
+                                style={{ padding: '6px 10px', fontSize: 12 }}
+                                onClick={() => handleMarkDonated(m)}
+                              >
+                                <Heart size={12} /> রক্তদান সম্পন্ন
+                              </button>
+                            )}
                             {hasKnownGroup && !m.resultSmsSent && (
                               <button
                                 type="button"
@@ -1291,6 +1583,196 @@ export default function BloodCampManager({ hospitalId = 'alafiyah_main', user })
                     })}
                   </div>
                 </>
+              )}
+            </div>
+          )}
+
+          {/* ================= TAB 1B: LAB MODE (QUICK BLOOD GROUP UPDATE) ================= */}
+          {subTab === 'lab_mode' && (
+            <div className="bcm-card">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 10, marginBottom: 14 }}>
+                <div>
+                  <h3 style={{ margin: 0, fontSize: 18, display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <FlaskConical size={20} color="#be123c" /> ল্যাব কুইক-আপডেট মোড (পেন্ডিং ব্লাড গ্রুপ এন্ট্রি)
+                  </h3>
+                  <p style={{ margin: '4px 0 0', fontSize: 13, color: '#475569' }}>
+                    ক্যাম্পে আগে রেজিস্ট্রেশন করা ব্যক্তির মোবাইল নম্বরের শেষ ৪ সংখ্যা বা নাম লিখুন → ১ ক্লিকে ব্লাড গ্রুপ বসিয়ে সাথে সাথেই রেজাল্ট SMS পাঠান!
+                  </p>
+                </div>
+                <span style={{ background: '#fff1f2', color: '#881337', border: '1px solid #fecdd3', padding: '5px 12px', borderRadius: 999, fontSize: 12.5, fontWeight: 700 }}>
+                  পেন্ডিং বাকি: {toBanglaNum(bloodStats.pendingGroup)} জন
+                </span>
+              </div>
+
+              {/* Lab Search & Controls */}
+              <div style={{ background: '#fff1f2', border: '1.5px solid #fecdd3', borderRadius: 14, padding: 14, marginBottom: 16 }}>
+                <div style={{ position: 'relative', marginBottom: 10 }}>
+                  <Search size={20} style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', color: '#be123c' }} />
+                  <input
+                    ref={labSearchInputRef}
+                    type="text"
+                    className="bcm-input"
+                    style={{ width: '100%', padding: '13px 14px 13px 44px', fontSize: 16, fontWeight: 700, borderRadius: 12 }}
+                    placeholder="মোবাইলের শেষ ৪ সংখ্যা লিখুন (যেমন: 5678 বা ৫৬৭৮) অথবা নাম..."
+                    value={labSearch}
+                    onChange={(e) => setLabSearch(e.target.value)}
+                  />
+                  {labSearch && (
+                    <button
+                      type="button"
+                      onClick={() => { setLabSearch(''); labSearchInputRef.current?.focus(); }}
+                      className="bcm-close-btn"
+                      style={{ position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)' }}
+                    >
+                      <X size={16} />
+                    </button>
+                  )}
+                </div>
+
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center' }}>
+                  <select className="bcm-select" value={labCampFilter} onChange={(e) => setLabCampFilter(e.target.value)}>
+                    <option value="all">সব ব্লাড ক্যাম্প</option>
+                    {campaigns.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
+                  </select>
+
+                  <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13.5, fontWeight: 700, color: '#0f172a', cursor: 'pointer' }}>
+                    <input type="checkbox" checked={labOnlyPending} onChange={(e) => setLabOnlyPending(e.target.checked)} />
+                    শুধু পেন্ডিং (ব্লাড গ্রুপ বাকি)
+                  </label>
+
+                  <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13.5, fontWeight: 700, color: '#065f46', cursor: 'pointer' }}>
+                    <input type="checkbox" checked={labAutoSms} onChange={(e) => setLabAutoSms(e.target.checked)} />
+                    ✅ গ্রুপ বসালেই সাথে সাথে অটো রেজাল্ট SMS পাঠান
+                  </label>
+                </div>
+              </div>
+
+              {/* Matching Participant Cards with 8 One-Tap Blood Group Buttons */}
+              {labMatches.length === 0 ? (
+                <div style={{ textAlign: 'center', padding: 34, background: '#f8fafc', borderRadius: 12, color: '#475569', fontWeight: 600 }}>
+                  {labOnlyPending && !labSearch
+                    ? '🎉 দারুণ! কোনো পেন্ডিং ব্লাড গ্রুপ বাকি নেই।'
+                    : `"${labSearch}" এর সাথে মিলে এমন কোনো সদস্য পাওয়া যায়নি।`}
+                </div>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                  {labMatches.slice(0, 25).map((m) => {
+                    const mobStr = String(m.mobile || '');
+                    const mobHead = mobStr.slice(0, -4);
+                    const mobTail = mobStr.slice(-4);
+                    const hasGroup = BLOOD_GROUPS.includes(m.bloodGroup);
+                    return (
+                      <div
+                        key={m.id}
+                        style={{
+                          border: '1.5px solid #e2e8f0',
+                          borderRadius: 14,
+                          padding: 14,
+                          background: '#fff',
+                          boxShadow: '0 4px 12px rgba(15,23,42,0.03)',
+                        }}
+                      >
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>
+                          <div>
+                            <div style={{ fontSize: 16.5, fontWeight: 800, color: '#0f172a' }}>
+                              {m.name}{' '}
+                              <span style={{ fontSize: 13, fontWeight: 600, color: '#475569' }}>
+                                ({m.age !== '' && m.age !== undefined ? `${toBanglaNum(m.age)} বছর` : 'বয়স নেই'})
+                              </span>
+                            </div>
+                            <div style={{ fontSize: 13.5, color: '#334155', marginTop: 2 }}>
+                              📱 <span style={{ fontFamily: 'Inter, sans-serif' }}>{mobHead}</span>
+                              <strong style={{ fontFamily: 'Inter, sans-serif', background: '#fef08a', color: '#0f172a', padding: '1px 5px', borderRadius: 5 }}>{mobTail}</strong>
+                              <span style={{ marginLeft: 8, color: '#475569' }}>· {m.address || '—'} · {m.campaignName || 'ব্লাড ক্যাম্প'}</span>
+                            </div>
+                          </div>
+                          <span
+                            style={{
+                              background: hasGroup ? '#be123c' : '#fef3c7',
+                              color: hasGroup ? '#fff' : '#92400e',
+                              padding: '4px 12px',
+                              borderRadius: 999,
+                              fontSize: 12.5,
+                              fontWeight: 800,
+                            }}
+                          >
+                            {hasGroup ? `বর্তমান: ${m.bloodGroup}` : '⏳ পেন্ডিং'}
+                          </span>
+                        </div>
+
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(74px, 1fr))', gap: 7 }}>
+                          {BLOOD_GROUPS.map((bg) => {
+                            const busy = labUpdatingKey === `${m.id}_${bg}`;
+                            const isCur = m.bloodGroup === bg;
+                            return (
+                              <button
+                                key={bg}
+                                type="button"
+                                disabled={Boolean(labUpdatingKey)}
+                                onClick={() => handleLabQuickAssignGroup(m, bg)}
+                                style={{
+                                  padding: '10px 6px',
+                                  borderRadius: 10,
+                                  border: isCur ? '2px solid #065f46' : '1.5px solid #fda4af',
+                                  background: busy ? '#0d7c73' : isCur ? '#dcfce7' : '#fff1f2',
+                                  color: busy ? '#ffffff' : isCur ? '#065f46' : '#9f1239',
+                                  fontSize: 15,
+                                  fontWeight: 800,
+                                  cursor: labUpdatingKey ? 'wait' : 'pointer',
+                                  fontFamily: 'Inter, sans-serif',
+                                }}
+                              >
+                                {busy ? '...' : bg}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* Recent Quick Updates Strip */}
+              {labRecentUpdates.length > 0 && (
+                <div style={{ marginTop: 18, padding: 14, borderRadius: 12, background: '#ecfdf5', border: '1px solid #a7f3d0' }}>
+                  <div style={{ fontSize: 13.5, fontWeight: 800, color: '#065f46', marginBottom: 8 }}>
+                    ✅ সদ্য আপডেট করা ব্লাড গ্রুপ ({toBanglaNum(labRecentUpdates.length)} জন)
+                  </div>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                    {labRecentUpdates.map((item) => (
+                      <div
+                        key={item.id}
+                        style={{
+                          background: '#fff',
+                          border: '1px solid #a7f3d0',
+                          borderRadius: 10,
+                          padding: '6px 10px',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 8,
+                          fontSize: 12.5,
+                        }}
+                      >
+                        <strong style={{ color: '#0f172a' }}>{item.name}</strong>
+                        <span style={{ background: '#be123c', color: '#fff', padding: '1px 7px', borderRadius: 6, fontWeight: 800, fontFamily: 'Inter, sans-serif' }}>
+                          {item.bloodGroup}
+                        </span>
+                        <span style={{ color: item.smsSentNow ? '#065f46' : '#64748b', fontWeight: 700 }}>
+                          {item.smsSentNow ? 'SMS ✓' : 'সেভ ✓'}
+                        </span>
+                        <button
+                          type="button"
+                          title="ডিজিটাল ব্লাড কার্ড ডাউনলোড"
+                          onClick={() => downloadBloodGroupCardPng(item)}
+                          style={{ border: '1px solid #fecdd3', background: '#fff1f2', color: '#be123c', borderRadius: 6, padding: '3px 6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center' }}
+                        >
+                          <CreditCard size={13} />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
               )}
             </div>
           )}
@@ -1449,8 +1931,59 @@ export default function BloodCampManager({ hospitalId = 'alafiyah_main', user })
 
           {/* ================= TAB 3: EMERGENCY ALERT & BLOOD SMS ================= */}
           {subTab === 'sms' && (
-            <div className="bcm-sms-grid">
-              <div className="bcm-card">
+            <>
+              {/* Automas Live Balance Banner */}
+              <div
+                style={{
+                  background: 'linear-gradient(135deg, #fff1f2 0%, #fef2f2 100%)',
+                  border: '1.5px solid #fecdd3',
+                  borderRadius: 14,
+                  padding: '12px 16px',
+                  marginBottom: 14,
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  gap: 12,
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                  <div style={{ width: 40, height: 40, borderRadius: 11, background: '#be123c', color: '#fff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <Wallet size={20} />
+                  </div>
+                  <div>
+                    <div style={{ fontSize: 12, fontWeight: 700, color: '#9f1239' }}>
+                      Automas SMS লাইভ ব্যালেন্স · Sender ID: <strong style={{ color: '#0f172a' }}>{balanceState.senderId}</strong>
+                    </div>
+                    {balanceState.loading ? (
+                      <div style={{ fontSize: 14, fontWeight: 700, color: '#334155' }}>ব্যালেন্স যাচাই হচ্ছে...</div>
+                    ) : balanceState.ok && balanceState.balance !== null ? (
+                      <div style={{ fontSize: 20, fontWeight: 800, color: '#0f172a', fontFamily: 'Inter, Hind Siliguri, sans-serif' }}>
+                        ৳ {toBanglaNum(Number(balanceState.balance).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }))}
+                        <span style={{ fontSize: 12, fontWeight: 600, color: '#065f46', marginLeft: 8 }}>● গেটওয়ে সক্রিয়</span>
+                      </div>
+                    ) : (
+                      <div style={{ fontSize: 12.5, color: '#475569', fontWeight: 600 }}>
+                        {smsGatewayReady
+                          ? balanceState.reason || 'ব্যালেন্স দেখতে ডানপাশের রিফ্রেশ বাটনে ক্লিক করুন'
+                          : 'AUTOMAS_API_KEY কনফিগার করা নেই'}
+                      </div>
+                    )}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="bcm-btn bcm-btn-outline"
+                  style={{ padding: '7px 12px', fontSize: 12.5 }}
+                  disabled={balanceState.loading}
+                  onClick={checkBalance}
+                >
+                  <RefreshCw size={14} /> {balanceState.loading ? 'চেক হচ্ছে...' : 'ব্যালেন্স রিফ্রেশ'}
+                </button>
+              </div>
+
+              <div className="bcm-sms-grid">
+                <div className="bcm-card">
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 14 }}>
                   <button
                     type="button"
@@ -1515,14 +2048,63 @@ export default function BloodCampManager({ hospitalId = 'alafiyah_main', user })
                   </div>
                 )}
 
-                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
-                  <button type="button" className="bcm-btn bcm-btn-outline" style={{ padding: '5px 10px', fontSize: 12 }} onClick={() => setSmsMessage(smsMode === 'emergency' ? BLOOD_SMS_TEMPLATES.emergency_bn : BLOOD_SMS_TEMPLATES.result_bn)}>
-                    বাংলা টেমপ্লেট
-                  </button>
-                  <button type="button" className="bcm-btn bcm-btn-outline" style={{ padding: '5px 10px', fontSize: 12 }} onClick={() => setSmsMessage(smsMode === 'emergency' ? BLOOD_SMS_TEMPLATES.emergency_en : BLOOD_SMS_TEMPLATES.result_en)}>
-                    English (1 SMS · কম খরচ)
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginBottom: 8 }}>
+                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                    <button type="button" className="bcm-btn bcm-btn-outline" style={{ padding: '5px 10px', fontSize: 12 }} onClick={() => setSmsMessage(smsMode === 'emergency' ? BLOOD_SMS_TEMPLATES.emergency_bn : BLOOD_SMS_TEMPLATES.result_bn)}>
+                      বাংলা টেমপ্লেট
+                    </button>
+                    <button type="button" className="bcm-btn bcm-btn-outline" style={{ padding: '5px 10px', fontSize: 12 }} onClick={() => setSmsMessage(smsMode === 'emergency' ? BLOOD_SMS_TEMPLATES.emergency_en : BLOOD_SMS_TEMPLATES.result_en)}>
+                      English (1 SMS · কম খরচ)
+                    </button>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSaveTplOpen((prev) => !prev)}
+                    style={{
+                      display: 'inline-flex', alignItems: 'center', gap: 5,
+                      padding: '4px 10px', borderRadius: 999, border: '1px solid #be123c',
+                      background: '#fff1f2', color: '#9f1239', fontSize: 12, fontWeight: 700,
+                      cursor: 'pointer', fontFamily: 'inherit',
+                    }}
+                  >
+                    <BookmarkPlus size={13} /> টেমপ্লেট সেভ করুন
                   </button>
                 </div>
+
+                {saveTplOpen && (
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, padding: '10px 12px', borderRadius: 10, background: '#fff1f2', border: '1px solid #fecdd3', marginBottom: 10 }}>
+                    <input
+                      type="text"
+                      className="bcm-input"
+                      style={{ flex: '1 1 200px', padding: '7px 10px', fontSize: 13 }}
+                      placeholder="টেমপ্লেটের নাম (যেমন: জরুরি রক্তের আবেদন)"
+                      value={newTplLabel}
+                      onChange={(e) => setNewTplLabel(e.target.value)}
+                    />
+                    <button type="button" className="bcm-btn bcm-btn-crimson" style={{ padding: '7px 14px', fontSize: 12.5 }} disabled={savingTpl} onClick={handleSaveCustomTemplate}>
+                      {savingTpl ? 'সেভ হচ্ছে...' : 'সেভ করুন'}
+                    </button>
+                    <button type="button" className="bcm-btn bcm-btn-outline" style={{ padding: '7px 10px', fontSize: 12.5 }} onClick={() => setSaveTplOpen(false)}>
+                      বাতিল
+                    </button>
+                  </div>
+                )}
+
+                {customTemplates.length > 0 && (
+                  <div style={{ marginBottom: 10, display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+                    <span style={{ fontSize: 12, fontWeight: 700, color: '#881337' }}>⭐ সেভড টেমপ্লেট:</span>
+                    {customTemplates.map((tpl) => (
+                      <div key={tpl.id} style={{ display: 'inline-flex', alignItems: 'center', background: '#fff1f2', border: '1px solid #fda4af', borderRadius: 999, overflow: 'hidden' }}>
+                        <button type="button" onClick={() => setSmsMessage(tpl.text)} style={{ border: 'none', background: 'transparent', color: '#881337', padding: '4px 10px', fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>
+                          {tpl.label}
+                        </button>
+                        <button type="button" onClick={() => handleDeleteCustomTemplate(tpl)} style={{ border: 'none', borderLeft: '1px solid #fecdd3', background: 'transparent', color: '#b91c1c', padding: '4px 7px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center' }}>
+                          <X size={12} />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
 
                 <textarea
                   className="bcm-textarea"
@@ -1558,15 +2140,66 @@ export default function BloodCampManager({ hospitalId = 'alafiyah_main', user })
                   </div>
                 )}
 
+                {/* Instant vs Scheduled SMS Picker */}
+                <div style={{ marginTop: 12, padding: 12, borderRadius: 12, background: '#f8fafc', border: '1px solid #e2e8f0' }}>
+                  <div style={{ fontSize: 12.5, fontWeight: 700, color: '#1e293b', marginBottom: 8, display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <Clock size={14} color="#be123c" /> পাঠানোর সময় (এখনই অথবা শিডিউল)
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                    <button
+                      type="button"
+                      onClick={() => setSendMode('now')}
+                      style={{
+                        padding: '8px 10px', borderRadius: 9,
+                        border: sendMode === 'now' ? '2px solid #be123c' : '1.5px solid #cbd5e1',
+                        background: sendMode === 'now' ? '#fff1f2' : '#fff',
+                        color: sendMode === 'now' ? '#9f1239' : '#334155',
+                        fontWeight: 700, fontSize: 13, cursor: 'pointer', fontFamily: 'inherit',
+                      }}
+                    >
+                      ⚡ এখনই পাঠান
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSendMode('schedule')}
+                      style={{
+                        padding: '8px 10px', borderRadius: 9,
+                        border: sendMode === 'schedule' ? '2px solid #12366a' : '1.5px solid #cbd5e1',
+                        background: sendMode === 'schedule' ? '#eff6ff' : '#fff',
+                        color: sendMode === 'schedule' ? '#12366a' : '#334155',
+                        fontWeight: 700, fontSize: 13, cursor: 'pointer', fontFamily: 'inherit',
+                      }}
+                    >
+                      ⏰ নির্দিষ্ট দিন/সময়ে শিডিউল
+                    </button>
+                  </div>
+                  {sendMode === 'schedule' && (
+                    <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                        <button type="button" className="bcm-btn bcm-btn-outline" style={{ padding: '4px 9px', fontSize: 11.5 }} onClick={() => { setScheduleDate(getBDOffsetDateString(1)); setScheduleTime('09:00'); }}>আগামীকাল সকাল ৯টা</button>
+                        <button type="button" className="bcm-btn bcm-btn-outline" style={{ padding: '4px 9px', fontSize: 11.5 }} onClick={() => { setScheduleDate(getNextFridayDateString()); setScheduleTime('09:00'); }}>আগামী শুক্রবার সকাল ৯টা</button>
+                      </div>
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                        <input type="date" className="bcm-input" value={scheduleDate} min={getBDTodayString()} onChange={(e) => setScheduleDate(e.target.value)} />
+                        <input type="time" className="bcm-input" value={scheduleTime} onChange={(e) => setScheduleTime(e.target.value)} />
+                      </div>
+                    </div>
+                  )}
+                </div>
+
                 <button
                   type="button"
-                  className="bcm-btn bcm-btn-crimson"
+                  className={`bcm-btn ${sendMode === 'schedule' ? 'bcm-btn-navy' : 'bcm-btn-crimson'}`}
                   style={{ width: '100%', marginTop: 14, padding: '12px 18px', fontSize: 15 }}
                   disabled={sendingBulk || smsRecipients.length === 0 || !isAdmin}
                   onClick={handleSendBulkBloodSms}
                 >
-                  <Send size={17} />
-                  {sendingBulk ? 'পাঠানো হচ্ছে...' : `${toBanglaNum(smsRecipients.length)} জনকে ব্লাড SMS পাঠান`}
+                  {sendMode === 'schedule' ? <Clock size={17} /> : <Send size={17} />}
+                  {sendingBulk
+                    ? 'পাঠানো হচ্ছে...'
+                    : sendMode === 'schedule'
+                    ? `${toBanglaNum(smsRecipients.length)} জনকে শিডিউল ব্লাড SMS সেট করুন`
+                    : `${toBanglaNum(smsRecipients.length)} জনকে ব্লাড SMS পাঠান`}
                 </button>
               </div>
 
@@ -1634,6 +2267,7 @@ export default function BloodCampManager({ hospitalId = 'alafiyah_main', user })
                 </div>
               </div>
             </div>
+            </>
           )}
 
           {/* ================= TAB 4: BLOOD SMS LOGS ================= */}
@@ -1652,6 +2286,11 @@ export default function BloodCampManager({ hospitalId = 'alafiyah_main', user })
                         <strong style={{ color: '#881337' }}>
                           {log.channelType === 'blood_emergency' ? '🚨 জরুরি রক্তের অ্যালার্ট' : log.channelType === 'blood_result' ? '📩 ব্লাড গ্রুপ রেজাল্ট SMS' : '📣 ব্লাড ক্যাম্প SMS'}
                           {log.bloodGroupFilter && log.bloodGroupFilter !== 'all' ? ` (${log.bloodGroupFilter})` : ''}
+                          {log.scheduledDateTime && (
+                            <span style={{ marginLeft: 8, background: '#dbeafe', color: '#1e40af', padding: '2px 8px', borderRadius: 999, fontSize: 11.5, fontWeight: 700 }}>
+                              ⏰ শিডিউলড: {log.scheduledDateTime}
+                            </span>
+                          )}
                         </strong>
                         <span style={{ fontSize: 12, color: '#64748b' }}>
                           {String(log.createdAt || '').replace('T', ' ').slice(0, 16)} · {log.sentByName || 'Staff'}

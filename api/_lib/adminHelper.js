@@ -227,7 +227,7 @@ export function normalizeBDMobileServer(raw) {
   return str;
 }
 
-export async function sendSMS(phoneNumber, message) {
+export async function sendSMS(phoneNumber, message, options = {}) {
   const apiKey = process.env.AUTOMAS_API_KEY;
   if (!apiKey) {
     return { sent: false, reason: 'AUTOMAS_API_KEY not configured' };
@@ -251,12 +251,18 @@ export async function sendSMS(phoneNumber, message) {
 
     const isUnicode = /[^\x20-\x7E\r\n\t]/.test(cleanMsg);
     const smsType = isUnicode ? 'unicode' : cleanMsg.length > 160 ? 'long' : 'text';
+    const rawSchedule = String(options?.scheduledDateTime || '').trim();
+    const scheduledDateTime = /^\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}(:\d{2})?$/.test(rawSchedule)
+      ? rawSchedule.length === 16
+        ? `${rawSchedule}:00`
+        : rawSchedule
+      : '';
 
     const payload = {
       api_key: apiKey,
       senderid: senderId,
       type: smsType,
-      scheduledDateTime: '',
+      scheduledDateTime,
       msg: cleanMsg,
       contacts: number,
     };
@@ -280,7 +286,7 @@ export async function sendSMS(phoneNumber, message) {
       }
 
       if (resultsArray && resultsArray.length > 0 && resultsArray[0].status === 0) {
-        return { sent: true, type: smsType, number };
+        return { sent: true, type: smsType, number, scheduledDateTime };
       }
       return { sent: false, reason: JSON.stringify(resp || { httpStatus: response.status }) };
     } finally {
@@ -290,6 +296,124 @@ export async function sendSMS(phoneNumber, message) {
     console.error('❌ SMS API error:', error.message);
     return { sent: false, reason: error.message };
   }
+}
+
+// ==================================================
+// 💰 Check Automas SMS Account Balance (Live)
+// ==================================================
+function extractNumericBalance(rawData) {
+  if (rawData === null || rawData === undefined) return null;
+  if (typeof rawData === 'number' && Number.isFinite(rawData)) {
+    return rawData;
+  }
+  if (typeof rawData === 'object') {
+    const candidate =
+      rawData.balance ??
+      rawData.Balance ??
+      rawData.credit ??
+      rawData.credits ??
+      rawData.amount ??
+      rawData.response;
+    if (candidate !== undefined && candidate !== null && typeof candidate !== 'object') {
+      return extractNumericBalance(candidate);
+    }
+    return null;
+  }
+  const str = String(rawData).trim();
+  if (!str || /error|invalid|denied|not found|html|<!doctype/i.test(str)) return null;
+  const match = str.match(/-?\d+(?:[.,]\d+)?/);
+  if (!match) return null;
+  const num = parseFloat(match[0].replace(/,/g, ''));
+  return Number.isFinite(num) ? num : null;
+}
+
+export async function getAutomasBalance() {
+  const apiKey = process.env.AUTOMAS_API_KEY;
+  const senderId = process.env.AUTOMAS_SENDER_ID || 'AL AFIYAH';
+  if (!apiKey) {
+    return {
+      ok: false,
+      configured: false,
+      senderId,
+      balance: null,
+      reason: 'AUTOMAS_API_KEY কনফিগার করা নেই',
+    };
+  }
+
+  const encodedKey = encodeURIComponent(apiKey);
+  const customUrl = String(process.env.AUTOMAS_BALANCE_URL || '').trim();
+  const candidates = [];
+
+  if (customUrl) {
+    candidates.push({
+      url: customUrl.includes('{API_KEY}') ? customUrl.replace('{API_KEY}', encodedKey) : customUrl,
+      method: 'GET',
+    });
+  } else {
+    candidates.push(
+      { url: `https://api.automas.com.bd/miscapi/${encodedKey}/getBalance`, method: 'GET' },
+      { url: `https://api.automas.com.bd/balanceapi?api_key=${encodedKey}`, method: 'GET' },
+      { url: `https://api.automas.com.bd/getbalance?api_key=${encodedKey}`, method: 'GET' },
+      { url: `https://api.automas.com.bd/smsapiv4/balance?api_key=${encodedKey}`, method: 'GET' },
+      { url: `https://sms.automas.com.bd/miscapi/${encodedKey}/getBalance`, method: 'GET' },
+      {
+        url: 'https://api.automas.com.bd/balanceapi',
+        method: 'POST',
+        body: JSON.stringify({ api_key: apiKey }),
+      }
+    );
+  }
+
+  const attempts = candidates.map(async (c) => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 4500);
+    try {
+      const resp = await fetch(c.url, {
+        method: c.method,
+        headers: c.method === 'POST' ? { 'Content-Type': 'application/json' } : undefined,
+        body: c.body,
+        signal: controller.signal,
+      });
+      if (!resp.ok) return null;
+      const text = await resp.text();
+      if (!text || text.trim().startsWith('<')) return null;
+      let parsed = text;
+      try {
+        parsed = JSON.parse(text);
+      } catch {
+        // plain text response
+      }
+      const balance = extractNumericBalance(parsed);
+      if (balance !== null) {
+        return {
+          ok: true,
+          configured: true,
+          senderId,
+          balance,
+          raw: typeof parsed === 'string' ? parsed.slice(0, 120) : JSON.stringify(parsed).slice(0, 120),
+          checkedAt: new Date().toISOString(),
+        };
+      }
+      return null;
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  });
+
+  const results = await Promise.all(attempts);
+  const found = results.find(Boolean);
+  if (found) return found;
+
+  return {
+    ok: false,
+    configured: true,
+    senderId,
+    balance: null,
+    reason: 'Automas ব্যালেন্স API লিংক স্বয়ংক্রিয়ভাবে সাড়া দেয়নি (Vercel-এ AUTOMAS_BALANCE_URL সেট করলে সরাসরি দেখাবে)',
+    checkedAt: new Date().toISOString(),
+  };
 }
 
 // ==================================================

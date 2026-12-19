@@ -28,6 +28,9 @@ import {
   ExternalLink,
   Ban,
   X,
+  Wallet,
+  BookmarkPlus,
+  Clock,
 } from 'lucide-react';
 import {
   CAMPAIGN_STATUS_OPTIONS,
@@ -35,17 +38,21 @@ import {
   analyzeSmsMetrics,
   bulkImportLeads,
   deleteCampaignRecord,
+  deleteCustomSmsTemplate,
   deleteLeadRecords,
   downloadCampaignQrPosterPng,
   downloadSampleCsv,
   exportLeadsToCsv,
+  fetchAutomasBalance,
   fetchCampaignModuleData,
   getCampaignStatus,
   getCampaignStatusMeta,
+  getNextFridayDateString,
   normalizeBDMobile,
   parseCsvOrExcelText,
   renderSmsTemplate,
   saveCampaignRecord,
+  saveCustomSmsTemplate,
   saveLeadRecord,
   saveSmsCampaignLog,
   sendSmsBatch,
@@ -53,7 +60,7 @@ import {
   toggleLeadOptOut,
   updateCampaignStatus,
 } from '../../services/smsCampaignService';
-import { getBDTodayString } from '../../utils/bdDate';
+import { getBDTodayString, getBDOffsetDateString } from '../../utils/bdDate';
 
 const PUBLIC_ORIGIN = typeof window !== 'undefined' ? window.location.origin : 'https://doctors.alafiyahhospital.com';
 
@@ -75,6 +82,20 @@ export default function SmsCampaignManager({ hospitalId = 'alafiyah_main', user 
   const [campaigns, setCampaigns] = useState([]);
   const [leads, setLeads] = useState([]);
   const [logs, setLogs] = useState([]);
+  const [customTemplates, setCustomTemplates] = useState([]);
+
+  // Automas Live Balance State
+  const [balanceState, setBalanceState] = useState({ loading: false, ok: false, balance: null, senderId: 'AL AFIYAH', reason: '' });
+
+  // Custom Template Save State
+  const [saveTplOpen, setSaveTplOpen] = useState(false);
+  const [newTplLabel, setNewTplLabel] = useState('');
+  const [savingTpl, setSavingTpl] = useState(false);
+
+  // Scheduled SMS State
+  const [sendMode, setSendMode] = useState('now'); // 'now' | 'schedule'
+  const [scheduleDate, setScheduleDate] = useState(getNextFridayDateString());
+  const [scheduleTime, setScheduleTime] = useState('09:00');
 
   // Filters
   const [searchTerm, setSearchTerm] = useState('');
@@ -149,11 +170,37 @@ export default function SmsCampaignManager({ hospitalId = 'alafiyah_main', user 
       setCampaigns(res.campaigns || []);
       setLeads(res.leads || []);
       setLogs(res.logs || []);
+      setCustomTemplates(res.customTemplates || []);
       setSmsGatewayReady(Boolean(res.smsGatewayReady));
+      if (res.senderId) {
+        setBalanceState((prev) => ({ ...prev, senderId: res.senderId }));
+      }
     } catch (err) {
       setError(err.message || 'ডেটা লোড করা যায়নি');
     } finally {
       setLoading(false);
+    }
+  }, [hospitalId]);
+
+  const checkBalance = useCallback(async () => {
+    setBalanceState((prev) => ({ ...prev, loading: true }));
+    try {
+      const res = await fetchAutomasBalance(hospitalId);
+      setBalanceState({
+        loading: false,
+        ok: Boolean(res.ok),
+        balance: res.balance,
+        senderId: res.senderId || 'AL AFIYAH',
+        reason: res.reason || '',
+        checkedAt: res.checkedAt || '',
+      });
+    } catch (err) {
+      setBalanceState((prev) => ({
+        ...prev,
+        loading: false,
+        ok: false,
+        reason: err.message || 'ব্যালেন্স চেক ব্যর্থ',
+      }));
     }
   }, [hospitalId]);
 
@@ -165,7 +212,11 @@ export default function SmsCampaignManager({ hospitalId = 'alafiyah_main', user 
         setCampaigns(res.campaigns || []);
         setLeads(res.leads || []);
         setLogs(res.logs || []);
+        setCustomTemplates(res.customTemplates || []);
         setSmsGatewayReady(Boolean(res.smsGatewayReady));
+        if (res.senderId) {
+          setBalanceState((prev) => ({ ...prev, senderId: res.senderId }));
+        }
         setError('');
       })
       .catch((err) => {
@@ -178,6 +229,28 @@ export default function SmsCampaignManager({ hospitalId = 'alafiyah_main', user 
       cancelled = true;
     };
   }, [hospitalId]);
+
+  // Auto-check Automas balance when SMS composer tab is opened
+  useEffect(() => {
+    if (subTab !== 'sms') return undefined;
+    let cancelled = false;
+    fetchAutomasBalance(hospitalId)
+      .then((res) => {
+        if (cancelled) return;
+        setBalanceState({
+          loading: false,
+          ok: Boolean(res.ok),
+          balance: res.balance,
+          senderId: res.senderId || 'AL AFIYAH',
+          reason: res.reason || '',
+          checkedAt: res.checkedAt || '',
+        });
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [subTab, hospitalId]);
 
   // Generate QR data URL when QR modal opens
   useEffect(() => {
@@ -498,6 +571,45 @@ export default function SmsCampaignManager({ hospitalId = 'alafiyah_main', user 
     }
   };
 
+  const handleSaveCustomTemplate = async () => {
+    if (newTplLabel.trim().length < 2) {
+      showToast('error', 'টেমপ্লেটের নাম লিখুন (যেমন: শুক্রবার চেকআপ অফার)');
+      return;
+    }
+    if (smsMessage.trim().length < 4) {
+      showToast('error', 'আগে মেসেজ বক্সে আপনার টেমপ্লেট মেসেজ লিখুন');
+      return;
+    }
+    setSavingTpl(true);
+    try {
+      const res = await saveCustomSmsTemplate({
+        module: 'general',
+        label: newTplLabel.trim(),
+        text: smsMessage.trim(),
+        hospitalId,
+      });
+      setCustomTemplates((prev) => [res.template, ...prev.filter((t) => t.id !== res.template.id)]);
+      setNewTplLabel('');
+      setSaveTplOpen(false);
+      showToast('success', `"${res.template.label}" টেমপ্লেট সেভ করা হয়েছে!`);
+    } catch (err) {
+      showToast('error', err.message);
+    } finally {
+      setSavingTpl(false);
+    }
+  };
+
+  const handleDeleteCustomTemplate = async (tpl) => {
+    if (!window.confirm(`"${tpl.label}" টেমপ্লেটটি ডিলিট করতে চান?`)) return;
+    try {
+      await deleteCustomSmsTemplate(tpl.id, hospitalId);
+      setCustomTemplates((prev) => prev.filter((t) => t.id !== tpl.id));
+      showToast('success', 'টেমপ্লেট ডিলিট করা হয়েছে');
+    } catch (err) {
+      showToast('error', err.message);
+    }
+  };
+
   const handleSendBulkSms = async () => {
     if (!isAdmin) {
       showToast('error', 'বাল্ক SMS মার্কেটিং পাঠানোর অনুমতি শুধুমাত্র অ্যাডমিন/সাব-অ্যাডমিনের।');
@@ -512,7 +624,18 @@ export default function SmsCampaignManager({ hospitalId = 'alafiyah_main', user 
       return;
     }
 
-    const confirmText = `মোট ${toBanglaNum(smsAudience.unique.length)} জন ইউনিক নম্বরে SMS পাঠাবেন?\nআনুমানিক খরচ: ~${toBanglaNum(estimatedTotalCredits)} SMS ক্রেডিট (${smsMetrics.encodingLabel})`;
+    const scheduledDateTime =
+      sendMode === 'schedule' && scheduleDate && scheduleTime
+        ? `${scheduleDate} ${scheduleTime}:00`
+        : '';
+
+    if (sendMode === 'schedule' && !scheduledDateTime) {
+      showToast('error', 'শিডিউল করার জন্য সঠিক তারিখ ও সময় নির্বাচন করুন');
+      return;
+    }
+
+    const scheduleNote = scheduledDateTime ? `\n⏰ শিডিউল সময়: ${scheduledDateTime}` : '\n⚡ এখনই পাঠানো হবে';
+    const confirmText = `মোট ${toBanglaNum(smsAudience.unique.length)} জন ইউনিক নম্বরে SMS ${scheduledDateTime ? 'শিডিউল করবেন' : 'পাঠাবেন'}?${scheduleNote}\nআনুমানিক খরচ: ~${toBanglaNum(estimatedTotalCredits)} SMS ক্রেডিট (${smsMetrics.encodingLabel})`;
     if (!window.confirm(confirmText)) return;
 
     setSendingBulk(true);
@@ -545,6 +668,7 @@ export default function SmsCampaignManager({ hospitalId = 'alafiyah_main', user 
           module: 'general',
           hospitalId,
           messageTemplate: smsMessage,
+          scheduledDateTime,
           recipients: batch,
         });
 
@@ -582,6 +706,7 @@ export default function SmsCampaignManager({ hospitalId = 'alafiyah_main', user 
           sentCount: totalSent,
           failedCount: totalFailed,
           estimatedCredits: totalSent * Math.max(1, smsMetrics.parts),
+          scheduledDateTime,
         },
         hospitalId
       ).catch(() => null);
@@ -595,12 +720,14 @@ export default function SmsCampaignManager({ hospitalId = 'alafiyah_main', user 
         processed,
         totalSent,
         totalFailed,
+        scheduledDateTime,
         failedSamples: failedSamples.slice(0, 6),
       });
       showToast(
         totalSent > 0 ? 'success' : 'error',
-        `SMS পাঠানো শেষ: সফল ${toBanglaNum(totalSent)} · ব্যর্থ ${toBanglaNum(totalFailed)}`
+        `${scheduledDateTime ? 'শিডিউল SMS সেট সম্পন্ন' : 'SMS পাঠানো শেষ'}: সফল ${toBanglaNum(totalSent)} · ব্যর্থ ${toBanglaNum(totalFailed)}`
       );
+      if (totalSent > 0) checkBalance();
     } catch (err) {
       showToast('error', `বাল্ক SMS ত্রুটি: ${err.message}`);
     } finally {
@@ -1545,12 +1672,63 @@ export default function SmsCampaignManager({ hospitalId = 'alafiyah_main', user 
 
           {/* ================= TAB 3: BULK SMS COMPOSER ================= */}
           {subTab === 'sms' && (
-            <div className="smc-sms-grid">
-              {/* Left: Composer */}
-              <div className="smc-card">
-                <h3 style={{ margin: '0 0 12px 0', fontSize: 17, display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <Sparkles size={18} color="#0d7c73" /> বাল্ক SMS কম্পোজার
-                </h3>
+            <>
+              {/* Live Automas SMS Balance Banner */}
+              <div
+                style={{
+                  background: 'linear-gradient(135deg, #f0faf9 0%, #e0f2fe 100%)',
+                  border: '1.5px solid #99f6e4',
+                  borderRadius: 14,
+                  padding: '12px 16px',
+                  marginBottom: 14,
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  gap: 12,
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                  <div style={{ width: 40, height: 40, borderRadius: 11, background: '#0d7c73', color: '#fff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <Wallet size={20} />
+                  </div>
+                  <div>
+                    <div style={{ fontSize: 12, fontWeight: 700, color: '#0f766e' }}>
+                      Automas SMS লাইভ ব্যালেন্স · Sender ID: <strong style={{ color: '#0f3057' }}>{balanceState.senderId}</strong>
+                    </div>
+                    {balanceState.loading ? (
+                      <div style={{ fontSize: 14, fontWeight: 700, color: '#334155' }}>ব্যালেন্স যাচাই হচ্ছে...</div>
+                    ) : balanceState.ok && balanceState.balance !== null ? (
+                      <div style={{ fontSize: 20, fontWeight: 800, color: '#0f172a', fontFamily: 'Inter, Hind Siliguri, sans-serif' }}>
+                        ৳ {toBanglaNum(Number(balanceState.balance).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }))}
+                        <span style={{ fontSize: 12, fontWeight: 600, color: '#065f46', marginLeft: 8 }}>● গেটওয়ে সক্রিয়</span>
+                      </div>
+                    ) : (
+                      <div style={{ fontSize: 12.5, color: '#475569', fontWeight: 600 }}>
+                        {smsGatewayReady
+                          ? balanceState.reason || 'ব্যালেন্স দেখতে ডানপাশের রিফ্রেশ বাটনে ক্লিক করুন'
+                          : 'AUTOMAS_API_KEY কনফিগার করা নেই'}
+                      </div>
+                    )}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="smc-btn smc-btn-outline"
+                  style={{ padding: '7px 12px', fontSize: 12.5 }}
+                  disabled={balanceState.loading}
+                  onClick={checkBalance}
+                >
+                  <RefreshCw size={14} /> {balanceState.loading ? 'চেক হচ্ছে...' : 'ব্যালেন্স রিফ্রেশ'}
+                </button>
+              </div>
+
+              <div className="smc-sms-grid">
+                {/* Left: Composer */}
+                <div className="smc-card">
+                  <h3 style={{ margin: '0 0 12px 0', fontSize: 17, display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <Sparkles size={18} color="#0d7c73" /> বাল্ক SMS কম্পোজার
+                  </h3>
 
                 {/* Audience Filter Inside Composer */}
                 <div className="smc-filter-bar" style={{ marginBottom: 14 }}>
@@ -1594,11 +1772,53 @@ export default function SmsCampaignManager({ hospitalId = 'alafiyah_main', user 
                   )}
                 </div>
 
-                {/* Ready Templates */}
+                {/* Ready Templates + Custom Saved Templates */}
                 <div style={{ marginBottom: 12 }}>
-                  <div style={{ fontSize: 12.5, fontWeight: 700, color: '#475569', marginBottom: 6 }}>
-                    রেডি টেমপ্লেট (১ ক্লিকে বসান):
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginBottom: 6 }}>
+                    <div style={{ fontSize: 12.5, fontWeight: 700, color: '#334155' }}>
+                      রেডি টেমপ্লেট (১ ক্লিকে বসান):
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setSaveTplOpen((prev) => !prev)}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 5,
+                        padding: '4px 10px',
+                        borderRadius: 999,
+                        border: '1px solid #0d7c73',
+                        background: '#f0faf9',
+                        color: '#0f766e',
+                        fontSize: 12,
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        fontFamily: 'inherit',
+                      }}
+                    >
+                      <BookmarkPlus size={13} /> এই মেসেজ টেমপ্লেট হিসেবে সেভ করুন
+                    </button>
                   </div>
+
+                  {saveTplOpen && (
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, padding: '10px 12px', borderRadius: 10, background: '#f0faf9', border: '1px solid #99f6e4', marginBottom: 10 }}>
+                      <input
+                        type="text"
+                        className="smc-input"
+                        style={{ flex: '1 1 200px', padding: '7px 10px', fontSize: 13 }}
+                        placeholder="টেমপ্লেটের নাম (যেমন: শুক্রবার ডায়াবেটিস ছাড়)"
+                        value={newTplLabel}
+                        onChange={(e) => setNewTplLabel(e.target.value)}
+                      />
+                      <button type="button" className="smc-btn smc-btn-teal" style={{ padding: '7px 14px', fontSize: 12.5 }} disabled={savingTpl} onClick={handleSaveCustomTemplate}>
+                        {savingTpl ? 'সেভ হচ্ছে...' : 'সেভ করুন'}
+                      </button>
+                      <button type="button" className="smc-btn smc-btn-outline" style={{ padding: '7px 10px', fontSize: 12.5 }} onClick={() => setSaveTplOpen(false)}>
+                        বাতিল
+                      </button>
+                    </div>
+                  )}
+
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                     {GENERAL_SMS_TEMPLATES.map((tpl) => (
                       <button
@@ -1612,6 +1832,63 @@ export default function SmsCampaignManager({ hospitalId = 'alafiyah_main', user 
                       </button>
                     ))}
                   </div>
+
+                  {customTemplates.length > 0 && (
+                    <div style={{ marginTop: 8 }}>
+                      <div style={{ fontSize: 12, fontWeight: 700, color: '#0f3057', marginBottom: 5 }}>
+                        ⭐ আপনার সেভ করা কাস্টম টেমপ্লেট ({toBanglaNum(customTemplates.length)}):
+                      </div>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                        {customTemplates.map((tpl) => (
+                          <div
+                            key={tpl.id}
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              background: '#eff6ff',
+                              border: '1px solid #93c5fd',
+                              borderRadius: 999,
+                              overflow: 'hidden',
+                            }}
+                          >
+                            <button
+                              type="button"
+                              onClick={() => setSmsMessage(tpl.text)}
+                              style={{
+                                border: 'none',
+                                background: 'transparent',
+                                color: '#1e3a8a',
+                                padding: '5px 10px',
+                                fontSize: 12,
+                                fontWeight: 700,
+                                cursor: 'pointer',
+                                fontFamily: 'inherit',
+                              }}
+                            >
+                              {tpl.label}
+                            </button>
+                            <button
+                              type="button"
+                              title="ডিলিট টেমপ্লেট"
+                              onClick={() => handleDeleteCustomTemplate(tpl)}
+                              style={{
+                                border: 'none',
+                                borderLeft: '1px solid #bfdbfe',
+                                background: 'transparent',
+                                color: '#b91c1c',
+                                padding: '5px 7px',
+                                cursor: 'pointer',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                              }}
+                            >
+                              <X size={12} />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 {/* Variable chips */}
@@ -1741,18 +2018,101 @@ export default function SmsCampaignManager({ hospitalId = 'alafiyah_main', user 
                   </div>
                 )}
 
+                {/* Instant vs Scheduled SMS Picker */}
+                <div style={{ marginTop: 14, padding: 12, borderRadius: 12, background: '#f8fafc', border: '1px solid #e2e8f0' }}>
+                  <div style={{ fontSize: 12.5, fontWeight: 700, color: '#1e293b', marginBottom: 8, display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <Clock size={14} color="#0d7c73" /> পাঠানোর সময় (ফলো-আপ / শিডিউল SMS)
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                    <button
+                      type="button"
+                      onClick={() => setSendMode('now')}
+                      style={{
+                        padding: '8px 10px',
+                        borderRadius: 9,
+                        border: sendMode === 'now' ? '2px solid #0d7c73' : '1.5px solid #cbd5e1',
+                        background: sendMode === 'now' ? '#f0faf9' : '#fff',
+                        color: sendMode === 'now' ? '#0f766e' : '#334155',
+                        fontWeight: 700,
+                        fontSize: 13,
+                        cursor: 'pointer',
+                        fontFamily: 'inherit',
+                      }}
+                    >
+                      ⚡ এখনই পাঠান
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSendMode('schedule')}
+                      style={{
+                        padding: '8px 10px',
+                        borderRadius: 9,
+                        border: sendMode === 'schedule' ? '2px solid #12366a' : '1.5px solid #cbd5e1',
+                        background: sendMode === 'schedule' ? '#eff6ff' : '#fff',
+                        color: sendMode === 'schedule' ? '#12366a' : '#334155',
+                        fontWeight: 700,
+                        fontSize: 13,
+                        cursor: 'pointer',
+                        fontFamily: 'inherit',
+                      }}
+                    >
+                      ⏰ নির্দিষ্ট দিন ও সময়ে শিডিউল
+                    </button>
+                  </div>
+
+                  {sendMode === 'schedule' && (
+                    <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                        <button
+                          type="button"
+                          className="smc-btn smc-btn-outline"
+                          style={{ padding: '4px 9px', fontSize: 11.5 }}
+                          onClick={() => { setScheduleDate(getBDTodayString()); setScheduleTime('18:00'); }}
+                        >
+                          আজ সন্ধ্যা ৬টা
+                        </button>
+                        <button
+                          type="button"
+                          className="smc-btn smc-btn-outline"
+                          style={{ padding: '4px 9px', fontSize: 11.5 }}
+                          onClick={() => { setScheduleDate(getBDOffsetDateString(1)); setScheduleTime('09:00'); }}
+                        >
+                          আগামীকাল সকাল ৯টা
+                        </button>
+                        <button
+                          type="button"
+                          className="smc-btn smc-btn-outline"
+                          style={{ padding: '4px 9px', fontSize: 11.5 }}
+                          onClick={() => { setScheduleDate(getNextFridayDateString()); setScheduleTime('09:00'); }}
+                        >
+                          আগামী শুক্রবার সকাল ৯টা
+                        </button>
+                      </div>
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                        <input type="date" className="smc-input" value={scheduleDate} min={getBDTodayString()} onChange={(e) => setScheduleDate(e.target.value)} />
+                        <input type="time" className="smc-input" value={scheduleTime} onChange={(e) => setScheduleTime(e.target.value)} />
+                      </div>
+                      <div style={{ fontSize: 12, color: '#1e40af', fontWeight: 600 }}>
+                        ⏰ Automas শিডিউল সময় (BD Time): <strong>{scheduleDate} {scheduleTime}:00</strong>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
                 {/* Send Buttons */}
                 <div style={{ marginTop: 16, display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
                   <button
                     type="button"
-                    className="smc-btn smc-btn-teal"
+                    className={`smc-btn ${sendMode === 'schedule' ? 'smc-btn-navy' : 'smc-btn-teal'}`}
                     style={{ flex: '1 1 220px', padding: '12px 18px', fontSize: 15 }}
                     disabled={sendingBulk || smsAudience.unique.length === 0 || !isAdmin}
                     onClick={handleSendBulkSms}
                   >
-                    <Send size={17} />
+                    {sendMode === 'schedule' ? <Clock size={17} /> : <Send size={17} />}
                     {sendingBulk
                       ? 'পাঠানো হচ্ছে...'
+                      : sendMode === 'schedule'
+                      ? `${toBanglaNum(smsAudience.unique.length)} জনকে শিডিউল SMS সেট করুন`
                       : `${toBanglaNum(smsAudience.unique.length)} জনকে বাল্ক SMS পাঠান`}
                   </button>
                 </div>
@@ -1872,6 +2232,7 @@ export default function SmsCampaignManager({ hospitalId = 'alafiyah_main', user 
                 </div>
               </div>
             </div>
+            </>
           )}
 
           {/* ================= TAB 4: SMS LOGS ================= */}
@@ -1900,6 +2261,11 @@ export default function SmsCampaignManager({ hospitalId = 'alafiyah_main', user 
                           <span style={{ fontWeight: 500, fontSize: 12.5, color: '#64748b' }}>
                             ({log.filterSummary || 'সব লিড'})
                           </span>
+                          {log.scheduledDateTime && (
+                            <span style={{ marginLeft: 8, background: '#dbeafe', color: '#1e40af', padding: '2px 8px', borderRadius: 999, fontSize: 11.5, fontWeight: 700 }}>
+                              ⏰ শিডিউলড: {log.scheduledDateTime}
+                            </span>
+                          )}
                         </div>
                         <div style={{ fontSize: 12, color: '#64748b' }}>
                           {String(log.createdAt || '').replace('T', ' ').slice(0, 16)} · {log.sentByName || 'Admin'}

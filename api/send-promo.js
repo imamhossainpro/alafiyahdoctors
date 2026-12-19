@@ -13,6 +13,7 @@ import {
   STAFF_ROLES,
   DEFAULT_HOSPITAL_ID,
   ensureFirebaseAdmin,
+  getAutomasBalance,
   normalizeBDMobileServer,
   saveInAppNotification,
   sendSMS,
@@ -169,7 +170,17 @@ async function handleGet(req, res) {
     });
   }
 
-  // 2) Staff dashboard list_data (campaigns + leads/blood members + SMS logs)
+  // 1b) Live Automas SMS Balance Check (Staff Protected)
+  if (action === 'sms_balance') {
+    const authCheck = await verifyStaffRequest(req, { roles: STAFF_ROLES, hospitalId });
+    if (!authCheck.ok) {
+      return res.status(authCheck.status).json({ success: false, error: authCheck.error });
+    }
+    const balanceInfo = await getAutomasBalance();
+    return res.status(200).json({ success: true, ...balanceInfo });
+  }
+
+  // 2) Staff dashboard list_data (campaigns + leads/blood members + SMS logs + custom templates)
   if (action === 'list_data') {
     const authCheck = await verifyStaffRequest(req, { roles: STAFF_ROLES, hospitalId });
     if (!authCheck.ok) {
@@ -180,14 +191,16 @@ async function handleGet(req, res) {
     const campType = getCampaignType(moduleType);
     const colName = getCollectionName(moduleType);
     const isBlood = campType === 'blood_grouping';
+    const tplModule = isBlood ? 'blood' : 'general';
 
     const { db } = ensureFirebaseAdmin();
     const hRef = db.collection('hospitals').doc(hospitalId);
 
-    const [campSnap, leadsSnap, logsSnap] = await Promise.all([
+    const [campSnap, leadsSnap, logsSnap, tplSnap] = await Promise.all([
       hRef.collection('campaigns').where('type', '==', campType).get(),
       hRef.collection(colName).limit(2500).get(),
       hRef.collection('smsCampaignLogs').limit(120).get(),
+      hRef.collection('smsTemplates').where('module', '==', tplModule).get(),
     ]);
 
     const campaigns = campSnap.docs
@@ -209,12 +222,18 @@ async function handleGet(req, res) {
       .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')))
       .slice(0, 50);
 
+    const customTemplates = tplSnap.docs
+      .map((d) => ({ id: d.id, ...d.data() }))
+      .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+
     return res.status(200).json({
       success: true,
       smsGatewayReady: Boolean(process.env.AUTOMAS_API_KEY),
+      senderId: process.env.AUTOMAS_SENDER_ID || 'AL AFIYAH',
       campaigns,
       leads,
       logs,
+      customTemplates,
     });
   }
 
@@ -697,6 +716,157 @@ export default async function handler(req, res) {
     }
 
     // --------------------------------------------------
+    // 7c. Mark Blood Donation Completed (1-Click 90-Day Cooldown + History)
+    // --------------------------------------------------
+    if (action === 'mark_donated') {
+      const id = cleanStr(body.id, 140);
+      if (!id) {
+        return res.status(400).json({ success: false, error: 'সদস্যের আইডি প্রয়োজন' });
+      }
+      const bdNow = new Date(Date.now() + 6 * 60 * 60 * 1000);
+      const todayBD = `${bdNow.getUTCFullYear()}-${String(bdNow.getUTCMonth() + 1).padStart(2, '0')}-${String(bdNow.getUTCDate()).padStart(2, '0')}`;
+      const donatedDate = /^\d{4}-\d{2}-\d{2}$/.test(String(body.donatedDate || ''))
+        ? String(body.donatedDate)
+        : todayBD;
+
+      const ref = hRef.collection('bloodCampMembers').doc(id);
+      const snap = await ref.get();
+      if (!snap.exists) {
+        return res.status(404).json({ success: false, error: 'সদস্য পাওয়া যায়নি' });
+      }
+      const prev = snap.data();
+      const nextCount = (parseInt(prev.donationCount, 10) || 0) + 1;
+      const prevHistory = Array.isArray(prev.donationHistory) ? prev.donationHistory : [];
+      const nextHistory = [donatedDate, ...prevHistory.filter((d) => d !== donatedDate)].slice(0, 20);
+
+      await ref.update({
+        willingDonor: true,
+        lastDonatedDate: donatedDate,
+        donationCount: nextCount,
+        donationHistory: nextHistory,
+        updatedAt: now,
+        updatedBy: authCheck.user.uid,
+      });
+
+      return res.status(200).json({
+        success: true,
+        id,
+        lastDonatedDate: donatedDate,
+        donationCount: nextCount,
+        donationHistory: nextHistory,
+        willingDonor: true,
+      });
+    }
+
+    // --------------------------------------------------
+    // 7d. Lab Mode Quick Blood Group Update (+ Optional Instant Result SMS)
+    // --------------------------------------------------
+    if (action === 'quick_update_blood_group') {
+      const id = cleanStr(body.id, 140);
+      const bloodGroup = normalizeBloodGroup(body.bloodGroup);
+      const sendResultSmsNow = Boolean(body.sendResultSmsNow);
+
+      if (!id) {
+        return res.status(400).json({ success: false, error: 'সদস্যের আইডি প্রয়োজন' });
+      }
+      if (!KNOWN_BLOOD_GROUPS.includes(bloodGroup)) {
+        return res.status(400).json({ success: false, error: 'সঠিক ব্লাড গ্রুপ নির্বাচন করুন' });
+      }
+
+      const ref = hRef.collection('bloodCampMembers').doc(id);
+      const snap = await ref.get();
+      if (!snap.exists) {
+        return res.status(404).json({ success: false, error: 'সদস্য খুঁজে পাওয়া যায়নি' });
+      }
+
+      const member = { id: snap.id, ...snap.data(), bloodGroup };
+      const updates = {
+        bloodGroup,
+        updatedAt: now,
+        updatedBy: authCheck.user.uid,
+      };
+
+      let resultSmsSent = false;
+      let resultSmsError = null;
+
+      if (sendResultSmsNow && member.mobile && !member.smsOptOut) {
+        const smsMsg = body.customSmsMessage
+          ? renderTemplate(body.customSmsMessage, member)
+          : buildDefaultBloodResultSms(member.name, bloodGroup);
+        const smsRes = await sendSMS(member.mobile, smsMsg);
+        if (smsRes.sent) {
+          resultSmsSent = true;
+          updates.resultSmsSent = true;
+          updates.resultSmsSentAt = now;
+          await hRef.collection('smsCampaignLogs').add({
+            channelType: 'blood_result',
+            campaignId: member.campaignId || '',
+            campaignName: member.campaignName || 'ল্যাব কুইক-আপডেট',
+            bloodGroupFilter: bloodGroup,
+            filterSummary: `ল্যাব মোড (${member.name})`,
+            message: smsMsg,
+            encoding: /[^\x20-\x7E\r\n\t]/.test(smsMsg) ? 'unicode' : 'text',
+            smsParts: 1,
+            totalRecipients: 1,
+            sentCount: 1,
+            failedCount: 0,
+            estimatedCredits: 1,
+            sentBy: authCheck.user.uid,
+            sentByName: staffName,
+            createdAt: now,
+          }).catch(() => {});
+        } else {
+          resultSmsError = smsRes.reason || 'SMS ব্যর্থ';
+        }
+      }
+
+      await ref.update(updates);
+
+      return res.status(200).json({
+        success: true,
+        member: { ...member, ...updates },
+        resultSmsSent,
+        resultSmsError,
+      });
+    }
+
+    // --------------------------------------------------
+    // 7e. Save & Delete Reusable Custom SMS Templates
+    // --------------------------------------------------
+    if (action === 'save_sms_template') {
+      const moduleType = body.module === 'blood' ? 'blood' : 'general';
+      const label = cleanStr(body.label, 80);
+      const text = cleanStr(body.text, 800);
+      if (label.length < 2) {
+        return res.status(400).json({ success: false, error: 'টেমপ্লেটের নাম লিখুন (কমপক্ষে ২ অক্ষর)' });
+      }
+      if (text.length < 4) {
+        return res.status(400).json({ success: false, error: 'টেমপ্লেটের মেসেজ লিখুন' });
+      }
+      const tplId = cleanStr(body.id, 100) || `tpl_${Date.now().toString(36)}`;
+      const payload = {
+        module: moduleType,
+        label,
+        text,
+        updatedAt: now,
+        createdAt: now,
+        createdBy: authCheck.user.uid,
+        createdByName: staffName,
+      };
+      await hRef.collection('smsTemplates').doc(tplId).set(payload, { merge: true });
+      return res.status(200).json({ success: true, template: { id: tplId, ...payload } });
+    }
+
+    if (action === 'delete_sms_template') {
+      const id = cleanStr(body.id, 100);
+      if (!id) {
+        return res.status(400).json({ success: false, error: 'টেমপ্লেট আইডি প্রয়োজন' });
+      }
+      await hRef.collection('smsTemplates').doc(id).delete();
+      return res.status(200).json({ success: true, id });
+    }
+
+    // --------------------------------------------------
     // 8. Bulk CSV / Excel Import (Up to 250 rows per chunk via writeBatch)
     // --------------------------------------------------
     if (action === 'bulk_import') {
@@ -823,13 +993,19 @@ export default async function handler(req, res) {
     }
 
     // --------------------------------------------------
-    // 9. Send Bulk / Single SMS Batch (Max 30 per request, concurrency 5)
+    // 9. Send Bulk / Single SMS Batch (Instant or Scheduled · Max 30 per request)
     // --------------------------------------------------
     if (action === 'send_sms_batch') {
       const recipients = Array.isArray(body.recipients) ? body.recipients.slice(0, 30) : [];
       const messageTemplate = cleanStr(body.messageTemplate, 800);
       const moduleType = body.module === 'blood' ? 'blood' : 'general';
       const markBloodResultSent = Boolean(body.markBloodResultSent) && moduleType === 'blood';
+      const rawSchedule = cleanStr(body.scheduledDateTime, 30);
+      const scheduledDateTime = /^\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}(:\d{2})?$/.test(rawSchedule)
+        ? rawSchedule.length === 16
+          ? `${rawSchedule}:00`
+          : rawSchedule
+        : '';
 
       if (recipients.length === 0) {
         return res.status(400).json({ success: false, error: 'কোনো প্রাপক নির্বাচন করা হয়নি' });
@@ -844,7 +1020,7 @@ export default async function handler(req, res) {
           return { id: recipient.id || '', mobile: recipient.mobile || '', sent: false, reason: 'অবৈধ মোবাইল নম্বর' };
         }
         const personalized = renderTemplate(messageTemplate, recipient);
-        const r = await sendSMS(mobile, personalized);
+        const r = await sendSMS(mobile, personalized, { scheduledDateTime });
         return {
           id: recipient.id || '',
           mobile,
@@ -901,6 +1077,7 @@ export default async function handler(req, res) {
         sentCount: Math.max(0, parseInt(log.sentCount, 10) || 0),
         failedCount: Math.max(0, parseInt(log.failedCount, 10) || 0),
         estimatedCredits: Math.max(0, parseInt(log.estimatedCredits, 10) || 0),
+        scheduledDateTime: cleanStr(log.scheduledDateTime, 30),
         sentBy: authCheck.user.uid,
         sentByName: staffName,
         createdAt: now,

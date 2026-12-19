@@ -83,6 +83,29 @@ export function toBanglaNum(val) {
   return String(val ?? '').replace(/[0-9]/g, (d) => EN_TO_BN_DIGITS[d] || d);
 }
 
+export function normalizeDigitsToEnglish(raw) {
+  return String(raw ?? '').replace(/[০-৯]/g, (d) => BN_TO_EN_DIGITS[d] || d);
+}
+
+export function getDaysUntilEligible(lastDonatedDate) {
+  if (!lastDonatedDate) return 0;
+  const parsed = new Date(`${lastDonatedDate}T00:00:00`);
+  if (Number.isNaN(parsed.getTime())) return 0;
+  const diffDays = Math.floor((Date.now() - parsed.getTime()) / (1000 * 60 * 60 * 24));
+  return Math.max(0, 90 - diffDays);
+}
+
+export function getNextFridayDateString() {
+  const bdNow = new Date(Date.now() + 6 * 60 * 60 * 1000);
+  const day = bdNow.getUTCDay(); // 5 = Friday
+  const daysAhead = (5 - day + 7) % 7 || 7;
+  const target = new Date(bdNow.getTime() + daysAhead * 24 * 60 * 60 * 1000);
+  const y = target.getUTCFullYear();
+  const m = String(target.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(target.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
 export function normalizeBDMobile(raw) {
   if (!raw) return '';
   let str = String(raw).replace(/[০-৯]/g, (d) => BN_TO_EN_DIGITS[d] || d);
@@ -765,6 +788,52 @@ export async function toggleBloodDonorStatus({ id, willingDonor, hospitalId = DE
   return apiPost({ action: 'toggle_donor', hospitalId, id, willingDonor });
 }
 
+export async function markBloodDonationCompleted({ id, donatedDate = '', hospitalId = DEFAULT_HOSPITAL_ID }) {
+  return apiPost({ action: 'mark_donated', hospitalId, id, donatedDate });
+}
+
+export async function quickUpdateBloodGroup({
+  id,
+  bloodGroup,
+  sendResultSmsNow = true,
+  customSmsMessage = '',
+  hospitalId = DEFAULT_HOSPITAL_ID,
+}) {
+  return apiPost({
+    action: 'quick_update_blood_group',
+    hospitalId,
+    id,
+    bloodGroup,
+    sendResultSmsNow,
+    customSmsMessage,
+  });
+}
+
+export async function fetchAutomasBalance(hospitalId = DEFAULT_HOSPITAL_ID) {
+  const headers = await getAuthHeaders();
+  const params = new URLSearchParams({ action: 'sms_balance', hospitalId });
+  const res = await fetch(`${API_URL}?${params.toString()}`, { headers });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.success) {
+    throw new Error(data.error || 'ব্যালেন্স যাচাই করা যায়নি');
+  }
+  return data;
+}
+
+export async function saveCustomSmsTemplate({
+  module = 'general',
+  label,
+  text,
+  id = '',
+  hospitalId = DEFAULT_HOSPITAL_ID,
+}) {
+  return apiPost({ action: 'save_sms_template', hospitalId, module, label, text, id });
+}
+
+export async function deleteCustomSmsTemplate(id, hospitalId = DEFAULT_HOSPITAL_ID) {
+  return apiPost({ action: 'delete_sms_template', hospitalId, id });
+}
+
 export async function bulkImportLeads({
   module = 'general',
   campaignId,
@@ -813,6 +882,7 @@ export async function sendSmsBatch({
   recipients = [],
   messageTemplate,
   markBloodResultSent = false,
+  scheduledDateTime = '',
   hospitalId = DEFAULT_HOSPITAL_ID,
 }) {
   return apiPost({
@@ -822,6 +892,7 @@ export async function sendSmsBatch({
     recipients,
     messageTemplate,
     markBloodResultSent,
+    scheduledDateTime,
   });
 }
 
