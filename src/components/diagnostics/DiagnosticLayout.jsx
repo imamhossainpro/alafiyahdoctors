@@ -678,7 +678,7 @@ export function SiteFooter({ services = DIAGNOSTIC_SERVICES }) {
           </div>
         </div>
 
-        {/* Chattogram Hyper-Local SEO Area Links */}
+        {/* Inclusive Chattogram & Nationwide Route Guide Links */}
         <div
           style={{
             marginTop: 28,
@@ -687,20 +687,35 @@ export function SiteFooter({ services = DIAGNOSTIC_SERVICES }) {
             display: 'flex',
             flexWrap: 'wrap',
             alignItems: 'center',
-            gap: '8px 14px',
-            fontSize: 13,
+            gap: '6px 8px',
+            fontSize: 13.5,
+            lineHeight: 1.75,
           }}
         >
-          <span style={{ color: '#94a3b8', fontWeight: 700 }}>চট্টগ্রাম সেবা এলাকা:</span>
-          {CHATTOGRAM_LOCAL_AREAS.map((area) => (
-            <Link
-              key={area.slug}
-              to={`/chattogram/${area.slug}`}
-              style={{ color: '#cbd5e1', textDecoration: 'none' }}
-            >
-              {area.nameBn}
-            </Link>
-          ))}
+          <span style={{ color: '#94a3b8', fontWeight: 700, marginRight: 4 }}>
+            নিকটবর্তী এলাকা থেকে যাতায়াত গাইড:
+          </span>
+          {CHATTOGRAM_LOCAL_AREAS.map((area, idx) => {
+            const shortName = area.nameBn.split(' ও ')[0];
+            return (
+              <span key={area.slug} style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                {idx > 0 && <span style={{ color: '#475569' }} aria-hidden="true">·</span>}
+                <Link
+                  to={`/chattogram/${area.slug}`}
+                  style={{ color: '#cbd5e1', textDecoration: 'none' }}
+                >
+                  {shortName}
+                </Link>
+              </span>
+            );
+          })}
+          <span style={{ color: '#475569' }} aria-hidden="true">·</span>
+          <Link
+            to="/booking"
+            style={{ color: '#5eead4', fontWeight: 700, textDecoration: 'none' }}
+          >
+            ও সমগ্র চট্টগ্রামসহ সারা বাংলাদেশ
+          </Link>
         </div>
 
         <div

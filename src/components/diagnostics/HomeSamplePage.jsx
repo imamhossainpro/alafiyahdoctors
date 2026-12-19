@@ -441,8 +441,11 @@ export default function HomeSamplePage() {
                     <span className="sg-icon-badge sg-icon-badge--navy">
                       <MapPin size={19} />
                     </span>
-                    চট্টগ্রামের যেসব এলাকায় সেবা চালু আছে
+                    চট্টগ্রাম শহর ও পার্শ্ববর্তী এলাকাসমূহ
                   </h2>
+                  <p style={{ fontSize: 13.5, color: '#475569', marginBottom: 12 }}>
+                    সমগ্র চট্টগ্রাম শহরের যেকোনো এলাকা থেকে হোম স্যাম্পল বুক করতে পারবেন — অন্যান্য এলাকার জন্য সরাসরি কল করুন।
+                  </p>
                   <div className="sg-chip-grid" style={{ marginBottom: 14 }}>
                     {CHATTOGRAM_LOCAL_AREAS.map((a) => (
                       <Link key={a.slug} to={`/chattogram/${a.slug}`} className="sg-area-pill" style={{ fontSize: 13, padding: '6px 12px' }}>

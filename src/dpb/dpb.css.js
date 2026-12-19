@@ -54,14 +54,14 @@ export const DPB_CSS = `
 /* Frosted Glass Dropdown Menus inside Topbar */
 .dpb .nav-dropdown-wrap{position:relative;}
 .dpb .nav-dropdown-panel{position:absolute;top:calc(100% + 10px);right:0;min-width:244px;background:rgba(255,255,255,0.92);backdrop-filter:blur(22px) saturate(185%);-webkit-backdrop-filter:blur(22px) saturate(185%);border:1px solid rgba(226,232,240,0.88);border-radius:16px;box-shadow:0 20px 48px rgba(9,38,74,0.16),inset 0 1px 0 #ffffff;padding:8px;z-index:999;text-align:left;}
-.dpb .nav-dropdown-label{font-size:11px;font-weight:800;color:#64748b;text-transform:uppercase;letter-spacing:0.4px;padding:6px 10px 4px;}
+.dpb .nav-dropdown-label{font-size:11.5px;font-weight:800;color:#64748b;letter-spacing:0;padding:6px 10px 4px;}
 .dpb .nav-dropdown-item{display:flex;align-items:center;gap:10px;width:100%;padding:9px 11px;border:none;background:transparent;border-radius:10px;font-size:13.5px;font-weight:600;color:#1e293b;text-align:left;cursor:pointer;font-family:inherit;transition:background 0.15s,color 0.15s;text-decoration:none;}
 .dpb .nav-dropdown-item:hover{background:rgba(13,124,115,0.08);color:#0d7c73;}
 .dpb .nav-dropdown-item.is-active{background:#ecfaf8;color:#0d7c73;font-weight:700;}
 .dpb .nav-dropdown-item.is-danger{color:#dc2626;}
 .dpb .nav-dropdown-item.is-danger:hover{background:#fef2f2;color:#b91c1c;}
 .dpb .nav-dropdown-divider{height:1px;background:#e2e8f0;margin:6px 4px;}
-.dpb .mobile-nav-section-label{font-size:11px;font-weight:800;color:#94a3b8;letter-spacing:0.4px;padding:10px 10px 4px;margin-top:4px;}
+.dpb .mobile-nav-section-label{font-size:11.5px;font-weight:800;color:#94a3b8;letter-spacing:0;padding:10px 10px 4px;margin-top:4px;}
 
 /* ✅ NEW: "সকল ডাক্তার" header button */
 .dpb .header-btn.btn-all-doctors{background:#fff;color:#0f766e;border-color:#0f766e;}
@@ -329,8 +329,8 @@ export const DPB_CSS = `
 .dpb .footer-seo-link{display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;background:#ffffff;border:1px solid #cbd5e1;color:#1e3a5f;font-size:12px;font-weight:600;text-decoration:none;transition:border-color 0.15s,color 0.15s,background 0.15s;}
 .dpb .footer-seo-link:hover{border-color:#1c5fa8;color:#1c5fa8;background:#eff6ff;}
 .dpb .footer-copyright{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:100%;padding-top:12px;border-top:1px solid #cbd5e1;font-size:12.5px;font-weight:600;color:#334155;}
-.dpb .hospital-name{font-size:19px;font-weight:800;color:#1c5fa8;letter-spacing:0.5px;}
-.dpb .hospital-subtitle{font-size:20.5px;color:#555;font-weight:600;letter-spacing:0.5px;}
+.dpb .hospital-name{font-size:19px;font-weight:800;color:#1c5fa8;letter-spacing:0;}
+.dpb .hospital-subtitle{font-size:20.5px;color:#555;font-weight:600;letter-spacing:0;}
 
 .dpb .doctor-entry,.dpb .doctor-row,.dpb .doctor-name,.dpb .doctor-quals,.dpb .doctor-specialty,.dpb .doctor-workplace,.dpb .doctor-time-slots,.dpb .doctor-row-name,.dpb .doctor-row-specialty{text-align:left !important;}
 

@@ -440,6 +440,38 @@ export function EmergencyQuickStrip() {
           .hss-dots {
             display: flex;
           }
+          .hss-surgery-glass {
+            padding: 12px 12px;
+            gap: 9px;
+          }
+          .hss-surgery-head {
+            font-size: 13px;
+            white-space: normal;
+          }
+          .hss-surgery-pills {
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+            min-width: 0;
+            width: 100%;
+            padding-bottom: 2px;
+          }
+          .hss-surgery-pills::-webkit-scrollbar {
+            display: none;
+          }
+          .hss-surgery-pill {
+            flex-shrink: 0;
+            white-space: nowrap;
+            font-size: 12.5px;
+            padding: 6px 12px;
+          }
+          .hss-surgery-cta {
+            width: 100%;
+            justify-content: center;
+            padding: 9px 14px;
+            font-size: 13.5px;
+          }
         }
         @media (max-width: 520px) {
           .hss-modal-grid { grid-template-columns: 1fr; }

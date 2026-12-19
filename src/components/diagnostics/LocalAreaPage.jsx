@@ -168,7 +168,7 @@ export default function LocalAreaPage() {
             <nav className="sg-breadcrumb" aria-label="Breadcrumb">
               <Link to="/">হোম</Link>
               <ChevronRight size={14} />
-              <span>চট্টগ্রাম সেবা এলাকা</span>
+              <span>নিকটবর্তী যাতায়াত গাইড</span>
               <ChevronRight size={14} />
               <span>{area.nameBn}</span>
             </nav>
@@ -352,9 +352,12 @@ export default function LocalAreaPage() {
         <section className="sg-section">
           <div className="af-wrap">
             <div className="sg-card">
-              <h2 style={{ fontSize: 18.5, color: '#12366A', marginBottom: 12 }}>
-                চট্টগ্রামের অন্যান্য এলাকার সেবা তথ্য
+              <h2 style={{ fontSize: 18.5, color: '#12366A', marginBottom: 6 }}>
+                নিকটবর্তী অন্যান্য এলাকা থেকে যাতায়াত গাইড
               </h2>
+              <p style={{ fontSize: 14, color: '#475569', marginBottom: 14 }}>
+                আমাদের হাসপাতাল সমগ্র চট্টগ্রামসহ সারা বাংলাদেশের সকল রোগীর জন্য দিন-রাত ২৪ ঘণ্টা উন্মুক্ত।
+              </p>
               <div className="sg-chip-grid">
                 {CHATTOGRAM_LOCAL_AREAS.map((other) => (
                   <Link

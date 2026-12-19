@@ -323,8 +323,8 @@ const ALL_DOCTORS_CSS = `
 }
 .ad-doctor-chamber-label{
   display:flex;align-items:center;gap:5px;
-  font-size:11.5px;font-weight:700;color:#64748b;
-  text-transform:uppercase;letter-spacing:0.4px;
+  font-size:12px;font-weight:700;color:#64748b;
+  letter-spacing:0;
 }
 .ad-doctor-chamber-days{
   display:flex;flex-wrap:wrap;gap:5px;
@@ -350,6 +350,9 @@ const ALL_DOCTORS_CSS = `
   gap:8px;padding:14px 18px 18px;
   border-top:1px solid #f1f5f9;
   margin-top:auto;
+}
+.ad-doctor-card-actions .ad-btn-primary{
+  grid-column:1 / -1;
 }
 
 /* ===== Buttons ===== */
