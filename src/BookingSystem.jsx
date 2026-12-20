@@ -1280,6 +1280,21 @@ export default function BookingSystem({
 
   const allowedDaysText = doctorAllowedDays.join(', ');
 
+  // ✅ 3-Step Live Visual Progress Indicator State
+  const step1Done = Boolean(selectedDate);
+  const step2Done = Boolean(
+    formData.nameEn?.trim() &&
+    formData.age?.trim() &&
+    String(formData.mobile || '').replace(/\D/g, '').length >= 10
+  );
+  const step3Done = Boolean((isDirectBooking && selectedDoctor) || formData.doctorId);
+  const currentStep = !step1Done ? 1 : !step2Done ? 2 : !step3Done ? 3 : 4;
+
+  const scrollToStep = (id) => {
+    const el = document.getElementById(id);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
+
   // ==================================================
   // ✅ Render
   // ==================================================
@@ -1315,6 +1330,114 @@ export default function BookingSystem({
 
         <form onSubmit={handleSubmit}>
           <h2 className="booking-title">রোগীর ডাক্তার বুকিং ফর্ম</h2>
+
+          {/* ✅ 3-Step Interactive Progress Stepper */}
+          <div
+            role="navigation"
+            aria-label="বুকিং ধাপসমূহ"
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+              gap: 8,
+              padding: '12px 12px',
+              marginBottom: 22,
+              borderRadius: 16,
+              background: 'rgba(248, 250, 252, 0.92)',
+              border: '1px solid #E2E8F0',
+              boxShadow: '0 6px 20px -12px rgba(15, 23, 42, 0.1)',
+            }}
+          >
+            {[
+              { num: 1, bn: '১', label: 'তারিখ নির্বাচন', done: step1Done, targetId: 'bk-step-date' },
+              { num: 2, bn: '২', label: 'রোগীর তথ্য', done: step2Done, targetId: 'bk-step-patient' },
+              {
+                num: 3,
+                bn: '৩',
+                label: isDirectBooking ? 'সময় ও কনফার্ম' : 'ডাক্তার নির্বাচন',
+                done: step3Done,
+                targetId: isDirectBooking ? 'bk-step-date' : 'bk-step-doctor',
+              },
+            ].map((st) => {
+              const isActive = currentStep === st.num;
+              return (
+                <button
+                  key={st.num}
+                  type="button"
+                  onClick={() => scrollToStep(st.targetId)}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 8,
+                    padding: '9px 10px',
+                    borderRadius: 12,
+                    border: isActive
+                      ? '1.5px solid #0D7C73'
+                      : st.done
+                      ? '1px solid #A7F3D0'
+                      : '1px solid #E2E8F0',
+                    background: isActive
+                      ? '#ECFDF5'
+                      : st.done
+                      ? '#FFFFFF'
+                      : '#FFFFFF',
+                    cursor: 'pointer',
+                    textAlign: 'left',
+                    fontFamily: 'inherit',
+                    transition: 'all 0.2s ease',
+                  }}
+                >
+                  <span
+                    style={{
+                      width: 26,
+                      height: 26,
+                      borderRadius: '50%',
+                      flexShrink: 0,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      fontSize: 12.5,
+                      fontWeight: 800,
+                      background: st.done
+                        ? '#0D7C73'
+                        : isActive
+                        ? '#12366A'
+                        : '#E2E8F0',
+                      color: st.done || isActive ? '#FFFFFF' : '#64748B',
+                    }}
+                  >
+                    {st.done ? '✓' : st.bn}
+                  </span>
+                  <span style={{ minWidth: 0 }}>
+                    <span
+                      style={{
+                        display: 'block',
+                        fontSize: 11,
+                        fontWeight: 700,
+                        color: st.done ? '#0D7C73' : isActive ? '#12366A' : '#94A3B8',
+                        lineHeight: 1.15,
+                      }}
+                    >
+                      ধাপ {st.bn}
+                    </span>
+                    <span
+                      style={{
+                        display: 'block',
+                        fontSize: 12.5,
+                        fontWeight: 700,
+                        color: '#0F172A',
+                        whiteSpace: 'nowrap',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        marginTop: 1,
+                      }}
+                    >
+                      {st.label}
+                    </span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
 
           {/* ✅ Chamber OFF alert (direct booking) */}
           {selectedDoctor && offDoctorIds.has(selectedDoctor.id) && (
@@ -1545,7 +1668,7 @@ export default function BookingSystem({
           )}
 
           {/* ==================== DATE SELECTION ==================== */}
-          <div className="form-section">
+          <div className="form-section" id="bk-step-date">
             <div className="section-title">
               <CalendarDays size={18} /> বুকিং তারিখ নির্বাচন
             </div>
@@ -1562,7 +1685,7 @@ export default function BookingSystem({
           </div>
 
           {/* ==================== PATIENT INFO ==================== */}
-          <div className="form-section">
+          <div className="form-section" id="bk-step-patient">
             <div className="section-title">
               <User size={18} /> রোগীর তথ্য <span className="required-asterisk">*</span>
             </div>
@@ -1750,7 +1873,7 @@ export default function BookingSystem({
 
           {/* ==================== DOCTOR SELECTION ==================== */}
           {!isDirectBooking && (
-            <div className="form-section">
+            <div className="form-section" id="bk-step-doctor">
               <div className="section-title">
                 <Stethoscope size={18} /> অ্যাপয়েন্টমেন্ট ডাক্তার নির্বাচন{' '}
                 <span className="required-asterisk">*</span>

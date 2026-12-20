@@ -11,9 +11,10 @@ import { useNavigate, Link } from 'react-router-dom';
 import {
   CalendarPlus, CalendarCheck, Users, LayoutDashboard, Settings,
   Shield, LogIn, LogOut, Menu, X, Stethoscope, Ticket,
-  ClipboardList, ChevronDown, Ban, FlaskConical, Gift, PhoneCall, FileText, BookOpen, Siren, ShieldCheck, Baby, Clock, MapPin,
+  ClipboardList, ChevronDown, Ban, FlaskConical, Gift, PhoneCall, FileText, BookOpen, Siren, ShieldCheck, Baby, Clock, MapPin, ArrowRight,
 } from 'lucide-react';
 import NotificationBell from '../components/NotificationBell';
+import { ServiceIcon } from '../components/diagnostics/DiagnosticLayout';
 import { DIAGNOSTIC_SERVICES } from '../data/diagnosticsData';
 import '../components/diagnostics/diagnostics.css';
 
@@ -171,165 +172,100 @@ export default function Header({
             </button>
 
             {diagMenuOpen && (
-              <div
-                style={{
-                  position: 'absolute',
-                  top: 'calc(100% + 14px)',
-                  left: '50%',
-                  transform: 'translateX(-50%)',
-                  width: 'min(740px, calc(100vw - 32px))',
-                  background: 'rgba(255, 255, 255, 0.92)',
-                  backdropFilter: 'blur(22px) saturate(185%)',
-                  WebkitBackdropFilter: 'blur(22px) saturate(185%)',
-                  border: '1px solid rgba(226, 232, 240, 0.88)',
-                  borderRadius: 20,
-                  boxShadow: '0 24px 56px -16px rgba(15, 23, 42, 0.22), inset 0 1px 0 #ffffff',
-                  padding: 20,
-                  zIndex: 999,
-                  textAlign: 'left',
-                }}
-              >
-                <div
-                  style={{
-                    display: 'grid',
-                    gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
-                    gap: 8,
-                  }}
-                >
+              <div className="af-mega" style={{ zIndex: 999, textAlign: 'left' }}>
+                <div className="af-mega-grid">
                   {DIAGNOSTIC_SERVICES.map((svc) => (
                     <Link
                       key={svc.slug}
                       to={`/diagnostics/${svc.slug}`}
                       onClick={() => setDiagMenuOpen(false)}
-                      className="nav-dropdown-item"
-                      style={{
-                        display: 'block',
-                        padding: '9px 11px',
-                        borderRadius: 11,
-                      }}
+                      className="af-mega-item"
                     >
-                      <div style={{ fontSize: 13.5, fontWeight: 700, color: '#0f172a', lineHeight: 1.25 }}>
-                        {svc.nameEn}
+                      <div
+                        className="af-mega-icon"
+                        style={{ background: `${svc.color}15`, color: svc.color }}
+                      >
+                        <ServiceIcon name={svc.icon} size={17} color={svc.color} />
                       </div>
-                      <div style={{ fontSize: 12, color: '#64748b', marginTop: 2, fontWeight: 500 }}>
-                        {svc.nameBn}
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ fontSize: 13.5, fontWeight: 700, color: '#0f172a', lineHeight: 1.2 }}>
+                          {svc.nameEn}
+                        </div>
+                        <div style={{ fontSize: 12, color: '#64748b', marginTop: 2 }}>
+                          {svc.nameBn}
+                        </div>
                       </div>
                     </Link>
                   ))}
                 </div>
 
-                <div
-                  style={{
-                    marginTop: 14,
-                    paddingTop: 12,
-                    borderTop: '1px solid #e2e8f0',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    flexWrap: 'wrap',
-                    gap: 14,
-                  }}
-                >
-                  <div style={{ display: 'flex', gap: 18, flexWrap: 'wrap' }}>
+                {/* Unified Mega-Menu Quick Highlight Card (100% matching DiagnosticLayout) */}
+                <div className="af-mega-side">
+                  <div>
+                    <span
+                      style={{
+                        display: 'inline-block',
+                        fontSize: 11.5,
+                        fontWeight: 700,
+                        color: '#0f766e',
+                        background: '#ffffff',
+                        padding: '3px 10px',
+                        borderRadius: 999,
+                        marginBottom: 10,
+                      }}
+                    >
+                      দ্রুত সেবা
+                    </span>
+                    <div style={{ fontSize: 16, fontWeight: 700, color: '#0f172a', lineHeight: 1.35, marginBottom: 8 }}>
+                      রুটিন রিপোর্ট একই দিনে রাত ৮টায়
+                    </div>
+                    <p style={{ fontSize: 13, color: '#475569', lineHeight: 1.6, margin: 0 }}>
+                      বাসা থেকে স্যাম্পল কালেকশন অথবা ৬৫+ পরীক্ষার পূর্ণাঙ্গ তালিকা এক ক্লিকে দেখুন।
+                    </p>
+                  </div>
+
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                     <Link
                       to="/diagnostics"
+                      className="af-btn-primary"
                       onClick={() => setDiagMenuOpen(false)}
-                      style={{ fontSize: 14, fontWeight: 700, color: '#0d9488', textDecoration: 'none' }}
+                      style={{ width: '100%', padding: '9px 12px', fontSize: 13.5 }}
                     >
-                      সকল সেবা →
+                      সকল ১৪টি সেবা <ArrowRight size={14} />
                     </Link>
                     <Link
                       to="/tests"
+                      className="af-btn-outline"
                       onClick={() => setDiagMenuOpen(false)}
-                      style={{ fontSize: 14, fontWeight: 700, color: '#1c5fa8', textDecoration: 'none' }}
+                      style={{ width: '100%', padding: '8px 12px', fontSize: 13.5 }}
                     >
-                      পরীক্ষার তালিকা →
+                      ৬৫+ পরীক্ষার তালিকা
                     </Link>
-                    <Link
-                      to="/reports"
-                      onClick={() => setDiagMenuOpen(false)}
-                      style={{ fontSize: 14, fontWeight: 700, color: '#0f766e', textDecoration: 'none' }}
-                    >
-                      অনলাইন রিপোর্ট →
+                    <Link to="/packages" onClick={() => setDiagMenuOpen(false)} style={{ textAlign: 'center', fontSize: 13, fontWeight: 700, color: '#0d9488', textDecoration: 'none', paddingTop: 4 }}>
+                      হেলথ চেকআপ প্যাকেজ →
                     </Link>
-                    <Link
-                      to="/surgery"
-                      onClick={() => setDiagMenuOpen(false)}
-                      style={{ fontSize: 14, fontWeight: 700, color: '#0D7C73', textDecoration: 'none' }}
-                    >
-                      অপারেশন ও সার্জারি →
+                    <Link to="/home-sample-collection" onClick={() => setDiagMenuOpen(false)} style={{ textAlign: 'center', fontSize: 13, fontWeight: 700, color: '#0D7C73', textDecoration: 'none' }}>
+                      বাসা থেকে হোম স্যাম্পল →
                     </Link>
-                    <Link
-                      to="/physiotherapy-hijama"
-                      onClick={() => setDiagMenuOpen(false)}
-                      style={{ fontSize: 14, fontWeight: 700, color: '#0F766E', textDecoration: 'none' }}
-                    >
+                    <Link to="/surgery" onClick={() => setDiagMenuOpen(false)} style={{ textAlign: 'center', fontSize: 13, fontWeight: 700, color: '#12366A', textDecoration: 'none' }}>
+                      অপারেশন ও সার্জারি (OT) →
+                    </Link>
+                    <Link to="/physiotherapy-hijama" onClick={() => setDiagMenuOpen(false)} style={{ textAlign: 'center', fontSize: 13, fontWeight: 700, color: '#0D7C73', textDecoration: 'none' }}>
                       ফিজিওথেরাপি ও হিজামা →
                     </Link>
-                    <Link
-                      to="/pharmacy"
-                      onClick={() => setDiagMenuOpen(false)}
-                      style={{ fontSize: 14, fontWeight: 700, color: '#DC2626', textDecoration: 'none' }}
-                    >
+                    <Link to="/pharmacy" onClick={() => setDiagMenuOpen(false)} style={{ textAlign: 'center', fontSize: 13, fontWeight: 700, color: '#DC2626', textDecoration: 'none' }}>
                       ২৪/৭ ফার্মেসি →
                     </Link>
-                    <Link
-                      to="/reviews"
-                      onClick={() => setDiagMenuOpen(false)}
-                      style={{ fontSize: 14, fontWeight: 700, color: '#B45309', textDecoration: 'none' }}
-                    >
-                      রোগীদের রিভিউ →
+                    <Link to="/reviews" onClick={() => setDiagMenuOpen(false)} style={{ textAlign: 'center', fontSize: 13, fontWeight: 700, color: '#B45309', textDecoration: 'none' }}>
+                      রোগীদের রিভিউ গ্যালারি →
                     </Link>
-                    <Link
-                      to="/home-sample-collection"
-                      onClick={() => setDiagMenuOpen(false)}
-                      style={{ fontSize: 14, fontWeight: 700, color: '#0D7C73', textDecoration: 'none' }}
-                    >
-                      হোম স্যাম্পল →
-                    </Link>
-                    <Link
-                      to="/symptoms"
-                      onClick={() => setDiagMenuOpen(false)}
-                      style={{ fontSize: 14, fontWeight: 700, color: '#12366A', textDecoration: 'none' }}
-                    >
+                    <Link to="/symptoms" onClick={() => setDiagMenuOpen(false)} style={{ textAlign: 'center', fontSize: 13, fontWeight: 700, color: '#12366A', textDecoration: 'none' }}>
                       রোগ ও লক্ষণ গাইড →
                     </Link>
-                    <Link
-                      to="/health-tools#labchecker"
-                      onClick={() => setDiagMenuOpen(false)}
-                      style={{ fontSize: 14, fontWeight: 700, color: '#b8256e', textDecoration: 'none' }}
-                    >
-                      রিপোর্ট ভ্যালু চেকার →
-                    </Link>
-                    <Link
-                      to="/blog"
-                      onClick={() => setDiagMenuOpen(false)}
-                      style={{ fontSize: 14, fontWeight: 700, color: '#b45309', textDecoration: 'none' }}
-                    >
-                      হেলথ টিপস ও ক্যাম্প →
-                    </Link>
-                    <Link
-                      to="/health-tools"
-                      onClick={() => setDiagMenuOpen(false)}
-                      style={{ fontSize: 14, fontWeight: 700, color: '#a21c66', textDecoration: 'none' }}
-                    >
-                      হেলথ ক্যালকুলেটর →
-                    </Link>
-                    <Link
-                      to="/services"
-                      onClick={() => setDiagMenuOpen(false)}
-                      style={{ fontSize: 14, fontWeight: 700, color: '#dc2626', textDecoration: 'none' }}
-                    >
-                      ২৪/৭ জরুরি, NICU ও মাতৃসেবা →
+                    <Link to="/health-tools" onClick={() => setDiagMenuOpen(false)} style={{ textAlign: 'center', fontSize: 13, fontWeight: 700, color: '#b8256e', textDecoration: 'none' }}>
+                      হেলথ ক্যালকুলেটর ও রিপোর্ট চেকার →
                     </Link>
                   </div>
-                  <Link
-                    to="/packages"
-                    onClick={() => setDiagMenuOpen(false)}
-                    style={{ fontSize: 13.5, fontWeight: 700, color: '#0f766e', textDecoration: 'none' }}
-                  >
-                    হেলথ চেকআপ প্যাকেজ →
-                  </Link>
                 </div>
               </div>
             )}

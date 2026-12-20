@@ -42,6 +42,7 @@ import { DIAGNOSTIC_SERVICES } from '../../data/diagnosticsData';
 import { CHATTOGRAM_LOCAL_AREAS } from '../../data/seoGrowthData';
 import { useAuth } from '../../context/AuthContext';
 import FullMenuSheet from '../shared/FullMenuSheet';
+import NotificationBell from '../NotificationBell';
 import {
   submitDiagnosticBooking,
   getDiagnosticSettings,
@@ -801,7 +802,7 @@ export default function DiagnosticLayout({ children, hideMobileBottomNav = false
       <header className="af-header no-print" data-html2canvas-ignore="true">
         <div className="af-header-inner">
           <Link to="/" className="af-brand">
-            <img src="/pwa-192x192.png" alt="আল-আফিয়াহ হসপিটাল" />
+            <img src="/logo-88.webp" alt="আল-আফিয়াহ হসপিটাল" width="42" height="42" decoding="async" />
             <div style={{ minWidth: 0 }}>
               <div className="af-brand-name">আল-আফিয়াহ হসপিটাল</div>
               <div className="af-brand-sub">অ্যান্ড ডায়াগনস্টিক সেন্টার</div>
@@ -1104,6 +1105,12 @@ export default function DiagnosticLayout({ children, hideMobileBottomNav = false
             <a href="tel:01886776512" className="af-mobile-call-pill" aria-label="হটলাইন কল করুন">
               <PhoneCall size={14} /> কল করুন
             </a>
+
+            {!isGuest && (
+              <div style={{ display: 'inline-flex', alignItems: 'center' }}>
+                <NotificationBell />
+              </div>
+            )}
           </div>
         </div>
       </header>

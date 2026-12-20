@@ -5,6 +5,7 @@ import AnalyticsTracker from './components/AnalyticsTracker';
 const ChatbotWidget = lazy(() => import('./components/ChatbotWidget'));
 const PWAInstallBanner = lazy(() => import('./components/PWAInstallBanner'));
 import DoctorPanelBuilder from './doctor-panel-builder';
+import { AppShellSkeleton } from './components/ui/SkeletonScreens';
 const NotFoundPage = lazy(() => import('./components/NotFoundPage'));
 const CheckIn = lazy(() => import('./components/CheckIn'));
 const BookingSuccess = lazy(() => import('./components/BookingSuccess'));
@@ -36,15 +37,7 @@ const SymptomGuidePage = lazy(() => import('./components/diagnostics/SymptomGuid
 const HomeSamplePage = lazy(() => import('./components/diagnostics/HomeSamplePage'));
 const PublicCampaignForm = lazy(() => import('./components/PublicCampaignForm'));
 
-const Loader = () => (
-  <div style={{
-    display: 'flex', justifyContent: 'center', alignItems: 'center',
-    height: '100vh', fontSize: '18px', color: '#64748b',
-    fontFamily: "'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif",
-  }}>
-    <span>লোড হচ্ছে...</span>
-  </div>
-);
+const Loader = () => <AppShellSkeleton />;
 
 function App() {
   const [deferredReady, setDeferredReady] = useState(false);

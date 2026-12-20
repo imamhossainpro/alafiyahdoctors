@@ -8,102 +8,95 @@ import { Skeleton } from './Skeleton';
 export function AppShellSkeleton() {
   return (
     <div
+      aria-label="লোড হচ্ছে..."
       style={{
         minHeight: '100vh',
-        background: '#f4f6fa',
+        background: '#F3F7F9',
         fontFamily: "'Hind Siliguri', 'Noto Sans Bengali', Arial, sans-serif",
       }}
     >
-      {/* Topbar */}
+      {/* Medical Teal Utility Ribbon */}
+      <div style={{ height: 34, background: '#0D7C73', opacity: 0.92 }} />
+
+      {/* Apple Glass Sticky Header Skeleton */}
       <div
         style={{
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          background: '#fff',
-          borderBottom: '1px solid #e2e6ee',
-          padding: '14px 20px',
-          gap: 20,
+          background: 'rgba(255, 255, 255, 0.88)',
+          borderBottom: '1px solid #E2E8F0',
+          padding: '12px 24px',
+          gap: 16,
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <Skeleton width={24} height={24} circle />
-          <Skeleton width={140} height={18} />
+          <Skeleton width={40} height={40} circle />
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+            <Skeleton width={135} height={15} />
+            <Skeleton width={95} height={10} />
+          </div>
         </div>
-        <div style={{ display: 'flex', gap: 10 }}>
-          <Skeleton width={140} height={36} style={{ borderRadius: 10 }} />
-          <Skeleton width={100} height={36} style={{ borderRadius: 10 }} />
-          <Skeleton width={90} height={36} style={{ borderRadius: 10 }} />
-          <Skeleton width={90} height={36} style={{ borderRadius: 10 }} />
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <Skeleton width={76} height={32} style={{ borderRadius: 999 }} />
+          <Skeleton width={88} height={32} style={{ borderRadius: 999 }} />
+          <Skeleton width={104} height={32} style={{ borderRadius: 999 }} />
+          <Skeleton width={90} height={34} style={{ borderRadius: 999 }} />
         </div>
       </div>
 
-      {/* Panel switcher */}
-      <div
-        style={{
-          display: 'flex',
-          gap: 8,
-          padding: '10px 20px',
-          background: '#fff',
-          borderBottom: '1px solid #e2e6ee',
-        }}
-      >
-        {[80, 90, 85, 100, 75].map((w, i) => (
-          <Skeleton key={i} width={w} height={28} style={{ borderRadius: 20 }} />
-        ))}
-      </div>
-
-      {/* Content area */}
-      <div style={{ maxWidth: 880, margin: '0 auto', padding: 20, display: 'flex', flexDirection: 'column', gap: 18 }}>
-        {/* Section 1 */}
+      {/* Main Shimmer Content Area */}
+      <div style={{ maxWidth: 1120, margin: '0 auto', padding: '28px 20px', display: 'flex', flexDirection: 'column', gap: 20 }}>
+        {/* Hero Shimmer Card */}
         <div
           style={{
-            background: '#fff',
-            border: '1px solid #e2e6ee',
-            borderRadius: 14,
-            padding: '18px 20px',
+            background: '#FFFFFF',
+            border: '1px solid #E2E8F0',
+            borderRadius: 22,
+            padding: '26px 24px',
+            boxShadow: '0 8px 26px -14px rgba(15, 23, 42, 0.08)',
           }}
         >
-          <Skeleton width={180} height={18} style={{ marginBottom: 10 }} />
-          <Skeleton width="70%" height={12} style={{ marginBottom: 14 }} />
-          <Skeleton width="100%" height={38} style={{ borderRadius: 9 }} />
+          <Skeleton width={160} height={24} style={{ borderRadius: 999, marginBottom: 14 }} />
+          <Skeleton width="58%" height={30} style={{ marginBottom: 12 }} />
+          <Skeleton width="78%" height={15} style={{ marginBottom: 20 }} />
+          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+            <Skeleton width={160} height={42} style={{ borderRadius: 999 }} />
+            <Skeleton width={140} height={42} style={{ borderRadius: 999 }} />
+          </div>
         </div>
 
-        {/* Section 2 - Dept cards */}
+        {/* 3-Column Bento Shimmer Cards */}
         <div
           style={{
-            background: '#fff',
-            border: '1px solid #e2e6ee',
-            borderRadius: 14,
-            padding: '18px 20px',
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+            gap: 18,
           }}
         >
-          <Skeleton width={220} height={18} style={{ marginBottom: 16 }} />
           {[0, 1, 2].map((i) => (
             <div
               key={i}
               style={{
-                border: '1px solid #e2e6ee',
-                borderLeft: '5px solid #dde4ec',
-                borderRadius: 12,
-                padding: 14,
-                marginBottom: 14,
+                background: '#FFFFFF',
+                border: '1px solid #E2E8F0',
+                borderRadius: 18,
+                padding: 20,
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 12,
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
-                <Skeleton width={32} height={32} style={{ borderRadius: 8 }} />
-                <Skeleton width={140} height={16} />
-                <Skeleton width={70} height={22} style={{ borderRadius: 20 }} />
-              </div>
-              {[0, 1].map((j) => (
-                <div key={j} style={{ display: 'flex', gap: 12, marginBottom: 10, alignItems: 'center' }}>
-                  <Skeleton width={18} height={18} style={{ borderRadius: 4 }} />
-                  <div style={{ flex: 1 }}>
-                    <Skeleton width="40%" height={14} style={{ marginBottom: 6 }} />
-                    <Skeleton width="25%" height={20} style={{ borderRadius: 20 }} />
-                  </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                <Skeleton width={46} height={46} style={{ borderRadius: 14 }} />
+                <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  <Skeleton width="72%" height={16} />
+                  <Skeleton width="48%" height={12} />
                 </div>
-              ))}
+              </div>
+              <Skeleton width="100%" height={12} />
+              <Skeleton width="84%" height={12} />
+              <Skeleton width="100%" height={38} style={{ borderRadius: 12, marginTop: 4 }} />
             </div>
           ))}
         </div>
