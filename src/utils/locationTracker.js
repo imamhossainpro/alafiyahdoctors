@@ -72,6 +72,230 @@ const isSamePlace = (a, b) => {
   return Boolean(na && nb && na === nb);
 };
 
+// Generic city/metro labels that Nominatim returns in `county` / `city_district`
+// which must NEVER be used as a Thana name (e.g. "চট্টগ্রাম শহর").
+const isGenericCityLabel = (s = '') => {
+  const val = String(s || '').trim();
+  if (!val) return true;
+  return /(শহর|মহানগর|সিটি কর্পোরেশন|সিটি|metropolitan|city corporation|\bcity\b|sadar metro)/i.test(
+    val
+  );
+};
+
+// Comprehensive Chattogram Metropolitan (16 CMP Thanas) + Chattogram Upazilas area-to-thana resolver
+const CHATTOGRAM_THANA_RULES = [
+  {
+    thana: 'বাকলিয়া থানা',
+    lat: 22.3498,
+    lng: 91.8515,
+    keywords: [
+      'বাকলিয়া', 'বাকালিয়া', 'বাকলীয়া', 'bakalia', 'bakolia',
+      'কল্পলোক', 'kalpalok', 'কালামিয়া বাজার', 'kalamia', 'সৈয়দ শাহ', 'syed shah',
+      'রাজাখালী', 'rajakhali', 'চাক্তাই', 'chaktai', 'খাতুনগঞ্জ', 'khatunganj',
+      'রাহাত্তারপুল', 'rahattarpul', 'বউ বাজার', 'মিয়ার বাপের মসজিদ', 'জানে আলম দোভাষ',
+      'বাকলিয়া এক্সেস', 'bakalia access', 'বলিরহাট', 'bolirhat', 'দক্ষিণ বাকলিয়া', 'পূর্ব বাকলিয়া', 'পশ্চিম বাকলিয়া',
+    ],
+  },
+  {
+    thana: 'চকবাজার থানা',
+    lat: 22.3578,
+    lng: 91.8382,
+    keywords: [
+      'চকবাজার', 'chawkbazar', 'chakbazar', 'কাতালগঞ্জ', 'katalganj',
+      'চন্দনপুরা', 'chandanpura', 'কাপাসগোলা', 'kapasgola', 'মসজিদ গলি',
+      'দেবপাহাড়', 'debpahar', 'চট্টগ্রাম কলেজ', 'chittagong college', 'মেহেদীবাগ', 'mehedibag',
+      'গনি বেকারি', 'gani bakery', 'জয়নগর', 'joynagar', 'বালি আর্কেড',
+    ],
+  },
+  {
+    thana: 'চান্দগাঁও থানা',
+    lat: 22.3745,
+    lng: 91.8622,
+    keywords: [
+      'চান্দগাঁও', 'chandgaon', 'বহদ্দারহাট', 'bahaddarhat', 'কালুরঘাট', 'kalurghat',
+      'মোহরা', 'mohra', 'সিএন্ডবি', 'c&b', 'কাপ্তাই রাস্তার মাথা', 'kaptai',
+      'ফরিদারপাড়া', 'faridarpara', 'মৌলভী পুকুর', 'আবাসিক', 'চান্দগাঁও আবাসিক',
+      'শমসেরপাড়া', 'হাজীরপুল', 'এক কিলোমিটার',
+    ],
+  },
+  {
+    thana: 'পাঁচলাইশ থানা',
+    lat: 22.3652,
+    lng: 91.8335,
+    keywords: [
+      'পাঁচলাইশ', 'panchlaish', 'মুরাদপুর', 'muradpur', 'শুলকবহর', 'sholokbahar',
+      'ষোলশহর', 'sholoshahar', '২নং গেট', '২ নং গেট', '2 no gate', 'প্রবর্তক', 'probortok',
+      'মেডিকেল', 'চমেক', 'cmc', 'হামজারবাগ', 'hamzarbag', 'বিবিরহাট', 'bibirhat',
+      'আতুরার ডিপো', 'aturar depo', 'ওআর নিজাম', 'o.r. nizam', 'সুগন্ধা', 'sugandha',
+    ],
+  },
+  {
+    thana: 'কোতোয়ালী থানা',
+    lat: 22.3385,
+    lng: 91.8358,
+    keywords: [
+      'কোতোয়ালী', 'কোতোয়ালি', 'kotwali', 'আন্দরকিল্লা', 'anderkilla',
+      'জামালখান', 'jamalkhan', 'কাজীর দেউড়ি', 'kazir dewri', 'নিউ মার্কেট', 'new market',
+      'রিয়াজউদ্দিন বাজার', 'reazuddin', 'চেরাগী পাহাড়', 'cheragi', 'লালদীঘি', 'laldighi',
+      'এনায়েত বাজার', 'enayet bazar', 'পাথরঘাটা', 'patharghata', 'ফিরিঙ্গি বাজার', 'firingi bazar',
+      'আলকরণ', 'alkaran', 'নন্দনকানন', 'nandankanon', 'স্টেশন রোড', 'আসকারদীঘি', 'বক্সিরহাট',
+    ],
+  },
+  {
+    thana: 'খুলশী থানা',
+    lat: 22.3622,
+    lng: 91.8128,
+    keywords: [
+      'খুলশী', 'khulshi', 'জিইসি', 'gec', 'লালখান বাজার', 'lalkhan bazar',
+      'নাসিরাবাদ', 'nasirabad', 'ওয়াসা', 'wasa', 'দামপাড়া', 'dampara',
+      'জাকির হোসেন রোড', 'zakir hossain', 'গরীবুল্লাহ শাহ', 'ফয়\'স লেক', 'foys lake',
+      'সানমার', 'sanmar', 'আমবাগান', 'ambagan', 'ঝাউতলা', 'jhautala',
+    ],
+  },
+  {
+    thana: 'বায়েজিদ বোস্তামী থানা',
+    lat: 22.3932,
+    lng: 91.8225,
+    keywords: [
+      'বায়েজিদ', 'bayezid', 'অক্সিজেন', 'oxygen', 'বালুছড়া', 'baluchara',
+      'শেরশাহ', 'shershah', 'রৌফাবাদ', 'roufabad', 'কুলগাঁও', 'kulgaon',
+      'জালালাবাদ', 'jalalabad', 'নয়াহাট', 'টেক্সটাইল', 'পলিটেকনিক', 'অন্নপূর্ণা',
+    ],
+  },
+  {
+    thana: 'ডবলমুরিং থানা',
+    lat: 22.3292,
+    lng: 91.8125,
+    keywords: [
+      'ডবলমুরিং', 'double mooring', 'আগ্রাবাদ', 'agrabad', 'দেওয়ানহাট', 'dewanhut', 'dewanhat',
+      'চৌমুহনী', 'chowmuhani', 'বাদামতলী', 'badamtoli', 'পাঠানটুলী', 'pathantuli',
+      'মনসুরাবাদ', 'mansurabad', 'মিস্ত্রিপাড়া', 'বেপারীপাড়া', 'কদমতলী', 'kadamtali',
+    ],
+  },
+  {
+    thana: 'হালিশহর থানা',
+    lat: 22.3375,
+    lng: 91.7875,
+    keywords: [
+      'হালিশহর', 'halishahar', 'বড়পোল', 'boropol', 'নয়াবাজার', 'nayabazar',
+      'ছোটপোল', 'chotopol', 'রামপুর', 'rampur', 'সবুজবাগ', 'শান্তিবাগ',
+      'আর্টিলারি', 'artillery', 'ব্লক', 'হালিশহর হাউজিং', 'আনন্দবাজার',
+    ],
+  },
+  {
+    thana: 'পাহাড়তলী থানা',
+    lat: 22.3628,
+    lng: 91.7872,
+    keywords: [
+      'পাহাড়তলী', 'pahartali', 'একে খান', 'ak khan', 'অলংকার', 'alankar',
+      'সাগরিকা', 'sagarika', 'সরাইপাড়া', 'saraipara', 'নয়হাট', 'পাহাড়তলী বাজার',
+    ],
+  },
+  {
+    thana: 'আকবরশাহ থানা',
+    lat: 22.3792,
+    lng: 91.7845,
+    keywords: [
+      'আকবরশাহ', 'akbarshah', 'কর্নেলহাট', 'colonelhat', 'ফিরোজশাহ', 'firoz shah',
+      'সিটি গেট', 'city gate', 'কৈবল্যধাম', 'বিশ্বকলোনি', 'bishwa colony', 'উত্তর কাট্টলী', 'কাট্টলী', 'kattali',
+    ],
+  },
+  {
+    thana: 'সদরঘাট থানা',
+    lat: 22.3265,
+    lng: 91.8295,
+    keywords: [
+      'সদরঘাট', 'sadarghat', 'মাদারবাড়ি', 'madarbari', 'মাঝিরঘাট', 'majhirghat',
+      'নালাপাড়া', 'nalapara', 'আইস ফ্যাক্টরি', 'পশ্চিম মাদারবাড়ি', 'পূর্ব মাদারবাড়ি',
+    ],
+  },
+  {
+    thana: 'বন্দর থানা',
+    lat: 22.3095,
+    lng: 91.8055,
+    keywords: [
+      'বন্দর', 'bandar', 'নিমতলা', 'nimtala', 'সল্টগোলা', 'saltgola',
+      'গোসাইলডাঙ্গা', 'gosaildanga', 'কাস্টমস', 'customs', 'মাইলের মাথা', 'বারিক বিল্ডিং',
+    ],
+  },
+  {
+    thana: 'ইপিজেড থানা',
+    lat: 22.2888,
+    lng: 91.7878,
+    keywords: [
+      'ইপিজেড', 'epz', 'সিইপিজেড', 'cepz', 'বন্দরটিলা', 'bandartila',
+      'ফ্রিপোর্ট', 'freeport', 'কলসি দিঘীর পাড়', 'ব্যারিস্টার কলেজ', 'নিউ মুরিং',
+    ],
+  },
+  {
+    thana: 'পতেঙ্গা থানা',
+    lat: 22.2535,
+    lng: 91.7975,
+    keywords: [
+      'পতেঙ্গা', 'patenga', 'কাটগড়', 'katgor', 'নেভাল', 'naval',
+      'বিমানবন্দর', 'airport', 'শাহ আমানত বিমানবন্দর', 'স্টিল মিল', 'steel mill',
+      'বিজয়নগর', 'দক্ষিণ পতেঙ্গা', 'উত্তর পতেঙ্গা', 'সিমেন্ট ক্রসিং',
+    ],
+  },
+  {
+    thana: 'কর্ণফুলী থানা',
+    lat: 22.3135,
+    lng: 91.8555,
+    keywords: [
+      'কর্ণফুলী', 'karnaphuli', 'মইজ্জারটেক', 'moijjartek', 'নতুন ব্রিজ', 'notun bridge',
+      'শাহ আমানত সেতু', 'চরপাথরঘাটা', 'charpatharghata', 'শিকলবাহা', 'shikalbaha',
+      'জুলধা', 'juldha', 'বড়উঠান', 'চরলক্ষ্যা', 'খোয়াজনগর', 'কলেজ বাজার',
+    ],
+  },
+  // Chattogram District Upazilas (no metro GPS fallback, keyword-matched)
+  { thana: 'পটিয়া উপজেলা', keywords: ['পটিয়া', 'patiya'] },
+  { thana: 'বোয়ালখালী উপজেলা', keywords: ['বোয়ালখালী', 'boalkhali'] },
+  { thana: 'আনোয়ারা উপজেলা', keywords: ['আনোয়ারা', 'anwara', 'anowara'] },
+  { thana: 'হাটহাজারী উপজেলা', keywords: ['হাটহাজারী', 'hathazari', 'চট্টগ্রাম বিশ্ববিদ্যালয়', 'ফতেয়াবাদ'] },
+  { thana: 'রাউজান উপজেলা', keywords: ['রাউজান', 'raozan'] },
+  { thana: 'রাঙ্গুনিয়া উপজেলা', keywords: ['রাঙ্গুনিয়া', 'rangunia'] },
+  { thana: 'সীতাকুণ্ড উপজেলা', keywords: ['সীতাকুণ্ড', 'sitakunda', 'কুমিরা', 'ভাটিয়ারী', 'ফৌজদারহাট'] },
+  { thana: 'মিরসরাই উপজেলা', keywords: ['মিরসরাই', 'mirsharai', 'mirsarai', 'বারইয়ারহাট'] },
+  { thana: 'ফটিকছড়ি উপজেলা', keywords: ['ফটিকছড়ি', 'fatikchhari', 'নাজিরহাট'] },
+  { thana: 'চন্দনাইশ উপজেলা', keywords: ['চন্দনাইশ', 'chandanaish', 'দোহাজারী'] },
+  { thana: 'সাতকানিয়া উপজেলা', keywords: ['সাতকানিয়া', 'satkania', 'কেরানীহাট'] },
+  { thana: 'লোহাগাড়া উপজেলা', keywords: ['লোহাগাড়া', 'lohagara'] },
+  { thana: 'বাঁশখালী উপজেলা', keywords: ['বাঁশখালী', 'banskhali'] },
+  { thana: 'সন্দ্বীপ উপজেলা', keywords: ['সন্দ্বীপ', 'sandwip'] },
+];
+
+function matchChattogramThanaByText(text = '') {
+  const hay = String(text || '').toLowerCase();
+  if (!hay) return '';
+  for (const rule of CHATTOGRAM_THANA_RULES) {
+    if (rule.keywords.some((kw) => hay.includes(kw.toLowerCase()))) {
+      return rule.thana;
+    }
+  }
+  return '';
+}
+
+function matchNearestCmpThana(lat, lng) {
+  if (typeof lat !== 'number' || typeof lng !== 'number') return '';
+  // Bounding box roughly covering Chattogram Metropolitan area
+  if (lat < 22.21 || lat > 22.45 || lng < 91.74 || lng > 91.92) return '';
+
+  let bestThana = '';
+  let bestDistSq = Infinity;
+  for (const rule of CHATTOGRAM_THANA_RULES) {
+    if (typeof rule.lat !== 'number' || typeof rule.lng !== 'number') continue;
+    const dLat = lat - rule.lat;
+    const dLng = lng - rule.lng;
+    const distSq = dLat * dLat + dLng * dLng;
+    if (distSq < bestDistSq) {
+      bestDistSq = distSq;
+      bestThana = rule.thana;
+    }
+  }
+  // Max ~5.5km (~0.05 deg) radius from a CMP thana centroid
+  return bestDistSq <= 0.0025 ? bestThana : '';
+}
+
 export const formatAreaThanaDistrict = ({ area = '', thana = '', district = '' } = {}) => {
   const result = [];
   [area, thana, district].forEach((raw) => {
@@ -84,7 +308,7 @@ export const formatAreaThanaDistrict = ({ area = '', thana = '', district = '' }
   return result.join(', ');
 };
 
-function extractBangladeshAddressParts(addr = {}, displayName = '') {
+function extractBangladeshAddressParts(addr = {}, displayName = '', lat = null, lng = null) {
   const displayParts = String(displayName || '')
     .split(',')
     .map((p) => p.trim())
@@ -95,40 +319,82 @@ function extractBangladeshAddressParts(addr = {}, displayName = '') {
     addr.state_district ||
     displayParts.find((p) => /জেলা|district/i.test(p)) ||
     (addr.city && !/থানা|thana|উপজেলা|upazila/i.test(addr.city) ? addr.city : '') ||
-    (addr.county && !/থানা|thana|উপজেলা|upazila/i.test(addr.county) ? addr.county : '') ||
+    (addr.county && !/থানা|thana|উপজেলা|upazila/i.test(addr.county) && !isGenericCityLabel(addr.county)
+      ? addr.county
+      : '') ||
     '';
 
   if (!district && addr.state) {
     district = String(addr.state).replace(/\s*(বিভাগ|division)$/i, '').trim();
   }
+  // Normalize "চট্টগ্রাম শহর" / "চট্টগ্রাম সিটি কর্পোরেশন" → "চট্টগ্রাম" if it ended up in district
+  if (/চট্টগ্রাম\s*(শহর|মহানগর|সিটি)/i.test(district)) {
+    district = 'চট্টগ্রাম জেলা';
+  }
 
-  // 2) Thana / Upazila (থানা / উপজেলা)
+  // 2) Thana / Upazila (আসল থানা — কখনো "চট্টগ্রাম শহর" বা জেনেরিক সিটি নাম নয়)
   const thanaCandidates = [
     addr.city_district,
     addr.borough,
     addr.subdistrict,
-    addr.county,
+    addr.suburb,
+    addr.quarter,
     addr.municipality,
     addr.town,
-    addr.suburb,
-  ].filter(Boolean);
+    addr.county,
+  ].filter((c) => c && !isGenericCityLabel(c));
 
+  const combinedText = [
+    addr.neighbourhood,
+    addr.quarter,
+    addr.suburb,
+    addr.road,
+    addr.borough,
+    addr.city_district,
+    addr.town,
+    addr.village,
+    displayName,
+  ]
+    .filter(Boolean)
+    .join(' , ');
+
+  // Priority A: Explicit Thana/Upazila tag from Nominatim (non-generic)
   let thana =
     thanaCandidates.find(
-      (c) => /থানা|thana|উপজেলা|upazila|পৌরসভা|pourashava/i.test(c) && !isSamePlace(c, district)
+      (c) => /থানা|thana|উপজেলা|upazila/i.test(c) && !isSamePlace(c, district)
     ) ||
     displayParts.find(
-      (p) => /থানা|thana|উপজেলা|upazila/i.test(p) && !isSamePlace(p, district)
+      (p) =>
+        /থানা|thana|উপজেলা|upazila/i.test(p) &&
+        !isGenericCityLabel(p) &&
+        !isSamePlace(p, district)
     ) ||
-    [
-      addr.city_district,
-      addr.borough,
-      addr.county,
-      addr.subdistrict,
-      addr.municipality,
-      addr.town,
-    ].find((c) => c && !isSamePlace(c, district)) ||
     '';
+
+  // Priority B: Known Chattogram Thana / Upazila keyword match (Chawkbazar, Bakalia, Chandgaon, Panchlaish, etc.)
+  if (!thana) {
+    thana = matchChattogramThanaByText(combinedText);
+  }
+
+  // Priority C: Non-generic metropolitan suburb / borough / city_district / county
+  if (!thana) {
+    thana =
+      [
+        addr.city_district,
+        addr.borough,
+        addr.subdistrict,
+        addr.suburb,
+        addr.municipality,
+        addr.town,
+        addr.county,
+      ].find((c) => c && !isGenericCityLabel(c) && !isSamePlace(c, district)) || '';
+  }
+
+  // Priority D: If inside Chattogram Metro GPS bounds and still no specific thana, resolve nearest CMP Thana
+  if (!thana || isGenericCityLabel(thana)) {
+    const gpsThana = matchNearestCmpThana(lat, lng);
+    if (gpsThana) thana = gpsThana;
+  }
 
   // 3) Area / Mohalla / Village (এলাকা)
   const areaCandidates = [
@@ -140,7 +406,7 @@ function extractBangladeshAddressParts(addr = {}, displayName = '') {
     addr.residential,
     addr.road,
     addr.town,
-  ].filter(Boolean);
+  ].filter((c) => c && !isGenericCityLabel(c));
 
   let area =
     areaCandidates.find((c) => !isSamePlace(c, thana) && !isSamePlace(c, district)) ||
@@ -149,14 +415,6 @@ function extractBangladeshAddressParts(addr = {}, displayName = '') {
     addr.suburb ||
     addr.village ||
     '';
-
-  // If metropolitan suburb wasn't used as thana yet and thana is still empty
-  if (!thana && addr.suburb && !isSamePlace(addr.suburb, district)) {
-    thana = addr.suburb;
-    if (isSamePlace(area, thana)) {
-      area = addr.neighbourhood || addr.quarter || addr.road || addr.village || area;
-    }
-  }
 
   return {
     area: String(area || '').trim(),
@@ -179,7 +437,9 @@ export const reverseGeocode = async (lat, lng) => {
     const addr = data.address || {};
     const { area, thana, district } = extractBangladeshAddressParts(
       addr,
-      data.display_name || ''
+      data.display_name || '',
+      lat,
+      lng
     );
 
     return {
