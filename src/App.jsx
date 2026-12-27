@@ -30,6 +30,7 @@ const SurgeryPage = lazy(() => import('./components/diagnostics/SurgeryPage'));
 const PhysiotherapyHijamaPage = lazy(() => import('./components/diagnostics/PhysiotherapyHijamaPage'));
 const PharmacyPage = lazy(() => import('./components/diagnostics/PharmacyPage'));
 const PatientReviewsPage = lazy(() => import('./components/diagnostics/PatientReviewsPage'));
+const PregnancyCareApp = lazy(() => import('./components/pregnancy/PregnancyCareApp'));
 const HealthCalculatorsPage = lazy(() => import('./components/diagnostics/HealthCalculatorsPage'));
 const TestDetailPage = lazy(() => import('./components/diagnostics/TestDetailPage'));
 const LocalAreaPage = lazy(() => import('./components/diagnostics/LocalAreaPage'));
@@ -107,6 +108,7 @@ function App() {
           <Route path="/physiotherapy-hijama" element={<PhysiotherapyHijamaPage />} />
           <Route path="/pharmacy" element={<PharmacyPage />} />
           <Route path="/reviews" element={<PatientReviewsPage />} />
+          <Route path="/pregnancy-care" element={<PregnancyCareApp />} />
           <Route path="/health-tools" element={<HealthCalculatorsPage />} />
           <Route path="/camp/:campaignId" element={<PublicCampaignForm mode="general" />} />
           <Route path="/blood-camp/:campaignId" element={<PublicCampaignForm mode="blood" />} />

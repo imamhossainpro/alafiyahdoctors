@@ -1,0 +1,1056 @@
+// src/components/pregnancy/PregnancyCareApp.jsx
+// ==================================================
+// 🤰 Al-Afiyah Pregnancy Care — National-Award-Grade Mobile-First PWA (/pregnancy-care)
+// ==================================================
+import { useState, useEffect, useMemo } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  Baby,
+  Heart,
+  Activity,
+  CalendarCheck,
+  BookOpen,
+  AlertTriangle,
+  PhoneCall,
+  MessageCircle,
+  MapPin,
+  ChevronLeft,
+  ChevronRight,
+  CheckCircle2,
+  RotateCcw,
+  Plus,
+  Sparkles,
+  ShieldCheck,
+  Search,
+  Settings2,
+  FlaskConical,
+  BriefcaseMedical,
+} from 'lucide-react';
+import DiagnosticLayout from '../diagnostics/DiagnosticLayout';
+import {
+  PREGNANCY_WEEKS,
+  CHECKUP_MILESTONES,
+  HOSPITAL_BAG_ITEMS,
+  ISLAMIC_DUAS,
+  ISLAMIC_BABY_NAMES,
+  RED_FLAG_SYMPTOMS,
+} from '../../data/pregnancyCareData';
+import { HOSPITAL_MAPS_DIRECTIONS_URL, HOSPITAL_WHATSAPP_SERVICE } from '../../data/hospitalServicesData';
+import { applyPageSEO } from '../../utils/seoMeta';
+
+const STORAGE_KEY = 'alafiyah_pregnancy_care_v1';
+const BN_DIGITS = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+const MONTHS_BN = [
+  'জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন',
+  'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর',
+];
+
+function toBn(val) {
+  return String(val ?? '').replace(/\d/g, (d) => BN_DIGITS[Number(d)]);
+}
+
+function formatDateBn(dateObj) {
+  if (!dateObj || Number.isNaN(dateObj.getTime())) return '—';
+  return `${toBn(dateObj.getDate())} ${MONTHS_BN[dateObj.getMonth()]}, ${toBn(dateObj.getFullYear())}`;
+}
+
+function loadSavedState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+
+export default function PregnancyCareApp() {
+  const saved = useMemo(() => loadSavedState(), []);
+
+  const [activeTab, setActiveTab] = useState('home');
+  const [motherName, setMotherName] = useState(saved?.motherName || '');
+  const [lmpDate, setLmpDate] = useState(() => {
+    if (saved?.lmpDate) return saved.lmpDate;
+    // Default sample: 20 weeks ago so first-time visitors see a rich live experience immediately
+    const d = new Date();
+    d.setDate(d.getDate() - 140);
+    return d.toISOString().split('T')[0];
+  });
+  const [editingProfile, setEditingProfile] = useState(!saved?.lmpDate);
+  const [browsingWeek, setBrowsingWeek] = useState(null);
+
+  // Trackers state
+  const [kicks, setKicks] = useState(saved?.kicks || 0);
+  const [kickLogs, setKickLogs] = useState(saved?.kickLogs || []);
+  const [vitals, setVitals] = useState(saved?.vitals || []);
+  const [weightInput, setWeightInput] = useState('');
+  const [bpSysInput, setBpSysInput] = useState('');
+  const [bpDiaInput, setBpDiaInput] = useState('');
+  const [dailyChecks, setDailyChecks] = useState(
+    saved?.dailyChecks || { folic: false, iron: false, calcium: false, water: false }
+  );
+  const [bagChecked, setBagChecked] = useState(saved?.bagChecked || {});
+  const [checkedRedFlags, setCheckedRedFlags] = useState({});
+
+  // Islamic Baby Names filter
+  const [nameGender, setNameGender] = useState('all');
+  const [nameSearch, setNameSearch] = useState('');
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    applyPageSEO({
+      title: 'আল-আফিয়াহ প্রেগন্যান্সি কেয়ার | গর্ভবতী মায়েদের বাংলা অ্যাপ ও মাতৃসেবা গাইড',
+      description:
+        'আল-আফিয়াহ প্রেগন্যান্সি কেয়ার — সপ্তাহভিত্তিক শিশুর বৃদ্ধি, সম্ভাব্য ডেলিভারির তারিখ, বেবি কিক কাউন্টার, ইসলামী দুআ ও নাম, চেকআপ রিমাইন্ডার এবং চট্টগ্রামে সম্পূর্ণ পর্দায় ডেলিভারি ও ২৪/৭ NICU।',
+      path: '/pregnancy-care',
+      keywords:
+        'al afiyah pregnancy care, bangla pregnancy app, chattogram parda delivery, গর্ভবতী মায়ের যত্ন, প্রেগন্যান্সি ক্যালকুলেটর বাংলা',
+      jsonLd: [
+        {
+          '@context': 'https://schema.org',
+          '@type': 'WebApplication',
+          name: 'আল-আফিয়াহ প্রেগন্যান্সি কেয়ার',
+          applicationCategory: 'HealthApplication',
+          operatingSystem: 'All',
+          url: 'https://doctors.alafiyahhospital.com/pregnancy-care',
+        },
+      ],
+    });
+  }, []);
+
+  // Persist to localStorage automatically
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({
+          motherName,
+          lmpDate,
+          kicks,
+          kickLogs,
+          vitals,
+          dailyChecks,
+          bagChecked,
+        })
+      );
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [motherName, lmpDate, kicks, kickLogs, vitals, dailyChecks, bagChecked]);
+
+  // Calculate live pregnancy metrics from LMP
+  const metrics = useMemo(() => {
+    const lmp = new Date(`${lmpDate}T00:00:00`);
+    const now = new Date();
+    const diffMs = Math.max(0, now.getTime() - lmp.getTime());
+    const totalDays = Math.min(280, Math.floor(diffMs / 86400000));
+    const currentWeek = Math.min(40, Math.max(1, Math.floor(totalDays / 7) + 1));
+    const extraDays = totalDays % 7;
+    const daysRemaining = Math.max(0, 280 - totalDays);
+    const edd = new Date(lmp.getTime() + 280 * 86400000);
+    const progressPct = Math.min(100, Math.round((totalDays / 280) * 100));
+    const trimester = currentWeek <= 13 ? '১ম ত্রৈমাসিক' : currentWeek <= 27 ? '২য় ত্রৈমাসিক' : '৩য় ত্রৈমাসিক';
+    return { currentWeek, extraDays, daysRemaining, edd, progressPct, trimester };
+  }, [lmpDate]);
+
+  const activeWeekNum = browsingWeek || metrics.currentWeek;
+  const weekInfo = PREGNANCY_WEEKS[Math.min(39, Math.max(0, activeWeekNum - 1))];
+
+  // SVG Ring math
+  const radius = 56;
+  const circumference = 2 * Math.PI * radius;
+  const strokeDashoffset = circumference - (metrics.progressPct / 100) * circumference;
+
+  const handleAddKick = () => {
+    setKicks((prev) => prev + 1);
+  };
+
+  const handleSaveKickSession = () => {
+    if (kicks <= 0) return;
+    const entry = {
+      id: Date.now(),
+      count: kicks,
+      time: new Date().toLocaleTimeString('bn-BD', { hour: '2-digit', minute: '2-digit' }),
+      date: formatDateBn(new Date()),
+    };
+    setKickLogs((prev) => [entry, ...prev].slice(0, 8));
+    setKicks(0);
+  };
+
+  const handleAddVital = (e) => {
+    e.preventDefault();
+    if (!weightInput && !bpSysInput) return;
+    const sys = Number(bpSysInput) || 0;
+    const dia = Number(bpDiaInput) || 0;
+    const isHighBp = sys >= 140 || dia >= 90;
+    const entry = {
+      id: Date.now(),
+      weight: weightInput.trim(),
+      bp: bpSysInput && bpDiaInput ? `${bpSysInput}/${bpDiaInput}` : '',
+      isHighBp,
+      date: formatDateBn(new Date()),
+    };
+    setVitals((prev) => [entry, ...prev].slice(0, 10));
+    setWeightInput('');
+    setBpSysInput('');
+    setBpDiaInput('');
+  };
+
+  const filteredNames = useMemo(() => {
+    const q = nameSearch.trim().toLowerCase();
+    return ISLAMIC_BABY_NAMES.filter((n) => {
+      if (nameGender !== 'all' && n.gender !== nameGender) return false;
+      if (q && !n.name.toLowerCase().includes(q) && !n.meaning.toLowerCase().includes(q)) return false;
+      return true;
+    });
+  }, [nameGender, nameSearch]);
+
+  const bagDoneCount = HOSPITAL_BAG_ITEMS.filter((it) => bagChecked[it.id]).length;
+  const bagPct = Math.round((bagDoneCount / HOSPITAL_BAG_ITEMS.length) * 100);
+  const redFlagCount = Object.values(checkedRedFlags).filter(Boolean).length;
+
+  const whatsappMaternal = `https://wa.me/${HOSPITAL_WHATSAPP_SERVICE}?text=${encodeURIComponent(
+    `আসসালামু আলাইকুম! আমি আল-আফিয়াহ প্রেগন্যান্সি কেয়ার অ্যাপ থেকে যোগাযোগ করছি (সপ্তাহ ${toBn(metrics.currentWeek)})। গাইনী চেকআপ/ডেলিভারি সম্পর্কে জানতে চাই।`
+  )}`;
+
+  const NAV_TABS = [
+    { id: 'home', label: 'হোম', Icon: Baby },
+    { id: 'tracker', label: 'ট্র্যাকার', Icon: Activity },
+    { id: 'checkup', label: 'চেকআপ', Icon: CalendarCheck },
+    { id: 'islamic', label: 'ইসলামী', Icon: BookOpen },
+    { id: 'emergency', label: 'জরুরি', Icon: AlertTriangle },
+  ];
+
+  return (
+    <DiagnosticLayout hideMobileBottomNav>
+      <div className="pc-app">
+        <style>{`
+          .pc-app {
+            min-height: calc(100vh - 120px);
+            background:
+              radial-gradient(620px 320px at 90% 0%, rgba(184, 37, 110, 0.08), transparent 70%),
+              radial-gradient(520px 300px at 8% 20%, rgba(13, 124, 115, 0.08), transparent 68%),
+              #FFF9FB;
+            padding: 20px 0 92px;
+            font-family: 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
+            color: #0F172A;
+          }
+          .pc-wrap {
+            max-width: 980px;
+            margin: 0 auto;
+            padding: 0 16px;
+          }
+          .pc-top-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 18px;
+            flex-wrap: wrap;
+          }
+          .pc-brand-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 14px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.92);
+            border: 1px solid rgba(184, 37, 110, 0.22);
+            color: #9D174D;
+            font-size: 13px;
+            font-weight: 700;
+            box-shadow: 0 6px 16px -10px rgba(184, 37, 110, 0.25);
+          }
+          .pc-desktop-tabs {
+            display: inline-flex;
+            gap: 6px;
+            padding: 5px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.9);
+            border: 1px solid #F1DCE6;
+            box-shadow: 0 8px 20px -12px rgba(15, 23, 42, 0.1);
+            flex-wrap: wrap;
+          }
+          .pc-tab-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 15px;
+            border-radius: 999px;
+            border: none;
+            background: transparent;
+            color: #475569;
+            font-family: inherit;
+            font-size: 13.5px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.18s ease;
+          }
+          .pc-tab-btn.active {
+            background: linear-gradient(135deg, #B8256E 0%, #9D174D 100%);
+            color: #FFFFFF;
+            box-shadow: 0 8px 18px -6px rgba(184, 37, 110, 0.55);
+          }
+          .pc-hero-card {
+            background: linear-gradient(135deg, #831843 0%, #B8256E 52%, #0D7C73 100%);
+            color: #FFFFFF;
+            border-radius: 26px;
+            padding: 26px 26px;
+            box-shadow: 0 22px 48px -20px rgba(131, 24, 67, 0.45);
+            display: grid;
+            grid-template-columns: minmax(0, 1.35fr) auto;
+            gap: 22px;
+            align-items: center;
+            margin-bottom: 18px;
+          }
+          .pc-card {
+            background: rgba(255, 255, 255, 0.94);
+            backdrop-filter: blur(18px);
+            border: 1px solid #F1E3EA;
+            border-radius: 22px;
+            padding: 20px 22px;
+            box-shadow: 0 10px 28px -18px rgba(15, 23, 42, 0.1);
+            margin-bottom: 16px;
+          }
+          .pc-grid-2 {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 16px;
+          }
+          .pc-btn-berry {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            padding: 11px 18px;
+            border-radius: 13px;
+            border: none;
+            background: linear-gradient(135deg, #B8256E 0%, #9D174D 100%);
+            color: #FFFFFF;
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 700;
+            text-decoration: none;
+            cursor: pointer;
+            box-shadow: 0 10px 22px -10px rgba(184, 37, 110, 0.55);
+          }
+          .pc-btn-teal {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            padding: 11px 18px;
+            border-radius: 13px;
+            border: none;
+            background: linear-gradient(135deg, #0D7C73 0%, #0D9488 100%);
+            color: #FFFFFF;
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 700;
+            text-decoration: none;
+            cursor: pointer;
+          }
+          .pc-kick-circle {
+            width: 132px;
+            height: 132px;
+            border-radius: 50%;
+            border: 6px solid #FCE7F3;
+            background: linear-gradient(135deg, #B8256E 0%, #DB2777 100%);
+            color: #FFFFFF;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            margin: 10px auto 14px;
+            box-shadow: 0 16px 34px -10px rgba(184, 37, 110, 0.6);
+            transition: transform 0.14s ease;
+          }
+          .pc-kick-circle:active {
+            transform: scale(0.94);
+          }
+          .pc-input {
+            width: 100%;
+            padding: 10px 13px;
+            border: 1.5px solid #E2D5DC;
+            border-radius: 12px;
+            font-family: inherit;
+            font-size: 14.5px;
+            outline: none;
+            background: #FFFFFF;
+            color: #0F172A;
+          }
+          .pc-input:focus {
+            border-color: #B8256E;
+          }
+          /* Native Mobile 5-Tab Bottom App Bar */
+          .pc-mobile-bar {
+            display: none;
+          }
+          @media (max-width: 768px) {
+            .pc-desktop-tabs {
+              display: none;
+            }
+            .pc-hero-card {
+              grid-template-columns: 1fr;
+              text-align: center;
+              padding: 22px 18px;
+            }
+            .pc-grid-2 {
+              grid-template-columns: 1fr;
+            }
+            .pc-mobile-bar {
+              position: fixed;
+              bottom: 0;
+              left: 0;
+              right: 0;
+              z-index: 95;
+              display: grid;
+              grid-template-columns: repeat(5, 1fr);
+              background: rgba(255, 255, 255, 0.94);
+              backdrop-filter: blur(22px);
+              -webkit-backdrop-filter: blur(22px);
+              border-top: 1px solid #F1DCE6;
+              padding: 7px 6px calc(8px + env(safe-area-inset-bottom));
+              box-shadow: 0 -10px 28px -12px rgba(15, 23, 42, 0.14);
+            }
+            .pc-m-btn {
+              display: flex;
+              flex-direction: column;
+              align-items: center;
+              gap: 3px;
+              border: none;
+              background: transparent;
+              color: #64748B;
+              font-family: inherit;
+              font-size: 11px;
+              font-weight: 700;
+              cursor: pointer;
+              padding: 4px 2px;
+            }
+            .pc-m-btn.active {
+              color: #B8256E;
+            }
+          }
+        `}</style>
+
+        <div className="pc-wrap">
+          {/* App Header + Desktop Tabs */}
+          <div className="pc-top-bar">
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+              <span className="pc-brand-pill">
+                <Sparkles size={14} /> আল-আফিয়াহ প্রেগন্যান্সি কেয়ার
+              </span>
+              <button
+                type="button"
+                onClick={() => setEditingProfile((v) => !v)}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 5,
+                  padding: '6px 12px',
+                  borderRadius: 999,
+                  border: '1px solid #E2E8F0',
+                  background: '#FFFFFF',
+                  color: '#475569',
+                  fontSize: 12.5,
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  fontFamily: 'inherit',
+                }}
+              >
+                <Settings2 size={13} /> তারিখ সেটআপ
+              </button>
+            </div>
+
+            <div className="pc-desktop-tabs" role="tablist">
+              {NAV_TABS.map(({ id, label, Icon }) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === id}
+                  className={`pc-tab-btn ${activeTab === id ? 'active' : ''}`}
+                  onClick={() => setActiveTab(id)}
+                >
+                  <Icon size={15} /> {label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Quick Onboarding / Profile Editor */}
+          {editingProfile && (
+            <div className="pc-card" style={{ borderColor: '#F5C2D7', background: '#FFFDFE' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+                <strong style={{ fontSize: 16, color: '#9D174D' }}>
+                  🌸 আপনার প্রেগন্যান্সি প্রোফাইল সেট করুন
+                </strong>
+                <button
+                  type="button"
+                  onClick={() => setEditingProfile(false)}
+                  style={{ border: 'none', background: '#FCE7F3', color: '#9D174D', padding: '5px 12px', borderRadius: 999, fontWeight: 700, fontSize: 12.5, cursor: 'pointer', fontFamily: 'inherit' }}
+                >
+                  সেভ ও শুরু করুন ✓
+                </button>
+              </div>
+              <div className="pc-grid-2">
+                <div>
+                  <label style={{ display: 'block', fontSize: 13, fontWeight: 700, color: '#334155', marginBottom: 5 }}>
+                    মায়ের নাম (ঐচ্ছিক)
+                  </label>
+                  <input
+                    type="text"
+                    className="pc-input"
+                    value={motherName}
+                    onChange={(e) => setMotherName(e.target.value)}
+                    placeholder="যেমন: ফাতেমা আক্তার"
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: 13, fontWeight: 700, color: '#334155', marginBottom: 5 }}>
+                    শেষ মাসিকের প্রথম তারিখ (LMP)
+                  </label>
+                  <input
+                    type="date"
+                    className="pc-input"
+                    value={lmpDate}
+                    onChange={(e) => {
+                      setLmpDate(e.target.value);
+                      setBrowsingWeek(null);
+                    }}
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ================= TAB 1: HOME DASHBOARD ================= */}
+          {activeTab === 'home' && (
+            <>
+              <div className="pc-hero-card">
+                <div>
+                  <div style={{ fontSize: 13, fontWeight: 700, color: '#FDE68A', marginBottom: 6 }}>
+                    আসসালামু আলাইকুম{motherName ? `, ${motherName}` : ''} · {metrics.trimester}
+                  </div>
+                  <h1 style={{ fontSize: 'clamp(24px, 3.4vw, 34px)', fontWeight: 700, color: '#FFFFFF', lineHeight: 1.24, margin: '0 0 8px' }}>
+                    আপনার {toBn(metrics.currentWeek)}তম সপ্তাহ চলছে
+                  </h1>
+                  <p style={{ fontSize: 14.5, color: 'rgba(255,255,255,0.9)', margin: '0 0 16px' }}>
+                    সম্ভাব্য ডেলিভারির তারিখ (EDD): <strong>{formatDateBn(metrics.edd)}</strong> · বাকি মাত্র{' '}
+                    <strong>{toBn(metrics.daysRemaining)} দিন</strong>
+                  </p>
+                  <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                    <Link to="/booking" className="pc-btn-teal" style={{ background: '#FFFFFF', color: '#0F2942' }}>
+                      <CalendarCheck size={15} /> মহিলা গাইনী সিরিয়াল নিন
+                    </Link>
+                    <a href={whatsappMaternal} target="_blank" rel="noreferrer" className="pc-btn-teal" style={{ background: 'rgba(255,255,255,0.16)', border: '1px solid rgba(255,255,255,0.32)' }}>
+                      <MessageCircle size={15} /> WhatsApp পরামর্শ
+                    </a>
+                  </div>
+                </div>
+
+                {/* Circular SVG Progress Ring */}
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                  <svg width="136" height="136" viewBox="0 0 136 136">
+                    <circle cx="68" cy="68" r={radius} fill="none" stroke="rgba(255,255,255,0.22)" strokeWidth="10" />
+                    <circle
+                      cx="68"
+                      cy="68"
+                      r={radius}
+                      fill="none"
+                      stroke="#5EEAD4"
+                      strokeWidth="10"
+                      strokeLinecap="round"
+                      strokeDasharray={circumference}
+                      strokeDashoffset={strokeDashoffset}
+                      transform="rotate(-90 68 68)"
+                    />
+                    <text x="68" y="64" textAnchor="middle" fill="#FFFFFF" fontSize="24" fontWeight="800">
+                      {toBn(metrics.progressPct)}%
+                    </text>
+                    <text x="68" y="84" textAnchor="middle" fill="rgba(255,255,255,0.88)" fontSize="12" fontWeight="700">
+                      সপ্তাহ {toBn(metrics.currentWeek)} / ৪০
+                    </text>
+                  </svg>
+                </div>
+              </div>
+
+              {/* Week-by-Week Explorer Card */}
+              <div className="pc-card">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginBottom: 14, flexWrap: 'wrap' }}>
+                  <div>
+                    <span style={{ fontSize: 12, fontWeight: 700, color: '#B8256E' }}>সপ্তাহভিত্তিক শিশুর বৃদ্ধি ও মায়ের যত্ন</span>
+                    <h2 style={{ fontSize: 20, color: '#0F2942', margin: '2px 0 0' }}>
+                      সপ্তাহ {toBn(weekInfo.week)}: বাচ্চাটি এখন একটি “{weekInfo.size}”-এর সমান {weekInfo.emoji}
+                    </h2>
+                  </div>
+                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                    <button
+                      type="button"
+                      disabled={activeWeekNum <= 1}
+                      onClick={() => setBrowsingWeek(Math.max(1, activeWeekNum - 1))}
+                      style={{ width: 34, height: 34, borderRadius: 10, border: '1px solid #E2E8F0', background: '#FFFFFF', cursor: 'pointer', display: 'grid', placeItems: 'center' }}
+                      aria-label="আগের সপ্তাহ"
+                    >
+                      <ChevronLeft size={16} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setBrowsingWeek(null)}
+                      style={{ padding: '6px 11px', borderRadius: 10, border: '1px solid #F5C2D7', background: '#FFF5F8', color: '#9D174D', fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}
+                    >
+                      বর্তমান ({toBn(metrics.currentWeek)})
+                    </button>
+                    <button
+                      type="button"
+                      disabled={activeWeekNum >= 40}
+                      onClick={() => setBrowsingWeek(Math.min(40, activeWeekNum + 1))}
+                      style={{ width: 34, height: 34, borderRadius: 10, border: '1px solid #E2E8F0', background: '#FFFFFF', cursor: 'pointer', display: 'grid', placeItems: 'center' }}
+                      aria-label="পরের সপ্তাহ"
+                    >
+                      <ChevronRight size={16} />
+                    </button>
+                  </div>
+                </div>
+
+                <input
+                  type="range"
+                  min={1}
+                  max={40}
+                  value={activeWeekNum}
+                  onChange={(e) => setBrowsingWeek(Number(e.target.value))}
+                  style={{ width: '100%', accentColor: '#B8256E', marginBottom: 16 }}
+                  aria-label="সপ্তাহ নির্বাচন স্লাইডার"
+                />
+
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 10, marginBottom: 16 }}>
+                  <div style={{ background: '#FFF5F8', borderRadius: 14, padding: '12px 14px', border: '1px solid #FCE7F3' }}>
+                    <div style={{ fontSize: 12, color: '#9D174D', fontWeight: 700 }}>শিশুর আকার</div>
+                    <div style={{ fontSize: 17, fontWeight: 800, color: '#0F2942' }}>{weekInfo.emoji} {weekInfo.size}</div>
+                  </div>
+                  <div style={{ background: '#F0FDFA', borderRadius: 14, padding: '12px 14px', border: '1px solid #CCFBF1' }}>
+                    <div style={{ fontSize: 12, color: '#0D7C73', fontWeight: 700 }}>আনুমানিক দৈর্ঘ্য</div>
+                    <div style={{ fontSize: 17, fontWeight: 800, color: '#0F2942' }}>{weekInfo.length}</div>
+                  </div>
+                  <div style={{ background: '#EFF6FF', borderRadius: 14, padding: '12px 14px', border: '1px solid #DBEAFE' }}>
+                    <div style={{ fontSize: 12, color: '#12366A', fontWeight: 700 }}>আনুমানিক ওজন</div>
+                    <div style={{ fontSize: 17, fontWeight: 800, color: '#0F2942' }}>{weekInfo.weight}</div>
+                  </div>
+                </div>
+
+                <div className="pc-grid-2">
+                  <div style={{ background: '#F8FAFC', borderRadius: 16, padding: 16, border: '1px solid #E2E8F0' }}>
+                    <strong style={{ display: 'block', fontSize: 15, color: '#12366A', marginBottom: 6 }}>
+                      👶 এই সপ্তাহে শিশুর বৃদ্ধি
+                    </strong>
+                    <p style={{ fontSize: 14, color: '#334155', margin: 0, lineHeight: 1.65 }}>{weekInfo.baby}</p>
+                  </div>
+                  <div style={{ background: '#FFF8FA', borderRadius: 16, padding: 16, border: '1px solid #FCE7F3' }}>
+                    <strong style={{ display: 'block', fontSize: 15, color: '#9D174D', marginBottom: 6 }}>
+                      💐 মায়ের করণীয় ও পরামর্শ
+                    </strong>
+                    <p style={{ fontSize: 14, color: '#334155', margin: 0, lineHeight: 1.65 }}>{weekInfo.mother}</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Al-Afiyah Parda Delivery Highlight */}
+              <div className="pc-card" style={{ background: 'linear-gradient(135deg, #F0FDFA 0%, #FFFFFF 100%)', borderColor: '#B8ECE0' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
+                  <div>
+                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12.5, fontWeight: 700, color: '#0D7C73', marginBottom: 4 }}>
+                      <ShieldCheck size={15} /> চট্টগ্রামের প্রথম পূর্ণ পর্দাশীল মাতৃসেবা
+                    </div>
+                    <h3 style={{ fontSize: 18, color: '#0F2942', margin: '0 0 4px' }}>
+                      শুধুমাত্র মহিলা ডাক্তার ও নার্স দ্বারা নিরাপদ নরমাল ও সিজারিয়ান ডেলিভারি
+                    </h3>
+                    <p style={{ fontSize: 13.5, color: '#475569', margin: 0 }}>
+                      সাথে ২৪/৭ আধুনিক NICU, পুরুষ-মহিলা পৃথক OT এবং সকাল ৮:৩০ থেকে বাসায় গিয়ে হোম স্যাম্পল কালেকশন।
+                    </p>
+                  </div>
+                  <a href="tel:01886776512" className="pc-btn-teal">
+                    <PhoneCall size={15} /> ০১৮৮৬-৭৭৬৫১২
+                  </a>
+                </div>
+              </div>
+            </>
+          )}
+
+          {/* ================= TAB 2: TRACKERS ================= */}
+          {activeTab === 'tracker' && (
+            <div className="pc-grid-2">
+              {/* Baby Kick Counter */}
+              <div className="pc-card" style={{ textAlign: 'center' }}>
+                <h2 style={{ fontSize: 19, color: '#9D174D', marginBottom: 4 }}>👣 বেবি কিক কাউন্টার</h2>
+                <p style={{ fontSize: 13, color: '#64748B', marginBottom: 10 }}>
+                  ২৮ সপ্তাহের পর প্রতিদিন ২ ঘণ্টায় অন্তত ১০টি নড়াচড়া স্বাভাবিক।
+                </p>
+
+                <button type="button" className="pc-kick-circle" onClick={handleAddKick}>
+                  <Heart size={28} fill="#FFFFFF" />
+                  <span style={{ fontSize: 32, fontWeight: 800, lineHeight: 1.1 }}>{toBn(kicks)}</span>
+                  <span style={{ fontSize: 12, fontWeight: 700 }}>+ ১ কিক ট্যাপ করুন</span>
+                </button>
+
+                {kicks >= 10 && (
+                  <div style={{ fontSize: 13, fontWeight: 700, color: '#047857', background: '#ECFDF5', padding: '7px 12px', borderRadius: 10, marginBottom: 10 }}>
+                    ✅ মাশাআল্লাহ! ১০টি নড়াচড়া পূর্ণ হয়েছে।
+                  </div>
+                )}
+
+                <div style={{ display: 'flex', justifyContent: 'center', gap: 8 }}>
+                  <button type="button" className="pc-btn-berry" onClick={handleSaveKickSession} style={{ padding: '9px 15px' }}>
+                    সেশন সেভ করুন
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setKicks(0)}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '9px 13px', borderRadius: 12, border: '1px solid #E2E8F0', background: '#FFFFFF', color: '#475569', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}
+                  >
+                    <RotateCcw size={14} /> রিসেট
+                  </button>
+                </div>
+
+                {kickLogs.length > 0 && (
+                  <div style={{ marginTop: 14, textAlign: 'left', borderTop: '1px solid #F1F5F9', paddingTop: 10 }}>
+                    <div style={{ fontSize: 12.5, fontWeight: 700, color: '#64748B', marginBottom: 6 }}>সাম্প্রতিক রেকর্ড:</div>
+                    {kickLogs.slice(0, 4).map((l) => (
+                      <div key={l.id} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, padding: '4px 0', color: '#334155' }}>
+                        <span>{l.date} ({l.time})</span>
+                        <strong style={{ color: '#B8256E' }}>{toBn(l.count)}টি কিক</strong>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Weight & BP Tracker + Daily Vitamins */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                <div className="pc-card" style={{ marginBottom: 0 }}>
+                  <h2 style={{ fontSize: 18, color: '#12366A', marginBottom: 10 }}>🩺 ওজন ও ব্লাড প্রেশার লগ</h2>
+                  <form onSubmit={handleAddVital} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr auto', gap: 8, marginBottom: 12 }}>
+                    <input type="number" step="0.1" className="pc-input" placeholder="ওজন (কেজি)" value={weightInput} onChange={(e) => setWeightInput(e.target.value)} />
+                    <input type="number" className="pc-input" placeholder="BP উপর (১২০)" value={bpSysInput} onChange={(e) => setBpSysInput(e.target.value)} />
+                    <input type="number" className="pc-input" placeholder="BP নিচ (৮০)" value={bpDiaInput} onChange={(e) => setBpDiaInput(e.target.value)} />
+                    <button type="submit" className="pc-btn-teal" style={{ padding: '0 14px' }} aria-label="যোগ করুন">
+                      <Plus size={18} />
+                    </button>
+                  </form>
+
+                  {vitals.length === 0 ? (
+                    <p style={{ fontSize: 13, color: '#64748B', margin: 0 }}>নিয়মিত ওজন ও ব্লাড প্রেশার লিখে রাখুন—ডাক্তার দেখানোর সময় খুব কাজে লাগবে।</p>
+                  ) : (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                      {vitals.slice(0, 4).map((v) => (
+                        <div key={v.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 13, padding: '7px 10px', borderRadius: 10, background: v.isHighBp ? '#FEF2F2' : '#F8FAFC', border: `1px solid ${v.isHighBp ? '#FCA5A5' : '#E2E8F0'}` }}>
+                          <span>{v.date}</span>
+                          <span>
+                            {v.weight ? `${toBn(v.weight)} কেজি` : ''} {v.bp ? `· BP ${toBn(v.bp)}` : ''}
+                            {v.isHighBp && <strong style={{ color: '#DC2626', marginLeft: 6 }}>⚠️ উচ্চ প্রেশার!</strong>}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div className="pc-card" style={{ marginBottom: 0 }}>
+                  <h2 style={{ fontSize: 17.5, color: '#0D7C73', marginBottom: 10 }}>💊 আজকের রুটিন চেকলিস্ট</h2>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                    {[
+                      { id: 'folic', label: 'ফলিক অ্যাসিড' },
+                      { id: 'iron', label: 'আয়রন ট্যাবলেট' },
+                      { id: 'calcium', label: 'ক্যালসিয়াম' },
+                      { id: 'water', label: '৮–১০ গ্লাস পানি' },
+                    ].map((it) => {
+                      const done = Boolean(dailyChecks[it.id]);
+                      return (
+                        <button
+                          key={it.id}
+                          type="button"
+                          onClick={() => setDailyChecks((p) => ({ ...p, [it.id]: !p[it.id] }))}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 8,
+                            padding: '10px 12px',
+                            borderRadius: 12,
+                            border: `1.5px solid ${done ? '#0D7C73' : '#E2E8F0'}`,
+                            background: done ? '#ECFDF8' : '#FFFFFF',
+                            color: done ? '#0D7C73' : '#334155',
+                            fontWeight: 700,
+                            fontSize: 13.5,
+                            cursor: 'pointer',
+                            fontFamily: 'inherit',
+                          }}
+                        >
+                          <CheckCircle2 size={16} /> {it.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ================= TAB 3: CHECKUPS & DELIVERY BAG ================= */}
+          {activeTab === 'checkup' && (
+            <>
+              <div className="pc-card">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 14 }}>
+                  <div>
+                    <h2 style={{ fontSize: 20, color: '#0F2942', margin: 0 }}>🔬 ত্রৈমাসিক চেকআপ ও টেস্ট শিডিউল</h2>
+                    <p style={{ fontSize: 13.5, color: '#64748B', margin: '3px 0 0' }}>
+                      সব পরীক্ষা আল-আফিয়াহ-তে একই লিঙ্গের স্টাফ দ্বারা পর্দার সাথে করা হয়।
+                    </p>
+                  </div>
+                  <a href="tel:01898792305" className="pc-btn-teal" style={{ padding: '9px 15px' }}>
+                    <FlaskConical size={15} /> হোম স্যাম্পল: ০১৮৯৮-৭৯২৩০৫
+                  </a>
+                </div>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                  {CHECKUP_MILESTONES.map((m) => {
+                    const isCurrent = metrics.currentWeek >= m.minWeek && metrics.currentWeek <= m.maxWeek;
+                    return (
+                      <div
+                        key={m.id}
+                        style={{
+                          padding: 16,
+                          borderRadius: 16,
+                          border: `1.5px solid ${isCurrent ? '#B8256E' : '#E2E8F0'}`,
+                          background: isCurrent ? '#FFF5F8' : '#F8FAFC',
+                        }}
+                      >
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+                          <strong style={{ fontSize: 16, color: isCurrent ? '#9D174D' : '#12366A' }}>
+                            {m.trimester}
+                          </strong>
+                          {isCurrent && (
+                            <span style={{ fontSize: 11.5, fontWeight: 700, padding: '3px 10px', borderRadius: 999, background: '#B8256E', color: '#FFFFFF' }}>
+                              আপনার বর্তমান ধাপ
+                            </span>
+                          )}
+                        </div>
+                        <ul style={{ margin: '0 0 8px 18px', fontSize: 14, color: '#334155', lineHeight: 1.7 }}>
+                          {m.tests.map((t) => <li key={t}>{t}</li>)}
+                        </ul>
+                        <div style={{ fontSize: 13, color: '#0D7C73', fontWeight: 700 }}>💡 {m.tip}</div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Delivery Hospital Bag Checklist */}
+              <div className="pc-card">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+                  <h2 style={{ fontSize: 19, color: '#12366A', margin: 0, display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                    <BriefcaseMedical size={19} color="#B8256E" /> ডেলিভারি হসপিটাল ব্যাগ চেকলিস্ট
+                  </h2>
+                  <span style={{ fontSize: 13, fontWeight: 800, color: '#0D7C73' }}>
+                    {toBn(bagDoneCount)}/{toBn(HOSPITAL_BAG_ITEMS.length)} প্রস্তুত ({toBn(bagPct)}%)
+                  </span>
+                </div>
+                <div style={{ height: 8, background: '#F1F5F9', borderRadius: 999, overflow: 'hidden', marginBottom: 14 }}>
+                  <div style={{ width: `${bagPct}%`, height: '100%', background: 'linear-gradient(90deg, #B8256E, #0D7C73)', transition: 'width 0.25s ease' }} />
+                </div>
+                <div className="pc-grid-2">
+                  {HOSPITAL_BAG_ITEMS.map((item) => {
+                    const checked = Boolean(bagChecked[item.id]);
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => setBagChecked((p) => ({ ...p, [item.id]: !p[item.id] }))}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'flex-start',
+                          gap: 10,
+                          textAlign: 'left',
+                          padding: '11px 13px',
+                          borderRadius: 13,
+                          border: `1px solid ${checked ? '#A7F3D0' : '#E2E8F0'}`,
+                          background: checked ? '#ECFDF8' : '#FFFFFF',
+                          cursor: 'pointer',
+                          fontFamily: 'inherit',
+                        }}
+                      >
+                        <CheckCircle2 size={17} color={checked ? '#0D7C73' : '#CBD5E1'} style={{ flexShrink: 0, marginTop: 2 }} />
+                        <div>
+                          <div style={{ fontSize: 11.5, fontWeight: 700, color: '#B8256E' }}>{item.group}</div>
+                          <div style={{ fontSize: 13.5, fontWeight: 600, color: checked ? '#065F46' : '#1E293B', textDecoration: checked ? 'line-through' : 'none' }}>
+                            {item.label}
+                          </div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </>
+          )}
+
+          {/* ================= TAB 4: ISLAMIC CARE & BABY NAMES ================= */}
+          {activeTab === 'islamic' && (
+            <>
+              <div className="pc-card">
+                <h2 style={{ fontSize: 20, color: '#0D7C73', marginBottom: 14 }}>🕌 গর্ভকালীন ও প্রসবের মাসনুন দুআসমূহ</h2>
+                <div className="pc-grid-2">
+                  {ISLAMIC_DUAS.map((dua) => (
+                    <div key={dua.title} style={{ padding: 16, borderRadius: 16, background: '#F8FFFE', border: '1px solid #CCFBF1' }}>
+                      <div style={{ fontSize: 14, fontWeight: 700, color: '#0D7C73', marginBottom: 8 }}>{dua.title}</div>
+                      <div dir="rtl" style={{ fontSize: 20, fontWeight: 700, color: '#0F2942', lineHeight: 1.8, marginBottom: 8 }}>
+                        {dua.arabic}
+                      </div>
+                      <div style={{ fontSize: 13.5, fontWeight: 700, color: '#334155', marginBottom: 4 }}>
+                        উচ্চারণ: {dua.pronunciation}
+                      </div>
+                      <div style={{ fontSize: 13, color: '#475569' }}>অর্থ: {dua.meaning}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="pc-card">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 14 }}>
+                  <h2 style={{ fontSize: 19, color: '#9D174D', margin: 0 }}>✨ অর্থসহ সুন্দর ইসলামিক শিশুর নাম</h2>
+                  <div style={{ display: 'flex', gap: 6 }}>
+                    {[
+                      { id: 'all', label: 'সব' },
+                      { id: 'boy', label: 'ছেলে' },
+                      { id: 'girl', label: 'মেয়ে' },
+                    ].map((g) => (
+                      <button
+                        key={g.id}
+                        type="button"
+                        onClick={() => setNameGender(g.id)}
+                        style={{
+                          padding: '6px 13px',
+                          borderRadius: 999,
+                          border: '1px solid #E2E8F0',
+                          background: nameGender === g.id ? '#B8256E' : '#FFFFFF',
+                          color: nameGender === g.id ? '#FFFFFF' : '#475569',
+                          fontWeight: 700,
+                          fontSize: 12.5,
+                          cursor: 'pointer',
+                          fontFamily: 'inherit',
+                        }}
+                      >
+                        {g.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div style={{ position: 'relative', marginBottom: 14 }}>
+                  <Search size={16} color="#94A3B8" style={{ position: 'absolute', left: 12, top: 13 }} />
+                  <input
+                    type="text"
+                    className="pc-input"
+                    style={{ paddingLeft: 36 }}
+                    value={nameSearch}
+                    onChange={(e) => setNameSearch(e.target.value)}
+                    placeholder="নাম বা অর্থ লিখে খুঁজুন..."
+                  />
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))', gap: 10 }}>
+                  {filteredNames.map((item) => (
+                    <div key={item.name} style={{ padding: '12px 14px', borderRadius: 14, background: item.gender === 'girl' ? '#FFF5F8' : '#EFF6FF', border: `1px solid ${item.gender === 'girl' ? '#FCE7F3' : '#DBEAFE'}` }}>
+                      <div style={{ fontSize: 15.5, fontWeight: 800, color: '#0F2942' }}>{item.name}</div>
+                      <div style={{ fontSize: 12.5, color: '#475569', marginTop: 2 }}>{item.meaning}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </>
+          )}
+
+          {/* ================= TAB 5: RED-FLAG EMERGENCY ================= */}
+          {activeTab === 'emergency' && (
+            <div className="pc-card" style={{ borderColor: redFlagCount > 0 ? '#FCA5A5' : '#E2E8F0' }}>
+              <h2 style={{ fontSize: 20, color: '#DC2626', marginBottom: 6 }}>
+                🚨 গর্ভাবস্থার বিপদসংকেত চেকার (২৪/৭ জরুরি সহায়তা)
+              </h2>
+              <p style={{ fontSize: 14, color: '#475569', marginBottom: 14 }}>
+                নিচের যেকোনো একটি লক্ষণ দেখা দিলে দেরি না করে দ্রুত হাসপাতালে যোগাযোগ করুন:
+              </p>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 9, marginBottom: 18 }}>
+                {RED_FLAG_SYMPTOMS.map((sym) => {
+                  const active = Boolean(checkedRedFlags[sym.id]);
+                  return (
+                    <button
+                      key={sym.id}
+                      type="button"
+                      onClick={() => setCheckedRedFlags((p) => ({ ...p, [sym.id]: !p[sym.id] }))}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 10,
+                        textAlign: 'left',
+                        padding: '12px 14px',
+                        borderRadius: 13,
+                        border: `1.5px solid ${active ? '#DC2626' : '#E2E8F0'}`,
+                        background: active ? '#FEF2F2' : '#FFFFFF',
+                        color: active ? '#991B1B' : '#1E293B',
+                        fontWeight: 700,
+                        fontSize: 14,
+                        cursor: 'pointer',
+                        fontFamily: 'inherit',
+                      }}
+                    >
+                      <AlertTriangle size={17} color={active ? '#DC2626' : '#94A3B8'} style={{ flexShrink: 0 }} />
+                      <span>{sym.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {redFlagCount > 0 && (
+                <div style={{ padding: 16, borderRadius: 16, background: '#FEF2F2', border: '2px solid #EF4444', marginBottom: 16, color: '#991B1B' }}>
+                  <strong style={{ fontSize: 16, display: 'block', marginBottom: 4 }}>
+                    ⚠️ অনুগ্রহ করে দেরি না করে এখনই আল-আফিয়াহ ২৪/৭ ইমার্জেন্সিতে কল করুন!
+                  </strong>
+                  <span style={{ fontSize: 13.5 }}>
+                    আমাদের নারী ও পুরুষ পৃথক জরুরি বিভাগ, গাইনী ডাক্তার এবং আধুনিক NICU দিনরাত ২৪ ঘণ্টা প্রস্তুত।
+                  </span>
+                </div>
+              )}
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 10 }}>
+                <a href="tel:01886776513" className="pc-btn-berry" style={{ background: '#DC2626' }}>
+                  <PhoneCall size={16} /> জরুরি: ০১৮৮৬-৭৭৬৫১৩
+                </a>
+                <a href="tel:01886776512" className="pc-btn-teal">
+                  <PhoneCall size={16} /> চেম্বার: ০১৮৮৬-৭৭৬৫১২
+                </a>
+                <a href={HOSPITAL_MAPS_DIRECTIONS_URL} target="_blank" rel="noreferrer" className="pc-btn-teal" style={{ background: '#12366A' }}>
+                  <MapPin size={16} /> গুগল ম্যাপ রুট
+                </a>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Dedicated Native Mobile 5-Tab Bottom Bar */}
+        <nav className="pc-mobile-bar no-print" aria-label="প্রেগন্যান্সি কেয়ার নেভিগেশন">
+          {NAV_TABS.map(({ id, label, Icon }) => (
+            <button
+              key={id}
+              type="button"
+              className={`pc-m-btn ${activeTab === id ? 'active' : ''}`}
+              onClick={() => setActiveTab(id)}
+            >
+              <Icon size={20} />
+              <span>{label}</span>
+            </button>
+          ))}
+        </nav>
+      </div>
+    </DiagnosticLayout>
+  );
+}

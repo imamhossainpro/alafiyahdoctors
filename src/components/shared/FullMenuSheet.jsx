@@ -150,6 +150,9 @@ export default function FullMenuSheet({ isOpen, onClose }) {
           <Link to="/all-doctors" onClick={onClose} style={tileStyle(pathname === '/all-doctors')}>
             <Users size={16} color="#1c5fa8" /> সকল ডাক্তার
           </Link>
+          <Link to="/pregnancy-care" onClick={onClose} style={tileStyle(pathname === '/pregnancy-care')}>
+            <Baby size={16} color="#B8256E" /> প্রেগন্যান্সি কেয়ার
+          </Link>
           <Link to="/diagnostics" onClick={onClose} style={tileTealStyle(pathname.startsWith('/diagnostics'))}>
             <FlaskConical size={16} /> ডায়াগনস্টিক সেবা
           </Link>

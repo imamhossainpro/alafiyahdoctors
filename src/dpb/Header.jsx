@@ -259,6 +259,9 @@ export default function Header({
                     <Link to="/reviews" onClick={() => setDiagMenuOpen(false)} style={{ textAlign: 'center', fontSize: 13, fontWeight: 700, color: '#B45309', textDecoration: 'none' }}>
                       রোগীদের রিভিউ গ্যালারি →
                     </Link>
+                    <Link to="/pregnancy-care" onClick={() => setDiagMenuOpen(false)} style={{ textAlign: 'center', fontSize: 13, fontWeight: 700, color: '#B8256E', textDecoration: 'none' }}>
+                      প্রেগন্যান্সি কেয়ার অ্যাপ →
+                    </Link>
                     <Link to="/symptoms" onClick={() => setDiagMenuOpen(false)} style={{ textAlign: 'center', fontSize: 13, fontWeight: 700, color: '#12366A', textDecoration: 'none' }}>
                       রোগ ও লক্ষণ গাইড →
                     </Link>
