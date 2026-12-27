@@ -20,7 +20,6 @@ import {
   RotateCcw,
   Plus,
   Sparkles,
-  ShieldCheck,
   Search,
   Settings2,
   FlaskConical,
@@ -63,6 +62,34 @@ function formatDateBn(dateObj) {
   return `${toBn(dateObj.getDate())} ${MONTHS_BN[dateObj.getMonth()]}, ${toBn(dateObj.getFullYear())}`;
 }
 
+function parseLocalYmd(ymd) {
+  if (!ymd || typeof ymd !== 'string') return null;
+  const parts = ymd.split('-').map(Number);
+  if (parts.length !== 3 || parts.some((n) => Number.isNaN(n))) return null;
+  const [y, m, d] = parts;
+  const dt = new Date(y, m - 1, d);
+  if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) return null;
+  return dt;
+}
+
+function formatLocalYmd(dt) {
+  if (!dt || Number.isNaN(dt.getTime())) return '';
+  const y = dt.getFullYear();
+  const m = String(dt.getMonth() + 1).padStart(2, '0');
+  const d = String(dt.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function shiftDaysYmd(ymd, deltaDays) {
+  const dt = parseLocalYmd(ymd);
+  if (!dt) return '';
+  return formatLocalYmd(new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() + deltaDays));
+}
+
+function getTodayYmd() {
+  return formatLocalYmd(new Date());
+}
+
 function loadSavedState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -99,6 +126,7 @@ export default function PregnancyCareApp() {
   const [syncingProfile, setSyncingProfile] = useState(false);
   const [syncMessage, setSyncMessage] = useState('');
   const [locLoading, setLocLoading] = useState(false);
+  const [dateInputMode, setDateInputMode] = useState('lmp'); // 'lmp' | 'edd'
   const [lmpDate, setLmpDate] = useState(saved?.lmpDate || '');
   const [editingProfile, setEditingProfile] = useState(false);
   const [browsingWeek, setBrowsingWeek] = useState(null);
@@ -190,29 +218,75 @@ export default function PregnancyCareApp() {
     return () => window.clearInterval(id);
   }, [contractionStart]);
 
-  // Calculate live pregnancy metrics from LMP
+  const todayYmd = getTodayYmd();
+  const eddInputValue = useMemo(() => (lmpDate ? shiftDaysYmd(lmpDate, 280) : ''), [lmpDate]);
+
+  // Calculate exact pregnancy metrics from LMP using calendar-day UTC math (zero timezone drift!)
   const metrics = useMemo(() => {
-    const lmp = lmpDate ? new Date(`${lmpDate}T00:00:00`) : new Date();
-    const validLmp = Number.isNaN(lmp.getTime()) ? new Date() : lmp;
+    const parsedLmp = parseLocalYmd(lmpDate);
     const now = new Date();
-    const diffMs = Math.max(0, now.getTime() - validLmp.getTime());
-    const totalDays = Math.min(280, Math.floor(diffMs / 86400000));
-    const currentWeek = Math.min(40, Math.max(1, Math.floor(totalDays / 7) + 1));
+    const todayUtc = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+    const validLmp = parsedLmp || new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const lmpUtc = Date.UTC(validLmp.getFullYear(), validLmp.getMonth(), validLmp.getDate());
+
+    const rawDiffDays = Math.round((todayUtc - lmpUtc) / 86400000);
+    const isFutureLmp = rawDiffDays < 0;
+    const isOverdue = rawDiffDays > 294; // > 42 weeks
+    const totalDays = Math.min(280, Math.max(0, rawDiffDays));
+
+    // Standard obstetric gestational age: completedWeeks + extraDays (0w 0d .. 40w 0d)
+    const completedWeeks = Math.floor(totalDays / 7);
     const extraDays = totalDays % 7;
+    const currentWeek = Math.min(40, Math.max(1, completedWeeks === 0 ? 1 : completedWeeks));
     const daysRemaining = Math.max(0, 280 - totalDays);
-    const edd = new Date(validLmp.getTime() + 280 * 86400000);
+    const edd = new Date(validLmp.getFullYear(), validLmp.getMonth(), validLmp.getDate() + 280);
+    const eddIso = formatLocalYmd(edd);
     const progressPct = Math.min(100, Math.round((totalDays / 280) * 100));
-    const trimester = currentWeek <= 13 ? '১ম ত্রৈমাসিক' : currentWeek <= 27 ? '২য় ত্রৈমাসিক' : '৩য় ত্রৈমাসিক';
-    return { currentWeek, extraDays, daysRemaining, edd, progressPct, trimester };
+    const trimester =
+      completedWeeks < 13
+        ? '১ম ত্রৈমাসিক'
+        : completedWeeks < 27
+        ? '২য় ত্রৈমাসিক'
+        : '৩য় ত্রৈমাসিক';
+
+    return {
+      hasValidDate: Boolean(parsedLmp) && !isFutureLmp && !isOverdue,
+      isFutureLmp,
+      isOverdue,
+      totalDays,
+      completedWeeks,
+      extraDays,
+      currentWeek,
+      daysRemaining,
+      edd,
+      eddIso,
+      progressPct,
+      trimester,
+    };
   }, [lmpDate]);
 
   const activeWeekNum = browsingWeek || metrics.currentWeek;
   const weekInfo = PREGNANCY_WEEKS[Math.min(39, Math.max(0, activeWeekNum - 1))];
 
   // SVG Ring math
-  const radius = 56;
+  const radius = 52;
   const circumference = 2 * Math.PI * radius;
   const strokeDashoffset = circumference - (metrics.progressPct / 100) * circumference;
+
+  const handleDateValueChange = (rawVal) => {
+    setRegError('');
+    if (!rawVal) {
+      setLmpDate('');
+      setBrowsingWeek(null);
+      return;
+    }
+    if (dateInputMode === 'edd') {
+      setLmpDate(shiftDaysYmd(rawVal, -280));
+    } else {
+      setLmpDate(rawVal);
+    }
+    setBrowsingWeek(null);
+  };
 
   const handleAddKick = () => {
     setKicks((prev) => prev + 1);
@@ -265,7 +339,19 @@ export default function PregnancyCareApp() {
       return;
     }
     if (!lmpDate) {
-      setRegError('অনুগ্রহ করে শেষ মাসিকের প্রথম তারিখ নির্বাচন করুন।');
+      setRegError(
+        dateInputMode === 'edd'
+          ? 'অনুগ্রহ করে সম্ভাব্য ডেলিভারির তারিখ (EDD) নির্বাচন করুন।'
+          : 'অনুগ্রহ করে শেষ মাসিকের প্রথম তারিখ (LMP) নির্বাচন করুন।'
+      );
+      return;
+    }
+    if (metrics.isFutureLmp) {
+      setRegError('শেষ মাসিকের তারিখ আজকের পরের হতে পারবে না। ডেলিভারির তারিখ দিতে চাইলে “ডেলিভারির তারিখ (EDD)” ট্যাব সিলেক্ট করুন।');
+      return;
+    }
+    if (metrics.isOverdue) {
+      setRegError('তারিখটি ৪২ সপ্তাহের বেশি পুরোনো দেখাচ্ছে। অনুগ্রহ করে সঠিক তারিখ যাচাই করে দিন।');
       return;
     }
 
@@ -277,7 +363,7 @@ export default function PregnancyCareApp() {
         mobile,
         address,
         lmpDate,
-        eddDate: metrics.edd.toISOString().split('T')[0],
+        eddDate: metrics.eddIso,
         currentWeek: metrics.currentWeek,
         trimester: metrics.trimester,
         pregnancyOrder,
@@ -285,7 +371,7 @@ export default function PregnancyCareApp() {
         highRiskAlert: riskConditions.length > 0,
         alertReason: riskConditions.length > 0 ? `ঝুঁকিপূর্ণ অবস্থা: ${riskConditions.join(', ')}` : '',
       });
-      setSyncMessage('✅ আপনার প্রোফাইল আল-আফিয়াহ মাতৃসেবা রেজিস্ট্রিতে নিরাপদে যুক্ত হয়েছে।');
+      setSyncMessage('✅ আপনার প্রোফাইল ও গর্ভকালের হিসাব সেভ হয়েছে।');
     } catch {
       setSyncMessage('প্রোফাইল আপনার ফোনে সেভ হয়েছে।');
     } finally {
@@ -343,7 +429,7 @@ export default function PregnancyCareApp() {
         mobile,
         address,
         lmpDate,
-        eddDate: metrics.edd.toISOString().split('T')[0],
+        eddDate: metrics.eddIso,
         currentWeek: metrics.currentWeek,
         trimester: metrics.trimester,
         pregnancyOrder,
@@ -365,7 +451,7 @@ export default function PregnancyCareApp() {
           mobile,
           address,
           lmpDate,
-          eddDate: metrics.edd.toISOString().split('T')[0],
+          eddDate: metrics.eddIso,
           currentWeek: metrics.currentWeek,
           trimester: metrics.trimester,
           pregnancyOrder,
@@ -381,7 +467,7 @@ export default function PregnancyCareApp() {
   };
 
   const familyShareUrl = `https://wa.me/?text=${encodeURIComponent(
-    `🌸 আল-আফিয়াহ প্রেগন্যান্সি কেয়ার আপডেট:\nআমার ${toBn(metrics.currentWeek)}তম সপ্তাহ চলছে (${metrics.trimester})!\nশিশুটি এখন একটি "${weekInfo.size}"-এর সমান ${weekInfo.emoji}\nসম্ভাব্য ডেলিভারির তারিখ: ${formatDateBn(metrics.edd)} (বাকি ${toBn(metrics.daysRemaining)} দিন)\n\nফ্রি বাংলা প্রেগন্যান্সি অ্যাপ: https://doctors.alafiyahhospital.com/pregnancy-care`
+    `🌸 আল-আফিয়াহ প্রেগন্যান্সি কেয়ার আপডেট:\nআমার ${toBn(metrics.completedWeeks)} সপ্তাহ ${toBn(metrics.extraDays)} দিন চলছে (${metrics.trimester})!\nশিশুটি এখন একটি "${weekInfo.size}"-এর সমান ${weekInfo.emoji}\nসম্ভাব্য ডেলিভারির তারিখ: ${formatDateBn(metrics.edd)} (বাকি ${toBn(metrics.daysRemaining)} দিন)`
   )}`;
 
   const filteredNames = useMemo(() => {
@@ -496,16 +582,59 @@ export default function PregnancyCareApp() {
             </div>
 
             <div>
-              <label style={{ display: 'block', fontSize: 13, fontWeight: 700, color: '#334155', marginBottom: 5 }}>
-                শেষ মাসিকের প্রথম তারিখ (LMP) <span style={{ color: '#DC2626' }}>*</span>
+              <label style={{ display: 'block', fontSize: 13, fontWeight: 700, color: '#334155', marginBottom: 6 }}>
+                তারিখ দিয়ে হিসাব করুন <span style={{ color: '#DC2626' }}>*</span>
               </label>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, background: '#F1F5F9', padding: 4, borderRadius: 11, marginBottom: 8 }}>
+                <button
+                  type="button"
+                  onClick={() => setDateInputMode('lmp')}
+                  style={{
+                    border: 'none',
+                    borderRadius: 8,
+                    padding: '7px 8px',
+                    fontSize: 12,
+                    fontWeight: 700,
+                    fontFamily: 'inherit',
+                    cursor: 'pointer',
+                    background: dateInputMode === 'lmp' ? '#0D7C73' : 'transparent',
+                    color: dateInputMode === 'lmp' ? '#FFFFFF' : '#475569',
+                  }}
+                >
+                  শেষ মাসিকের তারিখ (LMP)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDateInputMode('edd')}
+                  style={{
+                    border: 'none',
+                    borderRadius: 8,
+                    padding: '7px 8px',
+                    fontSize: 12,
+                    fontWeight: 700,
+                    fontFamily: 'inherit',
+                    cursor: 'pointer',
+                    background: dateInputMode === 'edd' ? '#0F2942' : 'transparent',
+                    color: dateInputMode === 'edd' ? '#FFFFFF' : '#475569',
+                  }}
+                >
+                  ডেলিভারির তারিখ (EDD)
+                </button>
+              </div>
               <input
                 type="date"
                 required
-                value={lmpDate}
-                onChange={(e) => setLmpDate(e.target.value)}
+                value={dateInputMode === 'edd' ? eddInputValue : lmpDate}
+                max={dateInputMode === 'lmp' ? todayYmd : shiftDaysYmd(todayYmd, 294)}
+                min={dateInputMode === 'lmp' ? shiftDaysYmd(todayYmd, -294) : shiftDaysYmd(todayYmd, -14)}
+                onChange={(e) => handleDateValueChange(e.target.value)}
                 style={{ width: '100%', padding: '10px 13px', borderRadius: 12, border: '1.5px solid #CBD5E1', fontSize: 14.5, fontFamily: 'inherit', boxSizing: 'border-box' }}
               />
+              {lmpDate && metrics.hasValidDate && (
+                <div style={{ marginTop: 8, padding: '9px 12px', borderRadius: 11, background: '#ECFDF8', border: '1px solid #B8ECE0', fontSize: 12.5, color: '#0F2942', fontWeight: 700 }}>
+                  ✓ হিসাব: <span style={{ color: '#0D7C73' }}>{toBn(metrics.completedWeeks)} সপ্তাহ {toBn(metrics.extraDays)} দিন</span> ({metrics.trimester}) · ডেলিভারি: {formatDateBn(metrics.edd)}
+                </div>
+              )}
             </div>
 
             <div>
@@ -578,23 +707,56 @@ export default function PregnancyCareApp() {
     );
   }
 
+  // 📱 INSTALLED APP MODE — Clean Native Mobile App Shell (NO website navbar/footer promo clutter!)
   return (
-    <DiagnosticLayout hideMobileBottomNav>
-      <div className="pc-app">
-        <style>{`
-          .pc-app {
-            min-height: calc(100vh - 120px);
-            background:
-              radial-gradient(620px 320px at 90% 0%, rgba(184, 37, 110, 0.08), transparent 70%),
-              radial-gradient(520px 300px at 8% 20%, rgba(13, 124, 115, 0.08), transparent 68%),
-              #FFF9FB;
-            padding: 20px 0 92px;
-            font-family: 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
-            color: #0F172A;
+    <div className="pc-app">
+      <style>{`
+        .pc-app {
+          min-height: 100vh;
+          background:
+            radial-gradient(520px 260px at 90% 0%, rgba(13, 124, 115, 0.08), transparent 70%),
+            radial-gradient(460px 260px at 8% 18%, rgba(184, 37, 110, 0.06), transparent 68%),
+            #F4F8F9;
+          padding: 14px 0 92px;
+          font-family: 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
+          color: #0F172A;
+        }
+        .pc-wrap {
+          max-width: 760px;
+          margin: 0 auto;
+          padding: 0 14px;
+        }
+        .pc-quick-grid {
+          display: grid;
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+          gap: 10px;
+          margin-bottom: 16px;
+        }
+        .pc-quick-tile {
+          background: #FFFFFF;
+          border: 1px solid #E2E8F0;
+          border-radius: 16px;
+          padding: 12px 8px;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 6px;
+          cursor: pointer;
+          font-family: inherit;
+          font-size: 12px;
+          font-weight: 700;
+          color: #0F2942;
+          box-shadow: 0 6px 16px -12px rgba(15, 41, 66, 0.14);
+          transition: transform 0.14s ease, border-color 0.14s ease;
+        }
+        .pc-quick-tile:active {
+          transform: scale(0.96);
+        }
+        @media (max-width: 480px) {
+          .pc-quick-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
           }
-          .pc-wrap {
-            max-width: 980px;
-            margin: 0 auto;
+        }
             padding: 0 16px;
           }
           .pc-top-bar {
@@ -879,17 +1041,23 @@ export default function PregnancyCareApp() {
                   />
                 </div>
                 <div>
-                  <label style={{ display: 'block', fontSize: 13, fontWeight: 700, color: '#334155', marginBottom: 5 }}>
-                    শেষ মাসিকের প্রথম তারিখ (LMP)
+                  <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 13, fontWeight: 700, color: '#334155', marginBottom: 5 }}>
+                    <span>{dateInputMode === 'edd' ? 'সম্ভাব্য ডেলিভারির তারিখ (EDD)' : 'শেষ মাসিকের প্রথম তারিখ (LMP)'}</span>
+                    <button
+                      type="button"
+                      onClick={() => setDateInputMode((m) => (m === 'lmp' ? 'edd' : 'lmp'))}
+                      style={{ border: '1px solid #CBD5E1', background: '#F8FAFC', color: '#0F2942', padding: '2px 8px', borderRadius: 999, fontSize: 11, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}
+                    >
+                      {dateInputMode === 'edd' ? 'LMP দিয়ে দিন' : 'EDD দিয়ে দিন'}
+                    </button>
                   </label>
                   <input
                     type="date"
                     className="pc-input"
-                    value={lmpDate}
-                    onChange={(e) => {
-                      setLmpDate(e.target.value);
-                      setBrowsingWeek(null);
-                    }}
+                    value={dateInputMode === 'edd' ? eddInputValue : lmpDate}
+                    max={dateInputMode === 'lmp' ? todayYmd : shiftDaysYmd(todayYmd, 294)}
+                    min={dateInputMode === 'lmp' ? shiftDaysYmd(todayYmd, -294) : shiftDaysYmd(todayYmd, -14)}
+                    onChange={(e) => handleDateValueChange(e.target.value)}
                   />
                 </div>
                 <div>
@@ -980,36 +1148,44 @@ export default function PregnancyCareApp() {
             <>
               <div className="pc-hero-card">
                 <div>
-                  <div style={{ fontSize: 13, fontWeight: 700, color: '#FDE68A', marginBottom: 6 }}>
+                  <div style={{ fontSize: 12.5, fontWeight: 700, color: '#5EEAD4', marginBottom: 5 }}>
                     আসসালামু আলাইকুম{motherName ? `, ${motherName}` : ''} · {metrics.trimester}
                   </div>
-                  <h1 style={{ fontSize: 'clamp(24px, 3.4vw, 34px)', fontWeight: 700, color: '#FFFFFF', lineHeight: 1.24, margin: '0 0 8px' }}>
-                    আপনার {toBn(metrics.currentWeek)}তম সপ্তাহ চলছে
+                  <h1 style={{ fontSize: 'clamp(24px, 3.6vw, 32px)', fontWeight: 700, color: '#FFFFFF', lineHeight: 1.24, margin: '0 0 6px' }}>
+                    {toBn(metrics.completedWeeks)} সপ্তাহ {toBn(metrics.extraDays)} দিন
                   </h1>
-                  <p style={{ fontSize: 14.5, color: 'rgba(255,255,255,0.9)', margin: '0 0 16px' }}>
-                    সম্ভাব্য ডেলিভারির তারিখ (EDD): <strong>{formatDateBn(metrics.edd)}</strong> · বাকি মাত্র{' '}
+                  <p style={{ fontSize: 14, color: 'rgba(255,255,255,0.9)', margin: '0 0 14px', lineHeight: 1.55 }}>
+                    সম্ভাব্য ডেলিভারি: <strong>{formatDateBn(metrics.edd)}</strong> · বাকি{' '}
                     <strong>{toBn(metrics.daysRemaining)} দিন</strong>
                   </p>
-                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                    <Link to="/booking" className="pc-btn-teal" style={{ background: '#FFFFFF', color: '#0F2942' }}>
-                      <CalendarCheck size={15} /> মহিলা গাইনী সিরিয়াল নিন
-                    </Link>
-                    <a href={whatsappMaternal} target="_blank" rel="noreferrer" className="pc-btn-teal" style={{ background: 'rgba(255,255,255,0.16)', border: '1px solid rgba(255,255,255,0.32)' }}>
-                      <MessageCircle size={15} /> WhatsApp পরামর্শ
-                    </a>
-                    <a href={familyShareUrl} target="_blank" rel="noreferrer" className="pc-btn-teal" style={{ background: 'rgba(255,255,255,0.12)', border: '1px solid rgba(255,255,255,0.24)' }}>
-                      <Share2 size={15} /> পরিবারকে শেয়ার
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'inherit' }}>
+                    <button
+                      type="button"
+                      onClick={() => setEditingProfile((v) => !v)}
+                      className="pc-btn-teal"
+                      style={{ background: '#FFFFFF', color: '#0F2942', padding: '9px 14px', fontSize: 13 }}
+                    >
+                      <Settings2 size={14} /> তারিখ পরিবর্তন
+                    </button>
+                    <a
+                      href={familyShareUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="pc-btn-teal"
+                      style={{ background: 'rgba(255,255,255,0.16)', border: '1px solid rgba(255,255,255,0.28)', padding: '9px 14px', fontSize: 13 }}
+                    >
+                      <Share2 size={14} /> পরিবারকে শেয়ার
                     </a>
                   </div>
                 </div>
 
                 {/* Circular SVG Progress Ring */}
                 <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                  <svg width="136" height="136" viewBox="0 0 136 136">
-                    <circle cx="68" cy="68" r={radius} fill="none" stroke="rgba(255,255,255,0.22)" strokeWidth="10" />
+                  <svg width="128" height="128" viewBox="0 0 128 128">
+                    <circle cx="64" cy="64" r={radius} fill="none" stroke="rgba(255,255,255,0.22)" strokeWidth="10" />
                     <circle
-                      cx="68"
-                      cy="68"
+                      cx="64"
+                      cy="64"
                       r={radius}
                       fill="none"
                       stroke="#5EEAD4"
@@ -1017,16 +1193,44 @@ export default function PregnancyCareApp() {
                       strokeLinecap="round"
                       strokeDasharray={circumference}
                       strokeDashoffset={strokeDashoffset}
-                      transform="rotate(-90 68 68)"
+                      transform="rotate(-90 64 64)"
                     />
-                    <text x="68" y="64" textAnchor="middle" fill="#FFFFFF" fontSize="24" fontWeight="800">
+                    <text x="64" y="61" textAnchor="middle" fill="#FFFFFF" fontSize="22" fontWeight="800">
                       {toBn(metrics.progressPct)}%
                     </text>
-                    <text x="68" y="84" textAnchor="middle" fill="rgba(255,255,255,0.88)" fontSize="12" fontWeight="700">
-                      সপ্তাহ {toBn(metrics.currentWeek)} / ৪০
+                    <text x="64" y="80" textAnchor="middle" fill="rgba(255,255,255,0.88)" fontSize="11.5" fontWeight="700">
+                      {toBn(metrics.completedWeeks)} / ৪০ সপ্তাহ
                     </text>
                   </svg>
                 </div>
+              </div>
+
+              {/* Quick Feature Shortcuts (Feature-First, Zero Promo Clutter) */}
+              <div className="pc-quick-grid">
+                <button type="button" className="pc-quick-tile" onClick={() => setActiveTab('tracker')}>
+                  <div style={{ width: 38, height: 38, borderRadius: 12, background: '#FFF5F8', color: '#B8256E', display: 'grid', placeItems: 'center' }}>
+                    <Heart size={19} />
+                  </div>
+                  <span>বেবি কিক ও টাইমার</span>
+                </button>
+                <button type="button" className="pc-quick-tile" onClick={() => setActiveTab('checkup')}>
+                  <div style={{ width: 38, height: 38, borderRadius: 12, background: '#ECFDF8', color: '#0D7C73', display: 'grid', placeItems: 'center' }}>
+                    <CalendarCheck size={19} />
+                  </div>
+                  <span>চেকআপ ও ডায়েট</span>
+                </button>
+                <button type="button" className="pc-quick-tile" onClick={() => setActiveTab('islamic')}>
+                  <div style={{ width: 38, height: 38, borderRadius: 12, background: '#EFF6FF', color: '#12366A', display: 'grid', placeItems: 'center' }}>
+                    <BookOpen size={19} />
+                  </div>
+                  <span>ইসলামী দুআ ও নাম</span>
+                </button>
+                <button type="button" className="pc-quick-tile" onClick={() => setActiveTab('emergency')}>
+                  <div style={{ width: 38, height: 38, borderRadius: 12, background: '#FEF2F2', color: '#DC2626', display: 'grid', placeItems: 'center' }}>
+                    <AlertTriangle size={19} />
+                  </div>
+                  <span>বিপদসংকেত ও জরুরি</span>
+                </button>
               </div>
 
               {/* Week-by-Week Explorer Card */}
@@ -1108,22 +1312,17 @@ export default function PregnancyCareApp() {
                 </div>
               </div>
 
-              {/* Al-Afiyah Parda Delivery Highlight */}
-              <div className="pc-card" style={{ background: 'linear-gradient(135deg, #F0FDFA 0%, #FFFFFF 100%)', borderColor: '#B8ECE0' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
-                  <div>
-                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12.5, fontWeight: 700, color: '#0D7C73', marginBottom: 4 }}>
-                      <ShieldCheck size={15} /> চট্টগ্রামের প্রথম পূর্ণ পর্দাশীল মাতৃসেবা
-                    </div>
-                    <h3 style={{ fontSize: 18, color: '#0F2942', margin: '0 0 4px' }}>
-                      শুধুমাত্র মহিলা ডাক্তার ও নার্স দ্বারা নিরাপদ নরমাল ও সিজারিয়ান ডেলিভারি
-                    </h3>
-                    <p style={{ fontSize: 13.5, color: '#475569', margin: 0 }}>
-                      সাথে ২৪/৭ আধুনিক NICU, পুরুষ-মহিলা পৃথক OT এবং সকাল ৮:৩০ থেকে বাসায় গিয়ে হোম স্যাম্পল কালেকশন।
-                    </p>
-                  </div>
-                  <a href="tel:01886776512" className="pc-btn-teal">
-                    <PhoneCall size={15} /> ০১৮৮৬-৭৭৬৫১২
+              {/* Subtle, Non-Intrusive Doctor Support Strip */}
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: '12px 16px', borderRadius: 16, background: '#FFFFFF', border: '1px solid #E2E8F0', marginBottom: 14 }}>
+                <div style={{ fontSize: 13, fontWeight: 700, color: '#334155' }}>
+                  🩺 গাইনী ডাক্তারের পরামর্শ বা সিরিয়াল প্রয়োজন?
+                </div>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <Link to="/booking" style={{ padding: '7px 12px', borderRadius: 10, background: '#ECFDF8', color: '#0D7C73', border: '1px solid #B8ECE0', fontSize: 12.5, fontWeight: 700, textDecoration: 'none' }}>
+                    সিরিয়াল নিন
+                  </Link>
+                  <a href={whatsappMaternal} target="_blank" rel="noreferrer" style={{ padding: '7px 12px', borderRadius: 10, background: '#EFF6FF', color: '#12366A', border: '1px solid #DBEAFE', fontSize: 12.5, fontWeight: 700, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                    <MessageCircle size={13} /> WhatsApp
                   </a>
                 </div>
               </div>
@@ -1563,6 +1762,5 @@ export default function PregnancyCareApp() {
           ))}
         </nav>
       </div>
-    </DiagnosticLayout>
   );
 }
