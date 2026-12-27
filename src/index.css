@@ -16,8 +16,8 @@
   --mono: ui-monospace, Consolas, monospace;
 
   font-family: var(--sans);
-  font-size: 16px;
-  line-height: 1.62;
+  font-size: 17px;
+  line-height: 1.68;
   letter-spacing: 0; /* বাংলা মাত্রা ও যুক্তাক্ষর অক্ষুণ্ণ রাখতে সর্বদা 0 */
 
   color-scheme: light;

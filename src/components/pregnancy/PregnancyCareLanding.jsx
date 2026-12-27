@@ -165,11 +165,11 @@ export default function PregnancyCareLanding() {
           color: #0D7C73;
         }
         .pcl-sub {
-          font-size: 15.5px;
+          font-size: 16.5px;
           color: #475569;
-          line-height: 1.7;
+          line-height: 1.72;
           margin: 0 0 24px;
-          max-width: 560px;
+          max-width: 580px;
         }
         .pcl-cta-row {
           display: flex;
@@ -373,9 +373,10 @@ export default function PregnancyCareLanding() {
           margin: 0 0 8px;
         }
         .pcl-sec-sub {
-          font-size: 15px;
+          font-size: 16px;
           color: #475569;
           margin: 0;
+          line-height: 1.65;
         }
 
         /* Step-by-Step 3-Column Guide */
@@ -662,22 +663,22 @@ export default function PregnancyCareLanding() {
           <div className="pcl-steps-grid">
             <div className="pcl-step-card">
               <div className="pcl-step-num">১</div>
-              <h3 style={{ fontSize: 18, color: '#0F2942', margin: '0 0 6px' }}>ফোনে অ্যাপ ইনস্টল করুন</h3>
-              <p style={{ fontSize: 14, color: '#475569', margin: 0 }}>
+              <h3 style={{ fontSize: 19, color: '#0F2942', margin: '0 0 6px' }}>ফোনে অ্যাপ ইনস্টল করুন</h3>
+              <p style={{ fontSize: 15, color: '#475569', margin: 0, lineHeight: 1.65 }}>
                 উপরের <strong>“ফোনে অ্যাপ ইনস্টল করুন”</strong> বাটনে ক্লিক করে আপনার ফোনের হোম স্ক্রিনে অ্যাপটি ইনস্টল করুন।
               </p>
             </div>
             <div className="pcl-step-card">
               <div className="pcl-step-num">২</div>
-              <h3 style={{ fontSize: 18, color: '#0F2942', margin: '0 0 6px' }}>হোম স্ক্রিন থেকে অ্যাপ ওপেন করে তথ্য দিন</h3>
-              <p style={{ fontSize: 14, color: '#475569', margin: 0 }}>
+              <h3 style={{ fontSize: 19, color: '#0F2942', margin: '0 0 6px' }}>হোম স্ক্রিন থেকে অ্যাপ ওপেন করে তথ্য দিন</h3>
+              <p style={{ fontSize: 15, color: '#475569', margin: 0, lineHeight: 1.65 }}>
                 ফোনের হোম স্ক্রিন থেকে অ্যাপ আইকনে ক্লিক করে মায়ের নাম, মোবাইল নম্বর ও শেষ মাসিকের প্রথম তারিখ দিলেই সব হিসাব অটোমেটিক তৈরি হবে।
               </p>
             </div>
             <div className="pcl-step-card">
               <div className="pcl-step-num">৩</div>
-              <h3 style={{ fontSize: 18, color: '#0F2942', margin: '0 0 6px' }}>সাপ্তাহিক গাইড ও ফ্রি রিমাইন্ডার পান</h3>
-              <p style={{ fontSize: 14, color: '#475569', margin: 0 }}>
+              <h3 style={{ fontSize: 19, color: '#0F2942', margin: '0 0 6px' }}>সাপ্তাহিক গাইড ও ফ্রি রিমাইন্ডার পান</h3>
+              <p style={{ fontSize: 15, color: '#475569', margin: 0, lineHeight: 1.65 }}>
                 প্রতি সপ্তাহে শিশুর বৃদ্ধি, চেকআপ রিমাইন্ডার, বেবি কিক কাউন্টার ও প্রয়োজনে ১ ক্লিকেই আল-আফিয়াহ-র মহিলা গাইনী ডাক্তারের সিরিয়াল নিন।
               </p>
             </div>
@@ -706,8 +707,8 @@ export default function PregnancyCareLanding() {
                 <div className="pcl-feat-ico" style={{ background: bg, color }}>
                   <Icon size={22} />
                 </div>
-                <h3 style={{ fontSize: 17, color: '#0F2942', margin: '0 0 6px' }}>{title}</h3>
-                <p style={{ fontSize: 13.5, color: '#475569', margin: 0, lineHeight: 1.6 }}>{desc}</p>
+                <h3 style={{ fontSize: 18, color: '#0F2942', margin: '0 0 6px' }}>{title}</h3>
+                <p style={{ fontSize: 14.5, color: '#475569', margin: 0, lineHeight: 1.65 }}>{desc}</p>
               </div>
             ))}
           </div>
