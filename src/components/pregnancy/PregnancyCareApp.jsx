@@ -39,6 +39,8 @@ import {
   IconSprout,
   IconBellDuotone,
   IconTune,
+  IconVitals,
+  IconMood,
 } from './PregnancyCustomIcons';
 import {
   PREGNANCY_WEEKS,
@@ -178,9 +180,19 @@ export default function PregnancyCareApp() {
   const [showNotifInbox, setShowNotifInbox] = useState(false);
   const [activeNotifPopup, setActiveNotifPopup] = useState(null);
 
-  // Islamic Baby Names filter
+  // Islamic Baby Names filter & Favorites
   const [nameGender, setNameGender] = useState('all');
   const [nameSearch, setNameSearch] = useState('');
+  const [favoriteNames, setFavoriteNames] = useState(saved?.favoriteNames || []);
+
+  // Next Checkup Reminder Date (Doctor Follow-up)
+  const [nextCheckupDate, setNextCheckupDate] = useState(saved?.nextCheckupDate || '');
+  const [nextCheckupNote, setNextCheckupNote] = useState(saved?.nextCheckupNote || '');
+  const [editingNextCheckup, setEditingNextCheckup] = useState(false);
+
+  // Daily Mood & Symptom Diary
+  const [moodLogs, setMoodLogs] = useState(saved?.moodLogs || {});
+  const [moodNoteInput, setMoodNoteInput] = useState('');
 
   useEffect(() => {
     const mq = window.matchMedia?.('(display-mode: standalone)');
@@ -249,12 +261,16 @@ export default function PregnancyCareApp() {
           contractionLogs,
           reportVault,
           readNotifIds,
+          favoriteNames,
+          nextCheckupDate,
+          nextCheckupNote,
+          moodLogs,
         })
       );
     } catch {
       // ignore storage quota errors
     }
-  }, [hasRegistered, motherName, mobile, address, pregnancyOrder, riskConditions, lmpDate, kicks, kickLogs, vitals, dailyChecks, medicines, medLogs, bagChecked, contractionLogs, reportVault, readNotifIds]);
+  }, [hasRegistered, motherName, mobile, address, pregnancyOrder, riskConditions, lmpDate, kicks, kickLogs, vitals, dailyChecks, medicines, medLogs, bagChecked, contractionLogs, reportVault, readNotifIds, favoriteNames, nextCheckupDate, nextCheckupNote, moodLogs]);
 
   // Contraction live timer tick
   useEffect(() => {
@@ -592,14 +608,51 @@ export default function PregnancyCareApp() {
     }
   };
 
+  const nextCheckupDaysLeft = useMemo(() => {
+    const dt = parseLocalYmd(nextCheckupDate);
+    if (!dt) return null;
+    const now = new Date();
+    const todayUtc = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+    const targetUtc = Date.UTC(dt.getFullYear(), dt.getMonth(), dt.getDate());
+    return Math.round((targetUtc - todayUtc) / 86400000);
+  }, [nextCheckupDate]);
+
+  const todayMoodEntry = moodLogs?.[todayYmd] || { tags: [], note: '' };
+
+  const handleToggleMoodTag = (tag) => {
+    setMoodLogs((prev) => {
+      const cur = prev?.[todayYmd] || { tags: [], note: '' };
+      const exists = cur.tags.includes(tag);
+      const nextTags = exists ? cur.tags.filter((t) => t !== tag) : [...cur.tags, tag];
+      return { ...(prev || {}), [todayYmd]: { ...cur, tags: nextTags } };
+    });
+  };
+
+  const handleSaveMoodNote = (e) => {
+    e.preventDefault();
+    if (!moodNoteInput.trim()) return;
+    setMoodLogs((prev) => {
+      const cur = prev?.[todayYmd] || { tags: [], note: '' };
+      return { ...(prev || {}), [todayYmd]: { ...cur, note: moodNoteInput.trim() } };
+    });
+    setMoodNoteInput('');
+  };
+
+  const handleToggleFavoriteName = (name) => {
+    setFavoriteNames((prev) =>
+      prev.includes(name) ? prev.filter((n) => n !== name) : [name, ...prev]
+    );
+  };
+
   const filteredNames = useMemo(() => {
     const q = nameSearch.trim().toLowerCase();
     return ISLAMIC_BABY_NAMES.filter((n) => {
-      if (nameGender !== 'all' && n.gender !== nameGender) return false;
+      if (nameGender === 'fav' && !favoriteNames.includes(n.name)) return false;
+      if ((nameGender === 'boy' || nameGender === 'girl') && n.gender !== nameGender) return false;
       if (q && !n.name.toLowerCase().includes(q) && !n.meaning.toLowerCase().includes(q)) return false;
       return true;
     });
-  }, [nameGender, nameSearch]);
+  }, [nameGender, nameSearch, favoriteNames]);
 
   const bagDoneCount = HOSPITAL_BAG_ITEMS.filter((it) => bagChecked[it.id]).length;
   const bagPct = Math.round((bagDoneCount / HOSPITAL_BAG_ITEMS.length) * 100);
@@ -1410,6 +1463,59 @@ export default function PregnancyCareApp() {
                 </button>
               )}
 
+              {/* Next Doctor Checkup Reminder Card (Quiet, Clean & Actionable) */}
+              <div className="pc-card" style={{ padding: '14px 16px', background: nextCheckupDaysLeft !== null && nextCheckupDaysLeft >= 0 && nextCheckupDaysLeft <= 2 ? '#FFFBEB' : '#FFFFFF', borderColor: nextCheckupDaysLeft !== null && nextCheckupDaysLeft >= 0 && nextCheckupDaysLeft <= 2 ? '#FDE68A' : '#E8EDF2' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+                    <div style={{ width: 34, height: 34, borderRadius: 10, background: '#ECFDF8', color: '#0D7C73', display: 'grid', placeItems: 'center', flexShrink: 0 }}>
+                      <IconCheckup size={18} />
+                    </div>
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontSize: 13.5, fontWeight: 800, color: '#0F2942' }}>
+                        {nextCheckupDate && nextCheckupDaysLeft !== null && nextCheckupDaysLeft >= 0
+                          ? nextCheckupDaysLeft === 0
+                            ? 'আজ আপনার ডাক্তার চেকআপ — রিপোর্ট ফোল্ডার সাথে নিন!'
+                            : nextCheckupDaysLeft === 1
+                            ? 'আগামীকাল আপনার ডাক্তার চেকআপ!'
+                            : `পরবর্তী চেকআপ: ${formatDateBn(parseLocalYmd(nextCheckupDate))}`
+                          : 'পরবর্তী ডাক্তার চেকআপ তারিখ সেট করুন'}
+                      </div>
+                      <div style={{ fontSize: 11.5, color: '#64748B', marginTop: 1 }}>
+                        {nextCheckupDate && nextCheckupDaysLeft !== null && nextCheckupDaysLeft >= 0
+                          ? `${nextCheckupDaysLeft > 1 ? `বাকি ${toBn(nextCheckupDaysLeft)} দিন` : 'সময়মতো উপস্থিত হোন'}${nextCheckupNote ? ` · ${nextCheckupNote}` : ''}`
+                          : 'ফলো-আপ তারিখ দিয়ে রাখলে সময়মতো মনে করিয়ে দেবো'}
+                      </div>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setEditingNextCheckup((v) => !v)}
+                    style={{ border: '1px solid #CBD5E1', background: '#FFFFFF', color: '#0F2942', padding: '5px 10px', borderRadius: 9, fontSize: 11.5, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', flexShrink: 0 }}
+                  >
+                    {editingNextCheckup ? 'বন্ধ' : nextCheckupDate ? 'বদলান' : 'সেট করুন'}
+                  </button>
+                </div>
+
+                {editingNextCheckup && (
+                  <div style={{ marginTop: 11, paddingTop: 11, borderTop: '1px solid #F1F5F9', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                    <input
+                      type="date"
+                      className="pc-input"
+                      min={todayYmd}
+                      value={nextCheckupDate}
+                      onChange={(e) => setNextCheckupDate(e.target.value)}
+                    />
+                    <input
+                      type="text"
+                      className="pc-input"
+                      value={nextCheckupNote}
+                      onChange={(e) => setNextCheckupNote(e.target.value)}
+                      placeholder="ডাক্তারের নাম / নোট (ঐচ্ছিক)"
+                    />
+                  </div>
+                )}
+              </div>
+
               {/* Smart Medicine Reminder */}
               <MedicineReminderCard
                 medicines={medicines}
@@ -1526,7 +1632,10 @@ export default function PregnancyCareApp() {
             <div className="pc-grid-2">
               {/* Baby Kick Counter */}
               <div className="pc-card" style={{ textAlign: 'center' }}>
-                <h2 style={{ fontSize: 19, color: '#9D174D', marginBottom: 4 }}>👣 বেবি কিক কাউন্টার</h2>
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, marginBottom: 4, color: '#9D174D' }}>
+                  <IconPulse size={20} />
+                  <h2 style={{ fontSize: 18.5, color: '#9D174D', margin: 0 }}>বেবি কিক কাউন্টার</h2>
+                </div>
                 <p style={{ fontSize: 13, color: '#64748B', marginBottom: 10 }}>
                   ২৮ সপ্তাহের পর প্রতিদিন ২ ঘণ্টায় অন্তত ১০টি নড়াচড়া স্বাভাবিক।
                 </p>
@@ -1539,7 +1648,7 @@ export default function PregnancyCareApp() {
 
                 {kicks >= 10 && (
                   <div style={{ fontSize: 13, fontWeight: 700, color: '#047857', background: '#ECFDF5', padding: '7px 12px', borderRadius: 10, marginBottom: 10 }}>
-                    ✅ মাশাআল্লাহ! ১০টি নড়াচড়া পূর্ণ হয়েছে।
+                    মাশাআল্লাহ! ১০টি নড়াচড়া পূর্ণ হয়েছে ✓
                   </div>
                 )}
 
@@ -1569,10 +1678,13 @@ export default function PregnancyCareApp() {
                 )}
               </div>
 
-              {/* Weight & BP Tracker + Daily Vitamins */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+              {/* Weight & BP Tracker + Daily Mood & Symptom Diary + Contraction Timer */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                 <div className="pc-card" style={{ marginBottom: 0 }}>
-                  <h2 style={{ fontSize: 18, color: '#12366A', marginBottom: 10 }}>🩺 ওজন ও ব্লাড প্রেশার লগ</h2>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10, color: '#12366A' }}>
+                    <IconVitals size={20} />
+                    <h2 style={{ fontSize: 18, color: '#12366A', margin: 0 }}>ওজন ও ব্লাড প্রেশার লগ</h2>
+                  </div>
                   <form onSubmit={handleAddVital} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr auto', gap: 8, marginBottom: 12 }}>
                     <input type="number" step="0.1" className="pc-input" placeholder="ওজন (কেজি)" value={weightInput} onChange={(e) => setWeightInput(e.target.value)} />
                     <input type="number" className="pc-input" placeholder="BP উপর (১২০)" value={bpSysInput} onChange={(e) => setBpSysInput(e.target.value)} />
@@ -1632,41 +1744,57 @@ export default function PregnancyCareApp() {
                   )}
                 </div>
 
+                {/* Daily Mood & Symptom Diary (Replaces duplicate vitamin checklist) */}
                 <div className="pc-card" style={{ marginBottom: 0 }}>
-                  <h2 style={{ fontSize: 17.5, color: '#0D7C73', marginBottom: 10 }}>💊 আজকের রুটিন চেকলিস্ট</h2>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-                    {[
-                      { id: 'folic', label: 'ফলিক অ্যাসিড' },
-                      { id: 'iron', label: 'আয়রন ট্যাবলেট' },
-                      { id: 'calcium', label: 'ক্যালসিয়াম' },
-                      { id: 'water', label: '৮–১০ গ্লাস পানি' },
-                    ].map((it) => {
-                      const done = Boolean(dailyChecks[it.id]);
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8, color: '#0D7C73' }}>
+                    <IconMood size={20} />
+                    <h2 style={{ fontSize: 17.5, color: '#0F2942', margin: 0 }}>আজকের লক্ষণ ও মুড নোট</h2>
+                  </div>
+                  <p style={{ fontSize: 12.5, color: '#64748B', margin: '0 0 10px' }}>
+                    আজ কেমন লাগছে ট্যাপ করে নোট রাখুন — চেকআপের দিন ডাক্তারকে দেখাতে কাজে লাগবে।
+                  </p>
+                  <div style={{ display: 'flex', gap: 7, flexWrap: 'wrap', marginBottom: 10 }}>
+                    {['ভালো আছি', 'ক্লান্ত লাগছে', 'বমিভাব', 'কোমর ব্যথা', 'পা ফোলা', 'ঘুম কম', 'গ্যাস্ট্রিক'].map((tag) => {
+                      const active = todayMoodEntry.tags.includes(tag);
                       return (
                         <button
-                          key={it.id}
+                          key={tag}
                           type="button"
-                          onClick={() => setDailyChecks((p) => ({ ...p, [it.id]: !p[it.id] }))}
+                          onClick={() => handleToggleMoodTag(tag)}
                           style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: 8,
-                            padding: '10px 12px',
-                            borderRadius: 12,
-                            border: `1.5px solid ${done ? '#0D7C73' : '#E2E8F0'}`,
-                            background: done ? '#ECFDF8' : '#FFFFFF',
-                            color: done ? '#0D7C73' : '#334155',
+                            padding: '6px 11px',
+                            borderRadius: 999,
+                            border: `1.5px solid ${active ? '#0D7C73' : '#E2E8F0'}`,
+                            background: active ? '#ECFDF8' : '#FFFFFF',
+                            color: active ? '#0D7C73' : '#475569',
                             fontWeight: 700,
-                            fontSize: 13.5,
+                            fontSize: 12.5,
                             cursor: 'pointer',
                             fontFamily: 'inherit',
                           }}
                         >
-                          <CheckCircle2 size={16} /> {it.label}
+                          {active ? '✓ ' : ''}{tag}
                         </button>
                       );
                     })}
                   </div>
+                  <form onSubmit={handleSaveMoodNote} style={{ display: 'flex', gap: 7 }}>
+                    <input
+                      type="text"
+                      className="pc-input"
+                      value={moodNoteInput}
+                      onChange={(e) => setMoodNoteInput(e.target.value)}
+                      placeholder="ছোট্ট নোট লিখুন (ঐচ্ছিক)..."
+                    />
+                    <button type="submit" className="pc-btn-teal" style={{ padding: '0 14px', whiteSpace: 'nowrap' }}>
+                      সেভ
+                    </button>
+                  </form>
+                  {todayMoodEntry.note && (
+                    <div style={{ marginTop: 8, padding: '8px 11px', borderRadius: 10, background: '#F8FAFC', border: '1px solid #E2E8F0', fontSize: 12.5, color: '#334155' }}>
+                      <strong>আজকের নোট:</strong> {todayMoodEntry.note}
+                    </div>
+                  )}
                 </div>
 
                 {/* Contraction (Labor Pain) Timer */}
@@ -1712,11 +1840,16 @@ export default function PregnancyCareApp() {
             <>
               <div className="pc-card">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 14 }}>
-                  <div>
-                    <h2 style={{ fontSize: 20, color: '#0F2942', margin: 0 }}>🔬 ত্রৈমাসিক চেকআপ ও টেস্ট শিডিউল</h2>
-                    <p style={{ fontSize: 13.5, color: '#64748B', margin: '3px 0 0' }}>
-                      সব পরীক্ষা আল-আফিয়াহ-তে একই লিঙ্গের স্টাফ দ্বারা পর্দার সাথে করা হয়।
-                    </p>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
+                    <div style={{ width: 34, height: 34, borderRadius: 10, background: '#ECFDF8', color: '#0D7C73', display: 'grid', placeItems: 'center', flexShrink: 0 }}>
+                      <IconCheckup size={19} />
+                    </div>
+                    <div>
+                      <h2 style={{ fontSize: 19, color: '#0F2942', margin: 0 }}>ত্রৈমাসিক চেকআপ ও টেস্ট শিডিউল</h2>
+                      <p style={{ fontSize: 13, color: '#64748B', margin: '2px 0 0' }}>
+                        সব পরীক্ষা আল-আফিয়াহ-তে একই লিঙ্গের স্টাফ দ্বারা পর্দার সাথে করা হয়।
+                      </p>
+                    </div>
                   </div>
                   <a href="tel:01898792305" className="pc-btn-teal" style={{ padding: '9px 15px' }}>
                     <FlaskConical size={15} /> হোম স্যাম্পল: ০১৮৯৮-৭৯২৩০৫
@@ -1894,7 +2027,12 @@ export default function PregnancyCareApp() {
           {activeTab === 'islamic' && (
             <>
               <div className="pc-card">
-                <h2 style={{ fontSize: 20, color: '#0D7C73', marginBottom: 14 }}>🕌 গর্ভকালীন ও প্রসবের মাসনুন দুআসমূহ</h2>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 9, marginBottom: 14, color: '#0D7C73' }}>
+                  <div style={{ width: 34, height: 34, borderRadius: 10, background: '#ECFDF8', display: 'grid', placeItems: 'center', flexShrink: 0 }}>
+                    <IconCrescent size={19} />
+                  </div>
+                  <h2 style={{ fontSize: 19, color: '#0D7C73', margin: 0 }}>গর্ভকালীন ও প্রসবের মাসনুন দুআসমূহ</h2>
+                </div>
                 <div className="pc-grid-2">
                   {ISLAMIC_DUAS.map((dua) => (
                     <div key={dua.title} style={{ padding: 16, borderRadius: 16, background: '#F8FFFE', border: '1px solid #CCFBF1' }}>
@@ -1913,25 +2051,26 @@ export default function PregnancyCareApp() {
 
               <div className="pc-card">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 14 }}>
-                  <h2 style={{ fontSize: 19, color: '#9D174D', margin: 0 }}>✨ অর্থসহ সুন্দর ইসলামিক শিশুর নাম</h2>
-                  <div style={{ display: 'flex', gap: 6 }}>
+                  <h2 style={{ fontSize: 18.5, color: '#9D174D', margin: 0 }}>অর্থসহ সুন্দর ইসলামিক শিশুর নাম</h2>
+                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                     {[
                       { id: 'all', label: 'সব' },
                       { id: 'boy', label: 'ছেলে' },
                       { id: 'girl', label: 'মেয়ে' },
+                      { id: 'fav', label: `পছন্দ (${toBn(favoriteNames.length)})` },
                     ].map((g) => (
                       <button
                         key={g.id}
                         type="button"
                         onClick={() => setNameGender(g.id)}
                         style={{
-                          padding: '6px 13px',
+                          padding: '6px 12px',
                           borderRadius: 999,
                           border: '1px solid #E2E8F0',
                           background: nameGender === g.id ? '#B8256E' : '#FFFFFF',
                           color: nameGender === g.id ? '#FFFFFF' : '#475569',
                           fontWeight: 700,
-                          fontSize: 12.5,
+                          fontSize: 12,
                           cursor: 'pointer',
                           fontFamily: 'inherit',
                         }}
@@ -1955,12 +2094,25 @@ export default function PregnancyCareApp() {
                 </div>
 
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))', gap: 10 }}>
-                  {filteredNames.map((item) => (
-                    <div key={item.name} style={{ padding: '12px 14px', borderRadius: 14, background: item.gender === 'girl' ? '#FFF5F8' : '#EFF6FF', border: `1px solid ${item.gender === 'girl' ? '#FCE7F3' : '#DBEAFE'}` }}>
-                      <div style={{ fontSize: 15.5, fontWeight: 800, color: '#0F2942' }}>{item.name}</div>
-                      <div style={{ fontSize: 12.5, color: '#475569', marginTop: 2 }}>{item.meaning}</div>
-                    </div>
-                  ))}
+                  {filteredNames.map((item) => {
+                    const isFav = favoriteNames.includes(item.name);
+                    return (
+                      <div key={item.name} style={{ padding: '12px 14px', borderRadius: 14, background: item.gender === 'girl' ? '#FFF5F8' : '#EFF6FF', border: `1px solid ${item.gender === 'girl' ? '#FCE7F3' : '#DBEAFE'}`, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
+                        <div>
+                          <div style={{ fontSize: 15.5, fontWeight: 800, color: '#0F2942' }}>{item.name}</div>
+                          <div style={{ fontSize: 12.5, color: '#475569', marginTop: 2 }}>{item.meaning}</div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleToggleFavoriteName(item.name)}
+                          aria-label="পছন্দের তালিকায় রাখুন"
+                          style={{ border: 'none', background: '#FFFFFF', width: 30, height: 30, borderRadius: 9, cursor: 'pointer', display: 'grid', placeItems: 'center', flexShrink: 0, color: isFav ? '#B8256E' : '#94A3B8' }}
+                        >
+                          <Heart size={15} fill={isFav ? '#B8256E' : 'none'} />
+                        </button>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             </>
@@ -1969,9 +2121,14 @@ export default function PregnancyCareApp() {
           {/* ================= TAB 5: RED-FLAG EMERGENCY ================= */}
           {activeTab === 'emergency' && (
             <div className="pc-card" style={{ borderColor: redFlagCount > 0 ? '#FCA5A5' : '#E2E8F0' }}>
-              <h2 style={{ fontSize: 20, color: '#DC2626', marginBottom: 6 }}>
-                🚨 গর্ভাবস্থার বিপদসংকেত চেকার (২৪/৭ জরুরি সহায়তা)
-              </h2>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 9, marginBottom: 8, color: '#DC2626' }}>
+                <div style={{ width: 34, height: 34, borderRadius: 10, background: '#FEF2F2', display: 'grid', placeItems: 'center', flexShrink: 0 }}>
+                  <IconShield size={19} />
+                </div>
+                <h2 style={{ fontSize: 19, color: '#DC2626', margin: 0 }}>
+                  গর্ভাবস্থার বিপদসংকেত চেকার (২৪/৭ জরুরি)
+                </h2>
+              </div>
               <p style={{ fontSize: 14, color: '#475569', marginBottom: 14 }}>
                 নিচের যেকোনো একটি লক্ষণ দেখা দিলে দেরি না করে দ্রুত হাসপাতালে যোগাযোগ করুন:
               </p>

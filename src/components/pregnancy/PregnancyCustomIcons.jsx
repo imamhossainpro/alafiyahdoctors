@@ -164,3 +164,24 @@ export function IconTune({ size = 19 }) {
     </svg>
   );
 }
+
+export function IconVitals({ size = 20 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <rect x="3" y="4" width="18" height="16" rx="4" fill="currentColor" fillOpacity="0.14" stroke="currentColor" strokeWidth="1.8" />
+      <path d="M6.5 13h2.6l1.7-3.8 2.4 6 1.6-3.2h2.7" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+export function IconMood({ size = 20 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <circle cx="12" cy="12" r="8.5" fill="currentColor" fillOpacity="0.14" stroke="currentColor" strokeWidth="1.8" />
+      <path d="M8.8 14.5c.9 1.2 2 1.8 3.2 1.8s2.3-.6 3.2-1.8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+      <circle cx="9.2" cy="10" r="1.1" fill="currentColor" />
+      <circle cx="14.8" cy="10" r="1.1" fill="currentColor" />
+    </svg>
+  );
+}
+
