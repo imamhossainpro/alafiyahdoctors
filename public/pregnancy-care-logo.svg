@@ -1,43 +1,27 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
   <defs>
-    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+    <linearGradient id="i1-bg" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#0E9488"/>
-      <stop offset="52%" stop-color="#0D7C73"/>
-      <stop offset="100%" stop-color="#0F2942"/>
+      <stop offset="55%" stop-color="#0B5F63"/>
+      <stop offset="100%" stop-color="#0A1F35"/>
     </linearGradient>
-    <radialGradient id="glow" cx="50%" cy="42%" r="48%">
-      <stop offset="0%" stop-color="#5EEAD4" stop-opacity="0.28"/>
-      <stop offset="100%" stop-color="#0F2942" stop-opacity="0"/>
-    </radialGradient>
-    <linearGradient id="heartGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#F472B6"/>
-      <stop offset="55%" stop-color="#DB2777"/>
-      <stop offset="100%" stop-color="#9D174D"/>
-    </linearGradient>
-    <linearGradient id="petalGrad" x1="50%" y1="0%" x2="50%" y2="100%">
+    <linearGradient id="i1-cres" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#FFFFFF"/>
-      <stop offset="100%" stop-color="#CCFBF1"/>
+      <stop offset="100%" stop-color="#99F6E4"/>
+    </linearGradient>
+    <linearGradient id="i1-bud" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FDE68A"/>
+      <stop offset="55%" stop-color="#F472B6"/>
+      <stop offset="100%" stop-color="#BE185D"/>
     </linearGradient>
   </defs>
-
-  <!-- Rounded App Icon Base -->
-  <rect width="512" height="512" rx="112" fill="url(#bgGrad)"/>
-  <circle cx="256" cy="220" r="210" fill="url(#glow)"/>
-
-  <!-- Subtle Crescent Halo -->
-  <path d="M 358 124 A 96 96 0 1 1 258 310 A 78 78 0 1 0 358 124 Z" fill="#5EEAD4" opacity="0.22"/>
-
-  <!-- White Blooming Lotus Cradle (Left, Right & Center Petals) -->
-  <path d="M 256 382 C 165 376 112 316 112 246 C 156 262 204 294 256 352 Z" fill="url(#petalGrad)" opacity="0.92"/>
-  <path d="M 256 382 C 347 376 400 316 400 246 C 356 262 308 294 256 352 Z" fill="url(#petalGrad)" opacity="0.92"/>
-  <path d="M 256 392 C 194 374 152 326 154 274 C 192 296 226 328 256 364 C 286 328 320 296 358 274 C 360 326 318 374 256 392 Z" fill="#FFFFFF"/>
-
-  <!-- Warm Maternal Rose-Berry Heart -->
-  <path d="M 256 318 C 256 318 166 256 166 190 C 166 152 195 126 229 126 C 248 126 256 142 256 142 C 256 142 264 126 283 126 C 317 126 346 152 346 190 C 346 256 256 318 256 318 Z" fill="url(#heartGrad)"/>
-
-  <!-- Soft Inner Heart Highlight -->
-  <path d="M 218 152 C 202 154 190 168 190 186 C 190 198 196 212 206 224" fill="none" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round" opacity="0.45"/>
-
-  <!-- Tiny Sparkle Star -->
-  <path d="M 358 134 L 364 148 L 378 154 L 364 160 L 358 174 L 352 160 L 338 154 L 352 148 Z" fill="#FDE68A" opacity="0.95"/>
+  <rect width="512" height="512" rx="116" fill="url(#i1-bg)"/>
+  <!-- Protective Crescent Embrace -->
+  <path d="M 326 112 C 218 112 132 198 132 302 C 132 358 164 402 222 414 C 186 382 174 334 184 282 C 198 206 266 154 344 156 C 356 156 368 158 378 162 C 362 128 346 112 326 112 Z" fill="url(#i1-cres)"/>
+  <!-- Sprouting New Life Seed / Bud -->
+  <path d="M 278 364 C 242 322 246 254 294 210 C 336 250 338 320 278 364 Z" fill="url(#i1-bud)"/>
+  <!-- Delicate Protective Inner Leaf -->
+  <path d="M 278 364 C 316 356 356 328 370 284 C 330 290 298 318 278 364 Z" fill="#FFFFFF" opacity="0.92"/>
+  <!-- Glowing Pearl Dot -->
+  <circle cx="348" cy="204" r="16" fill="#FDE68A"/>
 </svg>
