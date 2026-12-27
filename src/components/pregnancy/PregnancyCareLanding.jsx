@@ -65,10 +65,11 @@ const MOCKUP_SCREENS = [
   },
 ];
 
-export default function PregnancyCareLanding({ onStartRegistration }) {
+export default function PregnancyCareLanding() {
   const [activeIndex, setActiveIndex] = useState(0);
   const [deferredPrompt, setDeferredPrompt] = useState(null);
   const [showInstallHelp, setShowInstallHelp] = useState(false);
+  const [justInstalled, setJustInstalled] = useState(false);
 
   const activeScreen = MOCKUP_SCREENS[activeIndex];
   const handlePrevScreen = () =>
@@ -81,8 +82,17 @@ export default function PregnancyCareLanding({ onStartRegistration }) {
       e.preventDefault();
       setDeferredPrompt(e);
     };
+    const installedHandler = () => {
+      setJustInstalled(true);
+      setDeferredPrompt(null);
+      setShowInstallHelp(false);
+    };
     window.addEventListener('beforeinstallprompt', handler);
-    return () => window.removeEventListener('beforeinstallprompt', handler);
+    window.addEventListener('appinstalled', installedHandler);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', handler);
+      window.removeEventListener('appinstalled', installedHandler);
+    };
   }, []);
 
   const handleInstallClick = async () => {
@@ -466,10 +476,21 @@ export default function PregnancyCareLanding({ onStartRegistration }) {
                 <button type="button" className="pcl-btn-primary" onClick={handleInstallClick}>
                   <Download size={18} /> ফোনে অ্যাপ ইনস্টল করুন (ফ্রি)
                 </button>
-                <button type="button" className="pcl-btn-secondary" onClick={onStartRegistration}>
-                  এখনই শুরু করুন (ফ্রি রেজিস্ট্রেশন) <ArrowRight size={16} />
+                <button type="button" className="pcl-btn-secondary" onClick={() => setShowInstallHelp(true)}>
+                  <Smartphone size={17} /> ইনস্টল করার নিয়ম <ArrowRight size={16} />
                 </button>
               </div>
+
+              {justInstalled ? (
+                <div style={{ padding: '12px 15px', borderRadius: 14, background: '#ECFDF5', border: '1px solid #6EE7B7', color: '#065F46', fontSize: 13.5, fontWeight: 700, marginBottom: 18, lineHeight: 1.55 }}>
+                  ✅ অ্যাপ ইনস্টল সম্পন্ন হয়েছে! এখন আপনার ফোনের হোম স্ক্রিন থেকে <strong>“আল-আফিয়াহ”</strong> অ্যাপ আইকন ওপেন করে প্রেগন্যান্সি কেয়ার ব্যবহার করুন।
+                </div>
+              ) : (
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '8px 13px', borderRadius: 12, background: '#FFF7ED', border: '1px solid #FED7AA', color: '#9A3412', fontSize: 12.5, fontWeight: 700, marginBottom: 18 }}>
+                  <Smartphone size={15} style={{ flexShrink: 0 }} />
+                  <span>এই সেবাটি শুধুমাত্র ফোনে অ্যাপ ইনস্টল করেই ব্যবহার করা যাবে (ব্রাউজারে নয়)।</span>
+                </div>
+              )}
 
               <div className="pcl-trust-list">
                 <span><CheckCircle2 size={15} color="#0D7C73" /> ১০০% ফ্রি ও বিজ্ঞাপনমুক্ত</span>
@@ -546,16 +567,16 @@ export default function PregnancyCareLanding({ onStartRegistration }) {
           <div className="pcl-steps-grid">
             <div className="pcl-step-card">
               <div className="pcl-step-num">১</div>
-              <h3 style={{ fontSize: 18, color: '#0F2942', margin: '0 0 6px' }}>ফোনে অ্যাপ ইনস্টল বা ওপেন করুন</h3>
+              <h3 style={{ fontSize: 18, color: '#0F2942', margin: '0 0 6px' }}>ফোনে অ্যাপ ইনস্টল করুন</h3>
               <p style={{ fontSize: 14, color: '#475569', margin: 0 }}>
-                উপরের <strong>“ফোনে অ্যাপ ইনস্টল করুন”</strong> বাটনে ক্লিক করে ১ ট্যাপেই হোম স্ক্রিনে আইকন সেভ করুন অথবা সরাসরি ব্রাউজারে ব্যবহার করুন।
+                উপরের <strong>“ফোনে অ্যাপ ইনস্টল করুন”</strong> বাটনে ক্লিক করে আপনার ফোনের হোম স্ক্রিনে অ্যাপটি ইনস্টল করুন।
               </p>
             </div>
             <div className="pcl-step-card">
               <div className="pcl-step-num">২</div>
-              <h3 style={{ fontSize: 18, color: '#0F2942', margin: '0 0 6px' }}>আপনার তথ্য ও শেষ মাসিকের তারিখ দিন</h3>
+              <h3 style={{ fontSize: 18, color: '#0F2942', margin: '0 0 6px' }}>হোম স্ক্রিন থেকে অ্যাপ ওপেন করে তথ্য দিন</h3>
               <p style={{ fontSize: 14, color: '#475569', margin: 0 }}>
-                মায়ের নাম, মোবাইল নম্বর ও শেষ মাসিকের প্রথম তারিখ দিলেই অ্যাপ অটোমেটিক আপনার বর্তমান সপ্তাহ ও সম্ভাব্য ডেলিভারির তারিখ হিসাব করবে।
+                ফোনের হোম স্ক্রিন থেকে অ্যাপ আইকনে ক্লিক করে মায়ের নাম, মোবাইল নম্বর ও শেষ মাসিকের প্রথম তারিখ দিলেই সব হিসাব অটোমেটিক তৈরি হবে।
               </p>
             </div>
             <div className="pcl-step-card">
@@ -615,8 +636,8 @@ export default function PregnancyCareLanding({ onStartRegistration }) {
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minWidth: 230 }}>
-              <button type="button" className="pcl-btn-primary" style={{ background: '#FFFFFF', color: '#0F2942' }} onClick={onStartRegistration}>
-                🌸 ফ্রি রেজিস্ট্রেশন ও শুরু করুন →
+              <button type="button" className="pcl-btn-primary" style={{ background: '#FFFFFF', color: '#0F2942' }} onClick={handleInstallClick}>
+                <Download size={17} /> ফোনে অ্যাপ ইনস্টল করুন (ফ্রি)
               </button>
               <div style={{ display: 'flex', gap: 8 }}>
                 <Link to="/booking" style={{ flex: 1, textAlign: 'center', padding: '9px 12px', borderRadius: 11, background: 'rgba(255,255,255,0.14)', color: '#FFFFFF', fontSize: 13, fontWeight: 700, textDecoration: 'none' }}>
@@ -658,9 +679,12 @@ export default function PregnancyCareLanding({ onStartRegistration }) {
               <div style={{ padding: 12, borderRadius: 13, background: '#EFF6FF', border: '1px solid #DBEAFE' }}>
                 <strong>iPhone (Safari):</strong> নিচের <strong>Share (↑)</strong> আইকনে ট্যাপ করে <strong>“Add to Home Screen”</strong> সিলেক্ট করুন।
               </div>
+              <div style={{ padding: 12, borderRadius: 13, background: '#FFF7ED', border: '1px solid #FED7AA', color: '#9A3412', fontSize: 13 }}>
+                <strong>পরবর্তী ধাপ:</strong> ইনস্টল হয়ে গেলে ব্রাউজার বন্ধ করে আপনার ফোনের <strong>হোম স্ক্রিন থেকে অ্যাপ আইকনে ক্লিক</strong> করে ওপেন করুন—সরাসরি রেজিস্ট্রেশন ও অ্যাপ চালু হয়ে যাবে।
+              </div>
             </div>
-            <button type="button" className="pcl-btn-primary" style={{ width: '100%', marginTop: 16 }} onClick={() => { setShowInstallHelp(false); onStartRegistration(); }}>
-              এখনই ফ্রি রেজিস্ট্রেশন শুরু করুন →
+            <button type="button" className="pcl-btn-primary" style={{ width: '100%', marginTop: 16 }} onClick={() => setShowInstallHelp(false)}>
+              বুঝেছি
             </button>
           </div>
         </div>

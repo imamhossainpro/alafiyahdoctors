@@ -60,6 +60,12 @@ export default defineConfig({
             url: '/my-bookings',
             icons: [{ src: '/pwa-192x192.png', sizes: '192x192' }],
           },
+          {
+            name: 'আল-আফিয়াহ প্রেগন্যান্সি কেয়ার',
+            short_name: 'প্রেগন্যান্সি কেয়ার',
+            url: '/pregnancy-care',
+            icons: [{ src: '/pwa-192x192.png', sizes: '192x192' }],
+          },
         ],
       },
       workbox: {

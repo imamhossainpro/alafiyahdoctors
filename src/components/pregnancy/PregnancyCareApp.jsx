@@ -29,7 +29,6 @@ import {
   Timer,
   Utensils,
   Loader2,
-  X,
 } from 'lucide-react';
 import DiagnosticLayout from '../diagnostics/DiagnosticLayout';
 import PregnancyCareLanding from './PregnancyCareLanding';
@@ -74,11 +73,21 @@ function loadSavedState() {
   }
 }
 
+function isInstalledAppMode() {
+  if (typeof window === 'undefined') return false;
+  const isStandaloneMedia = window.matchMedia?.('(display-mode: standalone)')?.matches;
+  const isFullscreenMedia = window.matchMedia?.('(display-mode: fullscreen)')?.matches;
+  const isMinimalUiMedia = window.matchMedia?.('(display-mode: minimal-ui)')?.matches;
+  const isIOSStandalone = window.navigator?.standalone === true;
+  const isTWA = typeof document !== 'undefined' && document.referrer?.startsWith('android-app://');
+  return Boolean(isStandaloneMedia || isFullscreenMedia || isMinimalUiMedia || isIOSStandalone || isTWA);
+}
+
 export default function PregnancyCareApp() {
   const saved = useMemo(() => loadSavedState(), []);
 
+  const [isAppMode, setIsAppMode] = useState(() => isInstalledAppMode());
   const [hasRegistered, setHasRegistered] = useState(Boolean(saved?.hasRegistered));
-  const [showRegModal, setShowRegModal] = useState(false);
   const [regError, setRegError] = useState('');
   const [activeTab, setActiveTab] = useState('home');
   const [motherName, setMotherName] = useState(saved?.motherName || '');
@@ -114,6 +123,14 @@ export default function PregnancyCareApp() {
   // Islamic Baby Names filter
   const [nameGender, setNameGender] = useState('all');
   const [nameSearch, setNameSearch] = useState('');
+
+  useEffect(() => {
+    const mq = window.matchMedia?.('(display-mode: standalone)');
+    if (!mq) return undefined;
+    const onChange = () => setIsAppMode(isInstalledAppMode());
+    mq.addEventListener?.('change', onChange);
+    return () => mq.removeEventListener?.('change', onChange);
+  }, []);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -272,7 +289,6 @@ export default function PregnancyCareApp() {
       setSyncMessage('প্রোফাইল আপনার ফোনে সেভ হয়েছে।');
     } finally {
       setHasRegistered(true);
-      setShowRegModal(false);
       setEditingProfile(false);
       setSyncingProfile(false);
     }
@@ -392,187 +408,172 @@ export default function PregnancyCareApp() {
     { id: 'emergency', label: 'জরুরি', Icon: AlertTriangle },
   ];
 
-  if (!hasRegistered) {
+  // 🌐 WEBSITE BROWSER MODE: App cannot be used in browser — show Install Landing Page only!
+  if (!isAppMode) {
     return (
       <DiagnosticLayout>
-        <PregnancyCareLanding onStartRegistration={() => { setRegError(''); setShowRegModal(true); }} />
+        <PregnancyCareLanding />
+      </DiagnosticLayout>
+    );
+  }
 
-        {showRegModal && (
+  // 📱 INSTALLED APP MODE — First-time Mother Onboarding (Direct App Registration)
+  if (!hasRegistered) {
+    return (
+      <div
+        style={{
+          minHeight: '100vh',
+          background: 'linear-gradient(180deg, #F0FDFA 0%, #F3F7F9 100%)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: 16,
+          fontFamily: "'Hind Siliguri', 'Noto Sans Bengali', sans-serif",
+        }}
+      >
+        <form
+          onSubmit={handleSaveProfile}
+          style={{
+            width: '100%',
+            maxWidth: 460,
+            background: '#FFFFFF',
+            borderRadius: 24,
+            overflow: 'hidden',
+            border: '1px solid #E2E8F0',
+            boxShadow: '0 24px 60px -18px rgba(15, 41, 66, 0.22)',
+          }}
+        >
           <div
-            role="dialog"
-            aria-modal="true"
-            aria-label="প্রেগন্যান্সি কেয়ার ফ্রি রেজিস্ট্রেশন"
-            onClick={() => setShowRegModal(false)}
             style={{
-              position: 'fixed',
-              inset: 0,
-              zIndex: 9999,
-              background: 'rgba(15, 23, 42, 0.62)',
-              backdropFilter: 'blur(6px)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              padding: 16,
-              overflowY: 'auto',
+              background: 'linear-gradient(135deg, #0F2942 0%, #0D7C73 100%)',
+              color: '#FFFFFF',
+              padding: '22px 22px 20px',
             }}
           >
-            <form
-              onSubmit={handleSaveProfile}
-              onClick={(e) => e.stopPropagation()}
-              style={{
-                width: '100%',
-                maxWidth: 480,
-                background: '#FFFFFF',
-                borderRadius: 24,
-                overflow: 'hidden',
-                boxShadow: '0 28px 70px -16px rgba(15, 23, 42, 0.45)',
-                fontFamily: "'Hind Siliguri', 'Noto Sans Bengali', sans-serif",
-              }}
-            >
-              <div
-                style={{
-                  background: 'linear-gradient(135deg, #0F2942 0%, #0D7C73 100%)',
-                  color: '#FFFFFF',
-                  padding: '20px 22px',
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  gap: 12,
-                }}
-              >
-                <div>
-                  <div style={{ fontSize: 18, fontWeight: 700 }}>আল-আফিয়াহ প্রেগন্যান্সি কেয়ার</div>
-                  <div style={{ fontSize: 12.5, color: '#A7F3D0', marginTop: 2 }}>
-                    ফ্রি রেজিস্ট্রেশন — ২০ সেকেন্ডেই আপনার ব্যক্তিগত গাইড চালু করুন
-                  </div>
-                </div>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 11.5, fontWeight: 700, color: '#5EEAD4', marginBottom: 4 }}>
+              <Sparkles size={13} /> আল-আফিয়াহ হসপিটাল · মোবাইল অ্যাপ
+            </div>
+            <div style={{ fontSize: 20, fontWeight: 700 }}>আল-আফিয়াহ প্রেগন্যান্সি কেয়ার</div>
+            <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.88)', marginTop: 3 }}>
+              ২০ সেকেন্ডে ফ্রি রেজিস্ট্রেশন করে আপনার ব্যক্তিগত গাইড চালু করুন
+            </div>
+          </div>
+
+          <div style={{ padding: '20px 22px', display: 'flex', flexDirection: 'column', gap: 13 }}>
+            {regError && (
+              <div style={{ padding: '9px 12px', borderRadius: 10, background: '#FEF2F2', border: '1px solid #FECACA', color: '#DC2626', fontSize: 13, fontWeight: 700 }}>
+                ⚠️ {regError}
+              </div>
+            )}
+
+            <div>
+              <label style={{ display: 'block', fontSize: 13, fontWeight: 700, color: '#334155', marginBottom: 5 }}>
+                মায়ের নাম <span style={{ color: '#DC2626' }}>*</span>
+              </label>
+              <input
+                type="text"
+                required
+                value={motherName}
+                onChange={(e) => setMotherName(e.target.value)}
+                placeholder="যেমন: ফাতেমা আক্তার"
+                style={{ width: '100%', padding: '10px 13px', borderRadius: 12, border: '1.5px solid #CBD5E1', fontSize: 14.5, fontFamily: 'inherit', boxSizing: 'border-box' }}
+              />
+            </div>
+
+            <div>
+              <label style={{ display: 'block', fontSize: 13, fontWeight: 700, color: '#334155', marginBottom: 5 }}>
+                মোবাইল নম্বর <span style={{ color: '#DC2626' }}>*</span>
+              </label>
+              <input
+                type="tel"
+                required
+                value={mobile}
+                onChange={(e) => setMobile(e.target.value)}
+                placeholder="০১XXXXXXXXX"
+                style={{ width: '100%', padding: '10px 13px', borderRadius: 12, border: '1.5px solid #CBD5E1', fontSize: 14.5, fontFamily: 'inherit', boxSizing: 'border-box' }}
+              />
+            </div>
+
+            <div>
+              <label style={{ display: 'block', fontSize: 13, fontWeight: 700, color: '#334155', marginBottom: 5 }}>
+                শেষ মাসিকের প্রথম তারিখ (LMP) <span style={{ color: '#DC2626' }}>*</span>
+              </label>
+              <input
+                type="date"
+                required
+                value={lmpDate}
+                onChange={(e) => setLmpDate(e.target.value)}
+                style={{ width: '100%', padding: '10px 13px', borderRadius: 12, border: '1.5px solid #CBD5E1', fontSize: 14.5, fontFamily: 'inherit', boxSizing: 'border-box' }}
+              />
+            </div>
+
+            <div>
+              <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 13, fontWeight: 700, color: '#334155', marginBottom: 5 }}>
+                <span>এলাকা ও থানা (ঐচ্ছিক)</span>
                 <button
                   type="button"
-                  onClick={() => setShowRegModal(false)}
-                  aria-label="বন্ধ করুন"
-                  style={{ width: 34, height: 34, borderRadius: 10, border: 'none', background: 'rgba(255,255,255,0.18)', color: '#FFFFFF', cursor: 'pointer', display: 'grid', placeItems: 'center' }}
+                  onClick={handleAutoLocation}
+                  disabled={locLoading}
+                  style={{ border: '1px solid #99F6E4', background: '#ECFDF8', color: '#0D7C73', padding: '2px 10px', borderRadius: 999, fontSize: 11.5, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}
                 >
-                  <X size={18} />
+                  {locLoading ? 'খোঁজা হচ্ছে...' : '📍 অটো-ফিল'}
                 </button>
-              </div>
+              </label>
+              <input
+                type="text"
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+                placeholder="যেমন: বাকলিয়া, বাকলিয়া থানা, চট্টগ্রাম"
+                style={{ width: '100%', padding: '10px 13px', borderRadius: 12, border: '1.5px solid #CBD5E1', fontSize: 14.5, fontFamily: 'inherit', boxSizing: 'border-box' }}
+              />
+            </div>
 
-              <div style={{ padding: '20px 22px', display: 'flex', flexDirection: 'column', gap: 13, maxHeight: '78vh', overflowY: 'auto' }}>
-                {regError && (
-                  <div style={{ padding: '9px 12px', borderRadius: 10, background: '#FEF2F2', border: '1px solid #FECACA', color: '#DC2626', fontSize: 13, fontWeight: 700 }}>
-                    ⚠️ {regError}
-                  </div>
-                )}
-
-                <div>
-                  <label style={{ display: 'block', fontSize: 13, fontWeight: 700, color: '#334155', marginBottom: 5 }}>
-                    মায়ের নাম <span style={{ color: '#DC2626' }}>*</span>
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={motherName}
-                    onChange={(e) => setMotherName(e.target.value)}
-                    placeholder="যেমন: ফাতেমা আক্তার"
-                    style={{ width: '100%', padding: '10px 13px', borderRadius: 12, border: '1.5px solid #CBD5E1', fontSize: 14.5, fontFamily: 'inherit', boxSizing: 'border-box' }}
-                  />
-                </div>
-
-                <div>
-                  <label style={{ display: 'block', fontSize: 13, fontWeight: 700, color: '#334155', marginBottom: 5 }}>
-                    মোবাইল নম্বর <span style={{ color: '#DC2626' }}>*</span>
-                  </label>
-                  <input
-                    type="tel"
-                    required
-                    value={mobile}
-                    onChange={(e) => setMobile(e.target.value)}
-                    placeholder="০১XXXXXXXXX"
-                    style={{ width: '100%', padding: '10px 13px', borderRadius: 12, border: '1.5px solid #CBD5E1', fontSize: 14.5, fontFamily: 'inherit', boxSizing: 'border-box' }}
-                  />
-                </div>
-
-                <div>
-                  <label style={{ display: 'block', fontSize: 13, fontWeight: 700, color: '#334155', marginBottom: 5 }}>
-                    শেষ মাসিকের প্রথম তারিখ (LMP) <span style={{ color: '#DC2626' }}>*</span>
-                  </label>
-                  <input
-                    type="date"
-                    required
-                    value={lmpDate}
-                    onChange={(e) => setLmpDate(e.target.value)}
-                    style={{ width: '100%', padding: '10px 13px', borderRadius: 12, border: '1.5px solid #CBD5E1', fontSize: 14.5, fontFamily: 'inherit', boxSizing: 'border-box' }}
-                  />
-                </div>
-
-                <div>
-                  <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 13, fontWeight: 700, color: '#334155', marginBottom: 5 }}>
-                    <span>এলাকা ও থানা (ঐচ্ছিক)</span>
-                    <button
-                      type="button"
-                      onClick={handleAutoLocation}
-                      disabled={locLoading}
-                      style={{ border: '1px solid #99F6E4', background: '#ECFDF8', color: '#0D7C73', padding: '2px 10px', borderRadius: 999, fontSize: 11.5, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}
-                    >
-                      {locLoading ? 'খোঁজা হচ্ছে...' : '📍 অটো-ফিল'}
-                    </button>
-                  </label>
-                  <input
-                    type="text"
-                    value={address}
-                    onChange={(e) => setAddress(e.target.value)}
-                    placeholder="যেমন: বাকলিয়া, বাকলিয়া থানা, চট্টগ্রাম"
-                    style={{ width: '100%', padding: '10px 13px', borderRadius: 12, border: '1.5px solid #CBD5E1', fontSize: 14.5, fontFamily: 'inherit', boxSizing: 'border-box' }}
-                  />
-                </div>
-
-                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-                  <span style={{ fontSize: 12.5, fontWeight: 700, color: '#475569' }}>সন্তান:</span>
-                  {['১ম সন্তান', '২য় সন্তান', '৩য়+ সন্তান'].map((ord) => (
-                    <button
-                      key={ord}
-                      type="button"
-                      onClick={() => setPregnancyOrder(ord)}
-                      style={{
-                        padding: '5px 11px',
-                        borderRadius: 999,
-                        border: `1px solid ${pregnancyOrder === ord ? '#0D7C73' : '#CBD5E1'}`,
-                        background: pregnancyOrder === ord ? '#ECFDF8' : '#FFFFFF',
-                        color: pregnancyOrder === ord ? '#0D7C73' : '#475569',
-                        fontSize: 12,
-                        fontWeight: 700,
-                        cursor: 'pointer',
-                        fontFamily: 'inherit',
-                      }}
-                    >
-                      {ord}
-                    </button>
-                  ))}
-                </div>
-
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+              <span style={{ fontSize: 12.5, fontWeight: 700, color: '#475569' }}>সন্তান:</span>
+              {['১ম সন্তান', '২য় সন্তান', '৩য়+ সন্তান'].map((ord) => (
                 <button
-                  type="submit"
-                  disabled={syncingProfile}
+                  key={ord}
+                  type="button"
+                  onClick={() => setPregnancyOrder(ord)}
                   style={{
-                    width: '100%',
-                    padding: '13px 18px',
-                    borderRadius: 13,
-                    border: 'none',
-                    background: 'linear-gradient(135deg, #0D7C73 0%, #0D9488 100%)',
-                    color: '#FFFFFF',
-                    fontSize: 15.5,
+                    padding: '5px 11px',
+                    borderRadius: 999,
+                    border: `1px solid ${pregnancyOrder === ord ? '#0D7C73' : '#CBD5E1'}`,
+                    background: pregnancyOrder === ord ? '#ECFDF8' : '#FFFFFF',
+                    color: pregnancyOrder === ord ? '#0D7C73' : '#475569',
+                    fontSize: 12,
                     fontWeight: 700,
                     cursor: 'pointer',
                     fontFamily: 'inherit',
-                    marginTop: 4,
                   }}
                 >
-                  {syncingProfile ? 'চালু হচ্ছে...' : 'আমার প্রেগন্যান্সি কেয়ার চালু করুন →'}
+                  {ord}
                 </button>
-              </div>
-            </form>
+              ))}
+            </div>
+
+            <button
+              type="submit"
+              disabled={syncingProfile}
+              style={{
+                width: '100%',
+                padding: '13px 18px',
+                borderRadius: 13,
+                border: 'none',
+                background: 'linear-gradient(135deg, #0D7C73 0%, #0D9488 100%)',
+                color: '#FFFFFF',
+                fontSize: 15.5,
+                fontWeight: 700,
+                cursor: 'pointer',
+                fontFamily: 'inherit',
+                marginTop: 4,
+              }}
+            >
+              {syncingProfile ? 'চালু হচ্ছে...' : 'আমার প্রেগন্যান্সি কেয়ার চালু করুন →'}
+            </button>
           </div>
-        )}
-      </DiagnosticLayout>
+        </form>
+      </div>
     );
   }
 
