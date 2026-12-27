@@ -30,6 +30,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   CalendarPlus,
+  Baby,
 } from 'lucide-react';
 import './admin/adminShell.css';
 import {
@@ -70,6 +71,7 @@ const BlogManager = lazy(() => import('./admin/BlogManager'));
 const ChatbotAnalytics = lazy(() => import('./admin/ChatbotAnalytics'));
 const SmsCampaignManager = lazy(() => import('./admin/SmsCampaignManager'));
 const BloodCampManager = lazy(() => import('./admin/BloodCampManager'));
+const PregnancyCareManager = lazy(() => import('./admin/PregnancyCareManager'));
 
 // ==================================================
 // ✅ Tab Loader
@@ -795,6 +797,7 @@ export default function AdminDashboard({ user: propUser }) {
         title: 'কন্টেন্ট ও রোগী',
         items: [
           can('dashboard.view') && { id: 'blog', label: 'ব্লগ ও নোটিশ', icon: Megaphone },
+          can('dashboard.view') && { id: 'pregnancy_care', label: 'প্রেগন্যান্সি কেয়ার CRM', icon: Baby },
           can('dashboard.view') && {
             id: 'reviews',
             label: 'রিভিউ',
@@ -1276,6 +1279,14 @@ export default function AdminDashboard({ user: propUser }) {
         <SafeArea>
           <Suspense fallback={<TabLoader />}>
             <BloodCampManager hospitalId={hospitalId} user={user} />
+          </Suspense>
+        </SafeArea>
+      )}
+
+      {tab === 'pregnancy_care' && can('dashboard.view') && (
+        <SafeArea>
+          <Suspense fallback={<TabLoader />}>
+            <PregnancyCareManager hospitalId={hospitalId} />
           </Suspense>
         </SafeArea>
       )}

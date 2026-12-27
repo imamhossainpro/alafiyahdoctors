@@ -1,0 +1,119 @@
+// src/services/pregnancyCareService.js
+// ==================================================
+// 🤰 Al-Afiyah Pregnancy Care — Firestore CRM & Tracking Service
+// ==================================================
+// ✅ Uses hospitals/{hospitalId}/diagnosticBookings with source: 'pregnancy_care_app'
+//    so public registration + staff CRM management work immediately under existing firestore.rules!
+// ==================================================
+import {
+  db,
+  collection,
+  addDoc,
+  getDocs,
+  doc,
+  updateDoc,
+  deleteDoc,
+  query,
+  where,
+  orderBy,
+  limit,
+} from '../firebase';
+
+const DEFAULT_HOSPITAL_ID = 'alafiyah_main';
+
+function cleanMobile(raw = '') {
+  const bn = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+  const en = String(raw || '').replace(/[০-৯]/g, (ch) => String(bn.indexOf(ch)));
+  const digits = en.replace(/\D/g, '');
+  if (digits.length === 11 && digits.startsWith('01')) return digits;
+  if (digits.length === 13 && digits.startsWith('8801')) return digits.slice(2);
+  return digits.slice(0, 15);
+}
+
+export async function registerPregnancyProfile(
+  hospitalId = DEFAULT_HOSPITAL_ID,
+  {
+    motherName = '',
+    mobile = '',
+    address = '',
+    lmpDate = '',
+    eddDate = '',
+    currentWeek = 1,
+    trimester = '',
+    pregnancyOrder = '১ম সন্তান',
+    riskConditions = [],
+    highRiskAlert = false,
+    alertReason = '',
+    latestBp = '',
+    latestWeight = '',
+  } = {}
+) {
+  const name = String(motherName || '').trim();
+  const phone = cleanMobile(mobile);
+  if (name.length < 2) throw new Error('মায়ের নাম অন্তত ২ অক্ষরের হতে হবে।');
+  if (phone.length < 10) throw new Error('সঠিক ১১ সংখ্যার মোবাইল নম্বর দিন।');
+
+  const payload = {
+    source: 'pregnancy_care_app',
+    bookingType: 'package',
+    status: 'pending',
+    careStatus: highRiskAlert ? 'high_risk' : 'active',
+    patientName: name.slice(0, 80),
+    mobile: phone,
+    address: String(address || '').trim().slice(0, 220),
+    serviceName: 'আল-আফিয়াহ প্রেগন্যান্সি কেয়ার',
+    packageTitle: `মাতৃসেবা (সপ্তাহ ${currentWeek})`,
+    lmpDate: String(lmpDate || ''),
+    eddDate: String(eddDate || ''),
+    currentWeek: Number(currentWeek) || 1,
+    trimester: String(trimester || ''),
+    pregnancyOrder: String(pregnancyOrder || '১ম সন্তান'),
+    riskConditions: Array.isArray(riskConditions) ? riskConditions.slice(0, 10) : [],
+    highRiskAlert: Boolean(highRiskAlert),
+    alertReason: String(alertReason || '').slice(0, 240),
+    latestBp: String(latestBp || ''),
+    latestWeight: String(latestWeight || ''),
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  };
+
+  const ref = await addDoc(
+    collection(db, 'hospitals', hospitalId, 'diagnosticBookings'),
+    payload
+  );
+  return { id: ref.id, ...payload };
+}
+
+export async function getPregnancyCareLeads(hospitalId = DEFAULT_HOSPITAL_ID) {
+  const colRef = collection(db, 'hospitals', hospitalId, 'diagnosticBookings');
+  try {
+    const q = query(
+      colRef,
+      where('source', '==', 'pregnancy_care_app'),
+      orderBy('createdAt', 'desc'),
+      limit(300)
+    );
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  } catch {
+    // Fallback without composite index if index not yet built
+    const snap = await getDocs(query(colRef, limit(400)));
+    return snap.docs
+      .map((d) => ({ id: d.id, ...d.data() }))
+      .filter((item) => item.source === 'pregnancy_care_app')
+      .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+  }
+}
+
+export async function updatePregnancyLead(hospitalId = DEFAULT_HOSPITAL_ID, leadId, patch = {}) {
+  const ref = doc(db, 'hospitals', hospitalId, 'diagnosticBookings', leadId);
+  await updateDoc(ref, {
+    ...patch,
+    updatedAt: new Date().toISOString(),
+  });
+}
+
+export async function deletePregnancyLead(hospitalId = DEFAULT_HOSPITAL_ID, leadId) {
+  const ref = doc(db, 'hospitals', hospitalId, 'diagnosticBookings', leadId);
+  await deleteDoc(ref);
+}

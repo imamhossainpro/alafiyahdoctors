@@ -25,6 +25,10 @@ import {
   Settings2,
   FlaskConical,
   BriefcaseMedical,
+  Share2,
+  Timer,
+  Utensils,
+  Loader2,
 } from 'lucide-react';
 import DiagnosticLayout from '../diagnostics/DiagnosticLayout';
 import {
@@ -34,7 +38,11 @@ import {
   ISLAMIC_DUAS,
   ISLAMIC_BABY_NAMES,
   RED_FLAG_SYMPTOMS,
+  DIET_CHART_BN,
+  RISK_CONDITION_OPTIONS,
 } from '../../data/pregnancyCareData';
+import { registerPregnancyProfile } from '../../services/pregnancyCareService';
+import { captureCompleteLocation, formatAreaThanaDistrict } from '../../utils/locationTracker';
 import { HOSPITAL_MAPS_DIRECTIONS_URL, HOSPITAL_WHATSAPP_SERVICE } from '../../data/hospitalServicesData';
 import { applyPageSEO } from '../../utils/seoMeta';
 
@@ -69,15 +77,26 @@ export default function PregnancyCareApp() {
 
   const [activeTab, setActiveTab] = useState('home');
   const [motherName, setMotherName] = useState(saved?.motherName || '');
+  const [mobile, setMobile] = useState(saved?.mobile || '');
+  const [address, setAddress] = useState(saved?.address || '');
+  const [pregnancyOrder, setPregnancyOrder] = useState(saved?.pregnancyOrder || '১ম সন্তান');
+  const [riskConditions, setRiskConditions] = useState(saved?.riskConditions || []);
+  const [syncingProfile, setSyncingProfile] = useState(false);
+  const [syncMessage, setSyncMessage] = useState('');
+  const [locLoading, setLocLoading] = useState(false);
   const [lmpDate, setLmpDate] = useState(() => {
     if (saved?.lmpDate) return saved.lmpDate;
-    // Default sample: 20 weeks ago so first-time visitors see a rich live experience immediately
     const d = new Date();
     d.setDate(d.getDate() - 140);
     return d.toISOString().split('T')[0];
   });
   const [editingProfile, setEditingProfile] = useState(!saved?.lmpDate);
   const [browsingWeek, setBrowsingWeek] = useState(null);
+
+  // Contraction timer state
+  const [contractionStart, setContractionStart] = useState(null);
+  const [contractionSec, setContractionSec] = useState(0);
+  const [contractionLogs, setContractionLogs] = useState(saved?.contractionLogs || []);
 
   // Trackers state
   const [kicks, setKicks] = useState(saved?.kicks || 0);
@@ -125,18 +144,32 @@ export default function PregnancyCareApp() {
         STORAGE_KEY,
         JSON.stringify({
           motherName,
+          mobile,
+          address,
+          pregnancyOrder,
+          riskConditions,
           lmpDate,
           kicks,
           kickLogs,
           vitals,
           dailyChecks,
           bagChecked,
+          contractionLogs,
         })
       );
     } catch {
       // ignore storage quota errors
     }
-  }, [motherName, lmpDate, kicks, kickLogs, vitals, dailyChecks, bagChecked]);
+  }, [motherName, mobile, address, pregnancyOrder, riskConditions, lmpDate, kicks, kickLogs, vitals, dailyChecks, bagChecked, contractionLogs]);
+
+  // Contraction live timer tick
+  useEffect(() => {
+    if (!contractionStart) return undefined;
+    const id = window.setInterval(() => {
+      setContractionSec(Math.floor((Date.now() - contractionStart) / 1000));
+    }, 500);
+    return () => window.clearInterval(id);
+  }, [contractionStart]);
 
   // Calculate live pregnancy metrics from LMP
   const metrics = useMemo(() => {
@@ -177,16 +210,90 @@ export default function PregnancyCareApp() {
     setKicks(0);
   };
 
+  const handleToggleRisk = (cond) => {
+    setRiskConditions((prev) =>
+      prev.includes(cond) ? prev.filter((c) => c !== cond) : [...prev, cond]
+    );
+  };
+
+  const handleAutoLocation = async () => {
+    setLocLoading(true);
+    try {
+      const loc = await captureCompleteLocation();
+      const formatted = formatAreaThanaDistrict({
+        area: loc?.geo?.area || '',
+        thana: loc?.geo?.thana || '',
+        district: loc?.geo?.district || '',
+      });
+      if (formatted) setAddress(formatted);
+    } finally {
+      setLocLoading(false);
+    }
+  };
+
+  const handleSaveProfile = async () => {
+    setEditingProfile(false);
+    const trimmedName = motherName.trim();
+    const digits = mobile.replace(/\D/g, '');
+    if (trimmedName.length >= 2 && digits.length >= 10) {
+      setSyncingProfile(true);
+      setSyncMessage('');
+      try {
+        await registerPregnancyProfile('alafiyah_main', {
+          motherName: trimmedName,
+          mobile,
+          address,
+          lmpDate,
+          eddDate: metrics.edd.toISOString().split('T')[0],
+          currentWeek: metrics.currentWeek,
+          trimester: metrics.trimester,
+          pregnancyOrder,
+          riskConditions,
+          highRiskAlert: riskConditions.length > 0,
+          alertReason: riskConditions.length > 0 ? `ঝুঁকিপূর্ণ অবস্থা: ${riskConditions.join(', ')}` : '',
+        });
+        setSyncMessage('✅ আপনার প্রোফাইল আল-আফিয়াহ মাতৃসেবা রেজিস্ট্রিতে নিরাপদে যুক্ত হয়েছে।');
+      } catch {
+        setSyncMessage('প্রোফাইল আপনার ফোনে সেভ হয়েছে।');
+      } finally {
+        setSyncingProfile(false);
+      }
+    }
+  };
+
+  const handleToggleContraction = () => {
+    if (!contractionStart) {
+      setContractionStart(Date.now());
+      setContractionSec(0);
+    } else {
+      const dur = Math.max(1, Math.floor((Date.now() - contractionStart) / 1000));
+      const nowMs = Date.now();
+      const last = contractionLogs[0];
+      const gapMin = last?.ts ? Math.max(1, Math.round((nowMs - last.ts) / 60000)) : null;
+      const entry = {
+        id: nowMs,
+        ts: nowMs,
+        durationSec: dur,
+        gapMin,
+        time: new Date().toLocaleTimeString('bn-BD', { hour: '2-digit', minute: '2-digit' }),
+      };
+      setContractionLogs((prev) => [entry, ...prev].slice(0, 8));
+      setContractionStart(null);
+      setContractionSec(0);
+    }
+  };
+
   const handleAddVital = (e) => {
     e.preventDefault();
     if (!weightInput && !bpSysInput) return;
     const sys = Number(bpSysInput) || 0;
     const dia = Number(bpDiaInput) || 0;
     const isHighBp = sys >= 140 || dia >= 90;
+    const bpText = bpSysInput && bpDiaInput ? `${bpSysInput}/${bpDiaInput}` : '';
     const entry = {
       id: Date.now(),
       weight: weightInput.trim(),
-      bp: bpSysInput && bpDiaInput ? `${bpSysInput}/${bpDiaInput}` : '',
+      bp: bpText,
       isHighBp,
       date: formatDateBn(new Date()),
     };
@@ -194,7 +301,54 @@ export default function PregnancyCareApp() {
     setWeightInput('');
     setBpSysInput('');
     setBpDiaInput('');
+
+    // Auto-sync high BP alert to hospital CRM if mother has registered mobile
+    if (isHighBp && motherName.trim().length >= 2 && mobile.replace(/\D/g, '').length >= 10) {
+      registerPregnancyProfile('alafiyah_main', {
+        motherName,
+        mobile,
+        address,
+        lmpDate,
+        eddDate: metrics.edd.toISOString().split('T')[0],
+        currentWeek: metrics.currentWeek,
+        trimester: metrics.trimester,
+        pregnancyOrder,
+        riskConditions,
+        highRiskAlert: true,
+        alertReason: `উচ্চ ব্লাড প্রেশার লগ করা হয়েছে (BP: ${bpText})`,
+        latestBp: bpText,
+        latestWeight: entry.weight,
+      }).catch(() => {});
+    }
   };
+
+  const handleSendEmergencySignal = async () => {
+    const selectedLabels = RED_FLAG_SYMPTOMS.filter((s) => checkedRedFlags[s.id]).map((s) => s.label);
+    if (motherName.trim().length >= 2 && mobile.replace(/\D/g, '').length >= 10) {
+      try {
+        await registerPregnancyProfile('alafiyah_main', {
+          motherName,
+          mobile,
+          address,
+          lmpDate,
+          eddDate: metrics.edd.toISOString().split('T')[0],
+          currentWeek: metrics.currentWeek,
+          trimester: metrics.trimester,
+          pregnancyOrder,
+          riskConditions,
+          highRiskAlert: true,
+          alertReason: `বিপদসংকেত অ্যালার্ট: ${selectedLabels.join(', ')}`,
+        });
+        setSyncMessage('🚨 জরুরি অ্যালার্ট আল-আফিয়াহ রিসিপশনে পাঠানো হয়েছে। অনুগ্রহ করে ০১৮৮৬-৭৭৬৫১৩ নম্বরে কল করুন।');
+      } catch {
+        // silent fallback
+      }
+    }
+  };
+
+  const familyShareUrl = `https://wa.me/?text=${encodeURIComponent(
+    `🌸 আল-আফিয়াহ প্রেগন্যান্সি কেয়ার আপডেট:\nআমার ${toBn(metrics.currentWeek)}তম সপ্তাহ চলছে (${metrics.trimester})!\nশিশুটি এখন একটি "${weekInfo.size}"-এর সমান ${weekInfo.emoji}\nসম্ভাব্য ডেলিভারির তারিখ: ${formatDateBn(metrics.edd)} (বাকি ${toBn(metrics.daysRemaining)} দিন)\n\nফ্রি বাংলা প্রেগন্যান্সি অ্যাপ: https://doctors.alafiyahhospital.com/pregnancy-care`
+  )}`;
 
   const filteredNames = useMemo(() => {
     const q = nameSearch.trim().toLowerCase();
@@ -479,25 +633,27 @@ export default function PregnancyCareApp() {
             </div>
           </div>
 
-          {/* Quick Onboarding / Profile Editor */}
+          {/* Quick Onboarding / Profile Editor (Synced to Al-Afiyah Maternal CRM) */}
           {editingProfile && (
             <div className="pc-card" style={{ borderColor: '#F5C2D7', background: '#FFFDFE' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, gap: 8, flexWrap: 'wrap' }}>
                 <strong style={{ fontSize: 16, color: '#9D174D' }}>
                   🌸 আপনার প্রেগন্যান্সি প্রোফাইল সেট করুন
                 </strong>
                 <button
                   type="button"
-                  onClick={() => setEditingProfile(false)}
-                  style={{ border: 'none', background: '#FCE7F3', color: '#9D174D', padding: '5px 12px', borderRadius: 999, fontWeight: 700, fontSize: 12.5, cursor: 'pointer', fontFamily: 'inherit' }}
+                  onClick={handleSaveProfile}
+                  disabled={syncingProfile}
+                  className="pc-btn-berry"
+                  style={{ padding: '7px 14px', fontSize: 13 }}
                 >
-                  সেভ ও শুরু করুন ✓
+                  {syncingProfile ? <Loader2 size={14} className="animate-spin" /> : 'সেভ ও শুরু করুন ✓'}
                 </button>
               </div>
-              <div className="pc-grid-2">
+              <div className="pc-grid-2" style={{ gap: 12 }}>
                 <div>
                   <label style={{ display: 'block', fontSize: 13, fontWeight: 700, color: '#334155', marginBottom: 5 }}>
-                    মায়ের নাম (ঐচ্ছিক)
+                    মায়ের নাম
                   </label>
                   <input
                     type="text"
@@ -505,6 +661,18 @@ export default function PregnancyCareApp() {
                     value={motherName}
                     onChange={(e) => setMotherName(e.target.value)}
                     placeholder="যেমন: ফাতেমা আক্তার"
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: 13, fontWeight: 700, color: '#334155', marginBottom: 5 }}>
+                    মোবাইল নম্বর (ফ্রি ফলো-আপ ও রিমাইন্ডারের জন্য)
+                  </label>
+                  <input
+                    type="tel"
+                    className="pc-input"
+                    value={mobile}
+                    onChange={(e) => setMobile(e.target.value)}
+                    placeholder="০১XXXXXXXXX"
                   />
                 </div>
                 <div>
@@ -521,7 +689,86 @@ export default function PregnancyCareApp() {
                     }}
                   />
                 </div>
+                <div>
+                  <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 13, fontWeight: 700, color: '#334155', marginBottom: 5 }}>
+                    <span>এলাকা ও থানা</span>
+                    <button
+                      type="button"
+                      onClick={handleAutoLocation}
+                      disabled={locLoading}
+                      style={{ border: '1px solid #99F6E4', background: '#ECFDF8', color: '#0D7C73', padding: '2px 9px', borderRadius: 999, fontSize: 11.5, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}
+                    >
+                      {locLoading ? 'খোঁজা হচ্ছে...' : '📍 অটো-ফিল'}
+                    </button>
+                  </label>
+                  <input
+                    type="text"
+                    className="pc-input"
+                    value={address}
+                    onChange={(e) => setAddress(e.target.value)}
+                    placeholder="যেমন: বাকলিয়া, বাকলিয়া থানা, চট্টগ্রাম"
+                  />
+                </div>
               </div>
+
+              <div style={{ marginTop: 12, display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', justifyContent: 'space-between' }}>
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+                  <span style={{ fontSize: 12.5, fontWeight: 700, color: '#475569' }}>সন্তান:</span>
+                  {['১ম সন্তান', '২য় সন্তান', '৩য়+ সন্তান'].map((ord) => (
+                    <button
+                      key={ord}
+                      type="button"
+                      onClick={() => setPregnancyOrder(ord)}
+                      style={{
+                        padding: '5px 11px',
+                        borderRadius: 999,
+                        border: `1px solid ${pregnancyOrder === ord ? '#B8256E' : '#E2E8F0'}`,
+                        background: pregnancyOrder === ord ? '#FCE7F3' : '#FFFFFF',
+                        color: pregnancyOrder === ord ? '#9D174D' : '#475569',
+                        fontSize: 12,
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        fontFamily: 'inherit',
+                      }}
+                    >
+                      {ord}
+                    </button>
+                  ))}
+                </div>
+
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+                  <span style={{ fontSize: 12.5, fontWeight: 700, color: '#475569' }}>বিশেষ অবস্থা (যদি থাকে):</span>
+                  {RISK_CONDITION_OPTIONS.map((cond) => {
+                    const active = riskConditions.includes(cond);
+                    return (
+                      <button
+                        key={cond}
+                        type="button"
+                        onClick={() => handleToggleRisk(cond)}
+                        style={{
+                          padding: '5px 10px',
+                          borderRadius: 999,
+                          border: `1px solid ${active ? '#DC2626' : '#E2E8F0'}`,
+                          background: active ? '#FEF2F2' : '#FFFFFF',
+                          color: active ? '#DC2626' : '#475569',
+                          fontSize: 12,
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                          fontFamily: 'inherit',
+                        }}
+                      >
+                        {active ? '✓ ' : ''}{cond}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {syncMessage && (
+            <div style={{ marginBottom: 14, padding: '10px 14px', borderRadius: 14, background: '#ECFDF5', border: '1px solid #A7F3D0', color: '#065F46', fontSize: 13.5, fontWeight: 700 }}>
+              {syncMessage}
             </div>
           )}
 
@@ -540,12 +787,15 @@ export default function PregnancyCareApp() {
                     সম্ভাব্য ডেলিভারির তারিখ (EDD): <strong>{formatDateBn(metrics.edd)}</strong> · বাকি মাত্র{' '}
                     <strong>{toBn(metrics.daysRemaining)} দিন</strong>
                   </p>
-                  <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                     <Link to="/booking" className="pc-btn-teal" style={{ background: '#FFFFFF', color: '#0F2942' }}>
                       <CalendarCheck size={15} /> মহিলা গাইনী সিরিয়াল নিন
                     </Link>
                     <a href={whatsappMaternal} target="_blank" rel="noreferrer" className="pc-btn-teal" style={{ background: 'rgba(255,255,255,0.16)', border: '1px solid rgba(255,255,255,0.32)' }}>
                       <MessageCircle size={15} /> WhatsApp পরামর্শ
+                    </a>
+                    <a href={familyShareUrl} target="_blank" rel="noreferrer" className="pc-btn-teal" style={{ background: 'rgba(255,255,255,0.12)', border: '1px solid rgba(255,255,255,0.24)' }}>
+                      <Share2 size={15} /> পরিবারকে শেয়ার
                     </a>
                   </div>
                 </div>
@@ -791,6 +1041,41 @@ export default function PregnancyCareApp() {
                     })}
                   </div>
                 </div>
+
+                {/* Contraction (Labor Pain) Timer */}
+                <div className="pc-card" style={{ marginBottom: 0 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                    <h2 style={{ fontSize: 17.5, color: '#9D174D', margin: 0, display: 'inline-flex', alignItems: 'center', gap: 7 }}>
+                      <Timer size={18} /> প্রসব বেদনা (Contraction) টাইমার
+                    </h2>
+                    {contractionStart && (
+                      <span style={{ fontSize: 18, fontWeight: 800, color: '#DC2626' }}>
+                        {toBn(contractionSec)} সেকেন্ড
+                      </span>
+                    )}
+                  </div>
+                  <p style={{ fontSize: 12.5, color: '#64748B', margin: '0 0 10px' }}>
+                    ব্যথা শুরু হলে “শুরু” এবং থামলে “শেষ” ট্যাপ করুন। প্রতি ৫–৬ মিনিট পরপর ব্যথা হলে দ্রুত হাসপাতালে আসুন।
+                  </p>
+                  <button
+                    type="button"
+                    onClick={handleToggleContraction}
+                    className="pc-btn-berry"
+                    style={{ width: '100%', background: contractionStart ? '#DC2626' : undefined }}
+                  >
+                    {contractionStart ? '⏹ ব্যথা থেমেছে — রেকর্ড করুন' : '▶ ব্যথা শুরু হয়েছে — টাইমার চালু করুন'}
+                  </button>
+                  {contractionLogs.length > 0 && (
+                    <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 5 }}>
+                      {contractionLogs.slice(0, 3).map((c) => (
+                        <div key={c.id} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5, padding: '6px 9px', borderRadius: 9, background: c.gapMin && c.gapMin <= 6 ? '#FEF2F2' : '#F8FAFC', border: '1px solid #E2E8F0' }}>
+                          <span>{c.time} · স্থায়িত্ব: <strong>{toBn(c.durationSec)} সেঃ</strong></span>
+                          <span>{c.gapMin ? `ব্যবধান: ${toBn(c.gapMin)} মিঃ` : 'প্রথম রেকর্ড'}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           )}
@@ -841,6 +1126,21 @@ export default function PregnancyCareApp() {
                       </div>
                     );
                   })}
+                </div>
+              </div>
+
+              {/* Bangladeshi Pregnancy Diet Chart */}
+              <div className="pc-card">
+                <h2 style={{ fontSize: 19, color: '#0D7C73', marginBottom: 12, display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                  <Utensils size={18} /> গর্ভবতী মায়ের দৈনিক বাংলাদেশি খাদ্যতালিকা
+                </h2>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 10 }}>
+                  {DIET_CHART_BN.map((d) => (
+                    <div key={d.meal} style={{ padding: '12px 14px', borderRadius: 14, background: '#F8FFFE', border: '1px solid #CCFBF1' }}>
+                      <div style={{ fontSize: 13.5, fontWeight: 800, color: '#0D7C73', marginBottom: 4 }}>{d.meal}</div>
+                      <div style={{ fontSize: 13, color: '#334155', lineHeight: 1.55 }}>{d.items}</div>
+                    </div>
+                  ))}
                 </div>
               </div>
 
@@ -1015,9 +1315,18 @@ export default function PregnancyCareApp() {
                   <strong style={{ fontSize: 16, display: 'block', marginBottom: 4 }}>
                     ⚠️ অনুগ্রহ করে দেরি না করে এখনই আল-আফিয়াহ ২৪/৭ ইমার্জেন্সিতে কল করুন!
                   </strong>
-                  <span style={{ fontSize: 13.5 }}>
+                  <span style={{ fontSize: 13.5, display: 'block', marginBottom: 10 }}>
                     আমাদের নারী ও পুরুষ পৃথক জরুরি বিভাগ, গাইনী ডাক্তার এবং আধুনিক NICU দিনরাত ২৪ ঘণ্টা প্রস্তুত।
                   </span>
+                  {mobile.replace(/\D/g, '').length >= 10 && (
+                    <button
+                      type="button"
+                      onClick={handleSendEmergencySignal}
+                      style={{ border: 'none', background: '#991B1B', color: '#FFFFFF', padding: '8px 14px', borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}
+                    >
+                      🚨 হাসপাতালে জরুরি অ্যালার্ট পাঠান (কল ব্যাক রিকোয়েস্ট)
+                    </button>
+                  )}
                 </div>
               )}
 
