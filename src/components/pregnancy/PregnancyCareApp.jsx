@@ -18,11 +18,9 @@ import {
   Search,
   FlaskConical,
   BriefcaseMedical,
-  Share2,
   Timer,
   Utensils,
   Loader2,
-  Download,
   FileImage,
   Trash2,
   X,
@@ -549,85 +547,6 @@ export default function PregnancyCareApp() {
     e.target.value = '';
   };
 
-  const handleDownloadStoryCard = () => {
-    const canvas = document.createElement('canvas');
-    canvas.width = 1080;
-    canvas.height = 1080;
-    const ctx = canvas.getContext('2d');
-
-    // Gradient background
-    const grad = ctx.createLinearGradient(0, 0, 1080, 1080);
-    grad.addColorStop(0, '#0F2942');
-    grad.addColorStop(0.55, '#0D7C73');
-    grad.addColorStop(1, '#115E59');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, 1080, 1080);
-
-    // Decorative soft glow
-    ctx.fillStyle = 'rgba(255,255,255,0.08)';
-    ctx.beginPath();
-    ctx.arc(880, 180, 240, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(160, 920, 220, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Inner white glass card
-    ctx.fillStyle = 'rgba(255,255,255,0.96)';
-    ctx.beginPath();
-    ctx.roundRect(90, 150, 900, 760, 48);
-    ctx.fill();
-
-    // Brand Header
-    ctx.fillStyle = '#0D7C73';
-    ctx.font = 'bold 34px "Hind Siliguri", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('প্রেগন্যান্সি কেয়ার · সাপ্তাহিক আপডেট', 540, 235);
-
-    // Main Week & Day
-    ctx.fillStyle = '#0F2942';
-    ctx.font = 'bold 82px "Hind Siliguri", sans-serif';
-    ctx.fillText(`${toBn(metrics.completedWeeks)} সপ্তাহ ${toBn(metrics.extraDays)} দিন`, 540, 355);
-
-    // Trimester pill text
-    ctx.fillStyle = '#B8256E';
-    ctx.font = 'bold 36px "Hind Siliguri", sans-serif';
-    ctx.fillText(`${metrics.trimester} · ${toBn(metrics.progressPct)}% সম্পন্ন`, 540, 425);
-
-    // Baby Size Highlight Box
-    ctx.fillStyle = '#FFF5F8';
-    ctx.beginPath();
-    ctx.roundRect(160, 480, 760, 185, 30);
-    ctx.fill();
-
-    ctx.fillStyle = '#9D174D';
-    ctx.font = 'bold 30px "Hind Siliguri", sans-serif';
-    ctx.fillText('শিশুর বর্তমান আকার', 540, 540);
-
-    ctx.fillStyle = '#0F2942';
-    ctx.font = 'bold 54px "Hind Siliguri", sans-serif';
-    ctx.fillText(`${weekInfo.emoji} ${weekInfo.size}-এর সমান`, 540, 620);
-
-    // EDD & Remaining Days
-    ctx.fillStyle = '#334155';
-    ctx.font = 'bold 34px "Hind Siliguri", sans-serif';
-    ctx.fillText(`সম্ভাব্য ডেলিভারি: ${formatDateBn(metrics.edd)}`, 540, 745);
-
-    ctx.fillStyle = '#0D7C73';
-    ctx.font = 'bold 38px "Hind Siliguri", sans-serif';
-    ctx.fillText(`বাকি মাত্র ${toBn(metrics.daysRemaining)} দিন`, 540, 815);
-
-    // Footer Note
-    ctx.fillStyle = 'rgba(255,255,255,0.88)';
-    ctx.font = 'bold 28px "Hind Siliguri", sans-serif';
-    ctx.fillText('প্রেগন্যান্সি কেয়ার অ্যাপ · doctors.alafiyahhospital.com/pregnancy-care', 540, 995);
-
-    const link = document.createElement('a');
-    link.download = `pregnancy-care-week-${metrics.completedWeeks}.png`;
-    link.href = canvas.toDataURL('image/png');
-    link.click();
-  };
-
   // Build combined Mother Notifications Feed (Admin Custom + Daily + Weekly + Monthly)
   const motherTrimesterCode =
     metrics.completedWeeks < 13 ? 't1' : metrics.completedWeeks < 27 ? 't2' : 't3';
@@ -672,10 +591,6 @@ export default function PregnancyCareApp() {
       setReadNotifIds((prev) => [notif.id, ...prev].slice(0, 60));
     }
   };
-
-  const familyShareUrl = `https://wa.me/?text=${encodeURIComponent(
-    `🌸 আল-আফিয়াহ প্রেগন্যান্সি কেয়ার আপডেট:\nআমার ${toBn(metrics.completedWeeks)} সপ্তাহ ${toBn(metrics.extraDays)} দিন চলছে (${metrics.trimester})!\nশিশুটি এখন একটি "${weekInfo.size}"-এর সমান ${weekInfo.emoji}\nসম্ভাব্য ডেলিভারির তারিখ: ${formatDateBn(metrics.edd)} (বাকি ${toBn(metrics.daysRemaining)} দিন)`
-  )}`;
 
   const filteredNames = useMemo(() => {
     const q = nameSearch.trim().toLowerCase();
@@ -1257,23 +1172,6 @@ export default function PregnancyCareApp() {
               </h1>
               <div style={{ fontSize: 12.5, color: '#64748B', lineHeight: 1.45 }}>
                 ডেলিভারি: <strong style={{ color: '#0F2942' }}>{formatDateBn(metrics.edd)}</strong> · বাকি <strong style={{ color: '#0D7C73' }}>{toBn(metrics.daysRemaining)} দিন</strong>
-              </div>
-              <div style={{ display: 'flex', gap: 7, marginTop: 11, flexWrap: 'wrap' }}>
-                <button
-                  type="button"
-                  onClick={handleDownloadStoryCard}
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '6px 11px', borderRadius: 10, border: 'none', background: '#0D7C73', color: '#FFFFFF', fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}
-                >
-                  <Download size={13} /> স্টোরি কার্ড
-                </button>
-                <a
-                  href={familyShareUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '6px 11px', borderRadius: 10, border: '1px solid #CBD5E1', background: '#FFFFFF', color: '#0F2942', fontSize: 12, fontWeight: 700, textDecoration: 'none' }}
-                >
-                  <Share2 size={13} /> শেয়ার
-                </a>
               </div>
             </div>
 
