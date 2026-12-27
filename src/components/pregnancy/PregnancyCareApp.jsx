@@ -35,6 +35,7 @@ import {
 } from 'lucide-react';
 import DiagnosticLayout from '../diagnostics/DiagnosticLayout';
 import PregnancyCareLanding from './PregnancyCareLanding';
+import MedicineReminderCard from './MedicineReminderCard';
 import {
   PREGNANCY_WEEKS,
   CHECKUP_MILESTONES,
@@ -156,6 +157,8 @@ export default function PregnancyCareApp() {
   const [dailyChecks, setDailyChecks] = useState(
     saved?.dailyChecks || { folic: false, iron: false, calcium: false, water: false }
   );
+  const [medicines, setMedicines] = useState(saved?.medicines || []);
+  const [medLogs, setMedLogs] = useState(saved?.medLogs || {});
   const [bagChecked, setBagChecked] = useState(saved?.bagChecked || {});
   const [checkedRedFlags, setCheckedRedFlags] = useState({});
 
@@ -236,6 +239,8 @@ export default function PregnancyCareApp() {
           kickLogs,
           vitals,
           dailyChecks,
+          medicines,
+          medLogs,
           bagChecked,
           contractionLogs,
           reportVault,
@@ -245,7 +250,7 @@ export default function PregnancyCareApp() {
     } catch {
       // ignore storage quota errors
     }
-  }, [hasRegistered, motherName, mobile, address, pregnancyOrder, riskConditions, lmpDate, kicks, kickLogs, vitals, dailyChecks, bagChecked, contractionLogs, reportVault, readNotifIds]);
+  }, [hasRegistered, motherName, mobile, address, pregnancyOrder, riskConditions, lmpDate, kicks, kickLogs, vitals, dailyChecks, medicines, medLogs, bagChecked, contractionLogs, reportVault, readNotifIds]);
 
   // Contraction live timer tick
   useEffect(() => {
@@ -616,8 +621,6 @@ export default function PregnancyCareApp() {
     link.href = canvas.toDataURL('image/png');
     link.click();
   };
-
-  const dailyDoneCount = Object.values(dailyChecks).filter(Boolean).length;
 
   // Build combined Mother Notifications Feed (Admin Custom + Daily + Weekly + Monthly)
   const motherTrimesterCode =
@@ -1530,48 +1533,15 @@ export default function PregnancyCareApp() {
                 </button>
               </div>
 
-              {/* Daily Routine Checklist right on Home */}
-              <div className="pc-card" style={{ padding: '16px 18px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-                  <strong style={{ fontSize: 15.5, color: '#0F2942' }}>💊 আজকের দৈনিক রুটিন</strong>
-                  <span style={{ fontSize: 12, fontWeight: 800, color: dailyDoneCount === 4 ? '#047857' : '#0D7C73', background: dailyDoneCount === 4 ? '#ECFDF5' : '#F0FDFA', padding: '3px 10px', borderRadius: 999 }}>
-                    {toBn(dailyDoneCount)}/৪ সম্পন্ন {dailyDoneCount === 4 ? '✓' : ''}
-                  </span>
-                </div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
-                  {[
-                    { id: 'folic', label: 'ফলিক অ্যাসিড' },
-                    { id: 'iron', label: 'আয়রন ট্যাবলেট' },
-                    { id: 'calcium', label: 'ক্যালসিয়াম' },
-                    { id: 'water', label: '৮ গ্লাস পানি' },
-                  ].map((it) => {
-                    const done = Boolean(dailyChecks[it.id]);
-                    return (
-                      <button
-                        key={it.id}
-                        type="button"
-                        onClick={() => setDailyChecks((p) => ({ ...p, [it.id]: !p[it.id] }))}
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: 7,
-                          padding: '9px 11px',
-                          borderRadius: 12,
-                          border: `1.5px solid ${done ? '#0D7C73' : '#E2E8F0'}`,
-                          background: done ? '#ECFDF8' : '#FFFFFF',
-                          color: done ? '#0D7C73' : '#334155',
-                          fontWeight: 700,
-                          fontSize: 13,
-                          cursor: 'pointer',
-                          fontFamily: 'inherit',
-                        }}
-                      >
-                        <CheckCircle2 size={15} /> {it.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
+              {/* Smart Medicine Reminder (Replaces Static Daily Routine on Home) */}
+              <MedicineReminderCard
+                medicines={medicines}
+                setMedicines={setMedicines}
+                medLogs={medLogs}
+                setMedLogs={setMedLogs}
+                waterDone={Boolean(dailyChecks.water)}
+                onToggleWater={() => setDailyChecks((p) => ({ ...p, water: !p.water }))}
+              />
 
               {/* Week-by-Week Explorer Card */}
               <div className="pc-card">
