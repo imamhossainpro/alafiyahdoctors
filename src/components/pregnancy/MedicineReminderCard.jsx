@@ -277,32 +277,35 @@ export default function MedicineReminderCard({
   };
 
   return (
-    <div className="pc-card" style={{ padding: '16px' }}>
+    <div className="pc-card" style={{ padding: '18px' }}>
       {/* Header Row */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 10, flexWrap: 'wrap' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <div style={{ width: 34, height: 34, borderRadius: 11, background: '#ECFDF8', color: '#0D7C73', display: 'grid', placeItems: 'center', flexShrink: 0 }}>
-            <Pill size={18} />
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginBottom: 12, flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <div style={{ width: 40, height: 40, borderRadius: 12, background: '#ECFDF8', color: '#0D7C73', display: 'grid', placeItems: 'center', flexShrink: 0 }}>
+            <Pill size={20} />
           </div>
           <div>
-            <strong style={{ fontSize: 15.5, color: '#0F2942', display: 'block', lineHeight: 1.2 }}>
+            <strong style={{ fontSize: 17.5, color: '#0F2942', display: 'block', lineHeight: 1.2 }}>
               আজকের মেডিসিন রিমাইন্ডার
             </strong>
-            <span style={{ fontSize: 11.5, color: '#64748B', fontWeight: 600 }}>
-              আজ {toBn(doseStats.taken)}/{toBn(doseStats.total)} ডোজ সম্পন্ন ({toBn(doseStats.pct)}%)
+            <span style={{ fontSize: 13, color: '#64748B', fontWeight: 600 }}>
+              আজ {toBn(doseStats.taken)}/{toBn(doseStats.total)} ডোজ সম্পন্ন
+              {hasNativeBridge && remindersEnabled && (
+                <span style={{ color: '#0D7C73', fontWeight: 700 }}> · রিং চালু</span>
+              )}
             </span>
           </div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
           <button
             type="button"
             onClick={handleToggleReminderBell}
             title={remindersEnabled ? 'রিমাইন্ডার চালু আছে' : 'রিমাইন্ডার বন্ধ'}
             style={{
-              width: 34,
-              height: 34,
-              borderRadius: 10,
+              width: 38,
+              height: 38,
+              borderRadius: 11,
               border: `1px solid ${remindersEnabled ? '#B8ECE0' : '#E2E8F0'}`,
               background: remindersEnabled ? '#ECFDF8' : '#F8FAFC',
               color: remindersEnabled ? '#0D7C73' : '#94A3B8',
@@ -311,7 +314,7 @@ export default function MedicineReminderCard({
               cursor: 'pointer',
             }}
           >
-            {remindersEnabled ? <Bell size={15} /> : <BellOff size={15} />}
+            {remindersEnabled ? <Bell size={17} /> : <BellOff size={17} />}
           </button>
           <button
             type="button"
@@ -319,26 +322,26 @@ export default function MedicineReminderCard({
             style={{
               display: 'inline-flex',
               alignItems: 'center',
-              gap: 4,
-              padding: '7px 11px',
-              borderRadius: 10,
+              gap: 5,
+              padding: '9px 13px',
+              borderRadius: 11,
               border: 'none',
               background: showAddForm ? '#F1F5F9' : '#0D7C73',
               color: showAddForm ? '#334155' : '#FFFFFF',
-              fontSize: 12,
+              fontSize: 13.5,
               fontWeight: 700,
               cursor: 'pointer',
               fontFamily: 'inherit',
             }}
           >
-            {showAddForm ? <X size={14} /> : <Plus size={14} />}
-            {showAddForm ? 'বন্ধ' : 'ওষুধ যোগ করুন'}
+            {showAddForm ? <X size={15} /> : <Plus size={15} />}
+            {showAddForm ? 'বন্ধ' : 'ওষুধ যোগ'}
           </button>
         </div>
       </div>
 
       {/* Progress Bar */}
-      <div style={{ height: 6, background: '#F1F5F9', borderRadius: 999, overflow: 'hidden', marginBottom: 12 }}>
+      <div style={{ height: 6, background: '#F1F5F9', borderRadius: 999, overflow: 'hidden', marginBottom: 14 }}>
         <div
           style={{
             width: `${doseStats.pct}%`,
@@ -348,31 +351,6 @@ export default function MedicineReminderCard({
           }}
         />
       </div>
-
-      {/* Native Background Alarm Status (Android APK) */}
-      {hasNativeBridge && (
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 7,
-            padding: '7px 11px',
-            borderRadius: 11,
-            background: remindersEnabled ? '#F0FDFA' : '#F8FAFC',
-            border: `1px solid ${remindersEnabled ? '#CCFBF1' : '#E2E8F0'}`,
-            marginBottom: 12,
-            fontSize: 12,
-            color: remindersEnabled ? '#0D7C73' : '#64748B',
-            fontWeight: 700,
-          }}
-        >
-          <span>
-            {remindersEnabled
-              ? '✓ অ্যাপ বন্ধ থাকলেও নির্ধারিত সময়ে সাউন্ড রিমাইন্ডার বাজবে'
-              : 'ব্যাকগ্রাউন্ড সাউন্ড রিমাইন্ডার বন্ধ আছে — চালু করতে উপরের ঘণ্টা আইকনে চাপুন'}
-          </span>
-        </div>
-      )}
 
       {/* Live Due Reminder Alert Banner */}
       {dueBanner && (
@@ -607,8 +585,8 @@ export default function MedicineReminderCard({
         </form>
       )}
 
-      {/* Medicine List */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      {/* Medicine List — Clean, Spacious & Large Font */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         {activeList.map((med) => {
           const totalDays = Number(med.durationDays || 30);
           const elapsed = daysElapsedSince(med.startDate, todayYmd);
@@ -619,27 +597,22 @@ export default function MedicineReminderCard({
             <div
               key={med.id}
               style={{
-                padding: '11px 12px',
-                borderRadius: 15,
+                padding: '14px 15px',
+                borderRadius: 16,
                 background: isCourseDone ? '#F8FAFC' : '#FFFFFF',
                 border: `1px solid ${isCourseDone ? '#E2E8F0' : '#DCEAE8'}`,
               }}
             >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8, marginBottom: 8 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, marginBottom: 10 }}>
                 <div style={{ minWidth: 0 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                    <strong style={{ fontSize: 14.5, color: '#0F2942' }}>{med.name}</strong>
-                    <span style={{ fontSize: 10.5, fontWeight: 700, padding: '1px 7px', borderRadius: 999, background: '#EFF6FF', color: '#12366A' }}>
-                      {med.mealTiming}
-                    </span>
-                    <span style={{ fontSize: 10.5, fontWeight: 700, padding: '1px 7px', borderRadius: 999, background: isCourseDone ? '#ECFDF5' : '#FFF5F8', color: isCourseDone ? '#047857' : '#9D174D' }}>
-                      {isCourseDone
-                        ? 'কোর্স সম্পন্ন ✓'
-                        : `দিন ${toBn(elapsed)}/${toBn(totalDays)} · বাকি ${toBn(remaining)} দিন`}
-                    </span>
+                  <strong style={{ fontSize: 16.5, color: '#0F2942', display: 'block', lineHeight: 1.25 }}>
+                    {med.name}
+                  </strong>
+                  <div style={{ fontSize: 13.5, color: '#64748B', fontWeight: 600, marginTop: 3 }}>
+                    {med.mealTiming} · {isCourseDone ? 'কোর্স সম্পন্ন ✓' : `বাকি ${toBn(remaining)} দিন`}
                   </div>
                   {med.note && (
-                    <div style={{ fontSize: 11.5, color: '#64748B', marginTop: 2 }}>{med.note}</div>
+                    <div style={{ fontSize: 13, color: '#64748B', marginTop: 3 }}>{med.note}</div>
                   )}
                 </div>
 
@@ -647,15 +620,15 @@ export default function MedicineReminderCard({
                   type="button"
                   onClick={() => handleDeleteMed(med.id)}
                   aria-label="ওষুধ মুছে ফেলুন"
-                  style={{ border: 'none', background: '#FEF2F2', color: '#DC2626', width: 26, height: 26, borderRadius: 8, cursor: 'pointer', display: 'grid', placeItems: 'center', flexShrink: 0 }}
+                  style={{ border: 'none', background: '#FEF2F2', color: '#DC2626', width: 30, height: 30, borderRadius: 9, cursor: 'pointer', display: 'grid', placeItems: 'center', flexShrink: 0 }}
                 >
-                  <Trash2 size={13} />
+                  <Trash2 size={14} />
                 </button>
               </div>
 
               {/* Today's Tappable Dose Buttons */}
               {!isCourseDone && (
-                <div style={{ display: 'flex', gap: 7, flexWrap: 'wrap' }}>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                   {(med.slots || []).map((sl) => {
                     const taken = Boolean(todayLog[`${med.id}_${sl.key}`]);
                     return (
@@ -666,21 +639,21 @@ export default function MedicineReminderCard({
                         style={{
                           display: 'inline-flex',
                           alignItems: 'center',
-                          gap: 5,
-                          padding: '7px 11px',
-                          borderRadius: 11,
+                          gap: 6,
+                          padding: '9px 13px',
+                          borderRadius: 12,
                           border: `1.5px solid ${taken ? '#0D7C73' : '#CBD5E1'}`,
                           background: taken ? '#ECFDF8' : '#F8FAFC',
-                          color: taken ? '#0D7C73' : '#334155',
-                          fontSize: 12,
+                          color: taken ? '#0D7C73' : '#1E293B',
+                          fontSize: 14,
                           fontWeight: 700,
                           cursor: 'pointer',
                           fontFamily: 'inherit',
                         }}
                       >
-                        {taken ? <CheckCircle2 size={14} /> : <Clock size={13} />}
+                        {taken ? <CheckCircle2 size={16} /> : <Clock size={15} />}
                         <span>{formatTimeBn(sl.time)}</span>
-                        {taken && <span>(খাওয়া হয়েছে)</span>}
+                        {taken && <span>✓</span>}
                       </button>
                     );
                   })}
@@ -696,24 +669,24 @@ export default function MedicineReminderCard({
         type="button"
         onClick={onToggleWater}
         style={{
-          marginTop: 10,
+          marginTop: 12,
           width: '100%',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          padding: '9px 12px',
-          borderRadius: 12,
+          padding: '12px 14px',
+          borderRadius: 14,
           border: `1.5px solid ${waterDone ? '#0D7C73' : '#E2E8F0'}`,
           background: waterDone ? '#F0FDFA' : '#F8FAFC',
-          color: waterDone ? '#0D7C73' : '#475569',
-          fontSize: 12.5,
+          color: waterDone ? '#0D7C73' : '#334155',
+          fontSize: 14,
           fontWeight: 700,
           cursor: 'pointer',
           fontFamily: 'inherit',
         }}
       >
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-          <Droplets size={15} /> আজ ৮–১০ গ্লাস বিশুদ্ধ পানি পান করেছি
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}>
+          <Droplets size={17} /> আজ ৮–১০ গ্লাস বিশুদ্ধ পানি পান করেছি
         </span>
         <span>{waterDone ? '✓ সম্পন্ন' : 'ট্যাপ করুন'}</span>
       </button>

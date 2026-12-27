@@ -1,6 +1,6 @@
 // src/App.jsx
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route, useLocation } from 'react-router-dom';
 import AnalyticsTracker from './components/AnalyticsTracker';
 const ChatbotWidget = lazy(() => import('./components/ChatbotWidget'));
 const PWAInstallBanner = lazy(() => import('./components/PWAInstallBanner'));
@@ -41,6 +41,8 @@ const PublicCampaignForm = lazy(() => import('./components/PublicCampaignForm'))
 const Loader = () => <AppShellSkeleton />;
 
 function App() {
+  const { pathname } = useLocation();
+  const isPregnancyCareRoute = pathname.startsWith('/pregnancy-care');
   const [deferredReady, setDeferredReady] = useState(false);
 
   // Defer non-critical floating widgets (Chatbot + PWA banner) until first user interaction
@@ -71,7 +73,7 @@ function App() {
   return (
     <>
       <AnalyticsTracker />
-      {deferredReady && (
+      {deferredReady && !isPregnancyCareRoute && (
         <Suspense fallback={null}>
           <PWAInstallBanner />
           {/* 🤖 আল-আফিয়াহ বন্ধু — Lazy-loaded AI সহায়ক (প্রাথমিক লোড স্পিড অক্ষুণ্ণ রাখে) */}

@@ -36,7 +36,6 @@ import {
   IconCheckup,
   IconCrescent,
   IconShield,
-  IconLetter,
   IconSprout,
   IconBellDuotone,
   IconTune,
@@ -615,11 +614,6 @@ export default function PregnancyCareApp() {
     () => allNotifications.filter((n) => !readNotifIds.includes(n.id)).length,
     [allNotifications, readNotifIds]
   );
-
-  const featuredNotification = useMemo(() => {
-    const firstUnread = allNotifications.find((n) => !readNotifIds.includes(n.id));
-    return firstUnread || allNotifications[0];
-  }, [allNotifications, readNotifIds]);
 
   const handleOpenNotification = (notif) => {
     setActiveNotifPopup(notif);
@@ -1297,10 +1291,10 @@ export default function PregnancyCareApp() {
             background: transparent;
             color: #94A3B8;
             font-family: inherit;
-            font-size: 10.5px;
+            font-size: 12px;
             font-weight: 700;
             cursor: pointer;
-            padding: 2px 2px;
+            padding: 3px 2px;
           }
           .pc-m-btn.active {
             color: #0D7C73;
@@ -1328,10 +1322,10 @@ export default function PregnancyCareApp() {
               style={{ width: 38, height: 38, borderRadius: 11, boxShadow: '0 4px 12px -4px rgba(15,41,66,0.32)' }}
             />
             <div>
-              <div style={{ fontSize: 16.5, fontWeight: 800, color: '#0F2942', lineHeight: 1.15 }}>
+              <div style={{ fontSize: 18, fontWeight: 800, color: '#0F2942', lineHeight: 1.15 }}>
                 প্রেগন্যান্সি কেয়ার
               </div>
-              <div style={{ fontSize: 11.5, color: '#0D7C73', fontWeight: 600 }}>
+              <div style={{ fontSize: 13, color: '#0D7C73', fontWeight: 600 }}>
                 আসসালামু আলাইকুম{motherName ? `, ${motherName}` : ''}
               </div>
             </div>
@@ -1402,19 +1396,19 @@ export default function PregnancyCareApp() {
         <div className="pc-serene-hero">
           <div className="pc-hero-row">
             <div style={{ minWidth: 0 }}>
-              <span style={{ display: 'inline-block', padding: '2px 10px', borderRadius: 999, background: '#ECFDF8', color: '#0D7C73', fontSize: 11.5, fontWeight: 700, marginBottom: 5 }}>
+              <span style={{ display: 'inline-block', padding: '3px 11px', borderRadius: 999, background: '#ECFDF8', color: '#0D7C73', fontSize: 13, fontWeight: 700, marginBottom: 6 }}>
                 {metrics.trimester}
               </span>
-              <h1 style={{ fontSize: 'clamp(23px, 6vw, 29px)', fontWeight: 800, color: '#0F2942', lineHeight: 1.18, margin: '0 0 4px' }}>
+              <h1 style={{ fontSize: 'clamp(26px, 6.8vw, 33px)', fontWeight: 800, color: '#0F2942', lineHeight: 1.18, margin: '0 0 6px' }}>
                 {toBn(metrics.completedWeeks)} সপ্তাহ {toBn(metrics.extraDays)} দিন
               </h1>
-              <div style={{ fontSize: 12.5, color: '#64748B', lineHeight: 1.45 }}>
+              <div style={{ fontSize: 14.5, color: '#64748B', lineHeight: 1.48 }}>
                 ডেলিভারি: <strong style={{ color: '#0F2942' }}>{formatDateBn(metrics.edd)}</strong> · বাকি <strong style={{ color: '#0D7C73' }}>{toBn(metrics.daysRemaining)} দিন</strong>
               </div>
             </div>
 
             {/* Crisp Serene Progress Ring */}
-            <svg width="86" height="86" viewBox="0 0 128 128" style={{ flexShrink: 0 }}>
+            <svg width="90" height="90" viewBox="0 0 128 128" style={{ flexShrink: 0 }}>
               <circle cx="64" cy="64" r={radius} fill="none" stroke="#DCECE9" strokeWidth="11" />
               <circle
                 cx="64"
@@ -1431,7 +1425,7 @@ export default function PregnancyCareApp() {
               <text x="64" y="61" textAnchor="middle" fill="#0D7C73" fontSize="24" fontWeight="800">
                 {toBn(metrics.progressPct)}%
               </text>
-              <text x="64" y="81" textAnchor="middle" fill="#64748B" fontSize="12" fontWeight="700">
+              <text x="64" y="81" textAnchor="middle" fill="#64748B" fontSize="13" fontWeight="700">
                 {toBn(metrics.completedWeeks)}/৪০ সঃ
               </text>
             </svg>
@@ -1443,16 +1437,16 @@ export default function PregnancyCareApp() {
               <div className="pc-fruit-pedestal" role="img" aria-label={weekInfo.size}>
                 {weekInfo.emoji}
               </div>
-              <div style={{ fontSize: 10.5, color: '#64748B', fontWeight: 600 }}>শিশুর আকার</div>
-              <div style={{ fontSize: 13.5, fontWeight: 800, color: '#0F2942', marginTop: 1 }}>{weekInfo.size}-এর সমান</div>
+              <div style={{ fontSize: 12.5, color: '#64748B', fontWeight: 600 }}>শিশুর আকার</div>
+              <div style={{ fontSize: 15.5, fontWeight: 800, color: '#0F2942', marginTop: 2 }}>{weekInfo.size}-এর সমান</div>
             </div>
             <div style={{ borderRight: '1px solid #E3F0ED', padding: '0 6px' }}>
-              <div style={{ fontSize: 11, color: '#64748B', fontWeight: 600 }}>আদর্শ দৈর্ঘ্য</div>
-              <div style={{ fontSize: 16, fontWeight: 800, color: '#0D7C73', marginTop: 4 }}>{weekInfo.length}</div>
+              <div style={{ fontSize: 12.5, color: '#64748B', fontWeight: 600 }}>আদর্শ দৈর্ঘ্য</div>
+              <div style={{ fontSize: 18, fontWeight: 800, color: '#0D7C73', marginTop: 6 }}>{weekInfo.length}</div>
             </div>
             <div style={{ padding: '0 6px' }}>
-              <div style={{ fontSize: 11, color: '#64748B', fontWeight: 600 }}>আদর্শ ওজন</div>
-              <div style={{ fontSize: 16, fontWeight: 800, color: '#0F2942', marginTop: 4 }}>{weekInfo.weight}</div>
+              <div style={{ fontSize: 12.5, color: '#64748B', fontWeight: 600 }}>আদর্শ ওজন</div>
+              <div style={{ fontSize: 18, fontWeight: 800, color: '#0F2942', marginTop: 6 }}>{weekInfo.weight}</div>
             </div>
           </div>
         </div>
@@ -1618,67 +1612,24 @@ export default function PregnancyCareApp() {
           {/* ================= TAB 1: HOME DASHBOARD ================= */}
           {activeTab === 'home' && (
             <>
-              {/* Astha-Style Emotional Mother Letter Card (Custom Duotone Letter Icon) */}
-              {featuredNotification && (
-                <button
-                  type="button"
-                  onClick={() => handleOpenNotification(featuredNotification)}
-                  style={{
-                    width: '100%',
-                    textAlign: 'left',
-                    background: '#FFF9FB',
-                    border: '1px solid #F6DCE7',
-                    borderRadius: 20,
-                    padding: '13px 15px',
-                    marginBottom: 14,
-                    cursor: 'pointer',
-                    fontFamily: 'inherit',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 12,
-                  }}
-                >
-                  <div style={{ width: 40, height: 40, borderRadius: 12, background: '#FFFFFF', border: '1px solid #F6DCE7', color: '#B84A6E', display: 'grid', placeItems: 'center', flexShrink: 0 }}>
-                    <IconLetter size={20} />
-                  </div>
-                  <div style={{ minWidth: 0, flex: 1 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 2 }}>
-                      <span style={{ fontSize: 11, fontWeight: 800, color: '#B84A6E' }}>
-                        {featuredNotification.badge}
-                      </span>
-                      {!readNotifIds.includes(featuredNotification.id) && (
-                        <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#EF4444' }} />
-                      )}
-                    </div>
-                    <div style={{ fontSize: 13.5, fontWeight: 800, color: '#0F2942', lineHeight: 1.35 }}>
-                      {featuredNotification.title}
-                    </div>
-                    <div style={{ fontSize: 12, color: '#64748B', marginTop: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                      {featuredNotification.preview || featuredNotification.body}
-                    </div>
-                  </div>
-                  <ChevronRight size={17} color="#B84A6E" style={{ flexShrink: 0 }} />
-                </button>
-              )}
-
-              {/* Next Doctor Checkup Reminder Card (Quiet, Clean & Actionable) */}
-              <div className="pc-card" style={{ padding: '14px 16px', background: nextCheckupDaysLeft !== null && nextCheckupDaysLeft >= 0 && nextCheckupDaysLeft <= 2 ? '#FFFBEB' : '#FFFFFF', borderColor: nextCheckupDaysLeft !== null && nextCheckupDaysLeft >= 0 && nextCheckupDaysLeft <= 2 ? '#FDE68A' : '#E8EDF2' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-                    <div style={{ width: 34, height: 34, borderRadius: 10, background: '#ECFDF8', color: '#0D7C73', display: 'grid', placeItems: 'center', flexShrink: 0 }}>
-                      <IconCheckup size={18} />
+              {/* Next Doctor Checkup Reminder Card (Quiet, Clean & Large Font) */}
+              <div className="pc-card" style={{ padding: '16px 18px', background: nextCheckupDaysLeft !== null && nextCheckupDaysLeft >= 0 && nextCheckupDaysLeft <= 2 ? '#FFFBEB' : '#FFFFFF', borderColor: nextCheckupDaysLeft !== null && nextCheckupDaysLeft >= 0 && nextCheckupDaysLeft <= 2 ? '#FDE68A' : '#E8EDF2' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
+                    <div style={{ width: 40, height: 40, borderRadius: 12, background: '#ECFDF8', color: '#0D7C73', display: 'grid', placeItems: 'center', flexShrink: 0 }}>
+                      <IconCheckup size={20} />
                     </div>
                     <div style={{ minWidth: 0 }}>
-                      <div style={{ fontSize: 13.5, fontWeight: 800, color: '#0F2942' }}>
+                      <div style={{ fontSize: 15.5, fontWeight: 800, color: '#0F2942', lineHeight: 1.3 }}>
                         {nextCheckupDate && nextCheckupDaysLeft !== null && nextCheckupDaysLeft >= 0
                           ? nextCheckupDaysLeft === 0
-                            ? 'আজ আপনার ডাক্তার চেকআপ — রিপোর্ট ফোল্ডার সাথে নিন!'
+                            ? 'আজ আপনার ডাক্তার চেকআপ — রিপোর্ট সাথে নিন!'
                             : nextCheckupDaysLeft === 1
                             ? 'আগামীকাল আপনার ডাক্তার চেকআপ!'
                             : `পরবর্তী চেকআপ: ${formatDateBn(parseLocalYmd(nextCheckupDate))}`
                           : 'পরবর্তী ডাক্তার চেকআপ তারিখ সেট করুন'}
                       </div>
-                      <div style={{ fontSize: 11.5, color: '#64748B', marginTop: 1 }}>
+                      <div style={{ fontSize: 13.5, color: '#64748B', marginTop: 2 }}>
                         {nextCheckupDate && nextCheckupDaysLeft !== null && nextCheckupDaysLeft >= 0
                           ? `${nextCheckupDaysLeft > 1 ? `বাকি ${toBn(nextCheckupDaysLeft)} দিন` : 'সময়মতো উপস্থিত হোন'}${nextCheckupNote ? ` · ${nextCheckupNote}` : ''}`
                           : 'ফলো-আপ তারিখ দিয়ে রাখলে সময়মতো মনে করিয়ে দেবো'}
@@ -1688,7 +1639,7 @@ export default function PregnancyCareApp() {
                   <button
                     type="button"
                     onClick={() => setEditingNextCheckup((v) => !v)}
-                    style={{ border: '1px solid #CBD5E1', background: '#FFFFFF', color: '#0F2942', padding: '5px 10px', borderRadius: 9, fontSize: 11.5, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', flexShrink: 0 }}
+                    style={{ border: '1px solid #CBD5E1', background: '#FFFFFF', color: '#0F2942', padding: '7px 12px', borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', flexShrink: 0 }}
                   >
                     {editingNextCheckup ? 'বন্ধ' : nextCheckupDate ? 'বদলান' : 'সেট করুন'}
                   </button>
