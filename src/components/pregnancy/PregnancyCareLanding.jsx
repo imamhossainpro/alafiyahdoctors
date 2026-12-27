@@ -7,9 +7,8 @@
 // ✅ 1-Click PWA Install (Android/Chrome) + 2-Step iOS/Browser Install Guide
 // ✅ Step-by-Step Guide + 6 Core Features + Al-Afiyah Parda Delivery & 24/7 NICU Band
 // ==================================================
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import QRCode from 'qrcode';
 import {
   Download,
   Baby,
@@ -75,20 +74,9 @@ export default function PregnancyCareLanding() {
   const [activeIndex, setActiveIndex] = useState(0);
   const [showInstallHelp, setShowInstallHelp] = useState(false);
   const [downloadStarted, setDownloadStarted] = useState(false);
-  const [qrDataUrl, setQrDataUrl] = useState('');
   const isIOSDevice =
     typeof navigator !== 'undefined' && /iPhone|iPad|iPod/i.test(navigator.userAgent);
   const [installOsTab, setInstallOsTab] = useState(() => (isIOSDevice ? 'ios' : 'android'));
-
-  useEffect(() => {
-    QRCode.toDataURL('https://doctors.alafiyahhospital.com/pregnancy-care', {
-      width: 220,
-      margin: 1,
-      color: { dark: '#0F2942', light: '#FFFFFF' },
-    })
-      .then((url) => setQrDataUrl(url))
-      .catch(() => {});
-  }, []);
 
   const isInAppBrowser =
     typeof navigator !== 'undefined' &&
@@ -470,43 +458,20 @@ export default function PregnancyCareLanding() {
         }
         .pcl-qr-pedestal {
           position: relative;
-          background: rgba(255, 255, 255, 0.06);
-          backdrop-filter: blur(16px);
-          -webkit-backdrop-filter: blur(16px);
-          border: 1px solid rgba(255, 255, 255, 0.14);
-          border-radius: 24px;
+          background: rgba(255, 255, 255, 0.08);
+          border: 1px solid rgba(255, 255, 255, 0.16);
+          border-radius: 22px;
           padding: 16px;
           display: flex;
           flex-direction: column;
           align-items: center;
           gap: 10px;
-          animation: pclQrFloat 4.2s ease-in-out infinite;
-        }
-        @keyframes pclQrFloat {
-          0%, 100% { transform: translateY(0); }
-          50% { transform: translateY(-5px); }
         }
         .pcl-qr-scanner-box {
-          position: relative;
           background: #FFFFFF;
           padding: 10px;
           border-radius: 16px;
-          overflow: hidden;
-          box-shadow: 0 14px 28px -8px rgba(0, 0, 0, 0.35);
-        }
-        .pcl-qr-laser {
-          position: absolute;
-          left: 8px;
-          right: 8px;
-          height: 2px;
-          background: linear-gradient(90deg, transparent, #0D9488, #5EEAD4, #0D9488, transparent);
-          box-shadow: 0 0 10px rgba(20, 184, 166, 0.85);
-          animation: pclLaserScan 2.6s ease-in-out infinite;
-          pointer-events: none;
-        }
-        @keyframes pclLaserScan {
-          0%, 100% { top: 12px; opacity: 0.75; }
-          50% { top: 132px; opacity: 1; }
+          box-shadow: 0 12px 24px -10px rgba(0, 0, 0, 0.32);
         }
         .pcl-min-link {
           color: rgba(255, 255, 255, 0.78);
@@ -761,21 +726,20 @@ export default function PregnancyCareLanding() {
               </div>
             </div>
 
-            {qrDataUrl && (
-              <div className="pcl-qr-pedestal">
-                <div className="pcl-qr-scanner-box">
-                  <div className="pcl-qr-laser" />
-                  <img
-                    src={qrDataUrl}
-                    alt="প্রেগন্যান্সি কেয়ার অ্যাপ QR কোড"
-                    style={{ width: 132, height: 132, display: 'block', borderRadius: 10 }}
-                  />
-                </div>
-                <div style={{ fontSize: 12.5, fontWeight: 700, color: '#FFFFFF' }}>
-                  স্ক্যান করে ডাউনলোড
-                </div>
+            <div className="pcl-qr-pedestal">
+              <div className="pcl-qr-scanner-box">
+                <img
+                  src="/pregnancy-care-qr.png"
+                  alt="প্রেগন্যান্সি কেয়ার অ্যাপ QR কোড"
+                  width={148}
+                  height={148}
+                  style={{ width: 148, height: 148, display: 'block', borderRadius: 10 }}
+                />
               </div>
-            )}
+              <div style={{ fontSize: 13, fontWeight: 700, color: '#FFFFFF' }}>
+                ক্যামেরা দিয়ে স্ক্যান করুন
+              </div>
+            </div>
           </div>
         </div>
       </section>
