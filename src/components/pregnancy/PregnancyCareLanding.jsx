@@ -7,11 +7,11 @@
 // ✅ 1-Click PWA Install (Android/Chrome) + 2-Step iOS/Browser Install Guide
 // ✅ Step-by-Step Guide + 6 Core Features + Al-Afiyah Parda Delivery & 24/7 NICU Band
 // ==================================================
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import QRCode from 'qrcode';
 import {
   Download,
-  Sparkles,
   ShieldCheck,
   Baby,
   CalendarCheck,
@@ -71,9 +71,20 @@ export default function PregnancyCareLanding() {
   const [activeIndex, setActiveIndex] = useState(0);
   const [showInstallHelp, setShowInstallHelp] = useState(false);
   const [downloadStarted, setDownloadStarted] = useState(false);
+  const [qrDataUrl, setQrDataUrl] = useState('');
   const isIOSDevice =
     typeof navigator !== 'undefined' && /iPhone|iPad|iPod/i.test(navigator.userAgent);
   const [installOsTab, setInstallOsTab] = useState(() => (isIOSDevice ? 'ios' : 'android'));
+
+  useEffect(() => {
+    QRCode.toDataURL('https://doctors.alafiyahhospital.com/pregnancy-care', {
+      width: 220,
+      margin: 1,
+      color: { dark: '#0F2942', light: '#FFFFFF' },
+    })
+      .then((url) => setQrDataUrl(url))
+      .catch(() => {});
+  }, []);
 
   const isInAppBrowser =
     typeof navigator !== 'undefined' &&
@@ -452,12 +463,24 @@ export default function PregnancyCareLanding() {
         <div className="pcl-wrap">
           <div className="pcl-hero-grid">
             <div>
-              <div className="pcl-badge">
-                <Sparkles size={14} /> আল-আফিয়াহ হসপিটাল · ১০০% ফ্রি বাংলা মাতৃসেবা অ্যাপ
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14 }}>
+                <img
+                  src="/pregnancy-care-logo.png"
+                  alt="প্রেগন্যান্সি কেয়ার লোগো"
+                  style={{ width: 52, height: 52, borderRadius: 15, boxShadow: '0 10px 24px -10px rgba(15, 41, 66, 0.35)' }}
+                />
+                <div>
+                  <div style={{ fontSize: 18, fontWeight: 800, color: '#0F2942', lineHeight: 1.15 }}>
+                    প্রেগন্যান্সি কেয়ার
+                  </div>
+                  <div style={{ fontSize: 12.5, fontWeight: 700, color: '#0D7C73' }}>
+                    ১০০% ফ্রি বাংলা মাতৃ ও শিশু যত্ন অ্যাপ
+                  </div>
+                </div>
               </div>
 
               <h1 className="pcl-h1">
-                গর্ভবতী মায়ের ৯ মাসের বিশ্বস্ত সঙ্গী — <span>আল-আফিয়াহ প্রেগন্যান্সি কেয়ার</span>
+                গর্ভবতী মায়ের ৯ মাসের বিশ্বস্ত সঙ্গী — <span>প্রেগন্যান্সি কেয়ার</span>
               </h1>
 
               <p className="pcl-sub">
@@ -618,21 +641,28 @@ export default function PregnancyCareLanding() {
         </div>
       </section>
 
-      {/* 4. AL-AFIYAH PARDA DELIVERY & INSTALL CTA BAND */}
+      {/* 4. QR CODE DOWNLOAD CARD & SUPPORT BAND */}
       <section className="pcl-section">
         <div className="pcl-wrap">
           <div className="pcl-cta-band">
-            <div style={{ maxWidth: 620 }}>
+            <div style={{ maxWidth: 540 }}>
               <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12.5, fontWeight: 700, color: '#5EEAD4', marginBottom: 8 }}>
-                <ShieldCheck size={15} /> আল-আফিয়াহ হসপিটাল অ্যান্ড ডায়াগনস্টিক সেন্টার, বাকলিয়া, চট্টগ্রাম
+                <ShieldCheck size={15} /> প্রেগন্যান্সি কেয়ার · Powered by আল-আফিয়াহ হসপিটাল
               </div>
               <h2 style={{ fontSize: 'clamp(22px, 2.8vw, 30px)', fontWeight: 700, color: '#FFFFFF', margin: '0 0 8px' }}>
-                সম্পূর্ণ পর্দার সাথে নরমাল ও সিজারিয়ান ডেলিভারি এবং ২৪/৭ আধুনিক NICU
+                ফোন দিয়ে QR কোড স্ক্যান করে বা ১ ক্লিকেই অ্যাপ ডাউনলোড করুন
               </h2>
               <p style={{ fontSize: 14.5, color: 'rgba(255,255,255,0.86)', margin: 0 }}>
-                চেম্বার সিরিয়াল: <strong>০১৮৮৬-৭৭৬৫১২</strong> · ২৪/৭ জরুরি: <strong>০১৮৮৬-৭৭৬৫১৩</strong> · ল্যাব ও হোম স্যাম্পল: <strong>০১৮৯৮-৭৯২৩০৫</strong>
+                চেম্বার সিরিয়াল: <strong>০১৮৮৬-৭৭৬৫১২</strong> · ২৪/৭ জরুরি: <strong>০১৮৮৬-৭৭৬৫১৩</strong> · হোম স্যাম্পল: <strong>০১৮৯৮-৭৯২৩০৫</strong>
               </p>
             </div>
+
+            {qrDataUrl && (
+              <div style={{ background: '#FFFFFF', padding: 10, borderRadius: 18, textAlign: 'center', boxShadow: '0 14px 32px rgba(0,0,0,0.22)' }}>
+                <img src={qrDataUrl} alt="প্রেগন্যান্সি কেয়ার অ্যাপ QR কোড" style={{ width: 120, height: 120, display: 'block', borderRadius: 10 }} />
+                <div style={{ fontSize: 11, fontWeight: 800, color: '#0F2942', marginTop: 4 }}>স্ক্যান করে ডাউনলোড</div>
+              </div>
+            )}
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minWidth: 230 }}>
               <button type="button" className="pcl-btn-primary" style={{ background: '#FFFFFF', color: '#0F2942' }} onClick={handleInstallClick}>

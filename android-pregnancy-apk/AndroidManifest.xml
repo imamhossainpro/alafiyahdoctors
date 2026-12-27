@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.alafiyahhospital.pregnancycare"
-    android:versionCode="1"
-    android:versionName="1.0.0">
+    android:versionCode="2"
+    android:versionName="1.1.0">
 
     <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="35" />
 
@@ -14,7 +14,7 @@
     <application
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
-        android:label="আল-আফিয়াহ প্রেগন্যান্সি"
+        android:label="প্রেগন্যান্সি কেয়ার"
         android:theme="@style/AppTheme"
         android:usesCleartextTraffic="false">
 

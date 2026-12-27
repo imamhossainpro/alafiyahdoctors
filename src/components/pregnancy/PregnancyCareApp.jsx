@@ -19,7 +19,6 @@ import {
   CheckCircle2,
   RotateCcw,
   Plus,
-  Sparkles,
   Search,
   Settings2,
   FlaskConical,
@@ -28,6 +27,10 @@ import {
   Timer,
   Utensils,
   Loader2,
+  Download,
+  FileImage,
+  Trash2,
+  X,
 } from 'lucide-react';
 import DiagnosticLayout from '../diagnostics/DiagnosticLayout';
 import PregnancyCareLanding from './PregnancyCareLanding';
@@ -149,6 +152,12 @@ export default function PregnancyCareApp() {
   const [bagChecked, setBagChecked] = useState(saved?.bagChecked || {});
   const [checkedRedFlags, setCheckedRedFlags] = useState({});
 
+  // Prescription & Ultrasound Report Vault (saved locally on device)
+  const [reportVault, setReportVault] = useState(saved?.reportVault || []);
+  const [reportTitle, setReportTitle] = useState('');
+  const [reportUploading, setReportUploading] = useState(false);
+  const [lightboxReport, setLightboxReport] = useState(null);
+
   // Islamic Baby Names filter
   const [nameGender, setNameGender] = useState('all');
   const [nameSearch, setNameSearch] = useState('');
@@ -202,12 +211,13 @@ export default function PregnancyCareApp() {
           dailyChecks,
           bagChecked,
           contractionLogs,
+          reportVault,
         })
       );
     } catch {
       // ignore storage quota errors
     }
-  }, [hasRegistered, motherName, mobile, address, pregnancyOrder, riskConditions, lmpDate, kicks, kickLogs, vitals, dailyChecks, bagChecked, contractionLogs]);
+  }, [hasRegistered, motherName, mobile, address, pregnancyOrder, riskConditions, lmpDate, kicks, kickLogs, vitals, dailyChecks, bagChecked, contractionLogs, reportVault]);
 
   // Contraction live timer tick
   useEffect(() => {
@@ -466,6 +476,121 @@ export default function PregnancyCareApp() {
     }
   };
 
+  const handleUploadReport = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setReportUploading(true);
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const maxW = 720;
+        const scale = img.width > maxW ? maxW / img.width : 1;
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const compressed = canvas.toDataURL('image/jpeg', 0.72);
+        const entry = {
+          id: Date.now(),
+          title: reportTitle.trim() || `রিপোর্ট (${toBn(metrics.completedWeeks)} সপ্তাহ)`,
+          date: formatDateBn(new Date()),
+          dataUrl: compressed,
+        };
+        setReportVault((prev) => [entry, ...prev].slice(0, 12));
+        setReportTitle('');
+        setReportUploading(false);
+      };
+      img.onerror = () => setReportUploading(false);
+      img.src = String(reader.result || '');
+    };
+    reader.onerror = () => setReportUploading(false);
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
+
+  const handleDownloadStoryCard = () => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1080;
+    canvas.height = 1080;
+    const ctx = canvas.getContext('2d');
+
+    // Gradient background
+    const grad = ctx.createLinearGradient(0, 0, 1080, 1080);
+    grad.addColorStop(0, '#0F2942');
+    grad.addColorStop(0.55, '#0D7C73');
+    grad.addColorStop(1, '#115E59');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 1080, 1080);
+
+    // Decorative soft glow
+    ctx.fillStyle = 'rgba(255,255,255,0.08)';
+    ctx.beginPath();
+    ctx.arc(880, 180, 240, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(160, 920, 220, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Inner white glass card
+    ctx.fillStyle = 'rgba(255,255,255,0.96)';
+    ctx.beginPath();
+    ctx.roundRect(90, 150, 900, 760, 48);
+    ctx.fill();
+
+    // Brand Header
+    ctx.fillStyle = '#0D7C73';
+    ctx.font = 'bold 34px "Hind Siliguri", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('প্রেগন্যান্সি কেয়ার · সাপ্তাহিক আপডেট', 540, 235);
+
+    // Main Week & Day
+    ctx.fillStyle = '#0F2942';
+    ctx.font = 'bold 82px "Hind Siliguri", sans-serif';
+    ctx.fillText(`${toBn(metrics.completedWeeks)} সপ্তাহ ${toBn(metrics.extraDays)} দিন`, 540, 355);
+
+    // Trimester pill text
+    ctx.fillStyle = '#B8256E';
+    ctx.font = 'bold 36px "Hind Siliguri", sans-serif';
+    ctx.fillText(`${metrics.trimester} · ${toBn(metrics.progressPct)}% সম্পন্ন`, 540, 425);
+
+    // Baby Size Highlight Box
+    ctx.fillStyle = '#FFF5F8';
+    ctx.beginPath();
+    ctx.roundRect(160, 480, 760, 185, 30);
+    ctx.fill();
+
+    ctx.fillStyle = '#9D174D';
+    ctx.font = 'bold 30px "Hind Siliguri", sans-serif';
+    ctx.fillText('শিশুর বর্তমান আকার', 540, 540);
+
+    ctx.fillStyle = '#0F2942';
+    ctx.font = 'bold 54px "Hind Siliguri", sans-serif';
+    ctx.fillText(`${weekInfo.emoji} ${weekInfo.size}-এর সমান`, 540, 620);
+
+    // EDD & Remaining Days
+    ctx.fillStyle = '#334155';
+    ctx.font = 'bold 34px "Hind Siliguri", sans-serif';
+    ctx.fillText(`সম্ভাব্য ডেলিভারি: ${formatDateBn(metrics.edd)}`, 540, 745);
+
+    ctx.fillStyle = '#0D7C73';
+    ctx.font = 'bold 38px "Hind Siliguri", sans-serif';
+    ctx.fillText(`বাকি মাত্র ${toBn(metrics.daysRemaining)} দিন`, 540, 815);
+
+    // Footer Note
+    ctx.fillStyle = 'rgba(255,255,255,0.88)';
+    ctx.font = 'bold 28px "Hind Siliguri", sans-serif';
+    ctx.fillText('প্রেগন্যান্সি কেয়ার অ্যাপ · doctors.alafiyahhospital.com/pregnancy-care', 540, 995);
+
+    const link = document.createElement('a');
+    link.download = `pregnancy-care-week-${metrics.completedWeeks}.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  };
+
+  const dailyDoneCount = Object.values(dailyChecks).filter(Boolean).length;
+
   const familyShareUrl = `https://wa.me/?text=${encodeURIComponent(
     `🌸 আল-আফিয়াহ প্রেগন্যান্সি কেয়ার আপডেট:\nআমার ${toBn(metrics.completedWeeks)} সপ্তাহ ${toBn(metrics.extraDays)} দিন চলছে (${metrics.trimester})!\nশিশুটি এখন একটি "${weekInfo.size}"-এর সমান ${weekInfo.emoji}\nসম্ভাব্য ডেলিভারির তারিখ: ${formatDateBn(metrics.edd)} (বাকি ${toBn(metrics.daysRemaining)} দিন)`
   )}`;
@@ -535,14 +660,21 @@ export default function PregnancyCareApp() {
               background: 'linear-gradient(135deg, #0F2942 0%, #0D7C73 100%)',
               color: '#FFFFFF',
               padding: '22px 22px 20px',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 14,
             }}
           >
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 11.5, fontWeight: 700, color: '#5EEAD4', marginBottom: 4 }}>
-              <Sparkles size={13} /> আল-আফিয়াহ হসপিটাল · মোবাইল অ্যাপ
-            </div>
-            <div style={{ fontSize: 20, fontWeight: 700 }}>আল-আফিয়াহ প্রেগন্যান্সি কেয়ার</div>
-            <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.88)', marginTop: 3 }}>
-              ২০ সেকেন্ডে ফ্রি রেজিস্ট্রেশন করে আপনার ব্যক্তিগত গাইড চালু করুন
+            <img
+              src="/pregnancy-care-logo.png"
+              alt="প্রেগন্যান্সি কেয়ার লোগো"
+              style={{ width: 52, height: 52, borderRadius: 14, boxShadow: '0 8px 20px rgba(0,0,0,0.22)', flexShrink: 0 }}
+            />
+            <div>
+              <div style={{ fontSize: 21, fontWeight: 700, lineHeight: 1.2 }}>প্রেগন্যান্সি কেয়ার</div>
+              <div style={{ fontSize: 12.5, color: '#A7F3D0', marginTop: 3 }}>
+                ২০ সেকেন্ডে আপনার ব্যক্তিগত মাতৃসেবা গাইড চালু করুন
+              </div>
             </div>
           </div>
 
@@ -954,33 +1086,45 @@ export default function PregnancyCareApp() {
         `}</style>
 
         <div className="pc-wrap">
-          {/* App Header + Desktop Tabs */}
+          {/* Standalone Native App Header ("প্রেগন্যান্সি কেয়ার") + Desktop Tabs */}
           <div className="pc-top-bar">
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-              <span className="pc-brand-pill">
-                <Sparkles size={14} /> আল-আফিয়াহ প্রেগন্যান্সি কেয়ার
-              </span>
-              <button
-                type="button"
-                onClick={() => setEditingProfile((v) => !v)}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 5,
-                  padding: '6px 12px',
-                  borderRadius: 999,
-                  border: '1px solid #E2E8F0',
-                  background: '#FFFFFF',
-                  color: '#475569',
-                  fontSize: 12.5,
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                  fontFamily: 'inherit',
-                }}
-              >
-                <Settings2 size={13} /> তারিখ সেটআপ
-              </button>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <img
+                src="/pregnancy-care-logo.png"
+                alt="প্রেগন্যান্সি কেয়ার"
+                style={{ width: 40, height: 40, borderRadius: 12, boxShadow: '0 6px 14px -6px rgba(15,41,66,0.35)' }}
+              />
+              <div>
+                <div style={{ fontSize: 17, fontWeight: 800, color: '#0F2942', lineHeight: 1.15 }}>
+                  প্রেগন্যান্সি কেয়ার
+                </div>
+                <div style={{ fontSize: 11.5, fontWeight: 600, color: '#0D7C73' }}>
+                  মাতৃ ও শিশু যত্ন
+                </div>
+              </div>
             </div>
+
+            <button
+              type="button"
+              onClick={() => setEditingProfile((v) => !v)}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 5,
+                padding: '7px 13px',
+                borderRadius: 999,
+                border: '1px solid #E2E8F0',
+                background: '#FFFFFF',
+                color: '#0F2942',
+                fontSize: 12.5,
+                fontWeight: 700,
+                cursor: 'pointer',
+                fontFamily: 'inherit',
+                boxShadow: '0 4px 10px -6px rgba(15,41,66,0.16)',
+              }}
+            >
+              <Settings2 size={14} color="#0D7C73" /> তারিখ ও প্রোফাইল
+            </button>
 
             <div className="pc-desktop-tabs" role="tablist">
               {NAV_TABS.map(({ id, label, Icon }) => (
@@ -1161,11 +1305,11 @@ export default function PregnancyCareApp() {
                   <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'inherit' }}>
                     <button
                       type="button"
-                      onClick={() => setEditingProfile((v) => !v)}
+                      onClick={handleDownloadStoryCard}
                       className="pc-btn-teal"
                       style={{ background: '#FFFFFF', color: '#0F2942', padding: '9px 14px', fontSize: 13 }}
                     >
-                      <Settings2 size={14} /> তারিখ পরিবর্তন
+                      <Download size={14} /> স্টোরি কার্ড
                     </button>
                     <a
                       href={familyShareUrl}
@@ -1174,7 +1318,7 @@ export default function PregnancyCareApp() {
                       className="pc-btn-teal"
                       style={{ background: 'rgba(255,255,255,0.16)', border: '1px solid rgba(255,255,255,0.28)', padding: '9px 14px', fontSize: 13 }}
                     >
-                      <Share2 size={14} /> পরিবারকে শেয়ার
+                      <Share2 size={14} /> শেয়ার করুন
                     </a>
                   </div>
                 </div>
@@ -1231,6 +1375,49 @@ export default function PregnancyCareApp() {
                   </div>
                   <span>বিপদসংকেত ও জরুরি</span>
                 </button>
+              </div>
+
+              {/* Daily Routine Checklist right on Home */}
+              <div className="pc-card" style={{ padding: '16px 18px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+                  <strong style={{ fontSize: 15.5, color: '#0F2942' }}>💊 আজকের দৈনিক রুটিন</strong>
+                  <span style={{ fontSize: 12, fontWeight: 800, color: dailyDoneCount === 4 ? '#047857' : '#0D7C73', background: dailyDoneCount === 4 ? '#ECFDF5' : '#F0FDFA', padding: '3px 10px', borderRadius: 999 }}>
+                    {toBn(dailyDoneCount)}/৪ সম্পন্ন {dailyDoneCount === 4 ? '✓' : ''}
+                  </span>
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
+                  {[
+                    { id: 'folic', label: 'ফলিক অ্যাসিড' },
+                    { id: 'iron', label: 'আয়রন ট্যাবলেট' },
+                    { id: 'calcium', label: 'ক্যালসিয়াম' },
+                    { id: 'water', label: '৮ গ্লাস পানি' },
+                  ].map((it) => {
+                    const done = Boolean(dailyChecks[it.id]);
+                    return (
+                      <button
+                        key={it.id}
+                        type="button"
+                        onClick={() => setDailyChecks((p) => ({ ...p, [it.id]: !p[it.id] }))}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 7,
+                          padding: '9px 11px',
+                          borderRadius: 12,
+                          border: `1.5px solid ${done ? '#0D7C73' : '#E2E8F0'}`,
+                          background: done ? '#ECFDF8' : '#FFFFFF',
+                          color: done ? '#0D7C73' : '#334155',
+                          fontWeight: 700,
+                          fontSize: 13,
+                          cursor: 'pointer',
+                          fontFamily: 'inherit',
+                        }}
+                      >
+                        <CheckCircle2 size={15} /> {it.label}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
               {/* Week-by-Week Explorer Card */}
@@ -1393,17 +1580,50 @@ export default function PregnancyCareApp() {
                   {vitals.length === 0 ? (
                     <p style={{ fontSize: 13, color: '#64748B', margin: 0 }}>নিয়মিত ওজন ও ব্লাড প্রেশার লিখে রাখুন—ডাক্তার দেখানোর সময় খুব কাজে লাগবে।</p>
                   ) : (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                      {vitals.slice(0, 4).map((v) => (
-                        <div key={v.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 13, padding: '7px 10px', borderRadius: 10, background: v.isHighBp ? '#FEF2F2' : '#F8FAFC', border: `1px solid ${v.isHighBp ? '#FCA5A5' : '#E2E8F0'}` }}>
-                          <span>{v.date}</span>
-                          <span>
-                            {v.weight ? `${toBn(v.weight)} কেজি` : ''} {v.bp ? `· BP ${toBn(v.bp)}` : ''}
-                            {v.isHighBp && <strong style={{ color: '#DC2626', marginLeft: 6 }}>⚠️ উচ্চ প্রেশার!</strong>}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
+                    <>
+                      {/* Visual Weight Trend Mini-Chart */}
+                      {vitals.filter((v) => Number(v.weight) > 0).length >= 2 && (() => {
+                        const pts = vitals.filter((v) => Number(v.weight) > 0).slice(0, 6).reverse();
+                        const vals = pts.map((p) => Number(p.weight));
+                        const minV = Math.min(...vals) - 2;
+                        const maxV = Math.max(...vals) + 2;
+                        const span = Math.max(1, maxV - minV);
+                        const coords = pts.map((p, idx) => {
+                          const x = 24 + (idx / (pts.length - 1)) * 252;
+                          const y = 76 - ((Number(p.weight) - minV) / span) * 54;
+                          return { x, y, val: p.weight, date: p.date };
+                        });
+                        const poly = coords.map((c) => `${c.x},${c.y}`).join(' ');
+                        return (
+                          <div style={{ marginBottom: 12, padding: '10px 12px', borderRadius: 14, background: '#F8FFFE', border: '1px solid #CCFBF1' }}>
+                            <div style={{ fontSize: 12, fontWeight: 700, color: '#0D7C73', marginBottom: 4 }}>📈 ওজনের গ্রাফ (কেজি)</div>
+                            <svg viewBox="0 0 300 96" style={{ width: '100%', height: 96, display: 'block' }}>
+                              <polyline fill="none" stroke="#0D7C73" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" points={poly} />
+                              {coords.map((c, i) => (
+                                <g key={i}>
+                                  <circle cx={c.x} cy={c.y} r="4.5" fill="#B8256E" stroke="#FFFFFF" strokeWidth="1.5" />
+                                  <text x={c.x} y={c.y - 9} textAnchor="middle" fontSize="10" fontWeight="700" fill="#0F2942">
+                                    {toBn(c.val)}
+                                  </text>
+                                </g>
+                              ))}
+                            </svg>
+                          </div>
+                        );
+                      })()}
+
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                        {vitals.slice(0, 5).map((v) => (
+                          <div key={v.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 13, padding: '7px 10px', borderRadius: 10, background: v.isHighBp ? '#FEF2F2' : '#F8FAFC', border: `1px solid ${v.isHighBp ? '#FCA5A5' : '#E2E8F0'}` }}>
+                            <span>{v.date}</span>
+                            <span>
+                              {v.weight ? `${toBn(v.weight)} কেজি` : ''} {v.bp ? `· BP ${toBn(v.bp)}` : ''}
+                              {v.isHighBp && <strong style={{ color: '#DC2626', marginLeft: 6 }}>⚠️ উচ্চ প্রেশার!</strong>}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </>
                   )}
                 </div>
 
@@ -1529,6 +1749,76 @@ export default function PregnancyCareApp() {
                     );
                   })}
                 </div>
+              </div>
+
+              {/* Prescription & Ultrasound Report Vault (Saved privately on device) */}
+              <div className="pc-card">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 10, flexWrap: 'wrap' }}>
+                  <h2 style={{ fontSize: 18.5, color: '#0F2942', margin: 0, display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                    <FileImage size={18} color="#0D7C73" /> প্রেসক্রিপশন ও আল্ট্রাসনো রিপোর্ট ফোল্ডার
+                  </h2>
+                  <span style={{ fontSize: 12, fontWeight: 700, color: '#64748B' }}>
+                    {toBn(reportVault.length)}টি সেভ করা
+                  </span>
+                </div>
+                <p style={{ fontSize: 13, color: '#64748B', margin: '0 0 12px' }}>
+                  আপনার আল্ট্রাসনো রিপোর্ট ও প্রেসক্রিপশনের ছবি এখানে নিরাপদে (শুধু আপনার ফোনে) সংরক্ষণ করুন।
+                </p>
+
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
+                  <input
+                    type="text"
+                    className="pc-input"
+                    style={{ flex: 1, minWidth: 160 }}
+                    placeholder="রিপোর্টের নাম (যেমন: ২৪ সপ্তাহের আল্ট্রাসনো)"
+                    value={reportTitle}
+                    onChange={(e) => setReportTitle(e.target.value)}
+                  />
+                  <label
+                    className="pc-btn-teal"
+                    style={{ cursor: 'pointer', padding: '10px 16px', whiteSpace: 'nowrap' }}
+                  >
+                    <FileImage size={15} /> {reportUploading ? 'সেভ হচ্ছে...' : 'ছবি যুক্ত করুন'}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleUploadReport}
+                      disabled={reportUploading}
+                      style={{ display: 'none' }}
+                    />
+                  </label>
+                </div>
+
+                {reportVault.length > 0 && (
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(130px, 1fr))', gap: 10 }}>
+                    {reportVault.map((rep) => (
+                      <div key={rep.id} style={{ borderRadius: 14, overflow: 'hidden', border: '1px solid #E2E8F0', background: '#F8FAFC' }}>
+                        <img
+                          src={rep.dataUrl}
+                          alt={rep.title}
+                          onClick={() => setLightboxReport(rep)}
+                          style={{ width: '100%', height: 105, objectFit: 'cover', display: 'block', cursor: 'pointer' }}
+                        />
+                        <div style={{ padding: '7px 8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 4 }}>
+                          <div style={{ minWidth: 0 }}>
+                            <div style={{ fontSize: 12, fontWeight: 700, color: '#0F2942', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                              {rep.title}
+                            </div>
+                            <div style={{ fontSize: 10.5, color: '#64748B' }}>{rep.date}</div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setReportVault((prev) => prev.filter((r) => r.id !== rep.id))}
+                            aria-label="মুছে ফেলুন"
+                            style={{ border: 'none', background: '#FEF2F2', color: '#DC2626', width: 26, height: 26, borderRadius: 8, cursor: 'pointer', display: 'grid', placeItems: 'center', flexShrink: 0 }}
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
 
               {/* Bangladeshi Pregnancy Diet Chart */}
@@ -1745,6 +2035,37 @@ export default function PregnancyCareApp() {
               </div>
             </div>
           )}
+        </div>
+
+        {/* Report Full-Screen Lightbox */}
+        {lightboxReport && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            onClick={() => setLightboxReport(null)}
+            style={{ position: 'fixed', inset: 0, zIndex: 9999, background: 'rgba(15, 23, 42, 0.85)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 16 }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', maxWidth: 560, color: '#FFFFFF', marginBottom: 10 }}>
+              <div>
+                <strong style={{ fontSize: 15 }}>{lightboxReport.title}</strong>
+                <div style={{ fontSize: 12, color: '#CBD5E1' }}>{lightboxReport.date}</div>
+              </div>
+              <button type="button" onClick={() => setLightboxReport(null)} style={{ border: 'none', background: 'rgba(255,255,255,0.2)', color: '#FFFFFF', width: 34, height: 34, borderRadius: 10, cursor: 'pointer', display: 'grid', placeItems: 'center' }}>
+                <X size={18} />
+              </button>
+            </div>
+            <img
+              src={lightboxReport.dataUrl}
+              alt={lightboxReport.title}
+              onClick={(e) => e.stopPropagation()}
+              style={{ maxWidth: '100%', maxHeight: '80vh', borderRadius: 16, boxShadow: '0 24px 60px rgba(0,0,0,0.45)' }}
+            />
+          </div>
+        )}
+
+        {/* Quiet Brand Credit */}
+        <div style={{ textAlign: 'center', fontSize: 11.5, color: '#94A3B8', padding: '6px 12px 14px' }}>
+          প্রেগন্যান্সি কেয়ার · Powered by আল-আফিয়াহ
         </div>
 
         {/* Dedicated Native Mobile 5-Tab Bottom Bar */}

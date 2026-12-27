@@ -17,12 +17,15 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.ProgressBar;
+import android.widget.TextView;
 
 public class MainActivity extends Activity {
     private static final String APP_URL = "https://doctors.alafiyahhospital.com/pregnancy-care";
     private WebView webView;
-    private ProgressBar progressBar;
+    private LinearLayout splashView;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -40,16 +43,42 @@ public class MainActivity extends Activity {
                 FrameLayout.LayoutParams.MATCH_PARENT
         ));
 
-        progressBar = new ProgressBar(this);
-        FrameLayout.LayoutParams pbParams = new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.WRAP_CONTENT,
-                FrameLayout.LayoutParams.WRAP_CONTENT
+        // Branded Native Splash Screen
+        splashView = new LinearLayout(this);
+        splashView.setOrientation(LinearLayout.VERTICAL);
+        splashView.setGravity(Gravity.CENTER);
+        splashView.setBackgroundColor(Color.parseColor("#F0FDFA"));
+        splashView.setLayoutParams(new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+        ));
+
+        ImageView logo = new ImageView(this);
+        logo.setImageResource(R.mipmap.ic_launcher);
+        LinearLayout.LayoutParams logoParams = new LinearLayout.LayoutParams(220, 220);
+        logoParams.bottomMargin = 28;
+        logo.setLayoutParams(logoParams);
+
+        TextView title = new TextView(this);
+        title.setText("প্রেগন্যান্সি কেয়ার");
+        title.setTextColor(Color.parseColor("#0F2942"));
+        title.setTextSize(22);
+        title.setGravity(Gravity.CENTER);
+
+        ProgressBar progressBar = new ProgressBar(this);
+        LinearLayout.LayoutParams pbParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
         );
-        pbParams.gravity = Gravity.CENTER;
+        pbParams.topMargin = 28;
         progressBar.setLayoutParams(pbParams);
 
+        splashView.addView(logo);
+        splashView.addView(title);
+        splashView.addView(progressBar);
+
         root.addView(webView);
-        root.addView(progressBar);
+        root.addView(splashView);
         setContentView(root);
 
         WebSettings settings = webView.getSettings();
@@ -72,12 +101,14 @@ public class MainActivity extends Activity {
         webView.setWebViewClient(new WebViewClient() {
             @Override
             public void onPageStarted(WebView view, String url, Bitmap favicon) {
-                progressBar.setVisibility(View.VISIBLE);
+                // keep splash visible only on initial load
             }
 
             @Override
             public void onPageFinished(WebView view, String url) {
-                progressBar.setVisibility(View.GONE);
+                if (splashView != null) {
+                    splashView.setVisibility(View.GONE);
+                }
             }
 
             @Override
@@ -106,7 +137,9 @@ public class MainActivity extends Activity {
             @Override
             public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
                 if (request.isForMainFrame()) {
-                    progressBar.setVisibility(View.GONE);
+                    if (splashView != null) {
+                        splashView.setVisibility(View.GONE);
+                    }
                     String offlineHtml = "<!DOCTYPE html><html lang='bn'><head><meta charset='utf-8'/><meta name='viewport' content='width=device-width,initial-scale=1'/>"
                             + "<style>body{font-family:sans-serif;background:#F0FDFA;color:#0F2942;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:20px;text-align:center;}"
                             + ".box{background:#fff;border-radius:20px;padding:28px 22px;box-shadow:0 12px 30px rgba(15,41,66,0.12);max-width:340px;}"
