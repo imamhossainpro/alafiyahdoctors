@@ -32,7 +32,7 @@ const MOCKUP_SCREENS = [
     label: 'হোম ও সপ্তাহ',
     title: 'সাপ্তাহিক শিশুর বৃদ্ধি ও মেডিসিন রিমাইন্ডার',
     caption: '১–৪০ সপ্তাহের আদর্শ দৈর্ঘ্য-ওজন, ফলের আকার ও অ্যাপ বন্ধ থাকলেও ওষুধের রিং',
-    src: '/pregnancy-mockups/week-guide.jpg',
+    src: '/pregnancy-mockups/week-guide.jpg?v=2',
     alt: 'প্রেগন্যান্সি কেয়ার অ্যাপ — হোম ও সপ্তাহ গাইড স্ক্রিন',
   },
   {
@@ -40,7 +40,7 @@ const MOCKUP_SCREENS = [
     label: 'ট্র্যাকার',
     title: 'বেবি কিক কাউন্টার, প্রসব টাইমার ও ওজন লগ',
     caption: 'দৈনিক বাচ্চার নড়াচড়া, ৫-১-১ প্রসব ব্যথার টাইমার, ওজন, প্রেশার ও মুড ডায়েরি',
-    src: '/pregnancy-mockups/kick-timer.jpg',
+    src: '/pregnancy-mockups/kick-timer.jpg?v=2',
     alt: 'প্রেগন্যান্সি কেয়ার অ্যাপ — ট্র্যাকার ও বেবি কিক কাউন্টার স্ক্রিন',
   },
   {
@@ -48,7 +48,7 @@ const MOCKUP_SCREENS = [
     label: 'চেকআপ ও খাবার',
     title: 'কী খাবেন / কী খাবেন না ও ত্রৈমাসিক চেকআপ',
     caption: 'অফলাইন খাবার সার্চ গাইড, জরুরি আল্ট্রাসনোগ্রাফি শিডিউল ও ডেলিভারি হসপিটাল ব্যাগ',
-    src: '/pregnancy-mockups/checkup-diet.jpg',
+    src: '/pregnancy-mockups/checkup-diet.jpg?v=2',
     alt: 'প্রেগন্যান্সি কেয়ার অ্যাপ — চেকআপ ও খাবার গাইড স্ক্রিন',
   },
   {
@@ -56,7 +56,7 @@ const MOCKUP_SCREENS = [
     label: 'ইসলামী ও নাম',
     title: 'গর্ভকালীন মাসনুন দুআ ও ১,৫৬০+ ইসলামিক নাম',
     caption: 'প্রতিদিনের মাসনুন দুআ এবং অর্থসহ ছেলে ও মেয়ে শিশুর ১,৫৬০+ সুন্দর ইসলামিক নাম',
-    src: '/pregnancy-mockups/islamic-care.jpg',
+    src: '/pregnancy-mockups/islamic-care.jpg?v=2',
     alt: 'প্রেগন্যান্সি কেয়ার অ্যাপ — ইসলামী দুআ ও ১,৫৬০+ শিশুর নাম স্ক্রিন',
   },
   {
@@ -64,7 +64,7 @@ const MOCKUP_SCREENS = [
     label: '২৪/৭ জরুরি',
     title: 'গর্ভাবস্থার বিপদসংকেত চেকার ও ২৪/৭ জরুরি কল',
     caption: 'বিপদসংকেত শনাক্ত হলে ১ ক্লিকেই আল-আফিয়াহ-র ২৪/৭ জরুরি ডেলিভারি ও NICU-তে যোগাযোগ',
-    src: '/pregnancy-mockups/emergency-care.jpg',
+    src: '/pregnancy-mockups/emergency-care.jpg?v=2',
     alt: 'প্রেগন্যান্সি কেয়ার অ্যাপ — ২৪/৭ জরুরি সতর্কতা স্ক্রিন',
   },
 ];
