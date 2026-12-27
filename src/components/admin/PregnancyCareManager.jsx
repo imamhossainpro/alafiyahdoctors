@@ -14,11 +14,16 @@ import {
   Trash2,
   MapPin,
   Loader2,
+  Bell,
+  Send,
 } from 'lucide-react';
 import {
   getPregnancyCareLeads,
   updatePregnancyLead,
   deletePregnancyLead,
+  sendPregnancyNotification,
+  getPregnancyNotifications,
+  deletePregnancyNotification,
 } from '../../services/pregnancyCareService';
 
 const BN = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
@@ -40,11 +45,27 @@ export default function PregnancyCareManager({ hospitalId = 'alafiyah_main' }) {
   const [search, setSearch] = useState('');
   const [busyId, setBusyId] = useState(null);
 
+  // Custom Notification Composer State
+  const [customNotifs, setCustomNotifs] = useState([]);
+  const [showNotifForm, setShowNotifForm] = useState(false);
+  const [notifTitle, setNotifTitle] = useState('');
+  const [notifBody, setNotifBody] = useState('');
+  const [notifQuote, setNotifQuote] = useState('');
+  const [notifTip, setNotifTip] = useState('');
+  const [notifEmoji, setNotifEmoji] = useState('💌');
+  const [notifAudience, setNotifAudience] = useState('all');
+  const [notifSending, setNotifSending] = useState(false);
+  const [notifFeedback, setNotifFeedback] = useState('');
+
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
-      const list = await getPregnancyCareLeads(hospitalId);
+      const [list, notifs] = await Promise.all([
+        getPregnancyCareLeads(hospitalId),
+        getPregnancyNotifications(hospitalId),
+      ]);
       setLeads(list);
+      setCustomNotifs(notifs);
     } finally {
       setLoading(false);
     }
@@ -52,9 +73,15 @@ export default function PregnancyCareManager({ hospitalId = 'alafiyah_main' }) {
 
   useEffect(() => {
     let active = true;
-    getPregnancyCareLeads(hospitalId)
-      .then((list) => {
-        if (active) setLeads(list);
+    Promise.all([
+      getPregnancyCareLeads(hospitalId),
+      getPregnancyNotifications(hospitalId),
+    ])
+      .then(([list, notifs]) => {
+        if (active) {
+          setLeads(list);
+          setCustomNotifs(notifs);
+        }
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -63,6 +90,38 @@ export default function PregnancyCareManager({ hospitalId = 'alafiyah_main' }) {
       active = false;
     };
   }, [hospitalId]);
+
+  const handleSendCustomNotif = async (e) => {
+    e.preventDefault();
+    setNotifFeedback('');
+    setNotifSending(true);
+    try {
+      const created = await sendPregnancyNotification(hospitalId, {
+        title: notifTitle,
+        body: notifBody,
+        babyQuote: notifQuote,
+        tip: notifTip,
+        emoji: notifEmoji,
+        targetAudience: notifAudience,
+      });
+      setCustomNotifs((prev) => [created, ...prev]);
+      setNotifTitle('');
+      setNotifBody('');
+      setNotifQuote('');
+      setNotifTip('');
+      setNotifFeedback('✅ নোটিফিকেশন সফলভাবে পাঠানো হয়েছে! মায়েরা অ্যাপ ওপেন করলেই দেখতে পাবেন।');
+    } catch (err) {
+      setNotifFeedback(`⚠️ ${err?.message || 'পাঠাতে সমস্যা হয়েছে।'}`);
+    } finally {
+      setNotifSending(false);
+    }
+  };
+
+  const handleDeleteCustomNotif = async (id) => {
+    if (!window.confirm('এই নোটিফিকেশনটি মুছে ফেলবেন?')) return;
+    await deletePregnancyNotification(hospitalId, id);
+    setCustomNotifs((prev) => prev.filter((n) => n.id !== id));
+  };
 
   const stats = useMemo(() => {
     let upcoming30 = 0;
@@ -192,6 +251,147 @@ export default function PregnancyCareManager({ hospitalId = 'alafiyah_main' }) {
             <div style={{ fontSize: 28, fontWeight: 800, color: k.color, marginTop: 4 }}>{toBn(k.val)}</div>
           </div>
         ))}
+      </div>
+
+      {/* Custom Notification Sender (Admin -> Pregnancy Care App) */}
+      <div
+        style={{
+          background: '#FFFFFF',
+          border: '1px solid #E2E8F0',
+          borderRadius: 16,
+          padding: '16px 20px',
+        }}
+      >
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+          <div>
+            <strong style={{ fontSize: 16, color: '#0F2942', display: 'inline-flex', alignItems: 'center', gap: 7 }}>
+              <Bell size={18} color="#0D7C73" /> মায়েদের কাস্টম নোটিফিকেশন / বার্তা পাঠান ({toBn(customNotifs.length)})
+            </strong>
+            <div style={{ fontSize: 12.5, color: '#64748B', marginTop: 2 }}>
+              এখান থেকে পাঠানো বার্তা সরাসরি “প্রেগন্যান্সি কেয়ার” অ্যাপের নোটিফিকেশন ইনবক্স ও পপআপে দেখা যাবে।
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowNotifForm((v) => !v)}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 6,
+              padding: '8px 14px',
+              borderRadius: 10,
+              border: 'none',
+              background: showNotifForm ? '#F1F5F9' : 'linear-gradient(135deg, #0D7C73, #0F2942)',
+              color: showNotifForm ? '#334155' : '#FFFFFF',
+              fontWeight: 700,
+              fontSize: 13,
+              cursor: 'pointer',
+              fontFamily: 'inherit',
+            }}
+          >
+            <Send size={14} /> {showNotifForm ? 'বন্ধ করুন' : 'নতুন নোটিফিকেশন লিখুন'}
+          </button>
+        </div>
+
+        {showNotifForm && (
+          <form onSubmit={handleSendCustomNotif} style={{ marginTop: 14, paddingTop: 14, borderTop: '1px solid #F1F5F9', display: 'flex', flexDirection: 'column', gap: 10 }}>
+            {notifFeedback && (
+              <div style={{ padding: '9px 12px', borderRadius: 10, background: notifFeedback.startsWith('✅') ? '#ECFDF5' : '#FEF2F2', color: notifFeedback.startsWith('✅') ? '#065F46' : '#DC2626', fontSize: 13, fontWeight: 700 }}>
+                {notifFeedback}
+              </div>
+            )}
+
+            <div style={{ display: 'grid', gridTemplateColumns: '80px 1fr 180px', gap: 8 }}>
+              <input
+                type="text"
+                value={notifEmoji}
+                onChange={(e) => setNotifEmoji(e.target.value)}
+                placeholder="💌"
+                style={{ padding: '9px 10px', borderRadius: 10, border: '1px solid #CBD5E1', fontSize: 16, textAlign: 'center' }}
+              />
+              <input
+                type="text"
+                required
+                value={notifTitle}
+                onChange={(e) => setNotifTitle(e.target.value)}
+                placeholder="শিরোনাম (যেমন: মা, আজ একটু বিশ্রাম নিন — জরুরি বার্তা)"
+                style={{ padding: '9px 12px', borderRadius: 10, border: '1px solid #CBD5E1', fontSize: 13.5, fontFamily: 'inherit' }}
+              />
+              <select
+                value={notifAudience}
+                onChange={(e) => setNotifAudience(e.target.value)}
+                style={{ padding: '9px 10px', borderRadius: 10, border: '1px solid #CBD5E1', fontSize: 13, fontFamily: 'inherit', background: '#FFFFFF' }}
+              >
+                <option value="all">সকল মা (সব ত্রৈমাসিক)</option>
+                <option value="t1">১ম ত্রৈমাসিক</option>
+                <option value="t2">২য় ত্রৈমাসিক</option>
+                <option value="t3">৩য় ত্রৈমাসিক</option>
+              </select>
+            </div>
+
+            <textarea
+              rows={3}
+              required
+              value={notifBody}
+              onChange={(e) => setNotifBody(e.target.value)}
+              placeholder="বিস্তারিত আবেগপূর্ণ বার্তা বা জরুরি তথ্য লিখুন (ক্লিক করলে পপআপে সম্পূর্ণ দেখাবে)..."
+              style={{ padding: '9px 12px', borderRadius: 10, border: '1px solid #CBD5E1', fontSize: 13.5, fontFamily: 'inherit', resize: 'vertical' }}
+            />
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+              <input
+                type="text"
+                value={notifQuote}
+                onChange={(e) => setNotifQuote(e.target.value)}
+                placeholder="শিশুর কণ্ঠে ছোট্ট কথা (ঐচ্ছিক)"
+                style={{ padding: '9px 12px', borderRadius: 10, border: '1px solid #CBD5E1', fontSize: 13, fontFamily: 'inherit' }}
+              />
+              <input
+                type="text"
+                value={notifTip}
+                onChange={(e) => setNotifTip(e.target.value)}
+                placeholder="টিপস বা পরামর্শ (ঐচ্ছিক)"
+                style={{ padding: '9px 12px', borderRadius: 10, border: '1px solid #CBD5E1', fontSize: 13, fontFamily: 'inherit' }}
+              />
+            </div>
+
+            <div>
+              <button
+                type="submit"
+                disabled={notifSending}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 7, padding: '10px 18px', borderRadius: 10, border: 'none', background: '#0D7C73', color: '#FFFFFF', fontWeight: 700, fontSize: 13.5, cursor: 'pointer', fontFamily: 'inherit' }}
+              >
+                {notifSending ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />}
+                {notifSending ? 'পাঠানো হচ্ছে...' : 'এখনই অ্যাপে পাঠান'}
+              </button>
+            </div>
+          </form>
+        )}
+
+        {customNotifs.length > 0 && (
+          <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
+            {customNotifs.slice(0, 5).map((n) => (
+              <div key={n.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, padding: '9px 12px', borderRadius: 12, background: '#F8FAFC', border: '1px solid #E2E8F0' }}>
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontSize: 13.5, fontWeight: 700, color: '#0F2942' }}>
+                    {n.emoji || '💌'} {n.title}
+                  </div>
+                  <div style={{ fontSize: 12, color: '#64748B', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    {n.preview || n.body}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleDeleteCustomNotif(n.id)}
+                  style={{ border: 'none', background: '#FEF2F2', color: '#DC2626', width: 30, height: 30, borderRadius: 8, cursor: 'pointer', display: 'grid', placeItems: 'center', flexShrink: 0 }}
+                  title="মুছে ফেলুন"
+                >
+                  <Trash2 size={14} />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Filter & Search Bar */}

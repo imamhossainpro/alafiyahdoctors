@@ -117,3 +117,60 @@ export async function deletePregnancyLead(hospitalId = DEFAULT_HOSPITAL_ID, lead
   const ref = doc(db, 'hospitals', hospitalId, 'diagnosticBookings', leadId);
   await deleteDoc(ref);
 }
+
+// ==================================================
+// 💌 Custom Pregnancy Care Notifications (Admin -> Mother App)
+// Uses hospitals/{hospitalId}/promotions (public read + staff write in firestore.rules)
+// ==================================================
+export async function sendPregnancyNotification(
+  hospitalId = DEFAULT_HOSPITAL_ID,
+  {
+    title = '',
+    preview = '',
+    body = '',
+    babyQuote = '',
+    tip = '',
+    emoji = '💌',
+    targetAudience = 'all', // 'all' | 't1' | 't2' | 't3'
+  } = {}
+) {
+  const cleanTitle = String(title || '').trim();
+  const cleanBody = String(body || '').trim();
+  if (cleanTitle.length < 2) throw new Error('নোটিফিকেশনের শিরোনাম লিখুন।');
+  if (cleanBody.length < 4) throw new Error('বিস্তারিত বার্তা লিখুন।');
+
+  const payload = {
+    channel: 'pregnancy_care_notification',
+    active: true,
+    emoji: String(emoji || '💌').slice(0, 8),
+    badge: 'বিশেষ বার্তা',
+    title: cleanTitle.slice(0, 140),
+    preview: String(preview || cleanBody).trim().slice(0, 180),
+    body: cleanBody.slice(0, 1500),
+    babyQuote: String(babyQuote || '').trim().slice(0, 260),
+    tip: String(tip || '').trim().slice(0, 320),
+    targetAudience: ['all', 't1', 't2', 't3'].includes(targetAudience) ? targetAudience : 'all',
+    createdAt: new Date().toISOString(),
+  };
+
+  const ref = await addDoc(collection(db, 'hospitals', hospitalId, 'promotions'), payload);
+  return { id: ref.id, ...payload };
+}
+
+export async function getPregnancyNotifications(hospitalId = DEFAULT_HOSPITAL_ID) {
+  const colRef = collection(db, 'hospitals', hospitalId, 'promotions');
+  try {
+    const snap = await getDocs(query(colRef, limit(100)));
+    return snap.docs
+      .map((d) => ({ id: d.id, ...d.data() }))
+      .filter((item) => item.channel === 'pregnancy_care_notification' && item.active !== false)
+      .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+  } catch {
+    return [];
+  }
+}
+
+export async function deletePregnancyNotification(hospitalId = DEFAULT_HOSPITAL_ID, notifId) {
+  const ref = doc(db, 'hospitals', hospitalId, 'promotions', notifId);
+  await deleteDoc(ref);
+}

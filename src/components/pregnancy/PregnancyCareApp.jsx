@@ -31,6 +31,7 @@ import {
   FileImage,
   Trash2,
   X,
+  Bell,
 } from 'lucide-react';
 import DiagnosticLayout from '../diagnostics/DiagnosticLayout';
 import PregnancyCareLanding from './PregnancyCareLanding';
@@ -44,7 +45,15 @@ import {
   DIET_CHART_BN,
   RISK_CONDITION_OPTIONS,
 } from '../../data/pregnancyCareData';
-import { registerPregnancyProfile } from '../../services/pregnancyCareService';
+import {
+  getTodayEmotionalMessage,
+  getWeeklyEmotionalMessage,
+  getMonthlyEmotionalMessage,
+} from '../../data/pregnancyNotificationsData';
+import {
+  registerPregnancyProfile,
+  getPregnancyNotifications,
+} from '../../services/pregnancyCareService';
 import { captureCompleteLocation, formatAreaThanaDistrict } from '../../utils/locationTracker';
 import { HOSPITAL_MAPS_DIRECTIONS_URL, HOSPITAL_WHATSAPP_SERVICE } from '../../data/hospitalServicesData';
 import { applyPageSEO } from '../../utils/seoMeta';
@@ -158,6 +167,12 @@ export default function PregnancyCareApp() {
   const [reportUploading, setReportUploading] = useState(false);
   const [lightboxReport, setLightboxReport] = useState(null);
 
+  // Astha-style Emotional Notifications & Admin Custom Notifications
+  const [customNotifs, setCustomNotifs] = useState([]);
+  const [readNotifIds, setReadNotifIds] = useState(saved?.readNotifIds || []);
+  const [showNotifInbox, setShowNotifInbox] = useState(false);
+  const [activeNotifPopup, setActiveNotifPopup] = useState(null);
+
   // Islamic Baby Names filter
   const [nameGender, setNameGender] = useState('all');
   const [nameSearch, setNameSearch] = useState('');
@@ -169,6 +184,20 @@ export default function PregnancyCareApp() {
     mq.addEventListener?.('change', onChange);
     return () => mq.removeEventListener?.('change', onChange);
   }, []);
+
+  // Load live custom notifications sent from Admin Dashboard
+  useEffect(() => {
+    if (!isAppMode || !hasRegistered) return undefined;
+    let active = true;
+    getPregnancyNotifications('alafiyah_main')
+      .then((list) => {
+        if (active) setCustomNotifs(list);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [isAppMode, hasRegistered]);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -212,12 +241,13 @@ export default function PregnancyCareApp() {
           bagChecked,
           contractionLogs,
           reportVault,
+          readNotifIds,
         })
       );
     } catch {
       // ignore storage quota errors
     }
-  }, [hasRegistered, motherName, mobile, address, pregnancyOrder, riskConditions, lmpDate, kicks, kickLogs, vitals, dailyChecks, bagChecked, contractionLogs, reportVault]);
+  }, [hasRegistered, motherName, mobile, address, pregnancyOrder, riskConditions, lmpDate, kicks, kickLogs, vitals, dailyChecks, bagChecked, contractionLogs, reportVault, readNotifIds]);
 
   // Contraction live timer tick
   useEffect(() => {
@@ -591,6 +621,50 @@ export default function PregnancyCareApp() {
 
   const dailyDoneCount = Object.values(dailyChecks).filter(Boolean).length;
 
+  // Build combined Mother Notifications Feed (Admin Custom + Daily + Weekly + Monthly)
+  const motherTrimesterCode =
+    metrics.completedWeeks < 13 ? 't1' : metrics.completedWeeks < 27 ? 't2' : 't3';
+
+  const allNotifications = useMemo(() => {
+    const adminList = customNotifs
+      .filter((n) => !n.targetAudience || n.targetAudience === 'all' || n.targetAudience === motherTrimesterCode)
+      .map((n) => ({
+        ...n,
+        category: 'admin',
+        badge: n.badge || 'বিশেষ বার্তা',
+      }));
+
+    const dailyMsg = { ...getTodayEmotionalMessage(), category: 'daily' };
+    const weeklyMsg = {
+      ...getWeeklyEmotionalMessage(metrics.completedWeeks, weekInfo, toBn),
+      category: 'weekly',
+    };
+    const monthlyMsg = {
+      ...getMonthlyEmotionalMessage(metrics.completedWeeks),
+      category: 'monthly',
+    };
+
+    return [...adminList, dailyMsg, weeklyMsg, monthlyMsg];
+  }, [customNotifs, motherTrimesterCode, metrics.completedWeeks, weekInfo]);
+
+  const unreadCount = useMemo(
+    () => allNotifications.filter((n) => !readNotifIds.includes(n.id)).length,
+    [allNotifications, readNotifIds]
+  );
+
+  const featuredNotification = useMemo(() => {
+    const firstUnread = allNotifications.find((n) => !readNotifIds.includes(n.id));
+    return firstUnread || allNotifications[0];
+  }, [allNotifications, readNotifIds]);
+
+  const handleOpenNotification = (notif) => {
+    setActiveNotifPopup(notif);
+    setShowNotifInbox(false);
+    if (notif?.id && !readNotifIds.includes(notif.id)) {
+      setReadNotifIds((prev) => [notif.id, ...prev].slice(0, 60));
+    }
+  };
+
   const familyShareUrl = `https://wa.me/?text=${encodeURIComponent(
     `🌸 আল-আফিয়াহ প্রেগন্যান্সি কেয়ার আপডেট:\nআমার ${toBn(metrics.completedWeeks)} সপ্তাহ ${toBn(metrics.extraDays)} দিন চলছে (${metrics.trimester})!\nশিশুটি এখন একটি "${weekInfo.size}"-এর সমান ${weekInfo.emoji}\nসম্ভাব্য ডেলিভারির তারিখ: ${formatDateBn(metrics.edd)} (বাকি ${toBn(metrics.daysRemaining)} দিন)`
   )}`;
@@ -839,308 +913,403 @@ export default function PregnancyCareApp() {
     );
   }
 
-  // 📱 INSTALLED APP MODE — Clean Native Mobile App Shell (NO website navbar/footer promo clutter!)
+  // 📱 INSTALLED APP MODE — Edge-to-Edge নেটিভ অ্যাপ Pro
   return (
     <div className="pc-app">
       <style>{`
         .pc-app {
           min-height: 100vh;
-          background:
-            radial-gradient(520px 260px at 90% 0%, rgba(13, 124, 115, 0.08), transparent 70%),
-            radial-gradient(460px 260px at 8% 18%, rgba(184, 37, 110, 0.06), transparent 68%),
-            #F4F8F9;
-          padding: 14px 0 92px;
+          background: #F1F6F7;
+          padding: 0 0 104px;
           font-family: 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
           color: #0F172A;
+          overflow-x: hidden;
+        }
+        /* Edge-to-Edge Curved Native Top Sheet (Blends seamlessly with #0F2942 Android Status Bar) */
+        .pc-edge-sheet {
+          background: linear-gradient(160deg, #0F2942 0%, #0D7C73 100%);
+          color: #FFFFFF;
+          padding: 14px 16px 34px;
+          border-bottom-left-radius: 28px;
+          border-bottom-right-radius: 28px;
+          box-shadow: 0 16px 36px -18px rgba(15, 41, 66, 0.52);
+        }
+        .pc-edge-inner {
+          max-width: 720px;
+          margin: 0 auto;
+        }
+        .pc-nav-row {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 10px;
+          margin-bottom: 16px;
+        }
+        .pc-icon-btn {
+          position: relative;
+          width: 38px;
+          height: 38px;
+          border-radius: 12px;
+          border: 1px solid rgba(255, 255, 255, 0.22);
+          background: rgba(255, 255, 255, 0.14);
+          color: #FFFFFF;
+          display: grid;
+          place-items: center;
+          cursor: pointer;
+          flex-shrink: 0;
+        }
+        .pc-notif-dot {
+          position: absolute;
+          top: -4px;
+          right: -4px;
+          min-width: 18px;
+          height: 18px;
+          padding: 0 4px;
+          border-radius: 999px;
+          background: #EF4444;
+          color: #FFFFFF;
+          font-size: 10px;
+          font-weight: 800;
+          display: grid;
+          place-items: center;
+          border: 2px solid #0F2942;
+        }
+        .pc-hero-row {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 12px;
         }
         .pc-wrap {
-          max-width: 760px;
+          max-width: 720px;
           margin: 0 auto;
           padding: 0 14px;
+        }
+        .pc-body-overlap {
+          margin-top: -18px;
+        }
+        .pc-float-stats {
+          background: #FFFFFF;
+          border-radius: 20px;
+          padding: 13px 10px;
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          text-align: center;
+          border: 1px solid #E2E8F0;
+          box-shadow: 0 12px 26px -16px rgba(15, 41, 66, 0.22);
+          margin-bottom: 14px;
+        }
+        .pc-desktop-tabs {
+          display: flex;
+          gap: 6px;
+          padding: 5px;
+          border-radius: 16px;
+          background: rgba(255, 255, 255, 0.14);
+          margin-top: 14px;
+          flex-wrap: wrap;
+        }
+        .pc-tab-btn {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          padding: 7px 13px;
+          border-radius: 12px;
+          border: none;
+          background: transparent;
+          color: rgba(255, 255, 255, 0.86);
+          font-family: inherit;
+          font-size: 13px;
+          font-weight: 700;
+          cursor: pointer;
+          transition: all 0.18s ease;
+        }
+        .pc-tab-btn.active {
+          background: #FFFFFF;
+          color: #0F2942;
         }
         .pc-quick-grid {
           display: grid;
           grid-template-columns: repeat(4, minmax(0, 1fr));
-          gap: 10px;
-          margin-bottom: 16px;
+          gap: 9px;
+          margin-bottom: 14px;
         }
         .pc-quick-tile {
           background: #FFFFFF;
           border: 1px solid #E2E8F0;
           border-radius: 16px;
-          padding: 12px 8px;
+          padding: 11px 6px;
           display: flex;
           flex-direction: column;
           align-items: center;
-          gap: 6px;
+          gap: 5px;
           cursor: pointer;
           font-family: inherit;
-          font-size: 12px;
+          font-size: 11.5px;
           font-weight: 700;
           color: #0F2942;
           box-shadow: 0 6px 16px -12px rgba(15, 41, 66, 0.14);
-          transition: transform 0.14s ease, border-color 0.14s ease;
+          transition: transform 0.14s ease;
         }
         .pc-quick-tile:active {
-          transform: scale(0.96);
+          transform: scale(0.95);
         }
-        @media (max-width: 480px) {
-          .pc-quick-grid {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-          }
+        .pc-card {
+          background: #FFFFFF;
+          border: 1px solid #E2E8F0;
+          border-radius: 20px;
+          padding: 16px;
+          box-shadow: 0 8px 22px -16px rgba(15, 41, 66, 0.14);
+          margin-bottom: 14px;
         }
-            padding: 0 16px;
-          }
-          .pc-top-bar {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            margin-bottom: 18px;
-            flex-wrap: wrap;
-          }
-          .pc-brand-pill {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            padding: 6px 14px;
-            border-radius: 999px;
-            background: rgba(255, 255, 255, 0.92);
-            border: 1px solid rgba(184, 37, 110, 0.22);
-            color: #9D174D;
-            font-size: 13px;
-            font-weight: 700;
-            box-shadow: 0 6px 16px -10px rgba(184, 37, 110, 0.25);
-          }
+        .pc-grid-2 {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 12px;
+        }
+        .pc-btn-berry {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 7px;
+          padding: 11px 16px;
+          border-radius: 13px;
+          border: none;
+          background: linear-gradient(135deg, #B8256E 0%, #9D174D 100%);
+          color: #FFFFFF;
+          font-family: inherit;
+          font-size: 13.5px;
+          font-weight: 700;
+          text-decoration: none;
+          cursor: pointer;
+          box-shadow: 0 10px 22px -10px rgba(184, 37, 110, 0.5);
+        }
+        .pc-btn-teal {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 7px;
+          padding: 10px 15px;
+          border-radius: 13px;
+          border: none;
+          background: linear-gradient(135deg, #0D7C73 0%, #0D9488 100%);
+          color: #FFFFFF;
+          font-family: inherit;
+          font-size: 13.5px;
+          font-weight: 700;
+          text-decoration: none;
+          cursor: pointer;
+        }
+        .pc-kick-circle {
+          width: 128px;
+          height: 128px;
+          border-radius: 50%;
+          border: 6px solid #FCE7F3;
+          background: linear-gradient(135deg, #B8256E 0%, #DB2777 100%);
+          color: #FFFFFF;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          cursor: pointer;
+          margin: 10px auto 14px;
+          box-shadow: 0 16px 34px -10px rgba(184, 37, 110, 0.55);
+          transition: transform 0.14s ease;
+        }
+        .pc-kick-circle:active {
+          transform: scale(0.94);
+        }
+        .pc-input {
+          width: 100%;
+          padding: 10px 12px;
+          border: 1.5px solid #CBD5E1;
+          border-radius: 12px;
+          font-family: inherit;
+          font-size: 14px;
+          outline: none;
+          background: #FFFFFF;
+          color: #0F172A;
+          box-sizing: border-box;
+        }
+        .pc-input:focus {
+          border-color: #0D7C73;
+        }
+        /* Floating Dark-Navy Glass Bottom 5-Tab Dock */
+        .pc-mobile-bar {
+          display: none;
+        }
+        @media (max-width: 768px) {
           .pc-desktop-tabs {
-            display: inline-flex;
-            gap: 6px;
-            padding: 5px;
-            border-radius: 999px;
-            background: rgba(255, 255, 255, 0.9);
-            border: 1px solid #F1DCE6;
-            box-shadow: 0 8px 20px -12px rgba(15, 23, 42, 0.1);
-            flex-wrap: wrap;
-          }
-          .pc-tab-btn {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            padding: 8px 15px;
-            border-radius: 999px;
-            border: none;
-            background: transparent;
-            color: #475569;
-            font-family: inherit;
-            font-size: 13.5px;
-            font-weight: 700;
-            cursor: pointer;
-            transition: all 0.18s ease;
-          }
-          .pc-tab-btn.active {
-            background: linear-gradient(135deg, #0D7C73 0%, #0D9488 100%);
-            color: #FFFFFF;
-            box-shadow: 0 8px 18px -6px rgba(13, 124, 115, 0.55);
-          }
-          .pc-hero-card {
-            background: linear-gradient(135deg, #0F2942 0%, #12366A 48%, #0D7C73 100%);
-            color: #FFFFFF;
-            border-radius: 26px;
-            padding: 26px 26px;
-            box-shadow: 0 22px 48px -20px rgba(15, 41, 66, 0.42);
-            display: grid;
-            grid-template-columns: minmax(0, 1.35fr) auto;
-            gap: 22px;
-            align-items: center;
-            margin-bottom: 18px;
-          }
-          .pc-card {
-            background: rgba(255, 255, 255, 0.94);
-            backdrop-filter: blur(18px);
-            border: 1px solid #F1E3EA;
-            border-radius: 22px;
-            padding: 20px 22px;
-            box-shadow: 0 10px 28px -18px rgba(15, 23, 42, 0.1);
-            margin-bottom: 16px;
+            display: none;
           }
           .pc-grid-2 {
+            grid-template-columns: 1fr;
+          }
+          .pc-mobile-bar {
+            position: fixed;
+            bottom: calc(10px + env(safe-area-inset-bottom));
+            left: 12px;
+            right: 12px;
+            z-index: 95;
             display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 16px;
+            grid-template-columns: repeat(5, 1fr);
+            background: rgba(15, 41, 66, 0.96);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 22px;
+            padding: 8px 4px;
+            box-shadow: 0 16px 36px -10px rgba(15, 41, 66, 0.6);
           }
-          .pc-btn-berry {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 7px;
-            padding: 11px 18px;
-            border-radius: 13px;
-            border: none;
-            background: linear-gradient(135deg, #B8256E 0%, #9D174D 100%);
-            color: #FFFFFF;
-            font-family: inherit;
-            font-size: 14px;
-            font-weight: 700;
-            text-decoration: none;
-            cursor: pointer;
-            box-shadow: 0 10px 22px -10px rgba(184, 37, 110, 0.55);
-          }
-          .pc-btn-teal {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 7px;
-            padding: 11px 18px;
-            border-radius: 13px;
-            border: none;
-            background: linear-gradient(135deg, #0D7C73 0%, #0D9488 100%);
-            color: #FFFFFF;
-            font-family: inherit;
-            font-size: 14px;
-            font-weight: 700;
-            text-decoration: none;
-            cursor: pointer;
-          }
-          .pc-kick-circle {
-            width: 132px;
-            height: 132px;
-            border-radius: 50%;
-            border: 6px solid #FCE7F3;
-            background: linear-gradient(135deg, #B8256E 0%, #DB2777 100%);
-            color: #FFFFFF;
+          .pc-m-btn {
             display: flex;
             flex-direction: column;
             align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            margin: 10px auto 14px;
-            box-shadow: 0 16px 34px -10px rgba(184, 37, 110, 0.6);
-            transition: transform 0.14s ease;
-          }
-          .pc-kick-circle:active {
-            transform: scale(0.94);
-          }
-          .pc-input {
-            width: 100%;
-            padding: 10px 13px;
-            border: 1.5px solid #E2D5DC;
-            border-radius: 12px;
+            gap: 3px;
+            border: none;
+            background: transparent;
+            color: #94A3B8;
             font-family: inherit;
-            font-size: 14.5px;
-            outline: none;
-            background: #FFFFFF;
-            color: #0F172A;
+            font-size: 10.5px;
+            font-weight: 700;
+            cursor: pointer;
+            padding: 3px 2px;
           }
-          .pc-input:focus {
-            border-color: #B8256E;
+          .pc-m-btn.active {
+            color: #5EEAD4;
           }
-          /* Native Mobile 5-Tab Bottom App Bar */
-          .pc-mobile-bar {
-            display: none;
-          }
-          @media (max-width: 768px) {
-            .pc-desktop-tabs {
-              display: none;
-            }
-            .pc-hero-card {
-              grid-template-columns: 1fr;
-              text-align: center;
-              padding: 22px 18px;
-            }
-            .pc-grid-2 {
-              grid-template-columns: 1fr;
-            }
-            .pc-mobile-bar {
-              position: fixed;
-              bottom: 0;
-              left: 0;
-              right: 0;
-              z-index: 95;
-              display: grid;
-              grid-template-columns: repeat(5, 1fr);
-              background: rgba(255, 255, 255, 0.94);
-              backdrop-filter: blur(22px);
-              -webkit-backdrop-filter: blur(22px);
-              border-top: 1px solid #F1DCE6;
-              padding: 7px 6px calc(8px + env(safe-area-inset-bottom));
-              box-shadow: 0 -10px 28px -12px rgba(15, 23, 42, 0.14);
-            }
-            .pc-m-btn {
-              display: flex;
-              flex-direction: column;
-              align-items: center;
-              gap: 3px;
-              border: none;
-              background: transparent;
-              color: #64748B;
-              font-family: inherit;
-              font-size: 11px;
-              font-weight: 700;
-              cursor: pointer;
-              padding: 4px 2px;
-            }
-            .pc-m-btn.active {
-              color: #B8256E;
-            }
-          }
-        `}</style>
+        }
+      `}</style>
 
-        <div className="pc-wrap">
-          {/* Standalone Native App Header ("প্রেগন্যান্সি কেয়ার") + Desktop Tabs */}
-          <div className="pc-top-bar">
+      {/* EDGE-TO-EDGE NATIVE TOP SHEET */}
+      <header className="pc-edge-sheet">
+        <div className="pc-edge-inner">
+          <div className="pc-nav-row">
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               <img
                 src="/pregnancy-care-logo.png"
                 alt="প্রেগন্যান্সি কেয়ার"
-                style={{ width: 40, height: 40, borderRadius: 12, boxShadow: '0 6px 14px -6px rgba(15,41,66,0.35)' }}
+                style={{ width: 38, height: 38, borderRadius: 11, border: '1.5px solid rgba(255,255,255,0.28)' }}
               />
               <div>
-                <div style={{ fontSize: 17, fontWeight: 800, color: '#0F2942', lineHeight: 1.15 }}>
+                <div style={{ fontSize: 16.5, fontWeight: 800, lineHeight: 1.15 }}>
                   প্রেগন্যান্সি কেয়ার
                 </div>
-                <div style={{ fontSize: 11.5, fontWeight: 600, color: '#0D7C73' }}>
-                  মাতৃ ও শিশু যত্ন
+                <div style={{ fontSize: 11.5, color: '#A7F3D0', fontWeight: 600 }}>
+                  আসসালামু আলাইকুম{motherName ? `, ${motherName}` : ''}
                 </div>
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={() => setEditingProfile((v) => !v)}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 5,
-                padding: '7px 13px',
-                borderRadius: 999,
-                border: '1px solid #E2E8F0',
-                background: '#FFFFFF',
-                color: '#0F2942',
-                fontSize: 12.5,
-                fontWeight: 700,
-                cursor: 'pointer',
-                fontFamily: 'inherit',
-                boxShadow: '0 4px 10px -6px rgba(15,41,66,0.16)',
-              }}
-            >
-              <Settings2 size={14} color="#0D7C73" /> তারিখ ও প্রোফাইল
-            </button>
-
-            <div className="pc-desktop-tabs" role="tablist">
-              {NAV_TABS.map(({ id, label, Icon }) => (
-                <button
-                  key={id}
-                  type="button"
-                  role="tab"
-                  aria-selected={activeTab === id}
-                  className={`pc-tab-btn ${activeTab === id ? 'active' : ''}`}
-                  onClick={() => setActiveTab(id)}
-                >
-                  <Icon size={15} /> {label}
-                </button>
-              ))}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <button
+                type="button"
+                className="pc-icon-btn"
+                onClick={() => setShowNotifInbox(true)}
+                aria-label="নোটিফিকেশন ও মায়ের বার্তা"
+              >
+                <Bell size={18} />
+                {unreadCount > 0 && <span className="pc-notif-dot">{toBn(unreadCount)}</span>}
+              </button>
+              <button
+                type="button"
+                className="pc-icon-btn"
+                onClick={() => setEditingProfile((v) => !v)}
+                aria-label="তারিখ ও প্রোফাইল সেটআপ"
+              >
+                <Settings2 size={18} />
+              </button>
             </div>
           </div>
+
+          {/* Hero Progress Row inside Edge-to-Edge Sheet */}
+          <div className="pc-hero-row">
+            <div style={{ minWidth: 0 }}>
+              <span style={{ display: 'inline-block', padding: '2px 10px', borderRadius: 999, background: 'rgba(94, 234, 212, 0.18)', color: '#5EEAD4', fontSize: 11.5, fontWeight: 700, marginBottom: 6 }}>
+                {metrics.trimester}
+              </span>
+              <h1 style={{ fontSize: 'clamp(23px, 6vw, 30px)', fontWeight: 800, color: '#FFFFFF', lineHeight: 1.18, margin: '0 0 5px' }}>
+                {toBn(metrics.completedWeeks)} সপ্তাহ {toBn(metrics.extraDays)} দিন
+              </h1>
+              <div style={{ fontSize: 12.5, color: 'rgba(255,255,255,0.88)', lineHeight: 1.45 }}>
+                ডেলিভারি: <strong>{formatDateBn(metrics.edd)}</strong> · বাকি <strong>{toBn(metrics.daysRemaining)} দিন</strong>
+              </div>
+              <div style={{ display: 'flex', gap: 7, marginTop: 11, flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  onClick={handleDownloadStoryCard}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '6px 11px', borderRadius: 10, border: 'none', background: '#FFFFFF', color: '#0F2942', fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}
+                >
+                  <Download size={13} /> স্টোরি কার্ড
+                </button>
+                <a
+                  href={familyShareUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '6px 11px', borderRadius: 10, border: '1px solid rgba(255,255,255,0.28)', background: 'rgba(255,255,255,0.14)', color: '#FFFFFF', fontSize: 12, fontWeight: 700, textDecoration: 'none' }}
+                >
+                  <Share2 size={13} /> শেয়ার
+                </a>
+              </div>
+            </div>
+
+            {/* Compact Crisp SVG Progress Ring */}
+            <svg width="92" height="92" viewBox="0 0 128 128" style={{ flexShrink: 0 }}>
+              <circle cx="64" cy="64" r={radius} fill="none" stroke="rgba(255,255,255,0.22)" strokeWidth="11" />
+              <circle
+                cx="64"
+                cy="64"
+                r={radius}
+                fill="none"
+                stroke="#5EEAD4"
+                strokeWidth="11"
+                strokeLinecap="round"
+                strokeDasharray={circumference}
+                strokeDashoffset={strokeDashoffset}
+                transform="rotate(-90 64 64)"
+              />
+              <text x="64" y="61" textAnchor="middle" fill="#FFFFFF" fontSize="24" fontWeight="800">
+                {toBn(metrics.progressPct)}%
+              </text>
+              <text x="64" y="81" textAnchor="middle" fill="rgba(255,255,255,0.88)" fontSize="12" fontWeight="700">
+                {toBn(metrics.completedWeeks)}/৪০ সঃ
+              </text>
+            </svg>
+          </div>
+
+          {/* Desktop Tabs */}
+          <div className="pc-desktop-tabs" role="tablist">
+            {NAV_TABS.map(({ id, label, Icon }) => (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={activeTab === id}
+                className={`pc-tab-btn ${activeTab === id ? 'active' : ''}`}
+                onClick={() => setActiveTab(id)}
+              >
+                <Icon size={15} /> {label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </header>
+
+      <div className="pc-wrap pc-body-overlap">
+        {/* Floating 3-Stat Overlap Strip */}
+        <div className="pc-float-stats">
+          <div style={{ borderRight: '1px solid #F1F5F9', padding: '0 4px' }}>
+            <div style={{ fontSize: 11, color: '#64748B', fontWeight: 600 }}>শিশুর আকার</div>
+            <div style={{ fontSize: 13.5, fontWeight: 800, color: '#0F2942', marginTop: 2 }}>{weekInfo.emoji} {weekInfo.size}</div>
+          </div>
+          <div style={{ borderRight: '1px solid #F1F5F9', padding: '0 4px' }}>
+            <div style={{ fontSize: 11, color: '#64748B', fontWeight: 600 }}>দৈর্ঘ্য</div>
+            <div style={{ fontSize: 13.5, fontWeight: 800, color: '#0D7C73', marginTop: 2 }}>{weekInfo.length}</div>
+          </div>
+          <div style={{ padding: '0 4px' }}>
+            <div style={{ fontSize: 11, color: '#64748B', fontWeight: 600 }}>ওজন</div>
+            <div style={{ fontSize: 13.5, fontWeight: 800, color: '#B8256E', marginTop: 2 }}>{weekInfo.weight}</div>
+          </div>
+        </div>
 
           {/* Quick Onboarding / Profile Editor (Synced to Al-Afiyah Maternal CRM) */}
           {editingProfile && (
@@ -1290,64 +1459,49 @@ export default function PregnancyCareApp() {
           {/* ================= TAB 1: HOME DASHBOARD ================= */}
           {activeTab === 'home' && (
             <>
-              <div className="pc-hero-card">
-                <div>
-                  <div style={{ fontSize: 12.5, fontWeight: 700, color: '#5EEAD4', marginBottom: 5 }}>
-                    আসসালামু আলাইকুম{motherName ? `, ${motherName}` : ''} · {metrics.trimester}
+              {/* Astha-Style Emotional Mother Letter Card (Tap to open Full Popup Story) */}
+              {featuredNotification && (
+                <button
+                  type="button"
+                  onClick={() => handleOpenNotification(featuredNotification)}
+                  style={{
+                    width: '100%',
+                    textAlign: 'left',
+                    background: 'linear-gradient(135deg, #FFF5F8 0%, #FFFFFF 55%, #F0FDFA 100%)',
+                    border: '1.5px solid #F5C2D7',
+                    borderRadius: 20,
+                    padding: '14px 16px',
+                    marginBottom: 14,
+                    cursor: 'pointer',
+                    fontFamily: 'inherit',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 12,
+                    boxShadow: '0 10px 24px -16px rgba(184, 37, 110, 0.28)',
+                  }}
+                >
+                  <div style={{ width: 44, height: 44, borderRadius: 14, background: '#FFFFFF', border: '1px solid #FCE7F3', display: 'grid', placeItems: 'center', fontSize: 22, flexShrink: 0 }}>
+                    {featuredNotification.emoji || '💌'}
                   </div>
-                  <h1 style={{ fontSize: 'clamp(24px, 3.6vw, 32px)', fontWeight: 700, color: '#FFFFFF', lineHeight: 1.24, margin: '0 0 6px' }}>
-                    {toBn(metrics.completedWeeks)} সপ্তাহ {toBn(metrics.extraDays)} দিন
-                  </h1>
-                  <p style={{ fontSize: 14, color: 'rgba(255,255,255,0.9)', margin: '0 0 14px', lineHeight: 1.55 }}>
-                    সম্ভাব্য ডেলিভারি: <strong>{formatDateBn(metrics.edd)}</strong> · বাকি{' '}
-                    <strong>{toBn(metrics.daysRemaining)} দিন</strong>
-                  </p>
-                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'inherit' }}>
-                    <button
-                      type="button"
-                      onClick={handleDownloadStoryCard}
-                      className="pc-btn-teal"
-                      style={{ background: '#FFFFFF', color: '#0F2942', padding: '9px 14px', fontSize: 13 }}
-                    >
-                      <Download size={14} /> স্টোরি কার্ড
-                    </button>
-                    <a
-                      href={familyShareUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="pc-btn-teal"
-                      style={{ background: 'rgba(255,255,255,0.16)', border: '1px solid rgba(255,255,255,0.28)', padding: '9px 14px', fontSize: 13 }}
-                    >
-                      <Share2 size={14} /> শেয়ার করুন
-                    </a>
+                  <div style={{ minWidth: 0, flex: 1 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 2 }}>
+                      <span style={{ fontSize: 11, fontWeight: 800, color: '#B8256E', background: '#FCE7F3', padding: '1px 8px', borderRadius: 999 }}>
+                        {featuredNotification.badge}
+                      </span>
+                      {!readNotifIds.includes(featuredNotification.id) && (
+                        <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#EF4444' }} />
+                      )}
+                    </div>
+                    <div style={{ fontSize: 14, fontWeight: 800, color: '#0F2942', lineHeight: 1.3 }}>
+                      {featuredNotification.title}
+                    </div>
+                    <div style={{ fontSize: 12, color: '#64748B', marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {featuredNotification.preview || featuredNotification.body}
+                    </div>
                   </div>
-                </div>
-
-                {/* Circular SVG Progress Ring */}
-                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                  <svg width="128" height="128" viewBox="0 0 128 128">
-                    <circle cx="64" cy="64" r={radius} fill="none" stroke="rgba(255,255,255,0.22)" strokeWidth="10" />
-                    <circle
-                      cx="64"
-                      cy="64"
-                      r={radius}
-                      fill="none"
-                      stroke="#5EEAD4"
-                      strokeWidth="10"
-                      strokeLinecap="round"
-                      strokeDasharray={circumference}
-                      strokeDashoffset={strokeDashoffset}
-                      transform="rotate(-90 64 64)"
-                    />
-                    <text x="64" y="61" textAnchor="middle" fill="#FFFFFF" fontSize="22" fontWeight="800">
-                      {toBn(metrics.progressPct)}%
-                    </text>
-                    <text x="64" y="80" textAnchor="middle" fill="rgba(255,255,255,0.88)" fontSize="11.5" fontWeight="700">
-                      {toBn(metrics.completedWeeks)} / ৪০ সপ্তাহ
-                    </text>
-                  </svg>
-                </div>
-              </div>
+                  <ChevronRight size={18} color="#B8256E" style={{ flexShrink: 0 }} />
+                </button>
+              )}
 
               {/* Quick Feature Shortcuts (Feature-First, Zero Promo Clutter) */}
               <div className="pc-quick-grid">
@@ -2036,6 +2190,153 @@ export default function PregnancyCareApp() {
             </div>
           )}
         </div>
+
+        {/* Notifications Inbox Modal (Daily, Weekly, Monthly & Admin Custom Messages) */}
+        {showNotifInbox && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="মায়ের বার্তা ও নোটিফিকেশন"
+            onClick={() => setShowNotifInbox(false)}
+            style={{ position: 'fixed', inset: 0, zIndex: 9998, background: 'rgba(15, 23, 42, 0.62)', backdropFilter: 'blur(6px)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center', padding: 12 }}
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              style={{ width: '100%', maxWidth: 480, maxHeight: '82vh', background: '#FFFFFF', borderRadius: 24, overflow: 'hidden', display: 'flex', flexDirection: 'column', boxShadow: '0 26px 60px rgba(0,0,0,0.35)' }}
+            >
+              <div style={{ background: 'linear-gradient(135deg, #0F2942 0%, #0D7C73 100%)', color: '#FFFFFF', padding: '16px 18px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div>
+                  <strong style={{ fontSize: 16.5, display: 'inline-flex', alignItems: 'center', gap: 7 }}>
+                    <Bell size={17} color="#5EEAD4" /> মায়ের বার্তা ও নোটিফিকেশন
+                  </strong>
+                  <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.85)', marginTop: 2 }}>
+                    যেকোনো বার্তায় ট্যাপ করে বিস্তারিত পড়ুন
+                  </div>
+                </div>
+                <button type="button" onClick={() => setShowNotifInbox(false)} style={{ border: 'none', background: 'rgba(255,255,255,0.18)', color: '#FFFFFF', width: 32, height: 32, borderRadius: 10, cursor: 'pointer', display: 'grid', placeItems: 'center' }}>
+                  <X size={16} />
+                </button>
+              </div>
+
+              <div style={{ padding: 14, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 10 }}>
+                {allNotifications.map((item) => {
+                  const isUnread = !readNotifIds.includes(item.id);
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => handleOpenNotification(item)}
+                      style={{
+                        width: '100%',
+                        textAlign: 'left',
+                        padding: '12px 14px',
+                        borderRadius: 16,
+                        border: `1.5px solid ${isUnread ? '#F5C2D7' : '#E2E8F0'}`,
+                        background: isUnread ? '#FFF9FB' : '#F8FAFC',
+                        cursor: 'pointer',
+                        fontFamily: 'inherit',
+                        display: 'flex',
+                        alignItems: 'flex-start',
+                        gap: 11,
+                      }}
+                    >
+                      <div style={{ width: 40, height: 40, borderRadius: 12, background: '#FFFFFF', border: '1px solid #E2E8F0', display: 'grid', placeItems: 'center', fontSize: 20, flexShrink: 0 }}>
+                        {item.emoji || '💌'}
+                      </div>
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, marginBottom: 2 }}>
+                          <span style={{ fontSize: 11, fontWeight: 800, color: item.category === 'admin' ? '#0D7C73' : '#B8256E' }}>
+                            {item.badge}
+                          </span>
+                          {isUnread && (
+                            <span style={{ fontSize: 10, fontWeight: 800, color: '#FFFFFF', background: '#EF4444', padding: '1px 7px', borderRadius: 999 }}>
+                              নতুন
+                            </span>
+                          )}
+                        </div>
+                        <div style={{ fontSize: 14, fontWeight: 700, color: '#0F2942', lineHeight: 1.35 }}>
+                          {item.title}
+                        </div>
+                        <div style={{ fontSize: 12, color: '#64748B', marginTop: 2, lineHeight: 1.45 }}>
+                          {item.preview || item.body}
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Full Emotional Story Popup Page (Astha-Style Reading Experience) */}
+        {activeNotifPopup && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={activeNotifPopup.title}
+            onClick={() => setActiveNotifPopup(null)}
+            style={{ position: 'fixed', inset: 0, zIndex: 9999, background: 'rgba(15, 23, 42, 0.72)', backdropFilter: 'blur(8px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 14, overflowY: 'auto' }}
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              style={{ width: '100%', maxWidth: 460, background: '#FFFFFF', borderRadius: 26, overflow: 'hidden', boxShadow: '0 30px 70px rgba(0,0,0,0.42)' }}
+            >
+              <div style={{ background: 'linear-gradient(145deg, #0F2942 0%, #0D7C73 100%)', color: '#FFFFFF', padding: '22px 20px 20px', textAlign: 'center', position: 'relative' }}>
+                <button
+                  type="button"
+                  onClick={() => setActiveNotifPopup(null)}
+                  aria-label="বন্ধ করুন"
+                  style={{ position: 'absolute', top: 14, right: 14, border: 'none', background: 'rgba(255,255,255,0.18)', color: '#FFFFFF', width: 32, height: 32, borderRadius: 10, cursor: 'pointer', display: 'grid', placeItems: 'center' }}
+                >
+                  <X size={16} />
+                </button>
+                <div style={{ width: 62, height: 62, margin: '0 auto 10px', borderRadius: 20, background: 'rgba(255,255,255,0.16)', display: 'grid', placeItems: 'center', fontSize: 32 }}>
+                  {activeNotifPopup.emoji || '💌'}
+                </div>
+                <span style={{ display: 'inline-block', padding: '3px 11px', borderRadius: 999, background: 'rgba(94, 234, 212, 0.2)', color: '#5EEAD4', fontSize: 11.5, fontWeight: 700, marginBottom: 6 }}>
+                  {activeNotifPopup.badge}
+                </span>
+                <h3 style={{ fontSize: 19, fontWeight: 800, margin: 0, lineHeight: 1.35, color: '#FFFFFF' }}>
+                  {activeNotifPopup.title}
+                </h3>
+              </div>
+
+              <div style={{ padding: '18px 20px 20px', maxHeight: '62vh', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 12 }}>
+                {activeNotifPopup.babyQuote && (
+                  <div style={{ padding: '12px 14px', borderRadius: 16, background: '#FFF5F8', border: '1px solid #FBCFE8', color: '#9D174D', fontSize: 13.5, fontWeight: 700, fontStyle: 'italic', lineHeight: 1.6 }}>
+                    {activeNotifPopup.babyQuote}
+                  </div>
+                )}
+
+                <p style={{ fontSize: 14.5, color: '#334155', lineHeight: 1.75, margin: 0, whiteSpace: 'pre-line' }}>
+                  {activeNotifPopup.body}
+                </p>
+
+                {activeNotifPopup.tip && (
+                  <div style={{ padding: '11px 13px', borderRadius: 14, background: '#F0FDFA', border: '1px solid #CCFBF1', fontSize: 13, color: '#0F2942', lineHeight: 1.55 }}>
+                    <strong style={{ color: '#0D7C73' }}>💡 আজকের যত্ন:</strong> {activeNotifPopup.tip}
+                  </div>
+                )}
+
+                {activeNotifPopup.dua && (
+                  <div style={{ padding: '10px 13px', borderRadius: 14, background: '#F8FAFC', border: '1px solid #E2E8F0', fontSize: 12.5, color: '#475569', lineHeight: 1.55 }}>
+                    <strong>🤲 দুআ:</strong> {activeNotifPopup.dua}
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => setActiveNotifPopup(null)}
+                  className="pc-btn-berry"
+                  style={{ width: '100%', marginTop: 4 }}
+                >
+                  ❤️ পড়েছি ও ভালো লাগলো
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Report Full-Screen Lightbox */}
         {lightboxReport && (
