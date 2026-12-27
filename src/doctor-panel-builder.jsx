@@ -1681,12 +1681,17 @@ function PreviewPanel({ panel, panels = [], departments, checkedIds, footer, onB
 
   return (
     <main className="preview-wrap">
-      <SmartSymptomSearch
-        departments={departments}
-        visibleDepartments={visibleDepartments}
-        panels={panels}
-        activeDayName={panel?.name || ''}
-        offDoctorIds={offDoctorIds}
+      <EmergencyQuickStrip
+        searchSlot={
+          <SmartSymptomSearch
+            departments={departments}
+            visibleDepartments={visibleDepartments}
+            panels={panels}
+            activeDayName={panel?.name || ''}
+            offDoctorIds={offDoctorIds}
+            embedded
+          />
+        }
       />
 
       {canExportPoster && (
@@ -2620,17 +2625,14 @@ export default function DoctorPanelBuilder() {
       )}
 
       {activeView === 'preview' && (
-        <>
-          <EmergencyQuickStrip />
-          <PreviewPanel
-            panel={activePanel}
-            panels={panels}
-            departments={departments}
-            checkedIds={checkedIds}
-            footer={footer}
-            user={user}
-          />
-        </>
+        <PreviewPanel
+          panel={activePanel}
+          panels={panels}
+          departments={departments}
+          checkedIds={checkedIds}
+          footer={footer}
+          user={user}
+        />
       )}
 
             {activeView === 'edit' && !isGuest && can('booking.edit') && (

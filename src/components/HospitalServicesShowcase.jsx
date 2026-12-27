@@ -1,116 +1,60 @@
 // src/components/HospitalServicesShowcase.jsx
 // ==================================================
-// 🏥 Option 1: Slim 3-Card Highlight Strip (Desktop 3-Col · Mobile 3s Auto-Slider with Dots)
+// 🏥 Apple Pro Dark Obsidian V2 Hero + Service Detail Modal
 // ==================================================
-// ✅ Sits cleanly right ABOVE the Doctors Panel
-// ✅ Mobile: Smooth 3-second auto-sliding carousel + touch swipe + clickable dot indicators
+// ✅ Sits cleanly right ABOVE the Doctors Panel (Navbar untouched)
+// ✅ Eyebrow: "আল-আফিয়াহ হসপিটাল, বাকলিয়া এক্সেস রোড, চট্টগ্রাম"
+// ✅ Embeds live SmartSymptomSearch + 3 Specular Dark-Glass Trust Cards
 // ✅ Strictly .no-print & data-html2canvas-ignore — NEVER appears in Print / PDF / PNG
-// ✅ ZERO online booking forms — Direct Call (01886-776513 / 01898-792305), WhatsApp & Map
 // ==================================================
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import {
   PhoneCall,
   MessageCircle,
   MapPin,
   ArrowRight,
+  ChevronRight,
   ShieldCheck,
-  Baby,
-  Siren,
+  Clock,
+  FlaskConical,
   CheckCircle2,
   X,
   Stethoscope,
 } from 'lucide-react';
 import {
   SIGNATURE_HOSPITAL_SERVICES,
-  SURGERY_DEPARTMENTS,
   HOSPITAL_MAPS_DIRECTIONS_URL,
   HOSPITAL_WHATSAPP_SERVICE,
 } from '../data/hospitalServicesData';
 
-const CARD_META = {
+const OBSIDIAN_CARD_META = {
   'emergency-24-7': {
-    Icon: Siren,
-    eyebrow: 'খোলা আছে · ২৪ ঘণ্টা',
-    subtitle: 'নারী-পুরুষ পৃথক · কল: ০১৮৮৬-৭৭৬৫১৩',
-    accentBorder: '#DC2626',
-    iconBg: 'linear-gradient(135deg, #b91c1c 0%, #dc2626 100%)',
-    eyebrowColor: '#DC2626',
-    dotColor: '#DC2626',
-    pulse: true,
+    Icon: Clock,
+    title: '২৪/৭ জরুরি বিভাগ',
+    subPrefix: 'নারী-পুরুষ পৃথক · ',
+    highlight: '০১৮৮৬-৭৭৬৫১৩',
+    icoClass: 'obs-ico-red',
   },
   'maternal-women-care': {
     Icon: ShieldCheck,
-    eyebrow: 'সম্পূর্ণ পর্দার সাথে',
-    subtitle: 'নরমাল ও সিজারিয়ান ডেলিভারি',
-    accentBorder: '#B8256E',
-    iconBg: 'linear-gradient(135deg, #9d174d 0%, #B8256E 100%)',
-    eyebrowColor: '#B8256E',
-    dotColor: '#B8256E',
-    pulse: false,
+    title: 'পূর্ণ পর্দায় ডেলিভারি ও OT',
+    subPrefix: 'মহিলা চিকিৎসকে নরমাল ও সিজার',
+    highlight: '',
+    icoClass: 'obs-ico-blue',
   },
   'modern-nicu-unit': {
-    Icon: Baby,
-    eyebrow: 'নবজাতকের নিবিড় পরিচর্যা',
-    subtitle: 'ইনকিউবেটর ও ৩৬০° ফটোথেরাপি',
-    accentBorder: '#0D7C73',
-    iconBg: 'linear-gradient(135deg, #0A635C 0%, #0D7C73 100%)',
-    eyebrowColor: '#0D7C73',
-    dotColor: '#0D7C73',
-    pulse: false,
+    Icon: FlaskConical,
+    title: 'আধুনিক NICU ও ল্যাব',
+    subPrefix: 'হোম স্যাম্পল: ',
+    highlight: '০১৮৯৮-৭৯২৩০৫',
+    icoClass: 'obs-ico-teal',
   },
 };
 
-const TOTAL_SLIDES = SIGNATURE_HOSPITAL_SERVICES.length;
-
-export function EmergencyQuickStrip() {
+export function EmergencyQuickStrip({ searchSlot = null }) {
   const [activeService, setActiveService] = useState(null);
-  const [slideIdx, setSlideIdx] = useState(0);
-  const [paused, setPaused] = useState(false);
-  const trackRef = useRef(null);
-  const scrollTimerRef = useRef(null);
-
-  const scrollToSlide = useCallback((idx) => {
-    const el = trackRef.current;
-    if (!el) return;
-    const width = el.clientWidth;
-    if (width <= 0) return;
-    el.scrollTo({ left: idx * width, behavior: 'smooth' });
-  }, []);
-
-  // Auto-advance every 3 seconds on mobile viewports (paused during touch or open modal)
-  useEffect(() => {
-    if (paused || activeService) return undefined;
-    const id = window.setInterval(() => {
-      if (window.innerWidth > 768) return;
-      setSlideIdx((prev) => {
-        const next = (prev + 1) % TOTAL_SLIDES;
-        scrollToSlide(next);
-        return next;
-      });
-    }, 3000);
-    return () => window.clearInterval(id);
-  }, [paused, activeService, scrollToSlide]);
-
-  // Keep active dot synced when user manually swipes
-  const handleTrackScroll = () => {
-    const el = trackRef.current;
-    if (!el || window.innerWidth > 768) return;
-    if (scrollTimerRef.current) window.clearTimeout(scrollTimerRef.current);
-    scrollTimerRef.current = window.setTimeout(() => {
-      const width = el.clientWidth || 1;
-      const idx = Math.round(el.scrollLeft / width);
-      if (idx >= 0 && idx < TOTAL_SLIDES) {
-        setSlideIdx(idx);
-      }
-    }, 60);
-  };
-
-  useEffect(() => {
-    return () => {
-      if (scrollTimerRef.current) window.clearTimeout(scrollTimerRef.current);
-    };
-  }, []);
+  const heroRef = useRef(null);
 
   useEffect(() => {
     if (!activeService) return undefined;
@@ -121,197 +65,229 @@ export function EmergencyQuickStrip() {
     return () => window.removeEventListener('keydown', onKey);
   }, [activeService]);
 
-  const handleDotClick = (idx) => {
-    setSlideIdx(idx);
-    scrollToSlide(idx);
+  const handleMouseMove = (e) => {
+    const el = heroRef.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    el.style.setProperty('--mx', `${e.clientX - r.left}px`);
+    el.style.setProperty('--my', `${e.clientY - r.top}px`);
   };
 
   return (
-    <div className="no-print hss-strip-root" data-html2canvas-ignore="true">
+    <div className="no-print obs-hero-root" data-html2canvas-ignore="true">
       <style>{`
-        .hss-strip-root {
-          max-width: 1040px;
-          margin: 14px auto 0;
-          padding: 0 20px;
+        .obs-hero-root {
+          max-width: 1120px;
+          margin: 0 auto 22px;
+          padding: 0 16px;
           width: 100%;
           box-sizing: border-box;
           font-family: 'Hind Siliguri', 'Noto Sans Bengali', 'Inter', Arial, sans-serif;
         }
-        .hss-strip-meta {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 10px;
-          margin-bottom: 10px;
+        .obs-hero {
+          position: relative;
+          overflow: visible;
+          background:
+            radial-gradient(680px 340px at 50% -10%, rgba(13, 148, 136, 0.30), transparent 72%),
+            radial-gradient(420px 260px at 12% 100%, rgba(56, 189, 248, 0.14), transparent 70%),
+            linear-gradient(180deg, #061222 0%, #091B33 100%);
+          color: #FFFFFF;
+          border-radius: 26px;
+          padding: 40px 24px 34px;
+          box-shadow: 0 24px 56px -22px rgba(7, 20, 38, 0.45);
+          border: 1px solid rgba(255, 255, 255, 0.08);
         }
-        .hss-strip-label {
+        .obs-bg-clip {
+          position: absolute;
+          inset: 0;
+          border-radius: 26px;
+          overflow: hidden;
+          pointer-events: none;
+        }
+        .obs-grid-bg {
+          position: absolute;
+          inset: 0;
+          opacity: 0.22;
+          background-image: radial-gradient(rgba(148, 163, 184, 0.55) 1px, transparent 1px);
+          background-size: 26px 26px;
+          mask-image: radial-gradient(ellipse 80% 70% at 50% 35%, #000 40%, transparent 100%);
+          -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 35%, #000 40%, transparent 100%);
+        }
+        .obs-spotlight {
+          position: absolute;
+          inset: 0;
+          background: radial-gradient(460px circle at var(--mx, 50%) var(--my, 30%), rgba(94, 234, 212, 0.14), transparent 65%);
+        }
+        .obs-inner {
+          position: relative;
+          z-index: 2;
+          max-width: 960px;
+          margin: 0 auto;
+          text-align: center;
+        }
+        .obs-eyebrow {
           display: inline-flex;
           align-items: center;
-          gap: 7px;
+          gap: 8px;
+          padding: 6px 16px;
+          border-radius: 999px;
+          background: rgba(255, 255, 255, 0.06);
+          border: 1px solid rgba(94, 234, 212, 0.28);
+          box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+          color: #5EEAD4;
           font-size: 13px;
           font-weight: 700;
-          color: #475569;
+          margin-bottom: 16px;
+          line-height: 1.35;
         }
-        .hss-strip-all-link {
-          display: inline-flex;
-          align-items: center;
-          gap: 4px;
-          font-size: 13px;
-          font-weight: 700;
-          color: #0D7C73;
-          text-decoration: none;
-        }
-        .hss-strip-all-link:hover {
-          text-decoration: underline;
-        }
-        .hss-pulse {
+        .obs-dot {
           width: 8px;
           height: 8px;
           border-radius: 50%;
-          background: #dc2626;
-          box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.55);
-          animation: hssPulseDot 1.8s infinite;
+          background: #34D399;
           flex-shrink: 0;
+          box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.75);
+          animation: obsDotPulse 2s infinite;
         }
-        @keyframes hssPulseDot {
-          0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.55); }
-          70% { box-shadow: 0 0 0 7px rgba(220, 38, 38, 0); }
-          100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); }
+        @keyframes obsDotPulse {
+          0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.75); }
+          70% { box-shadow: 0 0 0 9px rgba(52, 211, 153, 0); }
+          100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
         }
-        .hss-cards-track {
+        .obs-title {
+          font-family: 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
+          font-size: clamp(26px, 3.8vw, 42px);
+          font-weight: 700;
+          line-height: 1.24;
+          color: #FFFFFF;
+          max-width: 720px;
+          margin: 0 auto;
+          letter-spacing: 0;
+          text-wrap: balance;
+        }
+        .obs-title-accent {
+          background: linear-gradient(90deg, #5EEAD4 0%, #38BDF8 100%);
+          -webkit-background-clip: text;
+          -webkit-text-fill-color: transparent;
+        }
+        .obs-sub {
+          font-size: clamp(14px, 1.55vw, 15.5px);
+          color: rgba(226, 232, 240, 0.8);
+          max-width: 620px;
+          margin: 10px auto 24px;
+          line-height: 1.62;
+        }
+        .obs-search-slot {
+          position: relative;
+          z-index: 15;
+          margin: 0 auto;
+        }
+        .obs-cards {
           display: grid;
           grid-template-columns: repeat(3, minmax(0, 1fr));
-          gap: 14px;
+          gap: 12px;
+          margin-top: 26px;
+          text-align: left;
         }
-        .hss-cards-track::-webkit-scrollbar { display: none; }
-        .hss-slide-item {
-          min-width: 0;
-        }
-        .hss-mini-card {
+        .obs-card {
           display: flex;
           align-items: center;
-          gap: 14px;
-          padding: 20px;
-          border-radius: 16px;
-          background: rgba(255, 255, 255, 0.82);
-          backdrop-filter: blur(18px) saturate(180%);
-          -webkit-backdrop-filter: blur(18px) saturate(180%);
-          border: 1px solid rgba(255, 255, 255, 0.92);
-          border-left-width: 4px;
-          border-left-style: solid;
+          gap: 13px;
+          padding: 15px 16px;
+          border-radius: 18px;
+          background: rgba(255, 255, 255, 0.055);
+          backdrop-filter: blur(16px);
+          -webkit-backdrop-filter: blur(16px);
+          border: 1px solid rgba(255, 255, 255, 0.12);
+          box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+          color: #FFFFFF;
           text-align: left;
           cursor: pointer;
           font-family: inherit;
           width: 100%;
           box-sizing: border-box;
-          box-shadow: 0 8px 24px -6px rgba(15, 23, 42, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.95);
-          transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+          transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
         }
-        .hss-mini-card:hover {
+        .obs-card:hover {
+          background: rgba(255, 255, 255, 0.11);
+          border-color: rgba(94, 234, 212, 0.48);
           transform: translateY(-2px);
-          background: rgba(255, 255, 255, 0.96);
-          box-shadow: 0 14px 30px -8px rgba(15, 23, 42, 0.12), inset 0 1px 0 #ffffff;
-          border-color: rgba(203, 213, 225, 0.9);
         }
-        .hss-mini-icon {
-          width: 44px;
-          height: 44px;
+        .obs-ico-box {
+          width: 42px;
+          height: 42px;
           border-radius: 12px;
-          color: #ffffff;
           display: flex;
           align-items: center;
           justify-content: center;
           flex-shrink: 0;
-          box-shadow: 0 4px 12px -3px rgba(15, 23, 42, 0.22);
         }
-        .hss-mini-text {
+        .obs-ico-red {
+          background: rgba(239, 68, 68, 0.16);
+          color: #FCA5A5;
+          border: 1px solid rgba(239, 68, 68, 0.32);
+        }
+        .obs-ico-blue {
+          background: rgba(56, 189, 248, 0.16);
+          color: #7DD3FC;
+          border: 1px solid rgba(56, 189, 248, 0.32);
+        }
+        .obs-ico-teal {
+          background: rgba(94, 234, 212, 0.15);
+          color: #5EEAD4;
+          border: 1px solid rgba(94, 234, 212, 0.32);
+        }
+        .obs-card-body {
           flex: 1;
           min-width: 0;
         }
-        .hss-mini-eyebrow {
-          display: inline-flex;
-          align-items: center;
-          gap: 5px;
-          font-size: 11.5px;
+        .obs-card-title {
+          font-size: 14.5px;
           font-weight: 700;
-          line-height: 1.25;
-        }
-        .hss-mini-title {
-          font-size: 15px;
-          font-weight: 700;
-          color: #0f172a;
+          color: #FFFFFF;
           line-height: 1.3;
-          margin-top: 3px;
-          white-space: nowrap;
-          overflow: hidden;
-          text-overflow: ellipsis;
         }
-        .hss-mini-sub {
+        .obs-card-sub {
           font-size: 12.5px;
-          font-weight: 500;
-          color: #64748b;
+          color: rgba(203, 213, 225, 0.86);
           margin-top: 2px;
-          white-space: nowrap;
-          overflow: hidden;
-          text-overflow: ellipsis;
+          line-height: 1.4;
         }
-        .hss-mini-arrow {
+        .obs-card-phone {
+          color: #5EEAD4;
+          font-weight: 700;
+        }
+        .obs-arrow {
+          color: rgba(148, 163, 184, 0.72);
           flex-shrink: 0;
-          transition: transform 0.16s ease;
+          transition: transform 0.18s ease, color 0.18s ease;
         }
-        .hss-mini-card:hover .hss-mini-arrow {
+        .obs-card:hover .obs-arrow {
           transform: translateX(3px);
+          color: #5EEAD4;
         }
 
-        /* Mobile Slider Dots */
-        .hss-dots {
-          display: none;
-          align-items: center;
-          justify-content: center;
-          gap: 7px;
-          margin-top: 8px;
-        }
-        .hss-dot {
-          width: 8px;
-          height: 8px;
-          border-radius: 999px;
-          border: none;
-          padding: 0;
-          background: #cbd5e1;
-          cursor: pointer;
-          transition: width 0.25s ease, background 0.25s ease;
-        }
-        .hss-dot.is-active {
-          width: 24px;
-        }
-
-        /* Quick Detail Modal (Apple Frosted Glass) */
+        /* Service Detail Popup Modal */
         .hss-modal-overlay {
           position: fixed;
           inset: 0;
-          z-index: 1200;
-          background: rgba(15, 23, 42, 0.52);
-          backdrop-filter: blur(10px);
-          -webkit-backdrop-filter: blur(10px);
+          z-index: 9999;
+          background: rgba(15, 23, 42, 0.56);
+          backdrop-filter: blur(5px);
+          -webkit-backdrop-filter: blur(5px);
           display: flex;
           align-items: center;
           justify-content: center;
-          padding: 14px;
+          padding: 16px;
         }
         .hss-modal-card {
-          background: rgba(255, 255, 255, 0.94);
-          backdrop-filter: blur(22px) saturate(185%);
-          -webkit-backdrop-filter: blur(22px) saturate(185%);
-          border: 1px solid rgba(255, 255, 255, 0.88);
           width: 100%;
-          max-width: 540px;
-          max-height: 88vh;
-          border-radius: 22px;
-          overflow: hidden;
-          display: flex;
-          flex-direction: column;
-          box-shadow: 0 26px 64px rgba(15, 23, 42, 0.32), inset 0 1px 0 #ffffff;
-          font-family: 'Hind Siliguri', 'Noto Sans Bengali', Arial, sans-serif;
+          max-width: 520px;
+          max-height: 90vh;
+          overflow-y: auto;
+          background: #ffffff;
+          border-radius: 20px;
+          box-shadow: 0 28px 64px -16px rgba(15, 23, 42, 0.42);
         }
         .hss-modal-head {
           padding: 20px 22px 18px;
@@ -322,159 +298,38 @@ export function EmergencyQuickStrip() {
           gap: 12px;
         }
         .hss-modal-body {
-          padding: 18px 20px 20px;
-          overflow-y: auto;
-          display: flex;
-          flex-direction: column;
-          gap: 14px;
+          padding: 18px 22px 20px;
         }
         .hss-modal-grid {
           display: grid;
           grid-template-columns: repeat(2, minmax(0, 1fr));
           gap: 8px;
+          margin-bottom: 16px;
         }
-        /* Compact Apple Glassmorphism Surgery & OT Strip */
-        .hss-surgery-glass {
-          margin-top: 12px;
-          padding: 12px 16px;
-          border-radius: 16px;
-          background: linear-gradient(180deg, rgba(255, 255, 255, 0.9) 0%, rgba(244, 250, 250, 0.82) 100%);
-          backdrop-filter: blur(18px) saturate(185%);
-          -webkit-backdrop-filter: blur(18px) saturate(185%);
-          border: 1px solid rgba(13, 124, 115, 0.2);
-          box-shadow: 0 8px 24px -10px rgba(15, 23, 42, 0.08), inset 0 1px 0 #ffffff;
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 12px;
-          flex-wrap: wrap;
-        }
-        .hss-surgery-head {
-          display: inline-flex;
-          align-items: center;
-          gap: 8px;
-          font-size: 13.5px;
-          font-weight: 800;
-          color: #12366A;
-          white-space: nowrap;
-        }
-        .hss-surgery-badge {
-          display: inline-flex;
-          align-items: center;
-          padding: 3px 9px;
-          border-radius: 999px;
-          background: #ECFDF8;
-          border: 1px solid #B8ECE0;
-          color: #0D7C73;
-          font-size: 11.5px;
-          font-weight: 700;
-        }
-        .hss-surgery-pills {
-          display: flex;
-          flex-wrap: wrap;
-          align-items: center;
-          gap: 7px;
-          flex: 1;
-          min-width: 220px;
-        }
-        .hss-surgery-pill {
-          display: inline-flex;
-          align-items: center;
-          padding: 5px 11px;
-          border-radius: 999px;
-          background: rgba(255, 255, 255, 0.94);
-          border: 1px solid #DBE7EC;
-          color: #1E293B;
-          font-size: 12.5px;
-          font-weight: 700;
-          text-decoration: none;
-          transition: all 0.16s ease;
-        }
-        .hss-surgery-pill:hover {
-          background: #0D7C73;
-          border-color: #0D7C73;
-          color: #FFFFFF;
-          transform: translateY(-1px);
-        }
-        .hss-surgery-cta {
-          display: inline-flex;
-          align-items: center;
-          gap: 5px;
-          padding: 7px 14px;
-          border-radius: 999px;
-          background: linear-gradient(135deg, #0D7C73 0%, #0F968C 100%);
-          color: #FFFFFF;
-          font-size: 12.5px;
-          font-weight: 700;
-          text-decoration: none;
-          white-space: nowrap;
-          box-shadow: 0 6px 14px -5px rgba(13, 124, 115, 0.45);
-          transition: transform 0.15s ease;
-        }
-        .hss-surgery-cta:hover {
-          transform: translateY(-1px);
-        }
-        @media (max-width: 768px) {
-          .hss-strip-root { padding: 0 10px; margin-top: 8px; }
-          .hss-strip-meta { margin-bottom: 6px; }
-          .hss-cards-track {
-            display: flex;
-            flex-wrap: nowrap;
-            gap: 0;
-            overflow-x: auto;
-            -webkit-overflow-scrolling: touch;
-            scrollbar-width: none;
-            scroll-snap-type: x mandatory;
+
+        @media (max-width: 820px) {
+          .obs-hero-root {
+            padding: 0 10px;
+            margin-bottom: 14px;
           }
-          .hss-slide-item {
-            flex: 0 0 100%;
-            width: 100%;
-            scroll-snap-align: center;
-            scroll-snap-stop: always;
-            box-sizing: border-box;
-            padding: 0 1px;
+          .obs-hero {
+            padding: 26px 16px 22px;
+            border-radius: 20px;
           }
-          .hss-mini-card {
-            padding: 16px;
+          .obs-bg-clip {
+            border-radius: 20px;
           }
-          .hss-dots {
-            display: flex;
+          .obs-cards {
+            grid-template-columns: 1fr;
+            gap: 9px;
+            margin-top: 18px;
           }
-          .hss-surgery-glass {
-            flex-direction: column;
-            align-items: stretch;
+          .obs-card {
             padding: 13px 14px;
-            gap: 10px;
           }
-          .hss-surgery-head {
-            width: 100%;
-            font-size: 13.5px;
-            white-space: normal;
-          }
-          .hss-surgery-pills {
-            flex: none;
-            flex-wrap: nowrap;
-            overflow-x: auto;
-            -webkit-overflow-scrolling: touch;
-            scrollbar-width: none;
-            min-width: 0;
-            width: 100%;
-            padding: 2px 0;
-          }
-          .hss-surgery-pills::-webkit-scrollbar {
-            display: none;
-          }
-          .hss-surgery-pill {
-            flex-shrink: 0;
-            white-space: nowrap;
-            font-size: 12.5px;
-            padding: 6px 12px;
-          }
-          .hss-surgery-cta {
-            width: 100%;
-            justify-content: center;
-            padding: 9px 14px;
-            font-size: 13.5px;
+          .obs-eyebrow {
+            font-size: 12px;
+            padding: 5px 12px;
           }
         }
         @media (max-width: 520px) {
@@ -484,99 +339,60 @@ export function EmergencyQuickStrip() {
         }
       `}</style>
 
-      <div className="hss-strip-meta">
-        <span className="hss-strip-label">
-          <span className="hss-pulse" aria-hidden="true" />
-          আমাদের বিশেষায়িত ২৪/৭ হাসপাতাল সেবা
-        </span>
-        <Link to="/services" className="hss-strip-all-link">
-          সব বিস্তারিত <ArrowRight size={13} />
-        </Link>
-      </div>
+      <section className="obs-hero" ref={heroRef} onMouseMove={handleMouseMove}>
+        <div className="obs-bg-clip" aria-hidden="true">
+          <div className="obs-grid-bg" />
+          <div className="obs-spotlight" />
+        </div>
 
-      <div
-        ref={trackRef}
-        className="hss-cards-track"
-        onScroll={handleTrackScroll}
-        onTouchStart={() => setPaused(true)}
-        onTouchEnd={() => setPaused(false)}
-        onMouseEnter={() => setPaused(true)}
-        onMouseLeave={() => setPaused(false)}
-      >
-        {SIGNATURE_HOSPITAL_SERVICES.map((svc) => {
-          const meta = CARD_META[svc.id] || CARD_META['emergency-24-7'];
-          const Icon = meta.Icon;
-          return (
-            <div key={svc.id} className="hss-slide-item">
-              <button
-                type="button"
-                className="hss-mini-card"
-                onClick={() => setActiveService(svc)}
-                style={{ borderLeftColor: meta.accentBorder }}
-              >
-                <div className="hss-mini-icon" style={{ background: meta.iconBg }}>
-                  <Icon size={20} />
-                </div>
-                <div className="hss-mini-text">
-                  <div className="hss-mini-eyebrow" style={{ color: meta.eyebrowColor }}>
-                    {meta.pulse && <span className="hss-pulse" style={{ width: 6, height: 6 }} />}
-                    <span>{meta.eyebrow}</span>
+        <div className="obs-inner">
+          <div className="obs-eyebrow">
+            <span className="obs-dot" aria-hidden="true" />
+            <span>আল-আফিয়াহ হসপিটাল, বাকলিয়া এক্সেস রোড, চট্টগ্রাম</span>
+          </div>
+
+          <h2 className="obs-title">
+            বিশেষজ্ঞ ডাক্তারের পরামর্শ
+            <br />
+            <span className="obs-title-accent">ও সিরিয়াল নিন সহজেই</span>
+          </h2>
+
+          <p className="obs-sub">
+            ২৪/৭ জরুরি বিভাগ, পুরুষ ও মহিলার পৃথক OT, আধুনিক NICU ও নির্ভুল ডিজিটাল ডায়াগনস্টিক সেবা।
+          </p>
+
+          {searchSlot && <div className="obs-search-slot">{searchSlot}</div>}
+
+          <div className="obs-cards">
+            {SIGNATURE_HOSPITAL_SERVICES.map((svc) => {
+              const meta = OBSIDIAN_CARD_META[svc.id] || OBSIDIAN_CARD_META['emergency-24-7'];
+              const Icon = meta.Icon;
+              return (
+                <button
+                  key={svc.id}
+                  type="button"
+                  className="obs-card"
+                  onClick={() => setActiveService(svc)}
+                >
+                  <div className={`obs-ico-box ${meta.icoClass}`} aria-hidden="true">
+                    <Icon size={20} />
                   </div>
-                  <div className="hss-mini-title">{svc.shortTitle}</div>
-                  <div className="hss-mini-sub">{meta.subtitle}</div>
-                </div>
-                <ArrowRight size={16} color={meta.eyebrowColor} className="hss-mini-arrow" />
-              </button>
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Mobile Auto-Slider Dot Indicators */}
-      <div className="hss-dots" role="tablist" aria-label="সেবা স্লাইডার">
-        {SIGNATURE_HOSPITAL_SERVICES.map((svc, idx) => {
-          const meta = CARD_META[svc.id] || CARD_META['emergency-24-7'];
-          const active = idx === slideIdx;
-          return (
-            <button
-              key={svc.id}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              aria-label={svc.shortTitle}
-              onClick={() => handleDotClick(idx)}
-              className={`hss-dot ${active ? 'is-active' : ''}`}
-              style={active ? { background: meta.dotColor } : undefined}
-            />
-          );
-        })}
-      </div>
-
-      {/* Compact Apple Glassmorphism Surgery / OT & Additional Services Highlight Ribbon */}
-      <div className="hss-surgery-glass" aria-label="অপারেশন ও বিশেষায়িত হাসপাতাল সেবা">
-        <div className="hss-surgery-head">
-          <span className="hss-surgery-badge">আধুনিক OT</span>
-          <span>আমাদের অপারেশন ও বিশেষায়িত সেবা:</span>
+                  <div className="obs-card-body">
+                    <div className="obs-card-title">{meta.title}</div>
+                    <div className="obs-card-sub">
+                      {meta.subPrefix}
+                      {meta.highlight && <span className="obs-card-phone">{meta.highlight}</span>}
+                    </div>
+                  </div>
+                  <ChevronRight size={17} className="obs-arrow" aria-hidden="true" />
+                </button>
+              );
+            })}
+          </div>
         </div>
-        <div className="hss-surgery-pills">
-          {SURGERY_DEPARTMENTS.map((op) => (
-            <Link key={op.id} to={`/surgery#${op.id}`} className="hss-surgery-pill">
-              {op.id === 'cesarean-normal-delivery' ? 'নরমাল ও সিজার ডেলিভারি' : op.titleBn}
-            </Link>
-          ))}
-          <Link to="/physiotherapy-hijama" className="hss-surgery-pill">
-            ফিজিওথেরাপি ও হিজামা
-          </Link>
-          <Link to="/pharmacy" className="hss-surgery-pill">
-            ২৪/৭ ফার্মেসি
-          </Link>
-        </div>
-        <Link to="/surgery" className="hss-surgery-cta">
-          সব অপারেশন দেখুন <ArrowRight size={13} />
-        </Link>
-      </div>
+      </section>
 
-      {/* Quick Detail Popup Modal (No Online Booking Form — Direct Call / WhatsApp / Map) */}
+      {/* Quick Detail Popup Modal (Direct Call / WhatsApp / Map) */}
       {activeService && (
         <div
           className="hss-modal-overlay"

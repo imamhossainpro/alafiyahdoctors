@@ -81,6 +81,7 @@ export default function SmartSymptomSearch({
   panels = [],
   activeDayName = '',
   offDoctorIds = null,
+  embedded = false,
 }) {
   const navigate = useNavigate();
   const inputRef = useRef(null);
@@ -149,10 +150,47 @@ export default function SmartSymptomSearch({
 
   return (
     <section
-      className="no-print af-symptom-search-wrap"
+      className={`no-print af-symptom-search-wrap ${embedded ? 'af-symptom-search-wrap--embedded' : ''}`}
       data-html2canvas-ignore="true"
       aria-label="লক্ষণ ও ডাক্তার খুঁজুন"
     >
+      {embedded && (
+        <style>{`
+          .af-symptom-search-wrap--embedded {
+            margin: 0 auto !important;
+            padding: 0 !important;
+            max-width: 680px !important;
+            width: 100%;
+          }
+          .af-symptom-search-wrap--embedded .af-symptom-card {
+            background: transparent !important;
+            border: none !important;
+            box-shadow: none !important;
+            padding: 0 !important;
+            backdrop-filter: none !important;
+          }
+          .af-symptom-search-wrap--embedded .af-symptom-input-box {
+            background: #FFFFFF !important;
+            border: 1.5px solid rgba(94, 234, 212, 0.42) !important;
+            border-radius: 18px !important;
+            padding: 6px 6px 6px 16px !important;
+            box-shadow: 0 0 0 4px rgba(13, 148, 136, 0.14), 0 22px 48px -16px rgba(0, 0, 0, 0.62) !important;
+          }
+          .af-symptom-search-wrap--embedded .af-symptom-input-box:focus-within {
+            border-color: #5EEAD4 !important;
+            box-shadow: 0 0 0 5px rgba(94, 234, 212, 0.24), 0 26px 54px -16px rgba(0, 0, 0, 0.72) !important;
+          }
+          .af-symptom-search-wrap--embedded .af-symptom-results {
+            margin-top: 14px !important;
+            background: rgba(255, 255, 255, 0.98) !important;
+            border-radius: 20px !important;
+            padding: 16px !important;
+            box-shadow: 0 24px 56px -16px rgba(0, 0, 0, 0.48) !important;
+            text-align: left !important;
+            color: #0F172A !important;
+          }
+        `}</style>
+      )}
       <div className="af-symptom-card">
         {/* Clean Minimal Search Bar Only — Search Button Inside Input */}
         <form onSubmit={handleSearchSubmit} className="af-symptom-input-box" role="search">
