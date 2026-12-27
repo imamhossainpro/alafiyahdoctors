@@ -5,11 +5,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Baby,
   Heart,
-  Activity,
-  CalendarCheck,
-  BookOpen,
   AlertTriangle,
   PhoneCall,
   MessageCircle,
@@ -20,7 +16,6 @@ import {
   RotateCcw,
   Plus,
   Search,
-  Settings2,
   FlaskConical,
   BriefcaseMedical,
   Share2,
@@ -36,6 +31,17 @@ import {
 import DiagnosticLayout from '../diagnostics/DiagnosticLayout';
 import PregnancyCareLanding from './PregnancyCareLanding';
 import MedicineReminderCard from './MedicineReminderCard';
+import {
+  IconHome,
+  IconPulse,
+  IconCheckup,
+  IconCrescent,
+  IconShield,
+  IconLetter,
+  IconSprout,
+  IconBellDuotone,
+  IconTune,
+} from './PregnancyCustomIcons';
 import {
   PREGNANCY_WEEKS,
   CHECKUP_MILESTONES,
@@ -689,11 +695,11 @@ export default function PregnancyCareApp() {
   )}`;
 
   const NAV_TABS = [
-    { id: 'home', label: 'হোম', Icon: Baby },
-    { id: 'tracker', label: 'ট্র্যাকার', Icon: Activity },
-    { id: 'checkup', label: 'চেকআপ', Icon: CalendarCheck },
-    { id: 'islamic', label: 'ইসলামী', Icon: BookOpen },
-    { id: 'emergency', label: 'জরুরি', Icon: AlertTriangle },
+    { id: 'home', label: 'হোম', Icon: IconHome },
+    { id: 'tracker', label: 'ট্র্যাকার', Icon: IconPulse },
+    { id: 'checkup', label: 'চেকআপ', Icon: IconCheckup },
+    { id: 'islamic', label: 'ইসলামী', Icon: IconCrescent },
+    { id: 'emergency', label: 'জরুরি', Icon: IconShield },
   ];
 
   // 🌐 WEBSITE BROWSER MODE: App cannot be used in browser — show Install Landing Page only!
@@ -915,46 +921,45 @@ export default function PregnancyCareApp() {
     );
   }
 
-  // 📱 INSTALLED APP MODE — Edge-to-Edge নেটিভ অ্যাপ Pro
+  // 📱 INSTALLED APP MODE — Design 1A: Serene Clinical (Apple Health Ring Pro)
   return (
     <div className="pc-app">
       <style>{`
         .pc-app {
           min-height: 100vh;
-          background: #F1F6F7;
-          padding: 0 0 104px;
+          background: #F5F7F9;
+          padding: 0 0 98px;
           font-family: 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
           color: #0F172A;
           overflow-x: hidden;
         }
-        /* Edge-to-Edge Curved Native Top Sheet (Blends seamlessly with #0F2942 Android Status Bar) */
-        .pc-edge-sheet {
-          background: linear-gradient(160deg, #0F2942 0%, #0D7C73 100%);
-          color: #FFFFFF;
-          padding: 14px 16px 34px;
-          border-bottom-left-radius: 28px;
-          border-bottom-right-radius: 28px;
-          box-shadow: 0 16px 36px -18px rgba(15, 41, 66, 0.52);
+        /* Serene Sticky Top Bar (Logo on left of Title + Custom Duotone Icons on right) */
+        .pc-top-header {
+          position: sticky;
+          top: 0;
+          z-index: 40;
+          background: rgba(255, 255, 255, 0.94);
+          backdrop-filter: blur(16px);
+          -webkit-backdrop-filter: blur(16px);
+          border-bottom: 1px solid #E8EDF2;
+          padding: 12px 16px;
         }
-        .pc-edge-inner {
+        .pc-top-inner {
           max-width: 720px;
           margin: 0 auto;
-        }
-        .pc-nav-row {
           display: flex;
           align-items: center;
           justify-content: space-between;
           gap: 10px;
-          margin-bottom: 16px;
         }
         .pc-icon-btn {
           position: relative;
           width: 38px;
           height: 38px;
           border-radius: 12px;
-          border: 1px solid rgba(255, 255, 255, 0.22);
-          background: rgba(255, 255, 255, 0.14);
-          color: #FFFFFF;
+          border: 1px solid #E6ECF2;
+          background: #F4F7FA;
+          color: #0F2942;
           display: grid;
           place-items: center;
           cursor: pointer;
@@ -974,7 +979,20 @@ export default function PregnancyCareApp() {
           font-weight: 800;
           display: grid;
           place-items: center;
-          border: 2px solid #0F2942;
+          border: 2px solid #FFFFFF;
+        }
+        .pc-wrap {
+          max-width: 720px;
+          margin: 0 auto;
+          padding: 15px 15px 0;
+        }
+        .pc-serene-hero {
+          background: linear-gradient(145deg, #FFFFFF 0%, #F2FBF9 100%);
+          border: 1px solid #D8EFEA;
+          border-radius: 24px;
+          padding: 18px 18px 16px;
+          box-shadow: 0 10px 28px -20px rgba(13, 124, 115, 0.28);
+          margin-bottom: 14px;
         }
         .pc-hero-row {
           display: flex;
@@ -982,43 +1000,47 @@ export default function PregnancyCareApp() {
           justify-content: space-between;
           gap: 12px;
         }
-        .pc-wrap {
-          max-width: 720px;
-          margin: 0 auto;
-          padding: 0 14px;
-        }
-        .pc-body-overlap {
-          margin-top: -18px;
-        }
-        .pc-float-stats {
-          background: #FFFFFF;
-          border-radius: 20px;
-          padding: 13px 10px;
+        .pc-metrics-row {
           display: grid;
           grid-template-columns: repeat(3, minmax(0, 1fr));
+          margin-top: 15px;
+          padding-top: 14px;
+          border-top: 1px solid #E3F0ED;
           text-align: center;
-          border: 1px solid #E2E8F0;
-          box-shadow: 0 12px 26px -16px rgba(15, 41, 66, 0.22);
-          margin-bottom: 14px;
+          align-items: center;
+        }
+        .pc-fruit-pedestal {
+          width: 46px;
+          height: 46px;
+          margin: 0 auto 6px;
+          border-radius: 50%;
+          background: #FFFFFF;
+          border: 1.5px solid #D8EFEA;
+          box-shadow: 0 6px 14px -8px rgba(13, 124, 115, 0.32);
+          display: grid;
+          place-items: center;
+          font-size: 24px;
+          line-height: 1;
         }
         .pc-desktop-tabs {
           display: flex;
           gap: 6px;
           padding: 5px;
           border-radius: 16px;
-          background: rgba(255, 255, 255, 0.14);
-          margin-top: 14px;
+          background: #FFFFFF;
+          border: 1px solid #E8EDF2;
+          margin-bottom: 14px;
           flex-wrap: wrap;
         }
         .pc-tab-btn {
           display: inline-flex;
           align-items: center;
           gap: 6px;
-          padding: 7px 13px;
+          padding: 8px 14px;
           border-radius: 12px;
           border: none;
           background: transparent;
-          color: rgba(255, 255, 255, 0.86);
+          color: #64748B;
           font-family: inherit;
           font-size: 13px;
           font-weight: 700;
@@ -1026,41 +1048,15 @@ export default function PregnancyCareApp() {
           transition: all 0.18s ease;
         }
         .pc-tab-btn.active {
-          background: #FFFFFF;
-          color: #0F2942;
-        }
-        .pc-quick-grid {
-          display: grid;
-          grid-template-columns: repeat(4, minmax(0, 1fr));
-          gap: 9px;
-          margin-bottom: 14px;
-        }
-        .pc-quick-tile {
-          background: #FFFFFF;
-          border: 1px solid #E2E8F0;
-          border-radius: 16px;
-          padding: 11px 6px;
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          gap: 5px;
-          cursor: pointer;
-          font-family: inherit;
-          font-size: 11.5px;
-          font-weight: 700;
-          color: #0F2942;
-          box-shadow: 0 6px 16px -12px rgba(15, 41, 66, 0.14);
-          transition: transform 0.14s ease;
-        }
-        .pc-quick-tile:active {
-          transform: scale(0.95);
+          background: #ECFDF8;
+          color: #0D7C73;
         }
         .pc-card {
           background: #FFFFFF;
-          border: 1px solid #E2E8F0;
-          border-radius: 20px;
+          border: 1px solid #E8EDF2;
+          border-radius: 22px;
           padding: 16px;
-          box-shadow: 0 8px 22px -16px rgba(15, 41, 66, 0.14);
+          box-shadow: 0 8px 22px -18px rgba(15, 41, 66, 0.14);
           margin-bottom: 14px;
         }
         .pc-grid-2 {
@@ -1083,7 +1079,7 @@ export default function PregnancyCareApp() {
           font-weight: 700;
           text-decoration: none;
           cursor: pointer;
-          box-shadow: 0 10px 22px -10px rgba(184, 37, 110, 0.5);
+          box-shadow: 0 10px 22px -10px rgba(184, 37, 110, 0.45);
         }
         .pc-btn-teal {
           display: inline-flex;
@@ -1135,7 +1131,7 @@ export default function PregnancyCareApp() {
         .pc-input:focus {
           border-color: #0D7C73;
         }
-        /* Floating Dark-Navy Glass Bottom 5-Tab Dock */
+        /* Serene Apple-Health Active-Pill Bottom Navigation Bar */
         .pc-mobile-bar {
           display: none;
         }
@@ -1148,19 +1144,18 @@ export default function PregnancyCareApp() {
           }
           .pc-mobile-bar {
             position: fixed;
-            bottom: calc(10px + env(safe-area-inset-bottom));
-            left: 12px;
-            right: 12px;
+            bottom: 0;
+            left: 0;
+            right: 0;
             z-index: 95;
             display: grid;
             grid-template-columns: repeat(5, 1fr);
-            background: rgba(15, 41, 66, 0.96);
-            backdrop-filter: blur(20px);
-            -webkit-backdrop-filter: blur(20px);
-            border: 1px solid rgba(255, 255, 255, 0.12);
-            border-radius: 22px;
-            padding: 8px 4px;
-            box-shadow: 0 16px 36px -10px rgba(15, 41, 66, 0.6);
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border-top: 1px solid #E8EDF2;
+            padding: 7px 4px calc(9px + env(safe-area-inset-bottom));
+            box-shadow: 0 -8px 24px -14px rgba(15, 41, 66, 0.14);
           }
           .pc-m-btn {
             display: flex;
@@ -1174,72 +1169,100 @@ export default function PregnancyCareApp() {
             font-size: 10.5px;
             font-weight: 700;
             cursor: pointer;
-            padding: 3px 2px;
+            padding: 2px 2px;
           }
           .pc-m-btn.active {
-            color: #5EEAD4;
+            color: #0D7C73;
+          }
+          .pc-m-ico-wrap {
+            padding: 4px 12px;
+            border-radius: 999px;
+            display: grid;
+            place-items: center;
+            transition: background 0.18s ease;
+          }
+          .pc-m-btn.active .pc-m-ico-wrap {
+            background: #ECFDF8;
           }
         }
       `}</style>
 
-      {/* EDGE-TO-EDGE NATIVE TOP SHEET */}
-      <header className="pc-edge-sheet">
-        <div className="pc-edge-inner">
-          <div className="pc-nav-row">
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <img
-                src="/pregnancy-care-logo.png"
-                alt="প্রেগন্যান্সি কেয়ার"
-                style={{ width: 38, height: 38, borderRadius: 11, border: '1.5px solid rgba(255,255,255,0.28)' }}
-              />
-              <div>
-                <div style={{ fontSize: 16.5, fontWeight: 800, lineHeight: 1.15 }}>
-                  প্রেগন্যান্সি কেয়ার
-                </div>
-                <div style={{ fontSize: 11.5, color: '#A7F3D0', fontWeight: 600 }}>
-                  আসসালামু আলাইকুম{motherName ? `, ${motherName}` : ''}
-                </div>
+      {/* SERENE TOP HEADER (Brand Icon on Left of Title + Custom Duotone Actions) */}
+      <header className="pc-top-header">
+        <div className="pc-top-inner">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <img
+              src="/pregnancy-care-logo.png"
+              alt="প্রেগন্যান্সি কেয়ার"
+              style={{ width: 38, height: 38, borderRadius: 11, boxShadow: '0 4px 12px -4px rgba(15,41,66,0.32)' }}
+            />
+            <div>
+              <div style={{ fontSize: 16.5, fontWeight: 800, color: '#0F2942', lineHeight: 1.15 }}>
+                প্রেগন্যান্সি কেয়ার
               </div>
-            </div>
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <button
-                type="button"
-                className="pc-icon-btn"
-                onClick={() => setShowNotifInbox(true)}
-                aria-label="নোটিফিকেশন ও মায়ের বার্তা"
-              >
-                <Bell size={18} />
-                {unreadCount > 0 && <span className="pc-notif-dot">{toBn(unreadCount)}</span>}
-              </button>
-              <button
-                type="button"
-                className="pc-icon-btn"
-                onClick={() => setEditingProfile((v) => !v)}
-                aria-label="তারিখ ও প্রোফাইল সেটআপ"
-              >
-                <Settings2 size={18} />
-              </button>
+              <div style={{ fontSize: 11.5, color: '#0D7C73', fontWeight: 600 }}>
+                আসসালামু আলাইকুম{motherName ? `, ${motherName}` : ''}
+              </div>
             </div>
           </div>
 
-          {/* Hero Progress Row inside Edge-to-Edge Sheet */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <button
+              type="button"
+              className="pc-icon-btn"
+              onClick={() => setShowNotifInbox(true)}
+              aria-label="নোটিফিকেশন ও আম্মুর বার্তা"
+            >
+              <IconBellDuotone size={19} />
+              {unreadCount > 0 && <span className="pc-notif-dot">{toBn(unreadCount)}</span>}
+            </button>
+            <button
+              type="button"
+              className="pc-icon-btn"
+              onClick={() => setEditingProfile((v) => !v)}
+              aria-label="তারিখ ও প্রোফাইল সেটআপ"
+            >
+              <IconTune size={19} />
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <div className="pc-wrap">
+        {/* Desktop Tabs */}
+        <div className="pc-desktop-tabs" role="tablist">
+          {NAV_TABS.map(({ id, label, Icon }) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === id}
+              className={`pc-tab-btn ${activeTab === id ? 'active' : ''}`}
+              onClick={() => setActiveTab(id)}
+            >
+              <Icon size={17} /> {label}
+            </button>
+          ))}
+        </div>
+
+        {/* Apple Health Ring Pro Progress Card + Fruit Visual Pedestal */}
+        <div className="pc-serene-hero">
           <div className="pc-hero-row">
             <div style={{ minWidth: 0 }}>
-              <span style={{ display: 'inline-block', padding: '2px 10px', borderRadius: 999, background: 'rgba(94, 234, 212, 0.18)', color: '#5EEAD4', fontSize: 11.5, fontWeight: 700, marginBottom: 6 }}>
+              <span style={{ display: 'inline-block', padding: '2px 10px', borderRadius: 999, background: '#ECFDF8', color: '#0D7C73', fontSize: 11.5, fontWeight: 700, marginBottom: 5 }}>
                 {metrics.trimester}
               </span>
-              <h1 style={{ fontSize: 'clamp(23px, 6vw, 30px)', fontWeight: 800, color: '#FFFFFF', lineHeight: 1.18, margin: '0 0 5px' }}>
+              <h1 style={{ fontSize: 'clamp(23px, 6vw, 29px)', fontWeight: 800, color: '#0F2942', lineHeight: 1.18, margin: '0 0 4px' }}>
                 {toBn(metrics.completedWeeks)} সপ্তাহ {toBn(metrics.extraDays)} দিন
               </h1>
-              <div style={{ fontSize: 12.5, color: 'rgba(255,255,255,0.88)', lineHeight: 1.45 }}>
-                ডেলিভারি: <strong>{formatDateBn(metrics.edd)}</strong> · বাকি <strong>{toBn(metrics.daysRemaining)} দিন</strong>
+              <div style={{ fontSize: 12.5, color: '#64748B', lineHeight: 1.45 }}>
+                ডেলিভারি: <strong style={{ color: '#0F2942' }}>{formatDateBn(metrics.edd)}</strong> · বাকি <strong style={{ color: '#0D7C73' }}>{toBn(metrics.daysRemaining)} দিন</strong>
               </div>
               <div style={{ display: 'flex', gap: 7, marginTop: 11, flexWrap: 'wrap' }}>
                 <button
                   type="button"
                   onClick={handleDownloadStoryCard}
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '6px 11px', borderRadius: 10, border: 'none', background: '#FFFFFF', color: '#0F2942', fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '6px 11px', borderRadius: 10, border: 'none', background: '#0D7C73', color: '#FFFFFF', fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}
                 >
                   <Download size={13} /> স্টোরি কার্ড
                 </button>
@@ -1247,69 +1270,54 @@ export default function PregnancyCareApp() {
                   href={familyShareUrl}
                   target="_blank"
                   rel="noreferrer"
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '6px 11px', borderRadius: 10, border: '1px solid rgba(255,255,255,0.28)', background: 'rgba(255,255,255,0.14)', color: '#FFFFFF', fontSize: 12, fontWeight: 700, textDecoration: 'none' }}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '6px 11px', borderRadius: 10, border: '1px solid #CBD5E1', background: '#FFFFFF', color: '#0F2942', fontSize: 12, fontWeight: 700, textDecoration: 'none' }}
                 >
                   <Share2 size={13} /> শেয়ার
                 </a>
               </div>
             </div>
 
-            {/* Compact Crisp SVG Progress Ring */}
-            <svg width="92" height="92" viewBox="0 0 128 128" style={{ flexShrink: 0 }}>
-              <circle cx="64" cy="64" r={radius} fill="none" stroke="rgba(255,255,255,0.22)" strokeWidth="11" />
+            {/* Crisp Serene Progress Ring */}
+            <svg width="86" height="86" viewBox="0 0 128 128" style={{ flexShrink: 0 }}>
+              <circle cx="64" cy="64" r={radius} fill="none" stroke="#DCECE9" strokeWidth="11" />
               <circle
                 cx="64"
                 cy="64"
                 r={radius}
                 fill="none"
-                stroke="#5EEAD4"
+                stroke="#0D7C73"
                 strokeWidth="11"
                 strokeLinecap="round"
                 strokeDasharray={circumference}
                 strokeDashoffset={strokeDashoffset}
                 transform="rotate(-90 64 64)"
               />
-              <text x="64" y="61" textAnchor="middle" fill="#FFFFFF" fontSize="24" fontWeight="800">
+              <text x="64" y="61" textAnchor="middle" fill="#0D7C73" fontSize="24" fontWeight="800">
                 {toBn(metrics.progressPct)}%
               </text>
-              <text x="64" y="81" textAnchor="middle" fill="rgba(255,255,255,0.88)" fontSize="12" fontWeight="700">
+              <text x="64" y="81" textAnchor="middle" fill="#64748B" fontSize="12" fontWeight="700">
                 {toBn(metrics.completedWeeks)}/৪০ সঃ
               </text>
             </svg>
           </div>
 
-          {/* Desktop Tabs */}
-          <div className="pc-desktop-tabs" role="tablist">
-            {NAV_TABS.map(({ id, label, Icon }) => (
-              <button
-                key={id}
-                type="button"
-                role="tab"
-                aria-selected={activeTab === id}
-                className={`pc-tab-btn ${activeTab === id ? 'active' : ''}`}
-                onClick={() => setActiveTab(id)}
-              >
-                <Icon size={15} /> {label}
-              </button>
-            ))}
-          </div>
-        </div>
-      </header>
-
-      <div className="pc-wrap pc-body-overlap">
-        {/* Floating 3-Stat Overlap Strip */}
-        <div className="pc-float-stats">
-          <div style={{ borderRight: '1px solid #F1F5F9', padding: '0 4px' }}>
-            <div style={{ fontSize: 11, color: '#64748B', fontWeight: 600 }}>শিশুর আকার</div>
-            <div style={{ fontSize: 13.5, fontWeight: 800, color: '#0F2942', marginTop: 2 }}>{weekInfo.emoji} {weekInfo.size}</div>
-          </div>
-          <div style={{ borderRight: '1px solid #F1F5F9', padding: '0 4px' }}>
-            <div style={{ fontSize: 11, color: '#64748B', fontWeight: 600 }}>আদর্শ দৈর্ঘ্য</div>
-            <div style={{ fontSize: 13.5, fontWeight: 800, color: '#0D7C73', marginTop: 2 }}>{weekInfo.length}</div>
-          </div>
-          <div style={{ padding: '0 4px' }}>
-            <div style={{ fontSize: 11, color: '#64748B', fontWeight: 600 }}>আদর্শ ওজন</div>
-            <div style={{ fontSize: 13.5, fontWeight: 800, color: '#B8256E', marginTop: 2 }}>{weekInfo.weight}</div>
+          {/* 3-Metric Strip with Visual Fruit/Seed Pedestal right above Baby Size! */}
+          <div className="pc-metrics-row">
+            <div style={{ borderRight: '1px solid #E3F0ED', padding: '0 6px' }}>
+              <div className="pc-fruit-pedestal" role="img" aria-label={weekInfo.size}>
+                {weekInfo.emoji}
+              </div>
+              <div style={{ fontSize: 10.5, color: '#64748B', fontWeight: 600 }}>শিশুর আকার</div>
+              <div style={{ fontSize: 13.5, fontWeight: 800, color: '#0F2942', marginTop: 1 }}>{weekInfo.size}-এর সমান</div>
+            </div>
+            <div style={{ borderRight: '1px solid #E3F0ED', padding: '0 6px' }}>
+              <div style={{ fontSize: 11, color: '#64748B', fontWeight: 600 }}>আদর্শ দৈর্ঘ্য</div>
+              <div style={{ fontSize: 16, fontWeight: 800, color: '#0D7C73', marginTop: 4 }}>{weekInfo.length}</div>
+            </div>
+            <div style={{ padding: '0 6px' }}>
+              <div style={{ fontSize: 11, color: '#64748B', fontWeight: 600 }}>আদর্শ ওজন</div>
+              <div style={{ fontSize: 16, fontWeight: 800, color: '#0F2942', marginTop: 4 }}>{weekInfo.weight}</div>
+            </div>
           </div>
         </div>
 
@@ -1461,7 +1469,7 @@ export default function PregnancyCareApp() {
           {/* ================= TAB 1: HOME DASHBOARD ================= */}
           {activeTab === 'home' && (
             <>
-              {/* Astha-Style Emotional Mother Letter Card (Tap to open Full Popup Story) */}
+              {/* Astha-Style Emotional Mother Letter Card (Custom Duotone Letter Icon) */}
               {featuredNotification && (
                 <button
                   type="button"
@@ -1469,71 +1477,42 @@ export default function PregnancyCareApp() {
                   style={{
                     width: '100%',
                     textAlign: 'left',
-                    background: 'linear-gradient(135deg, #FFF5F8 0%, #FFFFFF 55%, #F0FDFA 100%)',
-                    border: '1.5px solid #F5C2D7',
+                    background: '#FFF9FB',
+                    border: '1px solid #F6DCE7',
                     borderRadius: 20,
-                    padding: '14px 16px',
+                    padding: '13px 15px',
                     marginBottom: 14,
                     cursor: 'pointer',
                     fontFamily: 'inherit',
                     display: 'flex',
                     alignItems: 'center',
                     gap: 12,
-                    boxShadow: '0 10px 24px -16px rgba(184, 37, 110, 0.28)',
                   }}
                 >
-                  <div style={{ width: 44, height: 44, borderRadius: 14, background: '#FFFFFF', border: '1px solid #FCE7F3', display: 'grid', placeItems: 'center', fontSize: 22, flexShrink: 0 }}>
-                    {featuredNotification.emoji || '💌'}
+                  <div style={{ width: 40, height: 40, borderRadius: 12, background: '#FFFFFF', border: '1px solid #F6DCE7', color: '#B84A6E', display: 'grid', placeItems: 'center', flexShrink: 0 }}>
+                    <IconLetter size={20} />
                   </div>
                   <div style={{ minWidth: 0, flex: 1 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 2 }}>
-                      <span style={{ fontSize: 11, fontWeight: 800, color: '#B8256E', background: '#FCE7F3', padding: '1px 8px', borderRadius: 999 }}>
+                      <span style={{ fontSize: 11, fontWeight: 800, color: '#B84A6E' }}>
                         {featuredNotification.badge}
                       </span>
                       {!readNotifIds.includes(featuredNotification.id) && (
                         <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#EF4444' }} />
                       )}
                     </div>
-                    <div style={{ fontSize: 14, fontWeight: 800, color: '#0F2942', lineHeight: 1.3 }}>
+                    <div style={{ fontSize: 13.5, fontWeight: 800, color: '#0F2942', lineHeight: 1.35 }}>
                       {featuredNotification.title}
                     </div>
-                    <div style={{ fontSize: 12, color: '#64748B', marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    <div style={{ fontSize: 12, color: '#64748B', marginTop: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                       {featuredNotification.preview || featuredNotification.body}
                     </div>
                   </div>
-                  <ChevronRight size={18} color="#B8256E" style={{ flexShrink: 0 }} />
+                  <ChevronRight size={17} color="#B84A6E" style={{ flexShrink: 0 }} />
                 </button>
               )}
 
-              {/* Quick Feature Shortcuts (Feature-First, Zero Promo Clutter) */}
-              <div className="pc-quick-grid">
-                <button type="button" className="pc-quick-tile" onClick={() => setActiveTab('tracker')}>
-                  <div style={{ width: 38, height: 38, borderRadius: 12, background: '#FFF5F8', color: '#B8256E', display: 'grid', placeItems: 'center' }}>
-                    <Heart size={19} />
-                  </div>
-                  <span>বেবি কিক ও টাইমার</span>
-                </button>
-                <button type="button" className="pc-quick-tile" onClick={() => setActiveTab('checkup')}>
-                  <div style={{ width: 38, height: 38, borderRadius: 12, background: '#ECFDF8', color: '#0D7C73', display: 'grid', placeItems: 'center' }}>
-                    <CalendarCheck size={19} />
-                  </div>
-                  <span>চেকআপ ও ডায়েট</span>
-                </button>
-                <button type="button" className="pc-quick-tile" onClick={() => setActiveTab('islamic')}>
-                  <div style={{ width: 38, height: 38, borderRadius: 12, background: '#EFF6FF', color: '#12366A', display: 'grid', placeItems: 'center' }}>
-                    <BookOpen size={19} />
-                  </div>
-                  <span>ইসলামী দুআ ও নাম</span>
-                </button>
-                <button type="button" className="pc-quick-tile" onClick={() => setActiveTab('emergency')}>
-                  <div style={{ width: 38, height: 38, borderRadius: 12, background: '#FEF2F2', color: '#DC2626', display: 'grid', placeItems: 'center' }}>
-                    <AlertTriangle size={19} />
-                  </div>
-                  <span>বিপদসংকেত ও জরুরি</span>
-                </button>
-              </div>
-
-              {/* Smart Medicine Reminder (Replaces Static Daily Routine on Home) */}
+              {/* Smart Medicine Reminder */}
               <MedicineReminderCard
                 medicines={medicines}
                 setMedicines={setMedicines}
@@ -1546,11 +1525,16 @@ export default function PregnancyCareApp() {
               {/* Week-by-Week Explorer Card */}
               <div className="pc-card">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginBottom: 14, flexWrap: 'wrap' }}>
-                  <div>
-                    <span style={{ fontSize: 12, fontWeight: 700, color: '#B8256E' }}>সপ্তাহভিত্তিক শিশুর বৃদ্ধি ও মায়ের যত্ন</span>
-                    <h2 style={{ fontSize: 20, color: '#0F2942', margin: '2px 0 0' }}>
-                      সপ্তাহ {toBn(weekInfo.week)}: বাচ্চাটি এখন একটি “{weekInfo.size}”-এর সমান {weekInfo.emoji}
-                    </h2>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <div style={{ width: 34, height: 34, borderRadius: 10, background: '#ECFDF8', color: '#0D7C73', display: 'grid', placeItems: 'center', flexShrink: 0 }}>
+                      <IconSprout size={18} />
+                    </div>
+                    <div>
+                      <span style={{ fontSize: 11.5, fontWeight: 700, color: '#0D7C73' }}>সপ্তাহভিত্তিক শিশুর বৃদ্ধি ও আম্মুর যত্ন</span>
+                      <h2 style={{ fontSize: 18, color: '#0F2942', margin: '1px 0 0' }}>
+                        সপ্তাহ {toBn(weekInfo.week)}: {weekInfo.size}-এর সমান {weekInfo.emoji}
+                      </h2>
+                    </div>
                   </div>
                   <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                     <button
@@ -2338,7 +2322,7 @@ export default function PregnancyCareApp() {
           প্রেগন্যান্সি কেয়ার · Powered by আল-আফিয়াহ
         </div>
 
-        {/* Dedicated Native Mobile 5-Tab Bottom Bar */}
+        {/* Dedicated Serene Active-Pill Mobile 5-Tab Bottom Bar */}
         <nav className="pc-mobile-bar no-print" aria-label="প্রেগন্যান্সি কেয়ার নেভিগেশন">
           {NAV_TABS.map(({ id, label, Icon }) => (
             <button
@@ -2347,7 +2331,9 @@ export default function PregnancyCareApp() {
               className={`pc-m-btn ${activeTab === id ? 'active' : ''}`}
               onClick={() => setActiveTab(id)}
             >
-              <Icon size={20} />
+              <span className="pc-m-ico-wrap">
+                <Icon size={19} />
+              </span>
               <span>{label}</span>
             </button>
           ))}
