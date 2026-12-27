@@ -69,7 +69,17 @@ export default function PregnancyCareLanding() {
   const [activeIndex, setActiveIndex] = useState(0);
   const [deferredPrompt, setDeferredPrompt] = useState(null);
   const [showInstallHelp, setShowInstallHelp] = useState(false);
+  const [installOsTab, setInstallOsTab] = useState(() => {
+    if (typeof navigator !== 'undefined' && /iPhone|iPad|iPod/i.test(navigator.userAgent)) {
+      return 'ios';
+    }
+    return 'android';
+  });
   const [justInstalled, setJustInstalled] = useState(false);
+
+  const isInAppBrowser =
+    typeof navigator !== 'undefined' &&
+    /FBAN|FBAV|Instagram|Messenger|Line/i.test(navigator.userAgent);
 
   const activeScreen = MOCKUP_SCREENS[activeIndex];
   const handlePrevScreen = () =>
@@ -655,37 +665,205 @@ export default function PregnancyCareLanding() {
         </div>
       </section>
 
-      {/* Install Instructions Modal (When browser native prompt isn't available e.g. iOS Safari) */}
+      {/* Step-by-Step App Download, Install & Login Guide Modal */}
       {showInstallHelp && (
         <div
           role="dialog"
           aria-modal="true"
+          aria-label="অ্যাপ ডাউনলোড, ইনস্টল ও লগইন করার ধাপে ধাপে নিয়ম"
           onClick={() => setShowInstallHelp(false)}
-          style={{ position: 'fixed', inset: 0, zIndex: 9999, background: 'rgba(15, 23, 42, 0.6)', backdropFilter: 'blur(6px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}
+          style={{ position: 'fixed', inset: 0, zIndex: 9999, background: 'rgba(15, 23, 42, 0.65)', backdropFilter: 'blur(6px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 14, overflowY: 'auto' }}
         >
-          <div onClick={(e) => e.stopPropagation()} style={{ background: '#FFFFFF', borderRadius: 22, maxWidth: 440, width: '100%', padding: 24, boxShadow: '0 26px 60px rgba(0,0,0,0.35)' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-              <strong style={{ fontSize: 17, color: '#0F2942', display: 'inline-flex', alignItems: 'center', gap: 7 }}>
-                <Smartphone size={18} color="#0D7C73" /> ফোনে অ্যাপ ইনস্টল করার নিয়ম
-              </strong>
-              <button type="button" onClick={() => setShowInstallHelp(false)} style={{ border: 'none', background: '#F1F5F9', width: 32, height: 32, borderRadius: 10, cursor: 'pointer', display: 'grid', placeItems: 'center' }}>
+          <div onClick={(e) => e.stopPropagation()} style={{ background: '#FFFFFF', borderRadius: 24, maxWidth: 490, width: '100%', overflow: 'hidden', boxShadow: '0 28px 64px rgba(0,0,0,0.38)', fontFamily: "'Hind Siliguri', 'Noto Sans Bengali', sans-serif" }}>
+            {/* Modal Header */}
+            <div style={{ background: 'linear-gradient(135deg, #0F2942 0%, #0D7C73 100%)', color: '#FFFFFF', padding: '18px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+              <div>
+                <div style={{ fontSize: 17, fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 7 }}>
+                  <Smartphone size={18} color="#5EEAD4" /> অ্যাপ ডাউনলোড, ইনস্টল ও লগইন নিয়ম
+                </div>
+                <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.85)', marginTop: 2 }}>
+                  ধাপে ধাপে অনুসরণ করে মাত্র ১ মিনিটে চালু করুন
+                </div>
+              </div>
+              <button type="button" onClick={() => setShowInstallHelp(false)} aria-label="বন্ধ করুন" style={{ border: 'none', background: 'rgba(255,255,255,0.18)', color: '#FFFFFF', width: 32, height: 32, borderRadius: 10, cursor: 'pointer', display: 'grid', placeItems: 'center', flexShrink: 0 }}>
                 <X size={16} />
               </button>
             </div>
-            <div style={{ fontSize: 14, color: '#334155', lineHeight: 1.7, display: 'flex', flexDirection: 'column', gap: 10 }}>
-              <div style={{ padding: 12, borderRadius: 13, background: '#F0FDFA', border: '1px solid #CCFBF1' }}>
-                <strong>Android (Chrome):</strong> ব্রাউজারের উপরে ডান কোণায় <strong>⋮ (৩ ডট)</strong> মেনুতে ট্যাপ করে <strong>“Add to Home screen / Install app”</strong> সিলেক্ট করুন।
+
+            <div style={{ padding: '16px 20px 20px', maxHeight: '76vh', overflowY: 'auto' }}>
+              {/* Facebook/Messenger In-App Browser Notice */}
+              {isInAppBrowser && (
+                <div style={{ padding: '10px 12px', borderRadius: 12, background: '#FEF3C7', border: '1px solid #FCD34D', color: '#92400E', fontSize: 12.5, fontWeight: 700, marginBottom: 12, lineHeight: 1.5 }}>
+                  ⚠️ আপনি Facebook/Messenger ব্রাউজার থেকে ওপেন করেছেন। অ্যাপ ইনস্টল করতে উপরে ডান কোণায় <strong>⋮ (৩ ডট)</strong> মেনুতে ক্লিক করে <strong>“Open in Chrome / Browser”</strong> দিন।
+                </div>
+              )}
+
+              {/* Android / iPhone Switcher */}
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, background: '#F1F5F9', padding: 4, borderRadius: 13, marginBottom: 14 }}>
+                <button
+                  type="button"
+                  onClick={() => setInstallOsTab('android')}
+                  style={{
+                    border: 'none',
+                    borderRadius: 10,
+                    padding: '8px 10px',
+                    fontFamily: 'inherit',
+                    fontSize: 13,
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    background: installOsTab === 'android' ? '#0D7C73' : 'transparent',
+                    color: installOsTab === 'android' ? '#FFFFFF' : '#475569',
+                  }}
+                >
+                  🤖 Android (Chrome)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setInstallOsTab('ios')}
+                  style={{
+                    border: 'none',
+                    borderRadius: 10,
+                    padding: '8px 10px',
+                    fontFamily: 'inherit',
+                    fontSize: 13,
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    background: installOsTab === 'ios' ? '#0F2942' : 'transparent',
+                    color: installOsTab === 'ios' ? '#FFFFFF' : '#475569',
+                  }}
+                >
+                  🍎 iPhone (Safari)
+                </button>
               </div>
-              <div style={{ padding: 12, borderRadius: 13, background: '#EFF6FF', border: '1px solid #DBEAFE' }}>
-                <strong>iPhone (Safari):</strong> নিচের <strong>Share (↑)</strong> আইকনে ট্যাপ করে <strong>“Add to Home Screen”</strong> সিলেক্ট করুন।
+
+              {/* 4 Numbered Steps: Download -> Install -> Open -> Login/Register */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                {(installOsTab === 'android'
+                  ? [
+                      {
+                        step: '১',
+                        title: 'অ্যাপ ডাউনলোড ও ইনস্টল করুন',
+                        desc: 'নিচের বা পেইজের “ফোনে অ্যাপ ইনস্টল করুন (ফ্রি)” বাটনে ক্লিক করে “Install” চাপুন। অপশন না এলে Chrome-এর উপরে ডান কোণায় ⋮ (৩ ডট) → “Install app / Add to Home screen” ট্যাপ করুন।',
+                        bg: '#F0FDFA',
+                        border: '#CCFBF1',
+                      },
+                      {
+                        step: '২',
+                        title: 'হোম স্ক্রিন থেকে অ্যাপ ওপেন করুন',
+                        desc: 'কয়েক সেকেন্ডেই ডাউনলোড ও ইনস্টল সম্পন্ন হবে। এরপর ব্রাউজার বন্ধ করে ফোনের হোম স্ক্রিনে আসা “আল-আফিয়াহ” অ্যাপ আইকনে ক্লিক করে ওপেন করুন।',
+                        bg: '#F8FAFC',
+                        border: '#E2E8F0',
+                      },
+                      {
+                        step: '৩',
+                        title: 'সহজ লগইন ও ফ্রি রেজিস্ট্রেশন করুন',
+                        desc: 'অ্যাপ ওপেন হলেই “প্রেগন্যান্সি কেয়ার” অপশনে ঢুকে মায়ের নাম, মোবাইল নম্বর এবং শেষ মাসিকের প্রথম তারিখ (LMP) দিয়ে “চালু করুন” বাটনে ট্যাপ করুন। কোনো পাসওয়ার্ড বা ওটিপি লাগবে না!',
+                        bg: '#EFF6FF',
+                        border: '#DBEAFE',
+                      },
+                      {
+                        step: '৪',
+                        title: 'প্রতিদিন সাপ্তাহিক গাইড ও সেবা ব্যবহার করুন',
+                        desc: '১ বার লগইন করলেই আপনার তথ্য ফোনে সেভ থাকবে। এরপর থেকে প্রতি সপ্তাহে শিশুর বৃদ্ধি, বেবি কিক কাউন্টার, মাসনুন দুআ এবং ১ ক্লিকেই মহিলা গাইনী ডাক্তারের সিরিয়াল নিতে পারবেন।',
+                        bg: '#FFF5F8',
+                        border: '#FBCFE8',
+                      },
+                    ]
+                  : [
+                      {
+                        step: '১',
+                        title: 'Safari থেকে হোম স্ক্রিনে ইনস্টল করুন',
+                        desc: 'iPhone-এর Safari ব্রাউজারে নিচের মাঝখানে থাকা Share (↑) আইকনে ট্যাপ করুন এবং নিচে স্ক্রল করে “Add to Home Screen” সিলেক্ট করে উপরে ডানে “Add” চাপুন।',
+                        bg: '#F0FDFA',
+                        border: '#CCFBF1',
+                      },
+                      {
+                        step: '২',
+                        title: 'হোম স্ক্রিন থেকে অ্যাপ ওপেন করুন',
+                        desc: 'এখন Safari বন্ধ করে আপনার iPhone-এর হোম স্ক্রিনে আসা “আল-আফিয়াহ” অ্যাপ আইকনে ট্যাপ করে ওপেন করুন।',
+                        bg: '#F8FAFC',
+                        border: '#E2E8F0',
+                      },
+                      {
+                        step: '৩',
+                        title: 'সহজ লগইন ও ফ্রি রেজিস্ট্রেশন করুন',
+                        desc: 'অ্যাপের “প্রেগন্যান্সি কেয়ার” পেইজে মায়ের নাম, মোবাইল নম্বর ও শেষ মাসিকের প্রথম তারিখ (LMP) দিয়ে “চালু করুন” বাটনে ট্যাপ করুন। কোনো পাসওয়ার্ড লাগবে না!',
+                        bg: '#EFF6FF',
+                        border: '#DBEAFE',
+                      },
+                      {
+                        step: '৪',
+                        title: 'প্রতিদিন সাপ্তাহিক গাইড ও সেবা ব্যবহার করুন',
+                        desc: '১ বার লগইন করলেই আপনার সব তথ্য সুরক্ষিত থাকবে এবং সপ্তাহভিত্তিক গাইড, কিক কাউন্টার ও ডাক্তার সিরিয়াল সরাসরি অ্যাপেই পাবেন।',
+                        bg: '#FFF5F8',
+                        border: '#FBCFE8',
+                      },
+                    ]
+                ).map((item) => (
+                  <div
+                    key={item.step}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'flex-start',
+                      gap: 11,
+                      padding: '11px 13px',
+                      borderRadius: 14,
+                      background: item.bg,
+                      border: `1px solid ${item.border}`,
+                    }}
+                  >
+                    <div
+                      style={{
+                        width: 28,
+                        height: 28,
+                        borderRadius: 9,
+                        background: 'linear-gradient(135deg, #0F2942, #0D7C73)',
+                        color: '#FFFFFF',
+                        fontSize: 13.5,
+                        fontWeight: 800,
+                        display: 'grid',
+                        placeItems: 'center',
+                        flexShrink: 0,
+                        marginTop: 1,
+                      }}
+                    >
+                      {item.step}
+                    </div>
+                    <div>
+                      <div style={{ fontSize: 13.5, fontWeight: 700, color: '#0F2942', marginBottom: 2 }}>
+                        ধাপ {item.step}: {item.title}
+                      </div>
+                      <div style={{ fontSize: 12.5, color: '#334155', lineHeight: 1.55 }}>
+                        {item.desc}
+                      </div>
+                    </div>
+                  </div>
+                ))}
               </div>
-              <div style={{ padding: 12, borderRadius: 13, background: '#FFF7ED', border: '1px solid #FED7AA', color: '#9A3412', fontSize: 13 }}>
-                <strong>পরবর্তী ধাপ:</strong> ইনস্টল হয়ে গেলে ব্রাউজার বন্ধ করে আপনার ফোনের <strong>হোম স্ক্রিন থেকে অ্যাপ আইকনে ক্লিক</strong> করে ওপেন করুন—সরাসরি রেজিস্ট্রেশন ও অ্যাপ চালু হয়ে যাবে।
+
+              {/* Action Buttons Inside Modal */}
+              <div style={{ display: 'flex', gap: 10, marginTop: 16 }}>
+                {deferredPrompt ? (
+                  <button
+                    type="button"
+                    className="pcl-btn-primary"
+                    style={{ flex: 1 }}
+                    onClick={handleInstallClick}
+                  >
+                    <Download size={17} /> এখনই অ্যাপ ডাউনলোড ও ইনস্টল করুন
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="pcl-btn-primary"
+                    style={{ flex: 1 }}
+                    onClick={() => setShowInstallHelp(false)}
+                  >
+                    বুঝেছি, ধন্যবাদ
+                  </button>
+                )}
               </div>
             </div>
-            <button type="button" className="pcl-btn-primary" style={{ width: '100%', marginTop: 16 }} onClick={() => setShowInstallHelp(false)}>
-              বুঝেছি
-            </button>
           </div>
         </div>
       )}
