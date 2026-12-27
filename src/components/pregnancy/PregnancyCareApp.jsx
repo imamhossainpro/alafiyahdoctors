@@ -46,9 +46,7 @@ import {
   RISK_CONDITION_OPTIONS,
 } from '../../data/pregnancyCareData';
 import {
-  getTodayEmotionalMessage,
-  getWeeklyEmotionalMessage,
-  getMonthlyEmotionalMessage,
+  buildScheduledMotherNotifications,
 } from '../../data/pregnancyNotificationsData';
 import {
   registerPregnancyProfile,
@@ -634,18 +632,19 @@ export default function PregnancyCareApp() {
         badge: n.badge || 'বিশেষ বার্তা',
       }));
 
-    const dailyMsg = { ...getTodayEmotionalMessage(), category: 'daily' };
-    const weeklyMsg = {
-      ...getWeeklyEmotionalMessage(metrics.completedWeeks, weekInfo, toBn),
-      category: 'weekly',
-    };
-    const monthlyMsg = {
-      ...getMonthlyEmotionalMessage(metrics.completedWeeks),
-      category: 'monthly',
-    };
+    const scheduled = buildScheduledMotherNotifications({
+      totalDays: metrics.totalDays,
+      completedWeeks: metrics.completedWeeks,
+      extraDays: metrics.extraDays,
+      weekInfo,
+      riskConditions,
+      vitals,
+      kicks,
+      toBn,
+    });
 
-    return [...adminList, dailyMsg, weeklyMsg, monthlyMsg];
-  }, [customNotifs, motherTrimesterCode, metrics.completedWeeks, weekInfo]);
+    return [...adminList, ...scheduled];
+  }, [customNotifs, motherTrimesterCode, metrics.totalDays, metrics.completedWeeks, metrics.extraDays, weekInfo, riskConditions, vitals, kicks]);
 
   const unreadCount = useMemo(
     () => allNotifications.filter((n) => !readNotifIds.includes(n.id)).length,

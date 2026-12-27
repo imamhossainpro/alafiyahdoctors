@@ -171,7 +171,9 @@ export function getTodayEmotionalMessage() {
   const now = new Date();
   const startOfYear = new Date(now.getFullYear(), 0, 0);
   const dayOfYear = Math.floor((now.getTime() - startOfYear.getTime()) / 86400000);
-  return DAILY_EMOTIONAL_MESSAGES[dayOfYear % DAILY_EMOTIONAL_MESSAGES.length];
+  const dateKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const msg = DAILY_EMOTIONAL_MESSAGES[dayOfYear % DAILY_EMOTIONAL_MESSAGES.length];
+  return { ...msg, id: `daily-${dateKey}` };
 }
 
 export function getWeeklyEmotionalMessage(completedWeeks, weekInfo, toBn) {
@@ -179,8 +181,8 @@ export function getWeeklyEmotionalMessage(completedWeeks, weekInfo, toBn) {
   return {
     id: `weekly-${wk}`,
     emoji: weekInfo?.emoji || '🌸',
-    badge: `সপ্তাহ ${toBn(wk)}-এর বিশেষ বার্তা`,
-    title: `অভিনন্দন মা! আপনার ${toBn(wk)} সপ্তাহ চলছে — আমি এখন ${weekInfo?.size || 'দ্রুত বড়'}-এর সমান`,
+    badge: `সপ্তাহ ${toBn(wk)}-এর মাইলস্টোন`,
+    title: `অভিনন্দন মা! আপনার ${toBn(wk)} সপ্তাহ পূর্ণ হলো — আমি এখন ${weekInfo?.size || 'দ্রুত বড়'}-এর সমান`,
     preview: weekInfo?.baby || 'এই সপ্তাহে শিশুর নতুন বৃদ্ধি ও আপনার করণীয় জানুন...',
     babyQuote: `“মা, এই সপ্তাহে আমার দৈর্ঘ্য প্রায় ${weekInfo?.length || 'বাড়ছে'} আর ওজন ${weekInfo?.weight || 'স্বাভাবিক'}! তোমার যত্নে আমি খুব ভালো আছি।”`,
     body: `${weekInfo?.baby || ''}\n\nমায়ের জন্য বিশেষ পরামর্শ: ${weekInfo?.mother || ''}`,
@@ -198,4 +200,144 @@ export function getMonthlyEmotionalMessage(completedWeeks) {
     badge: `${m.month === 1 ? '১ম' : m.month === 2 ? '২য়' : m.month === 3 ? '৩য়' : m.month === 4 ? '৪র্থ' : m.month === 5 ? '৫ম' : m.month === 6 ? '৬ষ্ঠ' : m.month === 7 ? '৭ম' : m.month === 8 ? '৮ম' : '৯ম'} মাসের বার্তা`,
     dua: 'রাব্বি হাবলি মিনাস-সালিহীন।',
   };
+}
+
+/**
+ * Smart Condition, Date & Milestone Notification Scheduler:
+ * Never dumps all messages at once — unlocks ONLY timely messages matching:
+ * 1) Mother's health condition (High BP / Risk conditions / 28w+ Kick check)
+ * 2) Exact Checkup window (11-13w NT Scan, 18-22w Anomaly Scan, 24-28w OGTT, 36w+ Prep)
+ * 3) Exact New Month start (first 3 days of a new pregnancy month)
+ * 4) Exact New Week start (day 0 or day 1 of a new week)
+ * 5) Today's 1 Daily Emotional Letter (rotates once per calendar day)
+ */
+export function buildScheduledMotherNotifications({
+  totalDays = 0,
+  completedWeeks = 0,
+  extraDays = 0,
+  weekInfo = null,
+  riskConditions = [],
+  vitals = [],
+  kicks = 0,
+  toBn = (v) => String(v),
+}) {
+  const list = [];
+
+  // 1. Condition-specific caring alerts (highest priority when relevant)
+  const latestVital = vitals[0];
+  if (latestVital?.isHighBp) {
+    list.push({
+      id: `cond-highbp-${latestVital.id}`,
+      category: 'condition',
+      emoji: '🩺',
+      badge: 'আপনার ব্লাড প্রেশার যত্ন',
+      title: `মা, আপনার শেষ প্রেশার (${toBn(latestVital.bp)}) একটু বেশি ছিল — সাবধানে থাকুন`,
+      preview: 'উচ্চ রক্তচাপে লবণ কম খান, পর্যাপ্ত বিশ্রাম নিন ও ডাক্তারের পরামর্শ নিন...',
+      babyQuote: '“মা, তুমি শান্ত থাকো আর নিজের খেয়াল রাখো—তুমি সুস্থ থাকলেই আমি নিরাপদ।”',
+      body: `আপনার সর্বশেষ রেকর্ড করা ব্লাড প্রেশার ছিল ${toBn(latestVital.bp)}। গর্ভাবস্থায় উচ্চ রক্তচাপ অবহেলা করা উচিত নয়। মাথাব্যথা, চোখে ঝাপসা দেখা বা পায়ে অতিরিক্ত ফোলা ভাব হলে দ্রুত গাইনী ডাক্তারের সাথে যোগাযোগ করুন।`,
+      tip: 'খাবারে অতিরিক্ত লবণ বাদ দিন, বাম কাত হয়ে বিশ্রাম নিন এবং নিয়মিত প্রেশার মাপুন।',
+      dua: 'আল্লাহুম্মা আফিনি ফি বাদানি।',
+    });
+  } else if (riskConditions.length > 0) {
+    const condText = riskConditions.join(', ');
+    list.push({
+      id: `cond-risk-${completedWeeks}`,
+      category: 'condition',
+      emoji: '💐',
+      badge: 'বিশেষ যত্ন রিমাইন্ডার',
+      title: `আপনার বিশেষ অবস্থার (${condText}) জন্য বাড়তি যত্ন জরুরি`,
+      preview: 'নিয়মিত চেকআপ ও ডাক্তারের নির্দেশনা মেনে চললে নিরাপদ ডেলিভারি সম্ভব...',
+      babyQuote: '“মা, একটু বাড়তি সতর্ক থাকলেই আল্লাহর রহমতে আমরা দুজনই একদম সুস্থ থাকবো!”',
+      body: `আপনার প্রোফাইলে “${condText}” উল্লেখ রয়েছে। এই অবস্থায় সময়মতো ফলো-আপ চেকআপ, নিয়মমতো ওষুধ এবং যেকোনো অস্বাভাবিক লক্ষণে দ্রুত পরামর্শ নেওয়া খুব জরুরি।`,
+      tip: 'পরবর্তী চেকআপের তারিখ মিস করবেন না এবং সব রিপোর্ট অ্যাপের রিপোর্ট ফোল্ডারে সেভ রাখুন।',
+      dua: 'হাসবুনাল্লাহু ওয়া নি‘মাল ওয়াকিল।',
+    });
+  }
+
+  // 2. Date-triggered Checkup Window Reminders (only during exact medical weeks)
+  if (completedWeeks >= 11 && completedWeeks <= 13) {
+    list.push({
+      id: 'window-nt-scan',
+      category: 'milestone',
+      emoji: '🔬',
+      badge: 'চেকআপ রিমাইন্ডার (১১–১৩ সপ্তাহ)',
+      title: 'এখনই NT স্ক্যান আল্ট্রাসনোগ্রাফি করানোর সঠিক সময়',
+      preview: '১১ থেকে ১৩ সপ্তাহের মধ্যে NT স্ক্যান শিশুর সুস্থতা নিশ্চিত করতে সাহায্য করে...',
+      babyQuote: '“মা, আমাকে প্রথমবার স্পষ্ট করে দেখার সুন্দর সময় চলে এসেছে!”',
+      body: 'গর্ভকালের ১১ থেকে ১৩ সপ্তাহের মধ্যে NT Scan আল্ট্রাসনোগ্রাফি এবং প্রাথমিক রক্ত পরীক্ষাগুলো সম্পন্ন করা খুবই গুরুত্বপূর্ণ। এতে শিশুর বৃদ্ধি ও সুস্থতা শুরুতেই নিশ্চিত করা যায়।',
+      tip: 'আপনার গাইনী ডাক্তারের সাথে পরামর্শ করে এই সপ্তাহেই চেকআপ সম্পন্ন করুন।',
+      dua: 'রাব্বি হাবলি মিনাস-সালিহীন।',
+    });
+  } else if (completedWeeks >= 18 && completedWeeks <= 22) {
+    list.push({
+      id: 'window-anomaly-scan',
+      category: 'milestone',
+      emoji: '🔬',
+      badge: 'চেকআপ রিমাইন্ডার (১৮–২২ সপ্তাহ)',
+      title: 'Anomaly Scan (বিস্তারিত আল্ট্রাসনো) করানোর সময় এসেছে',
+      preview: '১৮–২২ সপ্তাহে শিশুর প্রতিটি অঙ্গের গঠন সুন্দরভাবে পরীক্ষা করা হয়...',
+      babyQuote: '“মা, আমার ছোট্ট হাত, পা আর হৃদস্পন্দন সব দেখে নাও!”',
+      body: '১৮ থেকে ২২ সপ্তাহ হলো Anomaly Scan করানোর সবচেয়ে গুরুত্বপূর্ণ সময়। এই আল্ট্রাসনোগ্রাফিতে শিশুর মস্তিষ্ক, হৃৎপিণ্ড, মেরুদণ্ড ও অঙ্গ-প্রত্যঙ্গের সঠিক বিকাশ যাচাই করা হয়।',
+      tip: 'রিপোর্ট হাতে পেলে ছবি তুলে অ্যাপের “রিপোর্ট ফোল্ডার”-এ সংরক্ষণ করে রাখুন।',
+      dua: 'আল্লাহুম্মা বারিক লানা ফি যুররিয়্যাতিনা।',
+    });
+  } else if (completedWeeks >= 24 && completedWeeks <= 28) {
+    list.push({
+      id: 'window-ogtt',
+      category: 'milestone',
+      emoji: '🧪',
+      badge: 'চেকআপ রিমাইন্ডার (২৪–২৮ সপ্তাহ)',
+      title: 'গর্ভকালীন ডায়াবেটিস (OGTT) ও হিমোগ্লোবিন পরীক্ষার সময়',
+      preview: '২৪–২৮ সপ্তাহে OGTT পরীক্ষা মা ও শিশু উভয়ের নিরাপত্তার জন্য জরুরি...',
+      babyQuote: '“মা, একটা ছোট্ট রক্ত পরীক্ষা আমাদের দুজনকেই নিরাপদ রাখবে!”',
+      body: 'গর্ভকালের ২৪ থেকে ২৮ সপ্তাহের মধ্যে গর্ভকালীন ডায়াবেটিস (OGTT) এবং রক্তের হিমোগ্লোবিন (CBC) পরীক্ষা করানো অত্যন্ত জরুরি। আগেভাগে জানা থাকলে খাবারের নিয়মেই এটি নিয়ন্ত্রণ করা যায়।',
+      tip: 'সকালে খালি পেটে বাসা থেকেই স্যাম্পল দিতে চাইলে চেকআপ ট্যাবে হোম স্যাম্পল নম্বর পাবেন।',
+      dua: 'আল্লাহুম্মা আফিনি ফি বাদানি।',
+    });
+  } else if (completedWeeks >= 36) {
+    list.push({
+      id: 'window-delivery-prep',
+      category: 'milestone',
+      emoji: '🎒',
+      badge: 'ডেলিভারি প্রস্তুতি (৩৬+ সপ্তাহ)',
+      title: 'মা, যেকোনো দিন দেখা হবে! হসপিটাল ব্যাগ কি প্রস্তুত?',
+      preview: 'শেষ মাস চলছে—ডেলিভারি ব্যাগ, সব রিপোর্ট ও জরুরি নম্বর হাতের কাছে রাখুন...',
+      babyQuote: '“আমি একদম তৈরি হয়ে গেছি মা! খুব শিগগিরই তোমার কোলে আসবো ইনশাআল্লাহ।”',
+      body: '৩৬ সপ্তাহের পর যেকোনো সময় প্রসব বেদনা শুরু হতে পারে। মা ও নবজাতকের প্রয়োজনীয় কাপড়, আগের সব আল্ট্রাসনো রিপোর্ট ও জাতীয় পরিচয়পত্র একটি ব্যাগে গুছিয়ে রাখুন।',
+      tip: 'প্রতিদিন বেবি কিক গুনুন এবং নিয়মিত ব্যথা শুরু হলে ট্র্যাকার ট্যাবের Contraction টাইমার চালু করুন।',
+      dua: 'আল্লাহুম্মা ইয়াসসির ওয়া লা তুআসসির।',
+    });
+  }
+
+  // 3. Third Trimester Daily Kick Reminder (only if 28w+ and 0 kicks logged today)
+  if (completedWeeks >= 28 && kicks === 0) {
+    list.push({
+      id: `kick-rem-${new Date().toISOString().slice(0, 10)}`,
+      category: 'condition',
+      emoji: '👣',
+      badge: 'আজকের কিক চেক',
+      title: 'মা, আজ কি আমার নড়াচড়া গুনেছো?',
+      preview: '২৮ সপ্তাহের পর প্রতিদিন ২ ঘণ্টায় অন্তত ১০টি নড়াচড়া খেয়াল রাখা খুব ভালো অভ্যাস...',
+      babyQuote: '“আমি যখন পেটের ভেতর নড়ে উঠি, তখনই ট্র্যাকার ট্যাবে +১ ট্যাপ করে রেখো মা!”',
+      body: '৩য় ত্রৈমাসিকে শিশুর প্রতিদিনের নড়াচড়া (Baby Kick) শিশুর সুস্থতার সবচেয়ে সহজ ও নির্ভরযোগ্য লক্ষণ। খাবার খাওয়ার পর বাম কাত হয়ে শুয়ে অ্যাপের কিক কাউন্টার দিয়ে নড়াচড়া গুনুন।',
+      tip: 'স্বাভাবিকের চেয়ে নড়াচড়া অনেক কম মনে হলে দেরি না করে ডাক্তারের পরামর্শ নিন।',
+      dua: 'রাব্বি হাবলি মিনাস-সালিহীন।',
+    });
+  }
+
+  // 4. New Month Milestone (unlocks ONLY during first 3 days of a new pregnancy month)
+  const dayInMonth = totalDays % 30;
+  if (totalDays >= 28 && dayInMonth <= 2) {
+    list.push({ ...getMonthlyEmotionalMessage(completedWeeks), category: 'monthly' });
+  }
+
+  // 5. New Week Milestone (unlocks ONLY on Day 0 or Day 1 of a new week)
+  if (completedWeeks >= 1 && extraDays <= 1) {
+    list.push({ ...getWeeklyEmotionalMessage(completedWeeks, weekInfo, toBn), category: 'weekly' });
+  }
+
+  // 6. Always 1 Fresh Daily Emotional Letter for Today
+  list.push({ ...getTodayEmotionalMessage(), category: 'daily' });
+
+  return list;
 }
