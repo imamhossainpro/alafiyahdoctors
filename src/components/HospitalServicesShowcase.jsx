@@ -77,10 +77,9 @@ export function EmergencyQuickStrip({ searchSlot = null }) {
     <div className="no-print obs-hero-root" data-html2canvas-ignore="true">
       <style>{`
         .obs-hero-root {
-          max-width: 1120px;
-          margin: 0 auto 22px;
-          padding: 0 16px;
           width: 100%;
+          margin: 0 0 20px !important;
+          padding: 0 !important;
           box-sizing: border-box;
           font-family: 'Hind Siliguri', 'Noto Sans Bengali', 'Inter', Arial, sans-serif;
         }
@@ -92,15 +91,17 @@ export function EmergencyQuickStrip({ searchSlot = null }) {
             radial-gradient(420px 260px at 12% 100%, rgba(56, 189, 248, 0.14), transparent 70%),
             linear-gradient(180deg, #061222 0%, #091B33 100%);
           color: #FFFFFF;
-          border-radius: 26px;
-          padding: 40px 24px 34px;
-          box-shadow: 0 24px 56px -22px rgba(7, 20, 38, 0.45);
+          border-radius: 22px;
+          padding: 36px 32px 32px;
+          box-shadow: 0 22px 52px -22px rgba(7, 20, 38, 0.42);
           border: 1px solid rgba(255, 255, 255, 0.08);
+          width: 100%;
+          box-sizing: border-box;
         }
         .obs-bg-clip {
           position: absolute;
           inset: 0;
-          border-radius: 26px;
+          border-radius: 22px;
           overflow: hidden;
           pointer-events: none;
         }
@@ -121,13 +122,18 @@ export function EmergencyQuickStrip({ searchSlot = null }) {
         .obs-inner {
           position: relative;
           z-index: 2;
-          max-width: 960px;
-          margin: 0 auto;
-          text-align: center;
+          width: 100%;
+          max-width: 920px;
+          margin: 0 auto !important;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          text-align: center !important;
         }
         .obs-eyebrow {
           display: inline-flex;
           align-items: center;
+          justify-content: center;
           gap: 8px;
           padding: 6px 16px;
           border-radius: 999px;
@@ -137,7 +143,7 @@ export function EmergencyQuickStrip({ searchSlot = null }) {
           color: #5EEAD4;
           font-size: 13px;
           font-weight: 700;
-          margin-bottom: 16px;
+          margin: 0 auto 14px !important;
           line-height: 1.35;
         }
         .obs-dot {
@@ -156,12 +162,14 @@ export function EmergencyQuickStrip({ searchSlot = null }) {
         }
         .obs-title {
           font-family: 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
-          font-size: clamp(26px, 3.8vw, 42px);
+          font-size: clamp(24px, 3.5vw, 40px);
           font-weight: 700;
-          line-height: 1.24;
+          line-height: 1.26;
           color: #FFFFFF;
-          max-width: 720px;
-          margin: 0 auto;
+          max-width: 740px;
+          width: 100%;
+          margin: 0 auto 10px !important;
+          text-align: center !important;
           letter-spacing: 0;
           text-wrap: balance;
         }
@@ -171,22 +179,27 @@ export function EmergencyQuickStrip({ searchSlot = null }) {
           -webkit-text-fill-color: transparent;
         }
         .obs-sub {
-          font-size: clamp(14px, 1.55vw, 15.5px);
-          color: rgba(226, 232, 240, 0.8);
-          max-width: 620px;
-          margin: 10px auto 24px;
+          font-size: clamp(13.5px, 1.45vw, 15px);
+          color: rgba(226, 232, 240, 0.82);
+          max-width: 680px;
+          width: 100%;
+          margin: 0 auto 22px !important;
+          text-align: center !important;
           line-height: 1.62;
         }
         .obs-search-slot {
           position: relative;
           z-index: 15;
-          margin: 0 auto;
+          width: 100%;
+          max-width: 660px;
+          margin: 0 auto !important;
         }
         .obs-cards {
           display: grid;
           grid-template-columns: repeat(3, minmax(0, 1fr));
           gap: 12px;
-          margin-top: 26px;
+          width: 100%;
+          margin: 24px 0 0 !important;
           text-align: left;
         }
         .obs-card {
@@ -309,20 +322,20 @@ export function EmergencyQuickStrip({ searchSlot = null }) {
 
         @media (max-width: 820px) {
           .obs-hero-root {
-            padding: 0 10px;
-            margin-bottom: 14px;
+            padding: 0 !important;
+            margin-bottom: 14px !important;
           }
           .obs-hero {
-            padding: 26px 16px 22px;
-            border-radius: 20px;
+            padding: 24px 16px 20px;
+            border-radius: 18px;
           }
           .obs-bg-clip {
-            border-radius: 20px;
+            border-radius: 18px;
           }
           .obs-cards {
             grid-template-columns: 1fr;
             gap: 9px;
-            margin-top: 18px;
+            margin-top: 18px !important;
           }
           .obs-card {
             padding: 13px 14px;
@@ -352,13 +365,17 @@ export function EmergencyQuickStrip({ searchSlot = null }) {
           </div>
 
           <h2 className="obs-title">
-            বিশেষজ্ঞ ডাক্তারের পরামর্শ
+            বিশেষজ্ঞ ডাক্তারের চেম্বার সিরিয়াল
             <br />
-            <span className="obs-title-accent">ও সিরিয়াল নিন সহজেই</span>
+            <span className="obs-title-accent">নিন ঘরে বসেই অনলাইনে</span>
           </h2>
 
           <p className="obs-sub">
-            ২৪/৭ জরুরি বিভাগ, পুরুষ ও মহিলার পৃথক OT, আধুনিক NICU ও নির্ভুল ডিজিটাল ডায়াগনস্টিক সেবা।
+            ২৪/৭ জরুরি বিভাগ, পুরুষ ও মহিলার পৃথক OT ও আধুনিক NICU — সাথে নির্ভুল{' '}
+            <strong style={{ color: '#5EEAD4', fontWeight: 700 }}>
+              প্যাথলজি, ডিজিটাল এক্স-রে, ইসিজি (ECG), ইকোকার্ডিওগ্রাফি ও আল্ট্রাসনোগ্রাফিসহ
+            </strong>{' '}
+            সকল ডায়াগনস্টিক সেবা।
           </p>
 
           {searchSlot && <div className="obs-search-slot">{searchSlot}</div>}
