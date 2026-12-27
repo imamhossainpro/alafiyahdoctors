@@ -1387,7 +1387,7 @@ function DeptHeader({ dept }) {
 // ==================================================
 // ✅ PreviewPanel (with chamber OFF + one-time doctors)
 // ==================================================
-function PreviewPanel({ panel, panels = [], departments, checkedIds, footer, onBack, user }) {
+function PreviewPanel({ panel, panels = [], departments, checkedIds, footer, onBack, user, panelSwitcherSlot = null }) {
   const printRef = useRef(null);
   const canExportPoster = Boolean(
     user?.approved !== false &&
@@ -1693,6 +1693,8 @@ function PreviewPanel({ panel, panels = [], departments, checkedIds, footer, onB
           />
         }
       />
+
+      {panelSwitcherSlot}
 
       {canExportPoster && (
         <div className="preview-toolbar no-print" data-html2canvas-ignore="true">
@@ -2590,7 +2592,7 @@ export default function DoctorPanelBuilder() {
         />
       )}
 
-      {!isDirectBookingView && (activeView === 'preview' || activeView === 'edit') && (
+      {!isDirectBookingView && activeView === 'edit' && (
         <PanelSwitcher
           panels={panels}
           activePanelId={activePanelId}
@@ -2632,6 +2634,20 @@ export default function DoctorPanelBuilder() {
           checkedIds={checkedIds}
           footer={footer}
           user={user}
+          panelSwitcherSlot={
+            !isDirectBookingView ? (
+              <PanelSwitcher
+                panels={panels}
+                activePanelId={activePanelId}
+                onSwitch={handleSwitchPanel}
+                onAdd={canManagePanels ? () => setPanelModal({ mode: 'add', departments }) : () => {}}
+                onRename={canManagePanels ? (panel) => setPanelModal({ mode: 'rename', panel }) : () => {}}
+                onDelete={isAdmin ? handleDeletePanel : () => {}}
+                isReadOnly={isGuest}
+                canManagePanels={canManagePanels}
+              />
+            ) : null
+          }
         />
       )}
 
