@@ -1,15 +1,21 @@
 package com.alafiyahhospital.pregnancycare;
 
+import android.Manifest;
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
 import android.view.Window;
 import android.webkit.GeolocationPermissions;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
@@ -27,6 +33,35 @@ public class MainActivity extends Activity {
     private WebView webView;
     private LinearLayout splashView;
 
+    private class PregnancyAppBridge {
+        @JavascriptInterface
+        public boolean isNativeApp() {
+            return true;
+        }
+
+        @JavascriptInterface
+        public void syncMedicineAlarms(String alarmsJson, boolean enabled) {
+            SharedPreferences prefs = getSharedPreferences(ReminderReceiver.PREFS_NAME, Context.MODE_PRIVATE);
+            prefs.edit()
+                    .putString(ReminderReceiver.KEY_ALARMS_JSON, alarmsJson != null ? alarmsJson : "[]")
+                    .putBoolean(ReminderReceiver.KEY_ENABLED, enabled)
+                    .apply();
+            ReminderReceiver.rescheduleAllFromPrefs(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public void triggerTestAlert() {
+            ReminderReceiver.ensureChannel(MainActivity.this);
+            ReminderReceiver.scheduleOneShotInSeconds(
+                    MainActivity.this,
+                    2099,
+                    "ওষুধ খাওয়ার সময় হয়েছে, আম্মু!",
+                    "এটি একটি টেস্ট রিমাইন্ডার — অ্যাপ বন্ধ থাকলেও ঠিক এভাবেই রিং ও নোটিফিকেশন আসবে।",
+                    5
+            );
+        }
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -34,8 +69,17 @@ public class MainActivity extends Activity {
         Window window = getWindow();
         window.setStatusBarColor(Color.parseColor("#0F2942"));
 
+        // Ensure notification channel & request Android 13+ notification permission
+        ReminderReceiver.ensureChannel(this);
+        if (Build.VERSION.SDK_INT >= 33) {
+            if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 101);
+            }
+        }
+        ReminderReceiver.rescheduleAllFromPrefs(this);
+
         FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(Color.parseColor("#F0FDFA"));
+        root.setBackgroundColor(Color.parseColor("#F5F7F9"));
 
         webView = new WebView(this);
         webView.setLayoutParams(new FrameLayout.LayoutParams(
@@ -47,7 +91,7 @@ public class MainActivity extends Activity {
         splashView = new LinearLayout(this);
         splashView.setOrientation(LinearLayout.VERTICAL);
         splashView.setGravity(Gravity.CENTER);
-        splashView.setBackgroundColor(Color.parseColor("#F0FDFA"));
+        splashView.setBackgroundColor(Color.parseColor("#F5F7F9"));
         splashView.setLayoutParams(new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT
@@ -89,7 +133,9 @@ public class MainActivity extends Activity {
         settings.setLoadWithOverviewMode(true);
         settings.setUseWideViewPort(true);
         settings.setCacheMode(WebSettings.LOAD_DEFAULT);
-        settings.setUserAgentString(settings.getUserAgentString() + " AlAfiyahPregnancyApp/1.0");
+        settings.setUserAgentString(settings.getUserAgentString() + " AlAfiyahPregnancyApp/1.3");
+
+        webView.addJavascriptInterface(new PregnancyAppBridge(), "PregnancyAppNative");
 
         webView.setWebChromeClient(new WebChromeClient() {
             @Override
@@ -141,11 +187,11 @@ public class MainActivity extends Activity {
                         splashView.setVisibility(View.GONE);
                     }
                     String offlineHtml = "<!DOCTYPE html><html lang='bn'><head><meta charset='utf-8'/><meta name='viewport' content='width=device-width,initial-scale=1'/>"
-                            + "<style>body{font-family:sans-serif;background:#F0FDFA;color:#0F2942;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:20px;text-align:center;}"
+                            + "<style>body{font-family:sans-serif;background:#F5F7F9;color:#0F2942;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:20px;text-align:center;}"
                             + ".box{background:#fff;border-radius:20px;padding:28px 22px;box-shadow:0 12px 30px rgba(15,41,66,0.12);max-width:340px;}"
                             + "h2{margin:0 0 8px;font-size:20px;}p{color:#475569;font-size:14px;line-height:1.6;}"
                             + "a{display:inline-block;margin-top:16px;padding:12px 24px;background:#0D7C73;color:#fff;text-decoration:none;border-radius:12px;font-weight:700;}</style></head>"
-                            + "<body><div class='box'><h2>ইন্টারনেট সংযোগ নেই</h2><p>আল-আফিয়াহ প্রেগন্যান্সি কেয়ার চালু করতে অনুগ্রহ করে মোবাইল ডাটা বা Wi-Fi অন করে আবার চেষ্টা করুন।</p>"
+                            + "<body><div class='box'><h2>ইন্টারনেট সংযোগ নেই</h2><p>প্রেগন্যান্সি কেয়ার চালু করতে অনুগ্রহ করে মোবাইল ডাটা বা Wi-Fi অন করে আবার চেষ্টা করুন।</p>"
                             + "<a href='" + APP_URL + "'>আবার চেষ্টা করুন</a></div></body></html>";
                     view.loadDataWithBaseURL(null, offlineHtml, "text/html", "UTF-8", null);
                 }

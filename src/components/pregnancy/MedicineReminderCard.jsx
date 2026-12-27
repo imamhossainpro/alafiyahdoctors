@@ -108,12 +108,50 @@ export default function MedicineReminderCard({
     }
   });
   const [dueBanner, setDueBanner] = useState(null);
+  const [testAlertSent, setTestAlertSent] = useState(false);
+
+  const hasNativeBridge =
+    typeof window !== 'undefined' && typeof window.PregnancyAppNative?.syncMedicineAlarms === 'function';
 
   // Seed helpful defaults once if empty
   const activeList = useMemo(() => {
     if (Array.isArray(medicines) && medicines.length > 0) return medicines;
     return DEFAULT_MEDS;
   }, [medicines]);
+
+  // Sync all active medicine doses to Native Android Background AlarmManager (rings even when app is closed!)
+  useEffect(() => {
+    if (!hasNativeBridge) return;
+    try {
+      const payload = [];
+      activeList.forEach((med) => {
+        const elapsed = daysElapsedSince(med.startDate, todayYmd);
+        if (elapsed > Number(med.durationDays || 30)) return;
+        (med.slots || []).forEach((sl) => {
+          const [h, m] = String(sl.time || '09:00').split(':').map(Number);
+          payload.push({
+            title: `ওষুধ খাওয়ার সময় হয়েছে, আম্মু!`,
+            body: `এখন ${med.name} (${med.mealTiming}) খাওয়ার সময় হয়েছে।`,
+            hour: Number.isNaN(h) ? 9 : h,
+            minute: Number.isNaN(m) ? 0 : m,
+          });
+        });
+      });
+      window.PregnancyAppNative.syncMedicineAlarms(JSON.stringify(payload), Boolean(remindersEnabled));
+    } catch {
+      // ignore bridge errors
+    }
+  }, [activeList, remindersEnabled, todayYmd, hasNativeBridge]);
+
+  const handleTriggerNativeTest = () => {
+    try {
+      window.PregnancyAppNative?.triggerTestAlert?.();
+      setTestAlertSent(true);
+      window.setTimeout(() => setTestAlertSent(false), 6000);
+    } catch {
+      // ignore
+    }
+  };
 
   const todayLog = useMemo(() => medLogs?.[todayYmd] || {}, [medLogs, todayYmd]);
 
@@ -321,6 +359,26 @@ export default function MedicineReminderCard({
           }}
         />
       </div>
+
+      {/* Native Background Ring Status & 5-Second Test Button (Android APK v1.3.0+) */}
+      {hasNativeBridge && (
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, padding: '7px 11px', borderRadius: 11, background: '#F0FDFA', border: '1px solid #CCFBF1', marginBottom: 12, fontSize: 11.5 }}>
+          <span style={{ color: '#0D7C73', fontWeight: 700 }}>
+            {testAlertSent
+              ? '🔔 ৫ সেকেন্ড পর রিং ও অ্যালার্ট আসবে (অ্যাপ বন্ধ করে দেখতে পারেন)!'
+              : remindersEnabled
+              ? '✓ ব্যাকগ্রাউন্ড রিং ও অ্যালার্ট চালু আছে'
+              : 'ব্যাকগ্রাউন্ড রিং বন্ধ আছে'}
+          </span>
+          <button
+            type="button"
+            onClick={handleTriggerNativeTest}
+            style={{ border: '1px solid #99F6E4', background: '#FFFFFF', color: '#0D7C73', padding: '3px 9px', borderRadius: 8, fontSize: 11, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap' }}
+          >
+            টেস্ট রিং
+          </button>
+        </div>
+      )}
 
       {/* Live Due Reminder Alert Banner */}
       {dueBanner && (
