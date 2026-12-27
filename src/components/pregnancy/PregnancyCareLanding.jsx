@@ -12,19 +12,15 @@ import { Link } from 'react-router-dom';
 import QRCode from 'qrcode';
 import {
   Download,
-  ShieldCheck,
   Baby,
-  CalendarCheck,
   BookOpen,
   AlertTriangle,
   Timer,
   Utensils,
-  PhoneCall,
   CheckCircle2,
   ArrowRight,
   Smartphone,
   X,
-  FlaskConical,
   BriefcaseMedical,
   ChevronLeft,
   ChevronRight,
@@ -434,18 +430,84 @@ export default function PregnancyCareLanding() {
           margin-bottom: 14px;
         }
 
-        /* Parda Delivery & Bottom CTA Band */
+        /* Ultra-Minimal Animated QR Download Banner */
         .pcl-cta-band {
-          background: linear-gradient(135deg, #0F2942 0%, #12366A 52%, #0D7C73 100%);
+          position: relative;
+          overflow: hidden;
+          background:
+            radial-gradient(420px 260px at 84% 50%, rgba(20, 184, 166, 0.22), transparent 70%),
+            linear-gradient(140deg, #071422 0%, #0D263E 58%, #0C4B4C 100%);
           color: #FFFFFF;
           border-radius: 28px;
-          padding: 36px 32px;
-          display: flex;
-          justify-content: space-between;
+          padding: 36px 40px;
+          display: grid;
+          grid-template-columns: minmax(0, 1.4fr) 236px;
           align-items: center;
-          gap: 24px;
-          flex-wrap: wrap;
-          box-shadow: 0 24px 54px -22px rgba(15, 41, 66, 0.42);
+          gap: 32px;
+          border: 1px solid rgba(94, 234, 212, 0.16);
+          box-shadow: 0 26px 60px -26px rgba(7, 20, 34, 0.55);
+        }
+        .pcl-live-dot {
+          width: 7px;
+          height: 7px;
+          border-radius: 50%;
+          background: #5EEAD4;
+          display: inline-block;
+          animation: pclDotPulse 2s ease-in-out infinite;
+        }
+        @keyframes pclDotPulse {
+          0%, 100% { opacity: 1; transform: scale(1); }
+          50% { opacity: 0.4; transform: scale(1.45); }
+        }
+        .pcl-qr-pedestal {
+          position: relative;
+          background: rgba(255, 255, 255, 0.06);
+          backdrop-filter: blur(16px);
+          -webkit-backdrop-filter: blur(16px);
+          border: 1px solid rgba(255, 255, 255, 0.14);
+          border-radius: 24px;
+          padding: 16px;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 10px;
+          animation: pclQrFloat 4.2s ease-in-out infinite;
+        }
+        @keyframes pclQrFloat {
+          0%, 100% { transform: translateY(0); }
+          50% { transform: translateY(-5px); }
+        }
+        .pcl-qr-scanner-box {
+          position: relative;
+          background: #FFFFFF;
+          padding: 10px;
+          border-radius: 16px;
+          overflow: hidden;
+          box-shadow: 0 14px 28px -8px rgba(0, 0, 0, 0.35);
+        }
+        .pcl-qr-laser {
+          position: absolute;
+          left: 8px;
+          right: 8px;
+          height: 2px;
+          background: linear-gradient(90deg, transparent, #0D9488, #5EEAD4, #0D9488, transparent);
+          box-shadow: 0 0 10px rgba(20, 184, 166, 0.85);
+          animation: pclLaserScan 2.6s ease-in-out infinite;
+          pointer-events: none;
+        }
+        @keyframes pclLaserScan {
+          0%, 100% { top: 12px; opacity: 0.75; }
+          50% { top: 132px; opacity: 1; }
+        }
+        .pcl-min-link {
+          color: rgba(255, 255, 255, 0.78);
+          font-size: 13px;
+          font-weight: 700;
+          text-decoration: none;
+          transition: color 0.18s ease;
+        }
+        .pcl-min-link:hover {
+          color: #5EEAD4;
         }
 
         @media (max-width: 900px) {
@@ -454,7 +516,18 @@ export default function PregnancyCareLanding() {
           }
           .pcl-hero { padding: 28px 0 38px; }
           .pcl-section { padding: 36px 0; }
-          .pcl-cta-band { padding: 26px 20px; }
+          .pcl-cta-band {
+            grid-template-columns: 1fr;
+            padding: 28px 20px;
+            text-align: center;
+          }
+          .pcl-cta-actions {
+            justify-content: center;
+          }
+          .pcl-qr-pedestal {
+            max-width: 236px;
+            margin: 0 auto;
+          }
         }
       `}</style>
 
@@ -641,45 +714,59 @@ export default function PregnancyCareLanding() {
         </div>
       </section>
 
-      {/* 4. QR CODE DOWNLOAD CARD & SUPPORT BAND */}
+      {/* 4. ULTRA-MINIMAL ANIMATED QR DOWNLOAD BANNER */}
       <section className="pcl-section">
         <div className="pcl-wrap">
           <div className="pcl-cta-band">
-            <div style={{ maxWidth: 540 }}>
-              <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12.5, fontWeight: 700, color: '#5EEAD4', marginBottom: 8 }}>
-                <ShieldCheck size={15} /> প্রেগন্যান্সি কেয়ার · Powered by আল-আফিয়াহ হসপিটাল
+            <div>
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 12.5, fontWeight: 700, color: '#5EEAD4', marginBottom: 12 }}>
+                <span className="pcl-live-dot" />
+                <span>প্রেগন্যান্সি কেয়ার · ফ্রি মোবাইল অ্যাপ</span>
               </div>
-              <h2 style={{ fontSize: 'clamp(22px, 2.8vw, 30px)', fontWeight: 700, color: '#FFFFFF', margin: '0 0 8px' }}>
-                ফোন দিয়ে QR কোড স্ক্যান করে বা ১ ক্লিকেই অ্যাপ ডাউনলোড করুন
+
+              <h2 style={{ fontSize: 'clamp(22px, 2.8vw, 31px)', fontWeight: 700, color: '#FFFFFF', lineHeight: 1.28, margin: '0 0 12px', maxWidth: 520 }}>
+                QR স্ক্যান করে বা ১ ক্লিকেই অ্যাপ ডাউনলোড করুন
               </h2>
-              <p style={{ fontSize: 14.5, color: 'rgba(255,255,255,0.86)', margin: 0 }}>
-                চেম্বার সিরিয়াল: <strong>০১৮৮৬-৭৭৬৫১২</strong> · ২৪/৭ জরুরি: <strong>০১৮৮৬-৭৭৬৫১৩</strong> · হোম স্যাম্পল: <strong>০১৮৯৮-৭৯২৩০৫</strong>
+
+              <p style={{ fontSize: 13.5, color: 'rgba(255, 255, 255, 0.72)', margin: '0 0 22px', lineHeight: 1.65 }}>
+                সিরিয়াল: <strong style={{ color: '#FFFFFF' }}>০১৮৮৬-৭৭৬৫১২</strong> · হোম স্যাম্পল: <strong style={{ color: '#FFFFFF' }}>০১৮৯৮-৭৯২৩০৫</strong> · জরুরি: <strong style={{ color: '#FCA5A5' }}>০১৮৮৬-৭৭৬৫১৩</strong>
               </p>
+
+              <div className="pcl-cta-actions" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 18 }}>
+                <button
+                  type="button"
+                  className="pcl-btn-primary"
+                  style={{ background: '#FFFFFF', color: '#0F2942', boxShadow: '0 12px 26px -10px rgba(0, 0, 0, 0.4)' }}
+                  onClick={handleInstallClick}
+                >
+                  <Download size={17} /> ফোনে অ্যাপ ইনস্টল করুন (ফ্রি)
+                </button>
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: 14 }}>
+                  <Link to="/booking" className="pcl-min-link">
+                    ডাক্তার সিরিয়াল →
+                  </Link>
+                  <a href="tel:01886776513" className="pcl-min-link" style={{ color: '#FCA5A5' }}>
+                    ২৪/৭ জরুরি কল
+                  </a>
+                </div>
+              </div>
             </div>
 
             {qrDataUrl && (
-              <div style={{ background: '#FFFFFF', padding: 10, borderRadius: 18, textAlign: 'center', boxShadow: '0 14px 32px rgba(0,0,0,0.22)' }}>
-                <img src={qrDataUrl} alt="প্রেগন্যান্সি কেয়ার অ্যাপ QR কোড" style={{ width: 120, height: 120, display: 'block', borderRadius: 10 }} />
-                <div style={{ fontSize: 11, fontWeight: 800, color: '#0F2942', marginTop: 4 }}>স্ক্যান করে ডাউনলোড</div>
+              <div className="pcl-qr-pedestal">
+                <div className="pcl-qr-scanner-box">
+                  <div className="pcl-qr-laser" />
+                  <img
+                    src={qrDataUrl}
+                    alt="প্রেগন্যান্সি কেয়ার অ্যাপ QR কোড"
+                    style={{ width: 132, height: 132, display: 'block', borderRadius: 10 }}
+                  />
+                </div>
+                <div style={{ fontSize: 12.5, fontWeight: 700, color: '#FFFFFF' }}>
+                  স্ক্যান করে ডাউনলোড
+                </div>
               </div>
             )}
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minWidth: 230 }}>
-              <button type="button" className="pcl-btn-primary" style={{ background: '#FFFFFF', color: '#0F2942' }} onClick={handleInstallClick}>
-                <Download size={17} /> ফোনে অ্যাপ ইনস্টল করুন (ফ্রি)
-              </button>
-              <div style={{ display: 'flex', gap: 8 }}>
-                <Link to="/booking" style={{ flex: 1, textAlign: 'center', padding: '9px 12px', borderRadius: 11, background: 'rgba(255,255,255,0.14)', color: '#FFFFFF', fontSize: 13, fontWeight: 700, textDecoration: 'none' }}>
-                  <CalendarCheck size={14} style={{ verticalAlign: 'middle', marginRight: 4 }} /> সিরিয়াল
-                </Link>
-                <a href="tel:01898792305" style={{ flex: 1, textAlign: 'center', padding: '9px 12px', borderRadius: 11, background: 'rgba(255,255,255,0.14)', color: '#FFFFFF', fontSize: 13, fontWeight: 700, textDecoration: 'none' }}>
-                  <FlaskConical size={14} style={{ verticalAlign: 'middle', marginRight: 4 }} /> হোম স্যাম্পল
-                </a>
-                <a href="tel:01886776513" style={{ flex: 1, textAlign: 'center', padding: '9px 12px', borderRadius: 11, background: '#DC2626', color: '#FFFFFF', fontSize: 13, fontWeight: 700, textDecoration: 'none' }}>
-                  <PhoneCall size={14} style={{ verticalAlign: 'middle', marginRight: 4 }} /> জরুরি
-                </a>
-              </div>
-            </div>
           </div>
         </div>
       </section>
