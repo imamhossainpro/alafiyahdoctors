@@ -174,3 +174,30 @@ export async function deletePregnancyNotification(hospitalId = DEFAULT_HOSPITAL_
   const ref = doc(db, 'hospitals', hospitalId, 'promotions', notifId);
   await deleteDoc(ref);
 }
+
+// ==================================================
+// 🔄 Passwordless Profile Recovery by Mobile Number (via Serverless Admin SDK)
+// ==================================================
+export async function recoverPregnancyProfileByMobile(
+  mobile,
+  hospitalId = DEFAULT_HOSPITAL_ID
+) {
+  const phone = cleanMobile(mobile);
+  if (!/^01\d{9}$/.test(phone)) {
+    throw new Error('অনুগ্রহ করে সঠিক ১১ সংখ্যার মোবাইল নম্বর দিন।');
+  }
+  const resp = await fetch('/api/notify-booking', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      action: 'pregnancy_recover',
+      hospitalId,
+      mobile: phone,
+    }),
+  });
+  const data = await resp.json().catch(() => ({}));
+  if (!resp.ok || !data?.success || !data?.profile) {
+    throw new Error(data?.error || 'এই নম্বরে কোনো প্রোফাইল পাওয়া যায়নি।');
+  }
+  return data.profile;
+}

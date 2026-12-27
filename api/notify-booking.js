@@ -20,7 +20,59 @@ export default async function handler(req, res) {
   }
 
   try {
-    const { hospitalId = DEFAULT_HOSPITAL_ID, appointmentId, testMode, token } = req.body || {};
+    const { action, mobile, hospitalId = DEFAULT_HOSPITAL_ID, appointmentId, testMode, token } = req.body || {};
+
+    // ✅ Passwordless Pregnancy Care Profile Recovery by Exact 11-Digit Mobile Number
+    if (action === 'pregnancy_recover') {
+      const bn = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+      const en = String(mobile || '').replace(/[০-৯]/g, (ch) => String(bn.indexOf(ch)));
+      const digits = en.replace(/\D/g, '');
+      const cleanPhone =
+        digits.length === 13 && digits.startsWith('8801')
+          ? digits.slice(2)
+          : digits;
+
+      if (!/^01\d{9}$/.test(cleanPhone)) {
+        return res.status(400).json({
+          success: false,
+          error: 'অনুগ্রহ করে সঠিক ১১ সংখ্যার মোবাইল নম্বর দিন (যেমন: ০১XXXXXXXXX)।',
+        });
+      }
+
+      const { db } = ensureFirebaseAdmin();
+      const snap = await db
+        .collection('hospitals')
+        .doc(hospitalId)
+        .collection('diagnosticBookings')
+        .where('mobile', '==', cleanPhone)
+        .limit(20)
+        .get();
+
+      const matches = snap.docs
+        .map((d) => d.data())
+        .filter((d) => d.source === 'pregnancy_care_app' && d.lmpDate)
+        .sort((a, b) => String(b.updatedAt || b.createdAt || '').localeCompare(String(a.updatedAt || a.createdAt || '')));
+
+      if (matches.length === 0) {
+        return res.status(404).json({
+          success: false,
+          error: 'এই মোবাইল নম্বরে কোনো আগের প্রোফাইল পাওয়া যায়নি। অনুগ্রহ করে নতুন রেজিস্ট্রেশন করুন।',
+        });
+      }
+
+      const latest = matches[0];
+      return res.status(200).json({
+        success: true,
+        profile: {
+          motherName: latest.patientName || '',
+          mobile: latest.mobile || cleanPhone,
+          address: latest.address || '',
+          lmpDate: latest.lmpDate || '',
+          pregnancyOrder: latest.pregnancyOrder || '১ম সন্তান',
+          riskConditions: Array.isArray(latest.riskConditions) ? latest.riskConditions : [],
+        },
+      });
+    }
 
     // ✅ Test Push Mode (Staff authenticated — verifies Vercel env + FCM + mobile shade)
     if (testMode === true) {

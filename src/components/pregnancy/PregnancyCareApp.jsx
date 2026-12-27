@@ -58,6 +58,7 @@ import {
 import {
   registerPregnancyProfile,
   getPregnancyNotifications,
+  recoverPregnancyProfileByMobile,
 } from '../../services/pregnancyCareService';
 import { captureCompleteLocation, formatAreaThanaDistrict } from '../../utils/locationTracker';
 import { HOSPITAL_MAPS_DIRECTIONS_URL, HOSPITAL_WHATSAPP_SERVICE } from '../../data/hospitalServicesData';
@@ -133,6 +134,9 @@ export default function PregnancyCareApp() {
 
   const [isAppMode, setIsAppMode] = useState(() => isInstalledAppMode());
   const [hasRegistered, setHasRegistered] = useState(Boolean(saved?.hasRegistered));
+  const [onboardingTab, setOnboardingTab] = useState('register'); // 'register' | 'recover'
+  const [recoverMobile, setRecoverMobile] = useState('');
+  const [recoverLoading, setRecoverLoading] = useState(false);
   const [regError, setRegError] = useState('');
   const [activeTab, setActiveTab] = useState('home');
   const [motherName, setMotherName] = useState(saved?.motherName || '');
@@ -638,6 +642,50 @@ export default function PregnancyCareApp() {
     setMoodNoteInput('');
   };
 
+  const handleRecoverAccount = async (e) => {
+    e.preventDefault();
+    setRegError('');
+    setRecoverLoading(true);
+    try {
+      const prof = await recoverPregnancyProfileByMobile(recoverMobile, 'alafiyah_main');
+      setMotherName(prof.motherName || '');
+      setMobile(prof.mobile || recoverMobile);
+      setAddress(prof.address || '');
+      setLmpDate(prof.lmpDate || '');
+      setPregnancyOrder(prof.pregnancyOrder || '১ম সন্তান');
+      setRiskConditions(Array.isArray(prof.riskConditions) ? prof.riskConditions : []);
+      setBrowsingWeek(null);
+      setHasRegistered(true);
+      setSyncMessage(`✅ স্বাগতম ${prof.motherName || 'আম্মু'}! আপনার আগের প্রোফাইল সফলভাবে ফিরে এসেছে।`);
+    } catch (err) {
+      setRegError(err?.message || 'এই মোবাইল নম্বরে কোনো আগের প্রোফাইল পাওয়া যায়নি।');
+    } finally {
+      setRecoverLoading(false);
+    }
+  };
+
+  const handleLogoutProfile = () => {
+    if (!window.confirm('আপনি কি লগআউট করে নতুন প্রোফাইল চালু করতে চান? (আপনার মোবাইল নম্বর দিয়ে পরে আবার ফিরে আসতে পারবেন)')) {
+      return;
+    }
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // ignore
+    }
+    setHasRegistered(false);
+    setEditingProfile(false);
+    setMotherName('');
+    setMobile('');
+    setAddress('');
+    setLmpDate('');
+    setRiskConditions([]);
+    setRecoverMobile('');
+    setOnboardingTab('register');
+    setSyncMessage('');
+    setRegError('');
+  };
+
   const handleToggleFavoriteName = (name) => {
     setFavoriteNames((prev) =>
       prev.includes(name) ? prev.filter((n) => n !== name) : [name, ...prev]
@@ -728,12 +776,90 @@ export default function PregnancyCareApp() {
             </div>
           </div>
 
-          <div style={{ padding: '20px 22px', display: 'flex', flexDirection: 'column', gap: 13 }}>
+          <div style={{ padding: '18px 22px 22px', display: 'flex', flexDirection: 'column', gap: 13 }}>
+            {/* Switch between New Registration & Passwordless Mobile Recovery */}
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, background: '#F1F5F9', padding: 4, borderRadius: 12 }}>
+              <button
+                type="button"
+                onClick={() => { setOnboardingTab('register'); setRegError(''); }}
+                style={{
+                  border: 'none',
+                  borderRadius: 9,
+                  padding: '8px 8px',
+                  fontSize: 12.5,
+                  fontWeight: 700,
+                  fontFamily: 'inherit',
+                  cursor: 'pointer',
+                  background: onboardingTab === 'register' ? '#0D7C73' : 'transparent',
+                  color: onboardingTab === 'register' ? '#FFFFFF' : '#475569',
+                }}
+              >
+                নতুন রেজিস্ট্রেশন
+              </button>
+              <button
+                type="button"
+                onClick={() => { setOnboardingTab('recover'); setRegError(''); }}
+                style={{
+                  border: 'none',
+                  borderRadius: 9,
+                  padding: '8px 8px',
+                  fontSize: 12.5,
+                  fontWeight: 700,
+                  fontFamily: 'inherit',
+                  cursor: 'pointer',
+                  background: onboardingTab === 'recover' ? '#0F2942' : 'transparent',
+                  color: onboardingTab === 'recover' ? '#FFFFFF' : '#475569',
+                }}
+              >
+                আগের অ্যাকাউন্ট ফিরিয়ে আনুন
+              </button>
+            </div>
+
             {regError && (
               <div style={{ padding: '9px 12px', borderRadius: 10, background: '#FEF2F2', border: '1px solid #FECACA', color: '#DC2626', fontSize: 13, fontWeight: 700 }}>
                 ⚠️ {regError}
               </div>
             )}
+
+            {onboardingTab === 'recover' ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                <p style={{ fontSize: 13, color: '#475569', margin: 0, lineHeight: 1.55 }}>
+                  আগে রেজিস্ট্রেশন করা থাকলে শুধু আপনার <strong>১১ সংখ্যার মোবাইল নম্বর</strong> দিন — কোনো পাসওয়ার্ড ছাড়াই আপনার প্রোফাইল ও তারিখ ফিরে আসবে।
+                </p>
+                <div>
+                  <label style={{ display: 'block', fontSize: 13, fontWeight: 700, color: '#334155', marginBottom: 5 }}>
+                    মোবাইল নম্বর <span style={{ color: '#DC2626' }}>*</span>
+                  </label>
+                  <input
+                    type="tel"
+                    value={recoverMobile}
+                    onChange={(e) => setRecoverMobile(e.target.value)}
+                    placeholder="০১XXXXXXXXX"
+                    style={{ width: '100%', padding: '11px 13px', borderRadius: 12, border: '1.5px solid #CBD5E1', fontSize: 15, fontFamily: 'inherit', boxSizing: 'border-box' }}
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={handleRecoverAccount}
+                  disabled={recoverLoading}
+                  style={{
+                    width: '100%',
+                    padding: '13px 18px',
+                    borderRadius: 13,
+                    border: 'none',
+                    background: 'linear-gradient(135deg, #0F2942 0%, #0D7C73 100%)',
+                    color: '#FFFFFF',
+                    fontSize: 15,
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    fontFamily: 'inherit',
+                  }}
+                >
+                  {recoverLoading ? 'খোঁজা হচ্ছে...' : 'আমার প্রোফাইল ফিরিয়ে আনুন →'}
+                </button>
+              </div>
+            ) : (
+              <>
 
             <div>
               <label style={{ display: 'block', fontSize: 13, fontWeight: 700, color: '#334155', marginBottom: 5 }}>
@@ -883,6 +1009,8 @@ export default function PregnancyCareApp() {
             >
               {syncingProfile ? 'চালু হচ্ছে...' : 'আমার প্রেগন্যান্সি কেয়ার চালু করুন →'}
             </button>
+              </>
+            )}
           </div>
         </form>
       </div>
@@ -1407,6 +1535,19 @@ export default function PregnancyCareApp() {
                     );
                   })}
                 </div>
+              </div>
+
+              <div style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid #F1F5F9', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                <span style={{ fontSize: 12, color: '#64748B' }}>
+                  অন্য প্রোফাইল চালু করতে চান?
+                </span>
+                <button
+                  type="button"
+                  onClick={handleLogoutProfile}
+                  style={{ border: '1px solid #FECACA', background: '#FEF2F2', color: '#DC2626', padding: '6px 12px', borderRadius: 10, fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}
+                >
+                  লগআউট / নতুন প্রোফাইল
+                </button>
               </div>
             </div>
           )}
