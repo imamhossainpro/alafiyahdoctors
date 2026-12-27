@@ -365,13 +365,12 @@ export function EmergencyQuickStrip({ searchSlot = null }) {
           </div>
 
           <h2 className="obs-title">
-            বিশেষজ্ঞ ডাক্তারের চেম্বার সিরিয়াল
-            <br />
-            <span className="obs-title-accent">নিন ঘরে বসেই অনলাইনে</span>
+            বিশেষজ্ঞ ডাক্তারের চেম্বার{' '}
+            <span className="obs-title-accent">সিরিয়াল নিন সহজেই</span>
           </h2>
 
           <p className="obs-sub">
-            ২৪/৭ জরুরি বিভাগ, পুরুষ ও মহিলার পৃথক OT ও আধুনিক NICU — সাথে নির্ভুল{' '}
+            নির্ভুল{' '}
             <strong style={{ color: '#5EEAD4', fontWeight: 700 }}>
               প্যাথলজি, ডিজিটাল এক্স-রে, ইসিজি (ECG), ইকোকার্ডিওগ্রাফি ও আল্ট্রাসনোগ্রাফিসহ
             </strong>{' '}
