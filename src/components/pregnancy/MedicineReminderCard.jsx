@@ -108,7 +108,6 @@ export default function MedicineReminderCard({
     }
   });
   const [dueBanner, setDueBanner] = useState(null);
-  const [testAlertSent, setTestAlertSent] = useState(false);
 
   const hasNativeBridge =
     typeof window !== 'undefined' && typeof window.PregnancyAppNative?.syncMedicineAlarms === 'function';
@@ -142,16 +141,6 @@ export default function MedicineReminderCard({
       // ignore bridge errors
     }
   }, [activeList, remindersEnabled, todayYmd, hasNativeBridge]);
-
-  const handleTriggerNativeTest = () => {
-    try {
-      window.PregnancyAppNative?.triggerTestAlert?.();
-      setTestAlertSent(true);
-      window.setTimeout(() => setTestAlertSent(false), 6000);
-    } catch {
-      // ignore
-    }
-  };
 
   const todayLog = useMemo(() => medLogs?.[todayYmd] || {}, [medLogs, todayYmd]);
 
@@ -360,23 +349,28 @@ export default function MedicineReminderCard({
         />
       </div>
 
-      {/* Native Background Ring Status & 5-Second Test Button (Android APK v1.3.0+) */}
+      {/* Native Background Alarm Status (Android APK) */}
       {hasNativeBridge && (
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, padding: '7px 11px', borderRadius: 11, background: '#F0FDFA', border: '1px solid #CCFBF1', marginBottom: 12, fontSize: 11.5 }}>
-          <span style={{ color: '#0D7C73', fontWeight: 700 }}>
-            {testAlertSent
-              ? '🔔 ৫ সেকেন্ড পর রিং ও অ্যালার্ট আসবে (অ্যাপ বন্ধ করে দেখতে পারেন)!'
-              : remindersEnabled
-              ? '✓ ব্যাকগ্রাউন্ড রিং ও অ্যালার্ট চালু আছে'
-              : 'ব্যাকগ্রাউন্ড রিং বন্ধ আছে'}
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 7,
+            padding: '7px 11px',
+            borderRadius: 11,
+            background: remindersEnabled ? '#F0FDFA' : '#F8FAFC',
+            border: `1px solid ${remindersEnabled ? '#CCFBF1' : '#E2E8F0'}`,
+            marginBottom: 12,
+            fontSize: 12,
+            color: remindersEnabled ? '#0D7C73' : '#64748B',
+            fontWeight: 700,
+          }}
+        >
+          <span>
+            {remindersEnabled
+              ? '✓ অ্যাপ বন্ধ থাকলেও নির্ধারিত সময়ে সাউন্ড রিমাইন্ডার বাজবে'
+              : 'ব্যাকগ্রাউন্ড সাউন্ড রিমাইন্ডার বন্ধ আছে — চালু করতে উপরের ঘণ্টা আইকনে চাপুন'}
           </span>
-          <button
-            type="button"
-            onClick={handleTriggerNativeTest}
-            style={{ border: '1px solid #99F6E4', background: '#FFFFFF', color: '#0D7C73', padding: '3px 9px', borderRadius: 8, fontSize: 11, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap' }}
-          >
-            টেস্ট রিং
-          </button>
         </div>
       )}
 

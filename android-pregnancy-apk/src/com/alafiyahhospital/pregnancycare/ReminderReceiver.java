@@ -153,30 +153,6 @@ public class ReminderReceiver extends BroadcastReceiver {
         }
     }
 
-    public static void scheduleOneShotInSeconds(Context context, int requestCode, String title, String body, int delaySec) {
-        AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
-        if (am == null) return;
-
-        long triggerAt = System.currentTimeMillis() + (delaySec * 1000L);
-        Intent i = new Intent(context, ReminderReceiver.class);
-        i.putExtra("notifId", requestCode);
-        i.putExtra("title", title);
-        i.putExtra("body", body);
-        i.putExtra("repeatDaily", false);
-
-        int flags = PendingIntent.FLAG_UPDATE_CURRENT;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            flags |= PendingIntent.FLAG_IMMUTABLE;
-        }
-        PendingIntent pi = PendingIntent.getBroadcast(context, requestCode, i, flags);
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pi);
-        } else {
-            am.set(AlarmManager.RTC_WAKEUP, triggerAt, pi);
-        }
-    }
-
     public static void cancelAlarmRange(Context context, int fromCode, int toCode) {
         AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
         if (am == null) return;

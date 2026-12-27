@@ -69,18 +69,6 @@ public class MainActivity extends Activity {
                     .apply();
             ReminderReceiver.rescheduleAllFromPrefs(MainActivity.this);
         }
-
-        @JavascriptInterface
-        public void triggerTestAlert() {
-            ReminderReceiver.ensureChannel(MainActivity.this);
-            ReminderReceiver.scheduleOneShotInSeconds(
-                    MainActivity.this,
-                    2099,
-                    "ওষুধ খাওয়ার সময় হয়েছে, আম্মু!",
-                    "এটি একটি টেস্ট রিমাইন্ডার — অ্যাপ বন্ধ থাকলেও ঠিক এভাবেই রিং ও নোটিফিকেশন আসবে।",
-                    5
-            );
-        }
     }
 
     @Override
