@@ -1301,11 +1301,11 @@ export default function PregnancyCareApp() {
             <div style={{ fontSize: 13.5, fontWeight: 800, color: '#0F2942', marginTop: 2 }}>{weekInfo.emoji} {weekInfo.size}</div>
           </div>
           <div style={{ borderRight: '1px solid #F1F5F9', padding: '0 4px' }}>
-            <div style={{ fontSize: 11, color: '#64748B', fontWeight: 600 }}>দৈর্ঘ্য</div>
+            <div style={{ fontSize: 11, color: '#64748B', fontWeight: 600 }}>আদর্শ দৈর্ঘ্য</div>
             <div style={{ fontSize: 13.5, fontWeight: 800, color: '#0D7C73', marginTop: 2 }}>{weekInfo.length}</div>
           </div>
           <div style={{ padding: '0 4px' }}>
-            <div style={{ fontSize: 11, color: '#64748B', fontWeight: 600 }}>ওজন</div>
+            <div style={{ fontSize: 11, color: '#64748B', fontWeight: 600 }}>আদর্শ ওজন</div>
             <div style={{ fontSize: 13.5, fontWeight: 800, color: '#B8256E', marginTop: 2 }}>{weekInfo.weight}</div>
           </div>
         </div>
@@ -1627,11 +1627,11 @@ export default function PregnancyCareApp() {
                     <div style={{ fontSize: 17, fontWeight: 800, color: '#0F2942' }}>{weekInfo.emoji} {weekInfo.size}</div>
                   </div>
                   <div style={{ background: '#F0FDFA', borderRadius: 14, padding: '12px 14px', border: '1px solid #CCFBF1' }}>
-                    <div style={{ fontSize: 12, color: '#0D7C73', fontWeight: 700 }}>আনুমানিক দৈর্ঘ্য</div>
+                    <div style={{ fontSize: 12, color: '#0D7C73', fontWeight: 700 }}>আদর্শ দৈর্ঘ্য</div>
                     <div style={{ fontSize: 17, fontWeight: 800, color: '#0F2942' }}>{weekInfo.length}</div>
                   </div>
                   <div style={{ background: '#EFF6FF', borderRadius: 14, padding: '12px 14px', border: '1px solid #DBEAFE' }}>
-                    <div style={{ fontSize: 12, color: '#12366A', fontWeight: 700 }}>আনুমানিক ওজন</div>
+                    <div style={{ fontSize: 12, color: '#12366A', fontWeight: 700 }}>আদর্শ ওজন</div>
                     <div style={{ fontSize: 17, fontWeight: 800, color: '#0F2942' }}>{weekInfo.weight}</div>
                   </div>
                 </div>
