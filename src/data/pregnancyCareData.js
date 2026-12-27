@@ -123,24 +123,7 @@ export const ISLAMIC_DUAS = [
   },
 ];
 
-export const ISLAMIC_BABY_NAMES = [
-  { name: 'আবদুল্লাহ', gender: 'boy', meaning: 'আল্লাহর বান্দা (সর্বোত্তম নাম)' },
-  { name: 'আবদুর রহমান', gender: 'boy', meaning: 'পরম করুণাময়ের বান্দা' },
-  { name: 'মুহাম্মদ রাইয়ান', gender: 'boy', meaning: 'জান্নাতের বিশেষ দরজা' },
-  { name: 'হামযাহ', gender: 'boy', meaning: 'সিংহ, সাহসী ও দৃঢ়চেতা' },
-  { name: 'উমর ফারুক', gender: 'boy', meaning: 'সত্য ও মিথ্যার পার্থক্যকারী' },
-  { name: 'ইয়াহইয়া', gender: 'boy', meaning: 'জীবন্ত, আল্লাহর একজন নবী' },
-  { name: 'আরিয়ান / আয়ান', gender: 'boy', meaning: 'আল্লাহর দান, সৌভাগ্যবান' },
-  { name: 'যায়িদ', gender: 'boy', meaning: 'প্রাচুর্য ও সমৃদ্ধি' },
-  { name: 'আয়িশা সিদ্দিকা', gender: 'girl', meaning: 'সুখী জীবনযাপনকারী, সত্যবাদী' },
-  { name: 'ফাতিমা যাহরা', gender: 'girl', meaning: 'উজ্জ্বল, পবিত্র ও নিষ্পাপ' },
-  { name: 'মারিয়াম', gender: 'girl', meaning: 'আল্লাহর অনুগত, পবিত্র নারী' },
-  { name: 'হাফসা', gender: 'girl', meaning: 'নবীজী (সা.)-এর সম্মানিত স্ত্রী' },
-  { name: 'সুমাইয়া', gender: 'girl', meaning: 'উচ্চ মর্যাদাসম্পন্ন, ইসলামের প্রথম শহীদ' },
-  { name: 'আফিয়া / আল-আফিয়া', gender: 'girl', meaning: 'সুস্থতা, নিরাপত্তা ও কল্যাণ' },
-  { name: 'নুসাইবা', gender: 'girl', meaning: 'সাহসী ও মহীয়সী নারী সাহাবী' },
-  { name: 'হুমাইরা', gender: 'girl', meaning: 'লালচে উজ্জ্বল, সুন্দরী' },
-];
+export { ISLAMIC_BABY_NAMES } from './islamicBabyNames';
 
 export const RED_FLAG_SYMPTOMS = [
   { id: 'bleeding', label: 'যোনিপথে রক্তপাত বা দাগ দেখা যাওয়া' },

@@ -186,9 +186,11 @@ export default function PregnancyCareApp() {
   const [showNotifInbox, setShowNotifInbox] = useState(false);
   const [activeNotifPopup, setActiveNotifPopup] = useState(null);
 
-  // Islamic Baby Names filter & Favorites
+  // Islamic Baby Names filter, Letter Group, Pagination & Favorites
   const [nameGender, setNameGender] = useState('all');
+  const [nameLetterGroup, setNameLetterGroup] = useState('all');
   const [nameSearch, setNameSearch] = useState('');
+  const [visibleNameCount, setVisibleNameCount] = useState(30);
   const [favoriteNames, setFavoriteNames] = useState(saved?.favoriteNames || []);
 
   // Next Checkup Reminder Date (Doctor Follow-up)
@@ -707,15 +709,33 @@ export default function PregnancyCareApp() {
     );
   };
 
+  const NAME_LETTER_GROUPS = useMemo(
+    () => [
+      { id: 'all', label: 'সব অক্ষর', chars: null },
+      { id: 'a', label: 'অ / আ', chars: ['অ', 'আ'] },
+      { id: 'i', label: 'ই / ঈ', chars: ['ই', 'ঈ'] },
+      { id: 'u', label: 'উ / এ / ও', chars: ['উ', 'ঊ', 'এ', 'ঐ', 'ও', 'ঔ'] },
+      { id: 'k', label: 'ক / খ / গ', chars: ['ক', 'খ', 'গ', 'ঘ', 'চ', 'ছ'] },
+      { id: 'j', label: 'জ / ত', chars: ['জ', 'ঝ', 'ট', 'ঠ', 'ত', 'থ'] },
+      { id: 'd', label: 'দ / ন / প / ফ', chars: ['ড', 'ঢ', 'দ', 'ধ', 'ন', 'প', 'ফ'] },
+      { id: 'b', label: 'ব / ম', chars: ['ব', 'ভ', 'ম', 'য'] },
+      { id: 'r', label: 'র / ল', chars: ['র', 'ল'] },
+      { id: 's', label: 'শ / স / হ', chars: ['শ', 'ষ', 'স', 'হ'] },
+    ],
+    []
+  );
+
   const filteredNames = useMemo(() => {
     const q = nameSearch.trim().toLowerCase();
+    const activeGroup = NAME_LETTER_GROUPS.find((g) => g.id === nameLetterGroup);
     return ISLAMIC_BABY_NAMES.filter((n) => {
       if (nameGender === 'fav' && !favoriteNames.includes(n.name)) return false;
       if ((nameGender === 'boy' || nameGender === 'girl') && n.gender !== nameGender) return false;
+      if (activeGroup?.chars && !activeGroup.chars.includes(n.name.charAt(0))) return false;
       if (q && !n.name.toLowerCase().includes(q) && !n.meaning.toLowerCase().includes(q)) return false;
       return true;
     });
-  }, [nameGender, nameSearch, favoriteNames]);
+  }, [nameGender, nameLetterGroup, nameSearch, favoriteNames, NAME_LETTER_GROUPS]);
 
   const bagDoneCount = HOSPITAL_BAG_ITEMS.filter((it) => bagChecked[it.id]).length;
   const bagPct = Math.round((bagDoneCount / HOSPITAL_BAG_ITEMS.length) * 100);
@@ -2231,8 +2251,13 @@ export default function PregnancyCareApp() {
               </div>
 
               <div className="pc-card">
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 14 }}>
-                  <h2 style={{ fontSize: 18.5, color: '#9D174D', margin: 0 }}>অর্থসহ সুন্দর ইসলামিক শিশুর নাম</h2>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 12 }}>
+                  <div>
+                    <h2 style={{ fontSize: 18.5, color: '#9D174D', margin: 0 }}>অর্থসহ সুন্দর ইসলামিক শিশুর নাম</h2>
+                    <div style={{ fontSize: 12.5, color: '#64748B', marginTop: 2 }}>
+                      মোট {toBn(ISLAMIC_BABY_NAMES.length)}টি অর্থবহ নাম · দেখানো হচ্ছে {toBn(Math.min(visibleNameCount, filteredNames.length))}/{toBn(filteredNames.length)}টি
+                    </div>
+                  </div>
                   <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                     {[
                       { id: 'all', label: 'সব' },
@@ -2243,7 +2268,10 @@ export default function PregnancyCareApp() {
                       <button
                         key={g.id}
                         type="button"
-                        onClick={() => setNameGender(g.id)}
+                        onClick={() => {
+                          setNameGender(g.id);
+                          setVisibleNameCount(30);
+                        }}
                         style={{
                           padding: '6px 12px',
                           borderRadius: 999,
@@ -2262,39 +2290,130 @@ export default function PregnancyCareApp() {
                   </div>
                 </div>
 
+                {/* First-letter quick filter chips */}
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 12 }}>
+                  {NAME_LETTER_GROUPS.map((grp) => {
+                    const active = nameLetterGroup === grp.id;
+                    return (
+                      <button
+                        key={grp.id}
+                        type="button"
+                        onClick={() => {
+                          setNameLetterGroup(grp.id);
+                          setVisibleNameCount(30);
+                        }}
+                        style={{
+                          padding: '4px 10px',
+                          borderRadius: 999,
+                          border: active ? '1px solid #0D7C73' : '1px solid #E2E8F0',
+                          background: active ? '#ECFDF8' : '#F8FAFC',
+                          color: active ? '#0D7C73' : '#475569',
+                          fontWeight: 700,
+                          fontSize: 11.5,
+                          cursor: 'pointer',
+                          fontFamily: 'inherit',
+                        }}
+                      >
+                        {grp.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
                 <div style={{ position: 'relative', marginBottom: 14 }}>
                   <Search size={16} color="#94A3B8" style={{ position: 'absolute', left: 12, top: 13 }} />
                   <input
                     type="text"
                     className="pc-input"
-                    style={{ paddingLeft: 36 }}
+                    style={{ paddingLeft: 36, paddingRight: nameSearch ? 36 : 12 }}
                     value={nameSearch}
-                    onChange={(e) => setNameSearch(e.target.value)}
-                    placeholder="নাম বা অর্থ লিখে খুঁজুন..."
+                    onChange={(e) => {
+                      setNameSearch(e.target.value);
+                      setVisibleNameCount(30);
+                    }}
+                    placeholder="নাম বা অর্থ লিখে খুঁজুন (যেমন: জান্নাত, আলো, আয়েশা, আবদুল্লাহ)..."
                   />
+                  {nameSearch && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setNameSearch('');
+                        setVisibleNameCount(30);
+                      }}
+                      aria-label="সার্চ মুছুন"
+                      style={{
+                        position: 'absolute',
+                        right: 8,
+                        top: 9,
+                        border: 'none',
+                        background: '#E2E8F0',
+                        color: '#334155',
+                        width: 24,
+                        height: 24,
+                        borderRadius: '50%',
+                        display: 'grid',
+                        placeItems: 'center',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <X size={13} />
+                    </button>
+                  )}
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))', gap: 10 }}>
-                  {filteredNames.map((item) => {
-                    const isFav = favoriteNames.includes(item.name);
-                    return (
-                      <div key={item.name} style={{ padding: '12px 14px', borderRadius: 14, background: item.gender === 'girl' ? '#FFF5F8' : '#EFF6FF', border: `1px solid ${item.gender === 'girl' ? '#FCE7F3' : '#DBEAFE'}`, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
-                        <div>
-                          <div style={{ fontSize: 15.5, fontWeight: 800, color: '#0F2942' }}>{item.name}</div>
-                          <div style={{ fontSize: 12.5, color: '#475569', marginTop: 2 }}>{item.meaning}</div>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => handleToggleFavoriteName(item.name)}
-                          aria-label="পছন্দের তালিকায় রাখুন"
-                          style={{ border: 'none', background: '#FFFFFF', width: 30, height: 30, borderRadius: 9, cursor: 'pointer', display: 'grid', placeItems: 'center', flexShrink: 0, color: isFav ? '#B8256E' : '#94A3B8' }}
-                        >
-                          <Heart size={15} fill={isFav ? '#B8256E' : 'none'} />
-                        </button>
-                      </div>
-                    );
-                  })}
-                </div>
+                {filteredNames.length === 0 ? (
+                  <div style={{ textAlign: 'center', padding: '20px 12px', borderRadius: 14, background: '#F8FAFC', border: '1px dashed #CBD5E1', fontSize: 13.5, color: '#64748B' }}>
+                    {nameGender === 'fav'
+                      ? 'এখনো কোনো নাম পছন্দের তালিকায় যোগ করা হয়নি — যেকোনো নামের পাশে ❤️ চাপুন।'
+                      : 'কোনো নাম পাওয়া যায়নি। অন্য অক্ষর বা শব্দ দিয়ে চেষ্টা করুন।'}
+                  </div>
+                ) : (
+                  <>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))', gap: 10 }}>
+                      {filteredNames.slice(0, visibleNameCount).map((item) => {
+                        const isFav = favoriteNames.includes(item.name);
+                        return (
+                          <div key={item.name} style={{ padding: '12px 14px', borderRadius: 14, background: item.gender === 'girl' ? '#FFF5F8' : '#EFF6FF', border: `1px solid ${item.gender === 'girl' ? '#FCE7F3' : '#DBEAFE'}`, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
+                            <div>
+                              <div style={{ fontSize: 15.5, fontWeight: 800, color: '#0F2942' }}>{item.name}</div>
+                              <div style={{ fontSize: 12.5, color: '#475569', marginTop: 2 }}>{item.meaning}</div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => handleToggleFavoriteName(item.name)}
+                              aria-label="পছন্দের তালিকায় রাখুন"
+                              style={{ border: 'none', background: '#FFFFFF', width: 30, height: 30, borderRadius: 9, cursor: 'pointer', display: 'grid', placeItems: 'center', flexShrink: 0, color: isFav ? '#B8256E' : '#94A3B8' }}
+                            >
+                              <Heart size={15} fill={isFav ? '#B8256E' : 'none'} />
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    {filteredNames.length > visibleNameCount && (
+                      <button
+                        type="button"
+                        onClick={() => setVisibleNameCount((c) => c + 40)}
+                        style={{
+                          marginTop: 14,
+                          width: '100%',
+                          padding: '11px 16px',
+                          borderRadius: 12,
+                          border: '1px solid #F5C2D7',
+                          background: '#FFF5F8',
+                          color: '#9D174D',
+                          fontSize: 13.5,
+                          fontWeight: 800,
+                          cursor: 'pointer',
+                          fontFamily: 'inherit',
+                        }}
+                      >
+                        আরও নাম দেখুন (বাকি {toBn(filteredNames.length - visibleNameCount)}টি) ▼
+                      </button>
+                    )}
+                  </>
+                )}
               </div>
             </>
           )}
