@@ -101,6 +101,72 @@ const toEnglishDigits = (str) => {
   );
 };
 
+const toBanglaDigits = (val) => {
+  const bn = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+  return String(val ?? '').replace(/\d/g, (d) => bn[Number(d)]);
+};
+
+const SHORT_MONTHS_BN = [
+  'জানু', 'ফেব্রু', 'মার্চ', 'এপ্রিল', 'মে', 'জুন',
+  'জুলাই', 'আগস্ট', 'সেপ্টে', 'অক্টো', 'নভে', 'ডিসে',
+];
+
+const SHORT_WEEKDAYS_BN = ['রবি', 'সোম', 'মঙ্গল', 'বুধ', 'বৃহঃ', 'শুক্র', 'শনি'];
+
+// ==================================================
+// ✅ 7-Day Quick Date Picker (Doctor-Aware Active Days)
+// ==================================================
+function QuickSevenDayPicker({ selectedDate, onDateChange, allowedDays }) {
+  const daysList = useMemo(() => {
+    const out = [];
+    for (let i = 0; i <= MAX_DAYS_AHEAD; i++) {
+      const dateStr = getBDOffsetDateString(i);
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      const wdIdx = dt.getDay();
+      const fullDayName = BANGLA_DAYS[wdIdx];
+      const isAllowed = !allowedDays || allowedDays.length === 0 || allowedDays.includes(fullDayName);
+      out.push({
+        dateStr,
+        tag: i === 0 ? 'আজ' : i === 1 ? 'কাল' : SHORT_MONTHS_BN[m - 1],
+        dayNumBn: toBanglaDigits(String(d).padStart(2, '0')),
+        shortWd: SHORT_WEEKDAYS_BN[wdIdx],
+        fullDayName,
+        isAllowed,
+      });
+    }
+    return out;
+  }, [allowedDays]);
+
+  return (
+    <div className="quick-days-grid" role="radiogroup" aria-label="আগামী ৭ দিনের তারিখ নির্বাচন">
+      {daysList.map((item) => {
+        const isSelected = selectedDate === item.dateStr;
+        return (
+          <button
+            key={item.dateStr}
+            type="button"
+            disabled={!item.isAllowed}
+            onClick={() => item.isAllowed && onDateChange(item.dateStr)}
+            className={`quick-day-card ${isSelected ? 'is-selected' : ''} ${
+              !item.isAllowed ? 'is-disabled' : 'is-available'
+            }`}
+            title={
+              item.isAllowed
+                ? `${item.dateStr} (${item.fullDayName}) — চেম্বার আছে`
+                : `${item.fullDayName} — চেম্বার বন্ধ`
+            }
+          >
+            <span className="qdc-tag">{item.tag}</span>
+            <span className="qdc-num">{item.dayNumBn}</span>
+            <span className="qdc-wd">{item.isAllowed ? item.shortWd : 'বন্ধ'}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 // ==================================================
 // ✅ Custom Calendar with allowed days support
 // ==================================================
@@ -576,6 +642,7 @@ export default function BookingSystem({
   const [selectedDayName, setSelectedDayName] = useState('');
   const [availableDoctors, setAvailableDoctors] = useState([]);
   const [selectedDoctor, setSelectedDoctor] = useState(null);
+  const [doctorSearch, setDoctorSearch] = useState('');
   const [loading, setLoading] = useState(false);
   const [successMsg, setSuccessMsg] = useState('');
 
@@ -917,7 +984,6 @@ export default function BookingSystem({
 
       console.log('✅ Final Filtered Doctors:', filteredDocs.length);
       setAvailableDoctors(filteredDocs);
-      setSelectedDoctor(null);
     };
 
     loadDoctors();
@@ -1001,15 +1067,47 @@ export default function BookingSystem({
     setSuccessMsg('');
   };
 
+  // ✅ Helper: get Bangla chamber weekdays for any doctor from panels
+  const getDoctorChamberDays = (docId) => {
+    if (!docId || !Array.isArray(panels)) return [];
+    const days = [];
+    panels.forEach((p) => {
+      if ((p.activeDoctorIds || []).includes(docId)) {
+        const matchedDay = BANGLA_DAYS.find(
+          (bd) =>
+            (p.name || '').trim().toLowerCase() === bd.toLowerCase() ||
+            (p.id || '').trim().toLowerCase() === bd.toLowerCase()
+        );
+        if (matchedDay && !days.includes(matchedDay)) {
+          days.push(matchedDay);
+        }
+      }
+    });
+    return days;
+  };
+
   // ==================================================
-  // ✅ Handle doctor selection (block if OFF)
+  // ✅ Handle doctor selection (auto-select nearest active chamber date!)
   // ==================================================
   const handleDoctorSelect = (doc) => {
-    if (offDoctorIds.has(doc.id)) {
-      console.log('⚠️ [BookingSystem] Cannot select OFF doctor:', doc.name);
-      return;
-    }
     setSelectedDoctor(doc);
+
+    // Auto-select nearest active chamber day if current selectedDate isn't one of this doctor's days
+    const docDays = getDoctorChamberDays(doc.id);
+    if (docDays.length > 0 && !doc.isOneTime) {
+      const curDateObj = new Date(selectedDate + 'T00:00:00');
+      const curDayName = BANGLA_DAYS[curDateObj.getDay()];
+      if (!docDays.includes(curDayName)) {
+        for (let i = 0; i <= MAX_DAYS_AHEAD; i++) {
+          const candidateStr = getBDOffsetDateString(i);
+          const dObj = new Date(candidateStr + 'T00:00:00');
+          if (docDays.includes(BANGLA_DAYS[dObj.getDay()])) {
+            setSelectedDate(candidateStr);
+            break;
+          }
+        }
+      }
+    }
 
     // ✅ GA4 Step 2: Track doctor selection
     trackEvent('step_2_doctor_selected', {
@@ -1029,11 +1127,8 @@ export default function BookingSystem({
     setSuccessMsg('');
 
     try {
-      // Validate
+      // Validate (supports both Bangla & English patient names)
       if (!formData.nameEn.trim()) throw new Error('রোগীর নাম লিখুন');
-      if (!/^[A-Za-z\s.\-']+$/.test(formData.nameEn.trim())) {
-        throw new Error('রোগীর নাম শুধু ইংরেজি অক্ষরে লিখুন');
-      }
       if (!formData.age.trim()) throw new Error('বয়স লিখুন');
       if (!formData.mobile.trim()) throw new Error('মোবাইল নম্বর লিখুন');
       if (formData.mobile.length !== 13 || !formData.mobile.startsWith('880')) {
@@ -1270,24 +1365,84 @@ export default function BookingSystem({
   };
 
   // ==================================================
-  // ✅ Filtered doctors for dropdown
+  // ✅ All Hospital Doctors (Doctor-First Flow) + Effective Chamber Days
   // ==================================================
-  const filteredDoctors = selectedDoctor
-    ? availableDoctors.filter((doc) => doc.id === selectedDoctor.id)
-    : availableDoctors.filter(
-        (doc) => !formData.departmentId || doc.deptId === formData.departmentId
-      );
+  const allHospitalDoctors = useMemo(() => {
+    const list = [];
+    (departments || []).forEach((dept) => {
+      (dept.doctors || []).forEach((doc) => {
+        const chamberDays = [];
+        (panels || []).forEach((p) => {
+          if ((p.activeDoctorIds || []).includes(doc.id)) {
+            const matchedDay = BANGLA_DAYS.find(
+              (bd) =>
+                (p.name || '').trim().toLowerCase() === bd.toLowerCase() ||
+                (p.id || '').trim().toLowerCase() === bd.toLowerCase()
+            );
+            if (matchedDay && !chamberDays.includes(matchedDay)) {
+              chamberDays.push(matchedDay);
+            }
+          }
+        });
+        list.push({
+          ...doc,
+          deptName: dept.name,
+          deptId: dept.id,
+          chamberDays,
+        });
+      });
+    });
+    // Include any one-time doctors for the currently selected date
+    (availableDoctors || []).forEach((doc) => {
+      if (doc.isOneTime && !list.some((d) => d.id === doc.id)) {
+        list.push({ ...doc, chamberDays: [selectedDayName] });
+      }
+    });
+    return list;
+  }, [departments, panels, availableDoctors, selectedDayName]);
 
-  const allowedDaysText = doctorAllowedDays.join(', ');
+  const effectiveAllowedDays = useMemo(() => {
+    if (isDirectBooking && doctorAllowedDays.length > 0) return doctorAllowedDays;
+    if (!selectedDoctor) return [];
+    if (selectedDoctor.isOneTime) return [selectedDayName];
+    const fromPanels = [];
+    (panels || []).forEach((p) => {
+      if ((p.activeDoctorIds || []).includes(selectedDoctor.id)) {
+        const matchedDay = BANGLA_DAYS.find(
+          (bd) =>
+            (p.name || '').trim().toLowerCase() === bd.toLowerCase() ||
+            (p.id || '').trim().toLowerCase() === bd.toLowerCase()
+        );
+        if (matchedDay && !fromPanels.includes(matchedDay)) {
+          fromPanels.push(matchedDay);
+        }
+      }
+    });
+    return fromPanels;
+  }, [isDirectBooking, doctorAllowedDays, selectedDoctor, panels, selectedDayName]);
 
-  // ✅ 3-Step Live Visual Progress Indicator State
-  const step1Done = Boolean(selectedDate);
-  const step2Done = Boolean(
+  const filteredDoctors = useMemo(() => {
+    const q = doctorSearch.trim().toLowerCase();
+    return allHospitalDoctors.filter((doc) => {
+      if (formData.departmentId && doc.deptId !== formData.departmentId) return false;
+      if (q) {
+        const hay = `${doc.name || ''} ${doc.deptName || ''} ${doc.specialty || ''} ${doc.quals || ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [allHospitalDoctors, formData.departmentId, doctorSearch]);
+
+  const allowedDaysText = effectiveAllowedDays.join(', ');
+
+  // ✅ 3-Step Live Visual Progress Indicator State (Doctor -> Date -> Patient Info)
+  const step1Done = Boolean(selectedDoctor);
+  const step2Done = Boolean(selectedDate && (!selectedDoctor || effectiveAllowedDays.length === 0 || effectiveAllowedDays.includes(selectedDayName)));
+  const step3Done = Boolean(
     formData.nameEn?.trim() &&
     formData.age?.trim() &&
     String(formData.mobile || '').replace(/\D/g, '').length >= 10
   );
-  const step3Done = Boolean((isDirectBooking && selectedDoctor) || formData.doctorId);
   const currentStep = !step1Done ? 1 : !step2Done ? 2 : !step3Done ? 3 : 4;
 
   const scrollToStep = (id) => {
@@ -1300,7 +1455,104 @@ export default function BookingSystem({
   // ==================================================
   return (
     <div className="booking-wrapper">
-      <style>{BookingCSS}</style>
+      <style>{BookingCSS + `
+        .quick-days-grid {
+          display: grid;
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+          gap: 8px;
+          margin-top: 6px;
+        }
+        @media (min-width: 540px) {
+          .quick-days-grid {
+            grid-template-columns: repeat(8, minmax(0, 1fr));
+          }
+        }
+        .quick-day-card {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          gap: 2px;
+          padding: 9px 4px;
+          border-radius: 13px;
+          border: 1.5px solid #E2E8F0;
+          background: #FFFFFF;
+          color: #0F2942;
+          cursor: pointer;
+          font-family: inherit;
+          transition: all 0.16s ease;
+        }
+        .quick-day-card.is-available:hover {
+          border-color: #0D7C73;
+          background: #F0FDFA;
+          transform: translateY(-1px);
+        }
+        .quick-day-card.is-selected {
+          background: linear-gradient(135deg, #0D7C73 0%, #0D9488 100%);
+          border-color: #0D7C73;
+          color: #FFFFFF;
+          box-shadow: 0 8px 18px -8px rgba(13, 124, 115, 0.65);
+        }
+        .quick-day-card.is-disabled {
+          background: #F8FAFC;
+          border-color: #EEF2F6;
+          color: #94A3B8;
+          opacity: 0.52;
+          cursor: not-allowed;
+        }
+        .qdc-tag { font-size: 10.5px; font-weight: 700; opacity: 0.85; line-height: 1.1; }
+        .qdc-num { font-size: 17px; font-weight: 800; line-height: 1.2; }
+        .qdc-wd { font-size: 11px; font-weight: 700; opacity: 0.9; line-height: 1.1; }
+        .bk-row-2 {
+          display: grid;
+          grid-template-columns: 1fr 1.45fr;
+          gap: 12px;
+        }
+        @media (max-width: 540px) {
+          .bk-row-2 { grid-template-columns: 1fr; }
+        }
+        .gender-pills-row {
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 8px;
+        }
+        .gender-pill-btn {
+          padding: 10px 8px;
+          border-radius: 11px;
+          border: 1.5px solid #CBD5E1;
+          background: #FFFFFF;
+          color: #475569;
+          font-family: inherit;
+          font-size: 14px;
+          font-weight: 700;
+          cursor: pointer;
+          transition: all 0.16s ease;
+        }
+        .gender-pill-btn.active {
+          background: #ECFDF8;
+          border-color: #0D7C73;
+          color: #0D7C73;
+        }
+        .loc-inline-btn {
+          display: inline-flex;
+          align-items: center;
+          gap: 5px;
+          padding: 4px 11px;
+          border-radius: 999px;
+          border: 1px solid #99F6E4;
+          background: #ECFDF8;
+          color: #0D7C73;
+          font-family: inherit;
+          font-size: 12px;
+          font-weight: 700;
+          cursor: pointer;
+          transition: all 0.16s ease;
+        }
+        .loc-inline-btn:hover {
+          background: #0D7C73;
+          color: #FFFFFF;
+        }
+      `}</style>
       <div className="booking-card">
         {/* ✅ Back button (mobile) */}
         {onBack && (
@@ -1348,15 +1600,15 @@ export default function BookingSystem({
             }}
           >
             {[
-              { num: 1, bn: '১', label: 'তারিখ নির্বাচন', done: step1Done, targetId: 'bk-step-date' },
-              { num: 2, bn: '২', label: 'রোগীর তথ্য', done: step2Done, targetId: 'bk-step-patient' },
               {
-                num: 3,
-                bn: '৩',
-                label: isDirectBooking ? 'সময় ও কনফার্ম' : 'ডাক্তার নির্বাচন',
-                done: step3Done,
+                num: 1,
+                bn: '১',
+                label: 'ডাক্তার নির্বাচন',
+                done: step1Done,
                 targetId: isDirectBooking ? 'bk-step-date' : 'bk-step-doctor',
               },
+              { num: 2, bn: '২', label: 'তারিখ (৭ দিন)', done: step2Done, targetId: 'bk-step-date' },
+              { num: 3, bn: '৩', label: 'রোগীর তথ্য', done: step3Done, targetId: 'bk-step-patient' },
             ].map((st) => {
               const isActive = currentStep === st.num;
               return (
@@ -1497,119 +1749,6 @@ export default function BookingSystem({
             </div>
           )}
 
-          {/* ✅ 4-State Trustworthy Soft-Prompt Location Card */}
-          {locationStatus === 'prompt' && (
-            <div className="loc-soft-card" role="region" aria-label="লোকেশন অনুমতি">
-              <div className="loc-soft-icon" aria-hidden="true">
-                <MapPin size={20} />
-              </div>
-              <div className="loc-soft-content">
-                <h3 className="loc-soft-title">
-                  দ্রুত ও সঠিক বুকিংয়ের জন্য আপনার এলাকা যুক্ত করুন
-                </h3>
-                <p className="loc-soft-sub">
-                  আপনার এলাকার নাম অটো-ফিল করতে ও সঠিক সেবা নিশ্চিত করতে লোকেশন সাহায্য করে। আপনার তথ্য সম্পূর্ণ নিরাপদ।
-                </p>
-                <div className="loc-soft-actions">
-                  <button
-                    type="button"
-                    className="loc-btn-primary"
-                    onClick={handleRequestLocation}
-                  >
-                    <MapPin size={15} /> লোকেশন যুক্ত করুন
-                  </button>
-                  <button
-                    type="button"
-                    className="loc-btn-secondary"
-                    onClick={handleSkipLocation}
-                  >
-                    এখন নয়, নিজে লিখব
-                  </button>
-                </div>
-                <div className="loc-privacy-note">
-                  <Lock size={12} style={{ flexShrink: 0 }} aria-hidden="true" />
-                  <span>আপনার লোকেশন শুধুমাত্র বুকিংয়ের সময় একবারের জন্য ব্যবহৃত হবে।</span>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {locationStatus === 'loading' && (
-            <div className="loc-loading-card" role="status" aria-live="polite">
-              <Loader2 size={20} className="spin" color="#0D7C73" style={{ flexShrink: 0 }} />
-              <span>
-                আপনার এলাকা শনাক্ত করা হচ্ছে... অনুগ্রহ করে ব্রাউজারের উপরে &apos;Allow&apos; বাটনে ক্লিক করুন।
-              </span>
-            </div>
-          )}
-
-          {locationStatus === 'captured' && (
-            <div className="loc-success-banner" role="status">
-              <div className="loc-success-left" style={{ alignItems: 'flex-start' }}>
-                <CheckCircle2 size={18} color="#059669" style={{ flexShrink: 0, marginTop: 2 }} />
-                <div>
-                  <div>
-                    <strong>লোকেশন যুক্ত হয়েছে:</strong>{' '}
-                    {formatAreaThanaDistrict({
-                      area: formData.area || bookingLocation?.geo?.area || '',
-                      thana: formData.thana || bookingLocation?.geo?.thana || '',
-                      district: formData.district || bookingLocation?.geo?.district || '',
-                    }) ||
-                      (bookingLocation?.summary && bookingLocation.summary !== 'Unknown Location'
-                        ? bookingLocation.summary
-                        : 'বর্তমান অবস্থান')}
-                    {bookingLocation?.distance?.distanceText &&
-                      bookingLocation.distance.distanceText !== '—' && (
-                        <span style={{ color: '#047857', fontWeight: 600 }}>
-                          {' '}· দূরত্ব {bookingLocation.distance.distanceText}
-                        </span>
-                      )}
-                  </div>
-                  {(formData.area || formData.thana || formData.district) && (
-                    <div className="loc-detected-chips">
-                      {formData.area && (
-                        <span className="loc-detected-chip">এলাকা: {formData.area}</span>
-                      )}
-                      {formData.thana && (
-                        <span className="loc-detected-chip">থানা: {formData.thana}</span>
-                      )}
-                      {formData.district && (
-                        <span className="loc-detected-chip">জেলা: {formData.district}</span>
-                      )}
-                    </div>
-                  )}
-                </div>
-              </div>
-              <div className="loc-success-actions">
-                <button
-                  type="button"
-                  className="loc-edit-link"
-                  onClick={handleEditAddressManual}
-                >
-                  পরিবর্তন করুন
-                </button>
-              </div>
-            </div>
-          )}
-
-          {locationStatus === 'skipped' && (
-            <div className="loc-skipped-banner" role="status">
-              <div className="loc-skipped-left">
-                <Info size={16} color="#64748B" style={{ flexShrink: 0, marginTop: 2 }} />
-                <span>
-                  কোনো সমস্যা নেই! আপনি লোকেশন ছাড়াই বুকিং করতে পারবেন—শুধু নিচে আপনার এলাকার নামটি লিখে দিন।
-                </span>
-              </div>
-              <button
-                type="button"
-                className="loc-retry-link"
-                onClick={handleRequestLocation}
-              >
-                আবার চেষ্টা করুন
-              </button>
-            </div>
-          )}
-
           {/* ✅ Doctor profile card (direct booking) */}
           {isDirectBooking && selectedDoctor && (
             <div className="doctor-profile-card">
@@ -1653,46 +1792,193 @@ export default function BookingSystem({
             </div>
           )}
 
-          {/* ✅ Doctor allowed days hint (direct booking) */}
-          {isDirectBooking && doctorAllowedDays.length > 0 && (
-            <div className="allowed-days-hint">
-              <CalendarDays size={16} />
-              <span>
-                <strong>ডাক্তার চেম্বারে থাকেন:</strong> {allowedDaysText}
-                <br />
-                <span style={{ fontSize: '11.5px', opacity: 0.8 }}>
-                  শুধু এই দিনগুলোতে তারিখ নির্বাচন করা যাবে
-                </span>
-              </span>
+          {/* ==================== STEP 1: DOCTOR SELECTION (FIRST!) ==================== */}
+          {!isDirectBooking && (
+            <div className="form-section" id="bk-step-doctor">
+              <div className="section-title">
+                <Stethoscope size={18} /> ধাপ ১: বিভাগ ও ডাক্তার নির্বাচন{' '}
+                <span className="required-asterisk">*</span>
+              </div>
+
+              <div className="bk-row-2" style={{ marginBottom: 12 }}>
+                <div className="form-group" style={{ marginBottom: 0 }}>
+                  <label>বিভাগ</label>
+                  <select
+                    className="select"
+                    name="departmentId"
+                    value={formData.departmentId}
+                    onChange={handleChange}
+                  >
+                    <option value="">সব বিভাগ</option>
+                    {departments.map((dept) => (
+                      <option key={dept.id} value={dept.id}>
+                        {dept.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="form-group" style={{ marginBottom: 0 }}>
+                  <label>ডাক্তার খুঁজুন</label>
+                  <input
+                    type="text"
+                    className="input"
+                    value={doctorSearch}
+                    onChange={(e) => setDoctorSearch(e.target.value)}
+                    placeholder="ডাক্তারের নাম বা বিশেষজ্ঞতা লিখুন..."
+                  />
+                </div>
+              </div>
+
+              <div className="form-group" style={{ marginBottom: 0 }}>
+                <label>
+                  পছন্দের ডাক্তার বেছে নিন <span className="required-asterisk">*</span>
+                </label>
+                <div className="doctor-options">
+                  {filteredDoctors.length === 0 ? (
+                    <div
+                      style={{
+                        padding: '15px',
+                        textAlign: 'center',
+                        color: '#64748b',
+                        fontSize: '14px',
+                      }}
+                    >
+                      <p>⚠️ এই বিভাগে বা নামে কোনো ডাক্তার পাওয়া যায়নি।</p>
+                    </div>
+                  ) : (
+                    filteredDoctors.map((doc) => {
+                      const isSelected = selectedDoctor?.id === doc.id;
+                      const isOffToday = isSelected && offDoctorIds.has(doc.id);
+                      const daysLabel =
+                        doc.chamberDays && doc.chamberDays.length > 0
+                          ? doc.chamberDays.join(', ')
+                          : '';
+                      return (
+                        <div
+                          key={doc.id}
+                          className={`doctor-option ${isSelected ? 'selected' : ''} ${
+                            isOffToday ? 'is-off' : ''
+                          }`}
+                          onClick={() => handleDoctorSelect(doc)}
+                        >
+                          <div>
+                            <div className="doctor-name">
+                              {doc.name}
+                              {doc.isOneTime && (
+                                <span
+                                  style={{
+                                    marginLeft: 8,
+                                    fontSize: 10,
+                                    padding: '2px 8px',
+                                    background: '#dbeafe',
+                                    color: '#1e40af',
+                                    borderRadius: 10,
+                                    fontWeight: 600,
+                                  }}
+                                >
+                                  এই দিনে
+                                </span>
+                              )}
+                              {isOffToday && (
+                                <span
+                                  style={{
+                                    marginLeft: 8,
+                                    fontSize: 11,
+                                    padding: '2px 8px',
+                                    background: '#dc2626',
+                                    color: '#fff',
+                                    borderRadius: 10,
+                                  }}
+                                >
+                                  এই দিন চেম্বার অফ
+                                </span>
+                              )}
+                            </div>
+                            <div className="doctor-details">
+                              {doc.deptName} · {doc.specialty || doc.quals}
+                            </div>
+                            <div className="slot-display" style={{ flexWrap: 'wrap', gap: 6 }}>
+                              {daysLabel && (
+                                <span
+                                  className="slot-badge"
+                                  style={{ background: '#eff6ff', color: '#1e40af', borderColor: '#bfdbfe' }}
+                                >
+                                  📅 {daysLabel}
+                                </span>
+                              )}
+                              {doc.timeSlots && doc.timeSlots.length > 0 && (
+                                <span className="slot-badge">
+                                  ⏱ {formatDayTimeTextBn(doc.timeSlots, selectedDayName) || formatSlotLabelBn(doc.timeSlots[0])}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                          {isSelected && !isOffToday && (
+                            <CheckCircle2 size={18} color="#0d9488" style={{ flexShrink: 0 }} />
+                          )}
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+
+                {selectedDoctor && (
+                  <button
+                    type="button"
+                    className="clear-doctor-btn"
+                    onClick={() => setSelectedDoctor(null)}
+                  >
+                    অন্য ডাক্তার বাছাই করুন
+                  </button>
+                )}
+              </div>
             </div>
           )}
 
-          {/* ==================== DATE SELECTION ==================== */}
+          {/* ==================== STEP 2: 7-DAY ACTIVE DATE SELECTION ==================== */}
           <div className="form-section" id="bk-step-date">
             <div className="section-title">
-              <CalendarDays size={18} /> বুকিং তারিখ নির্বাচন
+              <CalendarDays size={18} /> ধাপ ২: চেম্বারের তারিখ নির্বাচন (আগামী ৭ দিন){' '}
+              <span className="required-asterisk">*</span>
             </div>
-            <div className="form-group">
-              <CustomCalendar
+
+            {selectedDoctor && effectiveAllowedDays.length > 0 && (
+              <div className="allowed-days-hint" style={{ marginBottom: 12 }}>
+                <CalendarDays size={16} />
+                <span>
+                  <strong>{selectedDoctor.name} চেম্বারে বসেন:</strong> {allowedDaysText}
+                  <br />
+                  <span style={{ fontSize: '12px', opacity: 0.85 }}>
+                    শুধুমাত্র অ্যাক্টিভ তারিখগুলোতে ক্লিক করে সিরিয়াল নেওয়া যাবে
+                  </span>
+                </span>
+              </div>
+            )}
+
+            <div className="form-group" style={{ marginBottom: 0 }}>
+              <QuickSevenDayPicker
                 selectedDate={selectedDate}
                 onDateChange={setSelectedDate}
-                allowedDays={isDirectBooking ? doctorAllowedDays : null}
+                allowedDays={effectiveAllowedDays}
               />
               {selectedDayName && (
-                <span className="day-badge">সপ্তাহের দিন: {selectedDayName}</span>
+                <span className="day-badge" style={{ marginTop: 10 }}>
+                  নির্বাচিত তারিখ: {toBanglaDigits(selectedDate)} ({selectedDayName})
+                </span>
               )}
             </div>
           </div>
 
-          {/* ==================== PATIENT INFO ==================== */}
+          {/* ==================== STEP 3: PATIENT INFO ==================== */}
           <div className="form-section" id="bk-step-patient">
             <div className="section-title">
-              <User size={18} /> রোগীর তথ্য <span className="required-asterisk">*</span>
+              <User size={18} /> ধাপ ৩: রোগীর তথ্য <span className="required-asterisk">*</span>
             </div>
 
             <div className="form-group">
               <label>
-                রোগীর নাম <span className="required-asterisk">*</span>
+                রোগীর নাম (বাংলা বা ইংরেজি) <span className="required-asterisk">*</span>
               </label>
               <input
                 type="text"
@@ -1700,61 +1986,78 @@ export default function BookingSystem({
                 name="nameEn"
                 value={formData.nameEn}
                 onChange={handleChange}
-                onKeyDown={handleNameKeyDown}
-                onPaste={handleNamePaste}
                 required
-                placeholder="যেমন: Abdullah Mamun"
+                placeholder="যেমন: আব্দুল্লাহ মামুন বা Abdullah Mamun"
                 autoComplete="off"
               />
-              <p style={{ fontSize: '11.5px', color: '#94a3b8', margin: '4px 0 0 0' }}>
-                শুধু ইংরেজি অক্ষরে নাম লিখুন
-              </p>
             </div>
 
-            <div className="form-group">
-              <label>
-                বয়স (বাংলা বা ইংরেজি সংখ্যায়) <span className="required-asterisk">*</span>
-              </label>
-              <input
-                type="text"
-                className="input"
-                name="age"
-                value={formData.age}
-                onChange={handleChange}
-                required
-                placeholder="যেমনঃ ২৫ বা 25"
-              />
-            </div>
+            <div className="bk-row-2">
+              <div className="form-group">
+                <label>
+                  বয়স <span className="required-asterisk">*</span>
+                </label>
+                <input
+                  type="text"
+                  className="input"
+                  name="age"
+                  value={formData.age}
+                  onChange={handleChange}
+                  required
+                  placeholder="যেমন: ২৫ বা 25"
+                />
+              </div>
 
-            <BangladeshMobileInput
-              value={formData.mobile}
-              onChange={(val) => setFormData((prev) => ({ ...prev, mobile: val }))}
-              label="মোবাইল নম্বর"
-              required={true}
-              placeholder="মোবাইল নম্বর লিখুন"
-              name="mobile"
-            />
+              <div className="form-group">
+                <BangladeshMobileInput
+                  value={formData.mobile}
+                  onChange={(val) => setFormData((prev) => ({ ...prev, mobile: val }))}
+                  label="মোবাইল নম্বর"
+                  required={true}
+                  placeholder="০১XXXXXXXXX"
+                  name="mobile"
+                />
+              </div>
+            </div>
 
             <div className="form-group">
               <label>
                 লিঙ্গ <span className="required-asterisk">*</span>
               </label>
-              <select
-                className="select"
-                name="gender"
-                value={formData.gender}
-                onChange={handleChange}
-                required
-              >
-                <option value="পুরুষ">পুরুষ</option>
-                <option value="মহিলা">মহিলা</option>
-                <option value="অন্যান্য">অন্যান্য</option>
-              </select>
+              <div className="gender-pills-row">
+                {['পুরুষ', 'মহিলা', 'অন্যান্য'].map((g) => (
+                  <button
+                    key={g}
+                    type="button"
+                    className={`gender-pill-btn ${formData.gender === g ? 'active' : ''}`}
+                    onClick={() => setFormData((prev) => ({ ...prev, gender: g }))}
+                  >
+                    {g}
+                  </button>
+                ))}
+              </div>
             </div>
+
+            {/* Inline Location Auto-fill + Address */}
+            {locationStatus === 'loading' && (
+              <div className="loc-loading-card" role="status" aria-live="polite" style={{ marginBottom: 12 }}>
+                <Loader2 size={18} className="spin" color="#0D7C73" style={{ flexShrink: 0 }} />
+                <span>আপনার এলাকা ও আসল থানা শনাক্ত করা হচ্ছে...</span>
+              </div>
+            )}
 
             {locationStatus === 'captured' ? (
               <div className="form-group">
-                <label>বর্তমান ঠিকানা — এলাকা, থানা ও জেলা (ঐচ্ছিক)</label>
+                <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                  <span>বর্তমান ঠিকানা — এলাকা, থানা ও জেলা (ঐচ্ছিক)</span>
+                  <button
+                    type="button"
+                    className="loc-inline-btn"
+                    onClick={handleEditAddressManual}
+                  >
+                    পরিবর্তন করুন
+                  </button>
+                </label>
                 <div className="loc-fields-grid">
                   <div>
                     <label style={{ fontSize: '12px', color: '#64748b', marginBottom: 4 }}>
@@ -1780,7 +2083,7 @@ export default function BookingSystem({
                       name="thana"
                       value={formData.thana}
                       onChange={handleChange}
-                      placeholder="যেমন: বাকলিয়া থানা, পটিয়া"
+                      placeholder="যেমন: বাকলিয়া থানা, চকবাজার থানা"
                     />
                   </div>
                   <div>
@@ -1793,33 +2096,38 @@ export default function BookingSystem({
                       name="district"
                       value={formData.district}
                       onChange={handleChange}
-                      placeholder="যেমন: চট্টগ্রাম"
+                      placeholder="যেমন: চট্টগ্রাম জেলা"
                     />
                   </div>
                 </div>
               </div>
             ) : (
               <div className="form-group">
-                <label>বর্তমান ঠিকানা (ঐচ্ছিক)</label>
+                <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                  <span>বর্তমান ঠিকানা (ঐচ্ছিক)</span>
+                  <button
+                    type="button"
+                    className="loc-inline-btn"
+                    onClick={handleRequestLocation}
+                  >
+                    <MapPin size={13} /> আমার এলাকা অটো-ফিল
+                  </button>
+                </label>
                 <textarea
                   ref={addressInputRef}
                   className="textarea"
                   name="address"
                   value={formData.address}
                   onChange={handleChange}
-                  placeholder="আপনার বর্তমান ঠিকানা লিখুন (যদি ইচ্ছা)"
+                  placeholder="আপনার বর্তমান ঠিকানা লিখুন বা উপরের অটো-ফিল বাটনে ক্লিক করুন"
+                  style={{ minHeight: 68 }}
                 />
               </div>
             )}
-          </div>
 
-          {/* ==================== REFERRAL ==================== */}
-          <div className="form-section">
-            <div className="section-title">
-              <MapPin size={18} /> রেফারেল তথ্য (ঐচ্ছিক)
-            </div>
-            <div className="form-group">
-              <label>রোগী কীভাবে/কার মাধ্যমে এসেছেন?</label>
+            {/* ==================== REFERRAL INFO ==================== */}
+            <div className="form-group" style={{ marginBottom: 0 }}>
+              <label>রেফারেল তথ্য — কীভাবে আমাদের সম্পর্কে জেনেছেন? (ঐচ্ছিক)</label>
               <select
                 className="select"
                 name="referralSource"
@@ -1839,7 +2147,7 @@ export default function BookingSystem({
             </div>
 
             {formData.referralSource === 'Refer Doctor' && (
-              <div className="conditional-field">
+              <div className="conditional-field" style={{ marginTop: 10 }}>
                 <div className="form-group" style={{ marginBottom: 0 }}>
                   <label>রেফারিং ডাক্তারের নাম লিখুন</label>
                   <input
@@ -1855,7 +2163,7 @@ export default function BookingSystem({
             )}
 
             {formData.referralSource === 'অন্যান্য' && (
-              <div className="conditional-field">
+              <div className="conditional-field" style={{ marginTop: 10 }}>
                 <div className="form-group" style={{ marginBottom: 0 }}>
                   <label>অন্যান্য উৎস সম্পর্কে লিখুন</label>
                   <input
@@ -1871,210 +2179,59 @@ export default function BookingSystem({
             )}
           </div>
 
-          {/* ==================== DOCTOR SELECTION ==================== */}
-          {!isDirectBooking && (
-            <div className="form-section" id="bk-step-doctor">
-              <div className="section-title">
-                <Stethoscope size={18} /> অ্যাপয়েন্টমেন্ট ডাক্তার নির্বাচন{' '}
-                <span className="required-asterisk">*</span>
+          {/* ==================== COMPACT SUMMARY (Only when Doctor or Name entered) ==================== */}
+          {(selectedDoctor || formData.nameEn.trim()) && (
+            <div className="summary-box">
+              <div
+                className="section-title"
+                style={{
+                  borderBottom: 'none',
+                  marginBottom: '8px',
+                  paddingBottom: '0',
+                }}
+              >
+                বুকিং সামারি
               </div>
-
-              <div className="form-group">
-                <label>বিভাগ নির্বাচন করুন</label>
-                <select
-                  className="select"
-                  name="departmentId"
-                  value={formData.departmentId}
-                  onChange={handleChange}
-                >
-                  <option value="">সব বিভাগ</option>
-                  {departments.map((dept) => (
-                    <option key={dept.id} value={dept.id}>
-                      {dept.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="form-group">
-                <label>
-                  ডাক্তার নির্বাচন করুন ({selectedDayName}){' '}
-                  <span className="required-asterisk">*</span>
-                </label>
-                <div className="doctor-options">
-                  {filteredDoctors.length === 0 ? (
-                    <div
-                      style={{
-                        padding: '15px',
-                        textAlign: 'center',
-                        color: '#64748b',
-                        fontSize: '14px',
-                      }}
-                    >
-                      {availableDoctors.length === 0 ? (
-                        <div>
-                          <p>⚠️ এই দিনে ({selectedDayName}) কোনো ডাক্তারের সিরিয়াল নেই।</p>
-                          
-                          {/* 🔍 DEBUGGING MESSAGES */}
-                          {panels?.length === 0 && (
-                            <p style={{ fontSize: '12px', marginTop: '5px', color: '#dc2626' }}>
-                              (কারণ: প্যানেল ডেটা লোড হয়নি)
-                            </p>
-                          )}
-                          {panels?.length > 0 && !panels.find(p => 
-                            (p.name || '').toLowerCase().trim() === selectedDayName.toLowerCase().trim() ||
-                            (p.id || '').toLowerCase().trim() === selectedDayName.toLowerCase().trim()
-                          ) && (
-                            <p style={{ fontSize: '12px', marginTop: '5px', color: '#dc2626' }}>
-                              (কারণ: "{selectedDayName}" নামে কোনো প্যানেল তৈরি করা হয়নি)
-                            </p>
-                          )}
-                          {panels?.length > 0 && panels.find(p => 
-                            (p.name || '').toLowerCase().trim() === selectedDayName.toLowerCase().trim() ||
-                            (p.id || '').toLowerCase().trim() === selectedDayName.toLowerCase().trim()
-                          )?.activeDoctorIds?.length === 0 && (
-                            <p style={{ fontSize: '12px', marginTop: '5px', color: '#dc2626' }}>
-                              (কারণ: "{selectedDayName}" প্যানেলে কোনো ডাক্তার assign করা হয়নি)
-                            </p>
-                          )}
-
-                          <p style={{ fontSize: '12px', marginTop: '10px', color: '#94a3b8' }}>
-                            অন্য কোনো দিন নির্বাচন করুন।
-                          </p>
-                        </div>
-                      ) : (
-                        <div>
-                          <p>⚠️ নির্বাচিত বিভাগে ডাক্তার নেই।</p>
-                          <p style={{ fontSize: '12px', marginTop: '5px', color: '#94a3b8' }}>
-                            অন্য বিভাগ নির্বাচন করুন।
-                          </p>
-                        </div>
-                      )}
-                    </div>
-                  ) : (
-                    filteredDoctors.map((doc) => {
-                      const isOff = offDoctorIds.has(doc.id);
-                      return (
-                        <div
-                          key={doc.id}
-                          className={`doctor-option ${selectedDoctor?.id === doc.id ? 'selected' : ''} ${isOff ? 'is-off' : ''}`}
-                          onClick={() => handleDoctorSelect(doc)}
-                        >
-                          <div>
-                            <div className="doctor-name">
-                              {doc.name}
-                              {doc.isOneTime && (
-                                <span style={{ marginLeft: 8, fontSize: 10, padding: '2px 8px', background: '#dbeafe', color: '#1e40af', borderRadius: 10, fontWeight: 600 }}>
-                                  এই দিনে
-                                </span>
-                              )}
-                              {isOff && (
-                                <span style={{ marginLeft: 8, fontSize: 11, padding: '2px 8px', background: '#dc2626', color: '#fff', borderRadius: 10 }}>
-                                  চেম্বার অফ
-                                </span>
-                              )}
-                            </div>
-                            <div className="doctor-details">
-                              {doc.specialty || doc.quals || doc.deptName}
-                            </div>
-                            {doc.timeSlots && doc.timeSlots.length > 0 && !isOff && (
-                              <div className="slot-display">
-                                <span className="slot-badge">
-                                  ⏱ {formatDayTimeTextBn(doc.timeSlots, selectedDayName)}
-                                </span>
-                              </div>
-                            )}
-                          </div>
-                          {selectedDoctor?.id === doc.id && !isOff && (
-                            <CheckCircle2 size={18} color="#0d9488" />
-                          )}
-                        </div>
-                      );
-                    })
-                  )}
+              {selectedDoctor && (
+                <div className="summary-row">
+                  <span className="summary-label">নির্বাচিত ডাক্তার:</span>
+                  <span className="summary-value">
+                    {selectedDoctor.name}
+                    {offDoctorIds.has(selectedDoctor.id) && (
+                      <span style={{ color: '#dc2626', marginLeft: 6 }}>(চেম্বার অফ)</span>
+                    )}
+                  </span>
                 </div>
-
-                {selectedDoctor && !offDoctorIds.has(selectedDoctor.id) && (
-                  <button
-                    type="button"
-                    className="clear-doctor-btn"
-                    onClick={() => setSelectedDoctor(null)}
-                  >
-                    ডাক্তার পরিবর্তন করুন (ডিসিলেক্ট)
-                  </button>
-                )}
+              )}
+              <div className="summary-row">
+                <span className="summary-label">তারিখ:</span>
+                <span className="summary-value">
+                  {toBanglaDigits(selectedDate)} ({selectedDayName})
+                </span>
               </div>
+              {formData.nameEn.trim() && (
+                <div className="summary-row">
+                  <span className="summary-label">রোগীর নাম:</span>
+                  <span className="summary-value">
+                    {formData.nameEn}
+                    {formData.age ? ` (${formData.age} বছর, ${formData.gender})` : ''}
+                  </span>
+                </div>
+              )}
+              {formData.mobile && (
+                <div className="summary-row">
+                  <span className="summary-label">মোবাইল:</span>
+                  <span className="summary-value">{toDisplayFormat(formData.mobile)}</span>
+                </div>
+              )}
+              {formData.referralSource && (
+                <div className="summary-row">
+                  <span className="summary-label">রেফারেল:</span>
+                  <span className="summary-value">{formData.referralSource}</span>
+                </div>
+              )}
             </div>
           )}
-
-          {/* ==================== SUMMARY ==================== */}
-          <div className="summary-box">
-            <div
-              className="section-title"
-              style={{
-                borderBottom: 'none',
-                marginBottom: '10px',
-                paddingBottom: '0',
-              }}
-            >
-              বুকিং সামারি
-            </div>
-            <div className="summary-row">
-              <span className="summary-label">তারিখ:</span>
-              <span className="summary-value">
-                {selectedDate} ({selectedDayName})
-              </span>
-            </div>
-            <div className="summary-row">
-              <span className="summary-label">রোগীর নাম:</span>
-              <span className="summary-value">{formData.nameEn || '-'}</span>
-            </div>
-            <div className="summary-row">
-              <span className="summary-label">বয়স:</span>
-              <span className="summary-value">{formData.age || '-'}</span>
-            </div>
-            <div className="summary-row">
-              <span className="summary-label">মোবাইল:</span>
-              <span className="summary-value">
-                {formData.mobile ? toDisplayFormat(formData.mobile) : '-'}
-              </span>
-            </div>
-            <div className="summary-row">
-              <span className="summary-label">লিঙ্গ:</span>
-              <span className="summary-value">{formData.gender || '-'}</span>
-            </div>
-            <div className="summary-row">
-              <span className="summary-label">নির্বাচিত ডাক্তার:</span>
-              <span className="summary-value">
-                {selectedDoctor?.name || '-'}
-                {selectedDoctor && offDoctorIds.has(selectedDoctor.id) && (
-                  <span style={{ color: '#dc2626', marginLeft: 6 }}>(চেম্বার অফ)</span>
-                )}
-              </span>
-            </div>
-            <div className="summary-row">
-              <span className="summary-label">রেফারেল সোর্স:</span>
-              <span className="summary-value">{formData.referralSource || '-'}</span>
-            </div>
-            {formData.address && (
-              <div className="summary-row">
-                <span className="summary-label">ঠিকানা:</span>
-                <span className="summary-value">{formData.address}</span>
-              </div>
-            )}
-            {formData.referredDoctorName && (
-              <div className="summary-row">
-                <span className="summary-label">রেফারিং ডাক্তার:</span>
-                <span className="summary-value">{formData.referredDoctorName}</span>
-              </div>
-            )}
-            {formData.otherReferralNote && (
-              <div className="summary-row">
-                <span className="summary-label">অন্যান্য নোট:</span>
-                <span className="summary-value">{formData.otherReferralNote}</span>
-              </div>
-            )}
-          </div>
 
           {/* ==================== SUBMIT ==================== */}
           <button
