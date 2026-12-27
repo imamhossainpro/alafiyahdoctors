@@ -3,7 +3,7 @@
 // 📱 Al-Afiyah Pregnancy Care — Brand-Matched App Promotion & Install Landing Page
 // ==================================================
 // ✅ 70% Medical Teal (#0D7C73) + Deep Navy (#0F2942) + White | 10% Maternal Berry (#B8256E)
-// ✅ Interactive Phone Frame showing live App UI screens (Week Guide / Kick Counter / Islamic Care)
+// ✅ Interactive Real Studio Phone Mockups (4 Bengali Screens: Week Guide, Kick Timer, Islamic Care, Checkup & Diet)
 // ✅ 1-Click PWA Install (Android/Chrome) + 2-Step iOS/Browser Install Guide
 // ✅ Step-by-Step Guide + 6 Core Features + Al-Afiyah Parda Delivery & 24/7 NICU Band
 // ==================================================
@@ -14,7 +14,6 @@ import {
   Sparkles,
   ShieldCheck,
   Baby,
-  Heart,
   CalendarCheck,
   BookOpen,
   AlertTriangle,
@@ -27,12 +26,55 @@ import {
   X,
   FlaskConical,
   BriefcaseMedical,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 
+const MOCKUP_SCREENS = [
+  {
+    id: 'week',
+    label: 'সপ্তাহ গাইড',
+    title: 'সাপ্তাহিক শিশুর বৃদ্ধি ও মায়ের গাইড',
+    caption: '১–৪০ সপ্তাহের শিশুর আকার, ওজন ও জরুরি করণীয় সহজ বাংলায়',
+    src: '/pregnancy-mockups/week-guide.jpg',
+    alt: 'আল-আফিয়াহ প্রেগন্যান্সি কেয়ার অ্যাপ — সপ্তাহ গাইড স্ক্রিন',
+  },
+  {
+    id: 'kick',
+    label: 'কিক ও টাইমার',
+    title: 'বেবি কিক কাউন্টার ও প্রসব বেদনা টাইমার',
+    caption: 'দৈনিক বাচ্চার নড়াচড়া ও প্রসব ব্যথার ব্যবধান মাপার স্মার্ট ট্র্যাকার',
+    src: '/pregnancy-mockups/kick-timer.jpg',
+    alt: 'আল-আফিয়াহ প্রেগন্যান্সি কেয়ার অ্যাপ — বেবি কিক ও প্রসব বেদনা টাইমার স্ক্রিন',
+  },
+  {
+    id: 'islamic',
+    label: 'ইসলামী দুআ',
+    title: 'ইসলামী মাতৃসেবা ও শিশুর সুন্দর নাম',
+    caption: 'গর্ভকালীন মাসনুন দুআ এবং অর্থসহ ছেলে ও মেয়ে শিশুর ইসলামিক নাম',
+    src: '/pregnancy-mockups/islamic-care.jpg',
+    alt: 'আল-আফিয়াহ প্রেগন্যান্সি কেয়ার অ্যাপ — ইসলামী মাতৃসেবা ও মাসনুন দুআ স্ক্রিন',
+  },
+  {
+    id: 'checkup',
+    label: 'চেকআপ ও ডায়েট',
+    title: 'ত্রৈমাসিক চেকআপ ও পুষ্টিকর খাদ্যতালিকা',
+    caption: 'জরুরি আল্ট্রাসনোগ্রাফি, ডায়াবেটিস পরীক্ষা ও দৈনিক বাংলাদেশি ডায়েট চার্ট',
+    src: '/pregnancy-mockups/checkup-diet.jpg',
+    alt: 'আল-আফিয়াহ প্রেগন্যান্সি কেয়ার অ্যাপ — চেকআপ ও খাদ্যতালিকা স্ক্রিন',
+  },
+];
+
 export default function PregnancyCareLanding({ onStartRegistration }) {
-  const [phoneScreen, setPhoneScreen] = useState('week');
+  const [activeIndex, setActiveIndex] = useState(0);
   const [deferredPrompt, setDeferredPrompt] = useState(null);
   const [showInstallHelp, setShowInstallHelp] = useState(false);
+
+  const activeScreen = MOCKUP_SCREENS[activeIndex];
+  const handlePrevScreen = () =>
+    setActiveIndex((prev) => (prev === 0 ? MOCKUP_SCREENS.length - 1 : prev - 1));
+  const handleNextScreen = () =>
+    setActiveIndex((prev) => (prev === MOCKUP_SCREENS.length - 1 ? 0 : prev + 1));
 
   useEffect(() => {
     const handler = (e) => {
@@ -181,83 +223,118 @@ export default function PregnancyCareLanding({ onStartRegistration }) {
           gap: 6px;
         }
 
-        /* INTERACTIVE PHONE MOCKUP (Shows Real App UI Screens!) */
+        /* REAL STUDIO SMARTPHONE MOCKUP GALLERY */
         .pcl-phone-stage {
           display: flex;
           flex-direction: column;
           align-items: center;
+          width: 100%;
         }
-        .pcl-phone {
-          width: 300px;
-          max-width: 100%;
-          background: #0F2942;
-          border-radius: 40px;
-          padding: 11px;
-          box-shadow:
-            0 30px 64px -22px rgba(15, 41, 66, 0.42),
-            0 0 0 2px rgba(255, 255, 255, 0.85);
+        .pcl-mockup-frame {
           position: relative;
-        }
-        .pcl-phone-notch {
-          width: 96px;
-          height: 20px;
-          background: #0F2942;
-          border-radius: 0 0 14px 14px;
-          margin: 0 auto -12px;
-          position: relative;
-          z-index: 4;
-        }
-        .pcl-phone-screen {
-          background: #F8FAFC;
-          border-radius: 30px;
+          width: 100%;
+          max-width: 360px;
+          border-radius: 28px;
           overflow: hidden;
-          min-height: 445px;
-          display: flex;
-          flex-direction: column;
+          background: #EFF9F8;
+          border: 1px solid rgba(13, 124, 115, 0.16);
+          box-shadow:
+            0 28px 60px -24px rgba(15, 41, 66, 0.28),
+            0 0 0 4px rgba(255, 255, 255, 0.85);
         }
-        .pcl-app-bar {
-          background: linear-gradient(135deg, #0F2942 0%, #0D7C73 100%);
+        .pcl-mockup-img-wrap {
+          position: relative;
+          width: 100%;
+          aspect-ratio: 3 / 4;
+          background: #EFF9F8;
+        }
+        .pcl-mockup-img {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          display: block;
+          animation: pclFadeIn 0.26s ease-out;
+        }
+        @keyframes pclFadeIn {
+          from { opacity: 0.45; transform: scale(0.985); }
+          to { opacity: 1; transform: scale(1); }
+        }
+        .pcl-nav-arrow {
+          position: absolute;
+          top: 50%;
+          transform: translateY(-50%);
+          width: 36px;
+          height: 36px;
+          border-radius: 50%;
+          border: 1px solid rgba(15, 41, 66, 0.12);
+          background: rgba(255, 255, 255, 0.92);
+          backdrop-filter: blur(8px);
+          color: #0F2942;
+          display: grid;
+          place-items: center;
+          cursor: pointer;
+          box-shadow: 0 8px 18px -8px rgba(15, 41, 66, 0.3);
+          transition: background 0.18s ease, transform 0.18s ease;
+          z-index: 3;
+        }
+        .pcl-nav-arrow:hover {
+          background: #0D7C73;
           color: #FFFFFF;
-          padding: 22px 16px 16px;
+          border-color: #0D7C73;
         }
-        .pcl-screen-body {
-          padding: 14px;
-          flex: 1;
-          display: flex;
-          flex-direction: column;
-          gap: 10px;
-        }
-        .pcl-mini-card {
+        .pcl-nav-arrow.prev { left: 10px; }
+        .pcl-nav-arrow.next { right: 10px; }
+        .pcl-mockup-caption {
+          padding: 12px 16px 14px;
           background: #FFFFFF;
-          border: 1px solid #E2E8F0;
-          border-radius: 14px;
-          padding: 11px 12px;
-          box-shadow: 0 4px 12px -8px rgba(15, 23, 42, 0.12);
+          border-top: 1px solid #E2E8F0;
+          text-align: center;
+        }
+        .pcl-mockup-caption-title {
+          font-size: 14px;
+          font-weight: 700;
+          color: #0F2942;
+          margin: 0 0 2px;
+        }
+        .pcl-mockup-caption-sub {
+          font-size: 12px;
+          color: #64748B;
+          margin: 0;
+          line-height: 1.45;
         }
         .pcl-phone-switcher {
-          display: inline-flex;
+          display: flex;
+          flex-wrap: wrap;
+          justify-content: center;
           gap: 6px;
-          padding: 5px;
-          border-radius: 999px;
+          padding: 6px;
+          border-radius: 18px;
           background: #FFFFFF;
           border: 1px solid #E2E8F0;
           margin-top: 14px;
+          max-width: 100%;
           box-shadow: 0 8px 20px -12px rgba(15, 41, 66, 0.16);
         }
         .pcl-sw-btn {
           border: none;
           background: transparent;
           color: #475569;
-          padding: 6px 12px;
-          border-radius: 999px;
+          padding: 7px 12px;
+          border-radius: 12px;
           font-family: inherit;
-          font-size: 12px;
+          font-size: 12.5px;
           font-weight: 700;
           cursor: pointer;
+          transition: all 0.18s ease;
+        }
+        .pcl-sw-btn:hover {
+          background: #F0FDFA;
+          color: #0D7C73;
         }
         .pcl-sw-btn.active {
           background: #0D7C73;
           color: #FFFFFF;
+          box-shadow: 0 6px 14px -6px rgba(13, 124, 115, 0.55);
         }
 
         /* SECTIONS */
@@ -401,117 +478,56 @@ export default function PregnancyCareLanding({ onStartRegistration }) {
               </div>
             </div>
 
-            {/* Interactive Mobile Phone Mockup */}
+            {/* Interactive Real Studio Smartphone Mockup Showcase */}
             <div className="pcl-phone-stage">
-              <div className="pcl-phone" aria-label="অ্যাপ প্রিভিউ">
-                <div className="pcl-phone-notch" />
-                <div className="pcl-phone-screen">
-                  <div className="pcl-app-bar">
-                    <div style={{ fontSize: 11, color: '#5EEAD4', fontWeight: 700 }}>
-                      আল-আফিয়াহ প্রেগন্যান্সি কেয়ার
-                    </div>
-                    <div style={{ fontSize: 17, fontWeight: 700, marginTop: 2 }}>
-                      {phoneScreen === 'week'
-                        ? 'সপ্তাহ ২৪ · ২য় ত্রৈমাসিক'
-                        : phoneScreen === 'kick'
-                        ? 'বেবি কিক ও প্রসব টাইমার'
-                        : 'ইসলামী মাতৃসেবা ও দুআ'}
-                    </div>
-                  </div>
-
-                  <div className="pcl-screen-body">
-                    {phoneScreen === 'week' && (
-                      <>
-                        <div className="pcl-mini-card" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: '#ECFDF8', borderColor: '#B8ECE0' }}>
-                          <div>
-                            <div style={{ fontSize: 11, fontWeight: 700, color: '#0D7C73' }}>শিশুর বর্তমান আকার</div>
-                            <div style={{ fontSize: 16, fontWeight: 800, color: '#0F2942' }}>🌽 ভুট্টার সমান</div>
-                            <div style={{ fontSize: 11.5, color: '#475569' }}>ওজন ~৬০০ গ্রাম · দৈর্ঘ্য ৩০ সেমি</div>
-                          </div>
-                          <div style={{ width: 52, height: 52, borderRadius: '50%', border: '4px solid #0D7C73', display: 'grid', placeItems: 'center', fontWeight: 800, fontSize: 13, color: '#0D7C73', background: '#FFFFFF' }}>
-                            ৬০%
-                          </div>
-                        </div>
-
-                        <div className="pcl-mini-card">
-                          <div style={{ fontSize: 12, fontWeight: 800, color: '#0F2942', marginBottom: 3 }}>
-                            🔬 এই সপ্তাহের জরুরি চেকআপ
-                          </div>
-                          <div style={{ fontSize: 12, color: '#475569', lineHeight: 1.5 }}>
-                            ২৪–২৮ সপ্তাহে OGTT (ডায়াবেটিস পরীক্ষা) ও রক্তের হিমোগ্লোবিন চেক করান।
-                          </div>
-                        </div>
-
-                        <div className="pcl-mini-card" style={{ background: '#FFF5F8', borderColor: '#F5C2D7' }}>
-                          <div style={{ fontSize: 12, fontWeight: 800, color: '#9D174D' }}>
-                            💐 মায়ের পরামর্শ
-                          </div>
-                          <div style={{ fontSize: 11.5, color: '#475569', marginTop: 2 }}>
-                            বাম কাত হয়ে ঘুমান ও প্রতিদিন পর্যাপ্ত পানি এবং আয়রন-ক্যালসিয়াম গ্রহণ করুন।
-                          </div>
-                        </div>
-                      </>
-                    )}
-
-                    {phoneScreen === 'kick' && (
-                      <>
-                        <div className="pcl-mini-card" style={{ textAlign: 'center', padding: '18px 12px' }}>
-                          <div style={{ width: 84, height: 84, borderRadius: '50%', margin: '0 auto 8px', background: 'linear-gradient(135deg, #B8256E, #9D174D)', color: '#FFFFFF', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', boxShadow: '0 10px 20px -8px rgba(184,37,110,0.6)' }}>
-                            <Heart size={20} fill="#FFFFFF" />
-                            <strong style={{ fontSize: 22, lineHeight: 1.1 }}>১০</strong>
-                          </div>
-                          <div style={{ fontSize: 12.5, fontWeight: 700, color: '#047857' }}>✅ আজকের ১০টি কিক সম্পন্ন!</div>
-                        </div>
-                        <div className="pcl-mini-card">
-                          <div style={{ fontSize: 12, fontWeight: 800, color: '#0F2942' }}>⏱ প্রসব বেদনা টাইমার</div>
-                          <div style={{ fontSize: 11.5, color: '#475569', marginTop: 3 }}>
-                            ১ ট্যাপে ব্যথার স্থায়িত্ব ও ব্যবধান মাপুন—নিয়মিত হলেই অ্যালার্ট পাবেন।
-                          </div>
-                        </div>
-                      </>
-                    )}
-
-                    {phoneScreen === 'islamic' && (
-                      <>
-                        <div className="pcl-mini-card" style={{ background: '#F8FFFE', borderColor: '#CCFBF1' }}>
-                          <div style={{ fontSize: 11.5, fontWeight: 700, color: '#0D7C73' }}>নেক সন্তানের দুআ</div>
-                          <div dir="rtl" style={{ fontSize: 17, fontWeight: 700, color: '#0F2942', margin: '6px 0' }}>
-                            رَبِّ هَبْ لِي مِنَ الصَّالِحِينَ
-                          </div>
-                          <div style={{ fontSize: 11.5, color: '#475569' }}>
-                            উচ্চারণ: রাব্বি হাবলি মিনাস-সালিহীন।
-                          </div>
-                        </div>
-                        <div className="pcl-mini-card">
-                          <div style={{ fontSize: 12, fontWeight: 800, color: '#9D174D', marginBottom: 4 }}>✨ অর্থসহ ইসলামিক নাম</div>
-                          <div style={{ fontSize: 11.5, color: '#334155' }}>
-                            <strong>আবদুল্লাহ</strong> · <strong>আফিয়া</strong> · <strong>মারিয়াম</strong> · <strong>রাইয়ান</strong>
-                          </div>
-                        </div>
-                      </>
-                    )}
-
-                    <div style={{ marginTop: 'auto', display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 4, paddingTop: 8, borderTop: '1px solid #E2E8F0', fontSize: 10, fontWeight: 700, color: '#64748B', textAlign: 'center' }}>
-                      <span style={{ color: '#0D7C73' }}>হোম</span>
-                      <span>ট্র্যাকার</span>
-                      <span>চেকআপ</span>
-                      <span>ইসলামী</span>
-                    </div>
-                  </div>
+              <div className="pcl-mockup-frame" aria-label="অ্যাপ প্রিভিউ">
+                <div className="pcl-mockup-img-wrap">
+                  <img
+                    key={activeScreen.id}
+                    src={activeScreen.src}
+                    alt={activeScreen.alt}
+                    className="pcl-mockup-img"
+                    width={720}
+                    height={960}
+                    loading="eager"
+                  />
+                  <button
+                    type="button"
+                    className="pcl-nav-arrow prev"
+                    onClick={handlePrevScreen}
+                    aria-label="আগের স্ক্রিন দেখুন"
+                  >
+                    <ChevronLeft size={18} />
+                  </button>
+                  <button
+                    type="button"
+                    className="pcl-nav-arrow next"
+                    onClick={handleNextScreen}
+                    aria-label="পরবর্তী স্ক্রিন দেখুন"
+                  >
+                    <ChevronRight size={18} />
+                  </button>
+                </div>
+                <div className="pcl-mockup-caption">
+                  <div className="pcl-mockup-caption-title">{activeScreen.title}</div>
+                  <p className="pcl-mockup-caption-sub">{activeScreen.caption}</p>
                 </div>
               </div>
 
-              {/* Tap to preview different app screens */}
+              {/* 4-Screen Tab Switcher */}
               <div className="pcl-phone-switcher" role="tablist" aria-label="অ্যাপ স্ক্রিন প্রিভিউ">
-                <button type="button" className={`pcl-sw-btn ${phoneScreen === 'week' ? 'active' : ''}`} onClick={() => setPhoneScreen('week')}>
-                  সপ্তাহ গাইড
-                </button>
-                <button type="button" className={`pcl-sw-btn ${phoneScreen === 'kick' ? 'active' : ''}`} onClick={() => setPhoneScreen('kick')}>
-                  কিক ও টাইমার
-                </button>
-                <button type="button" className={`pcl-sw-btn ${phoneScreen === 'islamic' ? 'active' : ''}`} onClick={() => setPhoneScreen('islamic')}>
-                  ইসলামী দুআ
-                </button>
+                {MOCKUP_SCREENS.map((screen, idx) => (
+                  <button
+                    key={screen.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={activeIndex === idx}
+                    className={`pcl-sw-btn ${activeIndex === idx ? 'active' : ''}`}
+                    onClick={() => setActiveIndex(idx)}
+                  >
+                    {screen.label}
+                  </button>
+                ))}
               </div>
             </div>
           </div>
