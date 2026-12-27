@@ -159,7 +159,7 @@ export default function SmartSymptomSearch({
           .af-symptom-search-wrap--embedded {
             margin: 0 auto !important;
             padding: 0 !important;
-            max-width: 680px !important;
+            max-width: 920px !important;
             width: 100%;
           }
           .af-symptom-search-wrap--embedded .af-symptom-card {
@@ -170,6 +170,8 @@ export default function SmartSymptomSearch({
             backdrop-filter: none !important;
           }
           .af-symptom-search-wrap--embedded .af-symptom-input-box {
+            max-width: 660px !important;
+            margin: 0 auto !important;
             background: #FFFFFF !important;
             border: 1.5px solid rgba(94, 234, 212, 0.42) !important;
             border-radius: 18px !important;
@@ -181,13 +183,63 @@ export default function SmartSymptomSearch({
             box-shadow: 0 0 0 5px rgba(94, 234, 212, 0.24), 0 26px 54px -16px rgba(0, 0, 0, 0.72) !important;
           }
           .af-symptom-search-wrap--embedded .af-symptom-results {
-            margin-top: 14px !important;
+            margin-top: 16px !important;
             background: rgba(255, 255, 255, 0.98) !important;
             border-radius: 20px !important;
-            padding: 16px !important;
+            padding: 18px !important;
             box-shadow: 0 24px 56px -16px rgba(0, 0, 0, 0.48) !important;
             text-align: left !important;
             color: #0F172A !important;
+            width: 100%;
+            box-sizing: border-box;
+          }
+          .af-symptom-search-wrap--embedded .af-symptom-grid {
+            display: grid !important;
+            grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+            gap: 14px !important;
+          }
+          .af-symptom-search-wrap--embedded .af-symptom-doc-card {
+            min-width: 0 !important;
+            overflow: hidden !important;
+          }
+          .af-symptom-search-wrap--embedded .af-symptom-dept-pill {
+            white-space: nowrap !important;
+            font-size: 11.5px !important;
+            padding: 3px 9px !important;
+          }
+          .af-symptom-search-wrap--embedded .af-symptom-doc-actions {
+            display: flex !important;
+            align-items: center !important;
+            gap: 8px !important;
+            width: 100% !important;
+          }
+          .af-symptom-search-wrap--embedded .af-symptom-book-btn {
+            flex: 1 1 auto !important;
+            min-width: 0 !important;
+            padding: 9px 10px !important;
+            font-size: 13px !important;
+            white-space: nowrap !important;
+          }
+          .af-symptom-search-wrap--embedded .af-symptom-profile-btn {
+            flex: 0 0 auto !important;
+            padding: 9px 11px !important;
+            font-size: 13px !important;
+            white-space: nowrap !important;
+          }
+          @media (max-width: 900px) {
+            .af-symptom-search-wrap--embedded .af-symptom-grid {
+              grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            }
+          }
+          @media (max-width: 600px) {
+            .af-symptom-search-wrap--embedded .af-symptom-results {
+              padding: 12px !important;
+              border-radius: 16px !important;
+            }
+            .af-symptom-search-wrap--embedded .af-symptom-grid {
+              grid-template-columns: 1fr !important;
+              gap: 12px !important;
+            }
           }
         `}</style>
       )}

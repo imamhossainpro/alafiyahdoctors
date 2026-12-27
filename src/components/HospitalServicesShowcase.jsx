@@ -191,7 +191,7 @@ export function EmergencyQuickStrip({ searchSlot = null }) {
           position: relative;
           z-index: 15;
           width: 100%;
-          max-width: 660px;
+          max-width: 920px;
           margin: 0 auto !important;
         }
         .obs-cards {
