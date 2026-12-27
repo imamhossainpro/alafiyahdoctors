@@ -59,28 +59,17 @@ const QUICK_PRESETS = [
 const DEFAULT_MEDS = [
   {
     id: 'med-default-folic',
-    name: 'ফলিক অ্যাসিড',
+    name: 'ফলিক অ্যাসিড (নমুনা)',
     durationDays: 90,
     startDate: getTodayYmd(),
     mealTiming: 'খাবারের পরে',
     slots: [{ key: 'morning', label: 'সকাল', time: '09:00' }],
-    note: 'প্রতিদিন সকালে ১টি',
-  },
-  {
-    id: 'med-default-iron',
-    name: 'আয়রন ও ক্যালসিয়াম',
-    durationDays: 60,
-    startDate: getTodayYmd(),
-    mealTiming: 'খাবারের পরে',
-    slots: [
-      { key: 'noon', label: 'দুপুর', time: '14:00' },
-      { key: 'night', label: 'রাত', time: '21:00' },
-    ],
-    note: 'আয়রন ও ক্যালসিয়াম আলাদা সময়ে খান',
+    note: 'প্রতিদিন সকালে ১টি · চাইলে ডিলিট করে নিজের ওষুধ যোগ করুন',
   },
 ];
 
 export default function MedicineReminderCard({
+  userId = 'default',
   medicines,
   setMedicines,
   medLogs,
@@ -88,6 +77,7 @@ export default function MedicineReminderCard({
   waterDone,
   onToggleWater,
 }) {
+  const reminderStorageKey = `pc_med_reminders_on_${userId || 'default'}`;
   const todayYmd = getTodayYmd();
   const [showAddForm, setShowAddForm] = useState(false);
   const [medName, setMedName] = useState('');
@@ -102,7 +92,7 @@ export default function MedicineReminderCard({
   const [medNote, setMedNote] = useState('');
   const [remindersEnabled, setRemindersEnabled] = useState(() => {
     try {
-      return localStorage.getItem('pc_med_reminders_on') !== 'false';
+      return localStorage.getItem(reminderStorageKey) !== 'false';
     } catch {
       return true;
     }
@@ -112,9 +102,10 @@ export default function MedicineReminderCard({
   const hasNativeBridge =
     typeof window !== 'undefined' && typeof window.PregnancyAppNative?.syncMedicineAlarms === 'function';
 
-  // Seed helpful defaults once if empty
+  // Only show the 1 sample medicine if user has never initialized/modified medicines (null/undefined).
+  // Once user deletes it, medicines becomes [] and stays empty cleanly!
   const activeList = useMemo(() => {
-    if (Array.isArray(medicines) && medicines.length > 0) return medicines;
+    if (Array.isArray(medicines)) return medicines;
     return DEFAULT_MEDS;
   }, [medicines]);
 
@@ -196,7 +187,7 @@ export default function MedicineReminderCard({
     const next = !remindersEnabled;
     setRemindersEnabled(next);
     try {
-      localStorage.setItem('pc_med_reminders_on', String(next));
+      localStorage.setItem(reminderStorageKey, String(next));
     } catch {
       // ignore
     }
@@ -245,7 +236,7 @@ export default function MedicineReminderCard({
       })),
       note: medNote.trim(),
     };
-    const base = Array.isArray(medicines) && medicines.length > 0 ? medicines : DEFAULT_MEDS;
+    const base = Array.isArray(medicines) ? medicines : DEFAULT_MEDS;
     setMedicines([newMed, ...base]);
     setMedName('');
     setDurationDays('30');
@@ -272,7 +263,7 @@ export default function MedicineReminderCard({
   };
 
   const handleDeleteMed = (medId) => {
-    const base = Array.isArray(medicines) && medicines.length > 0 ? medicines : DEFAULT_MEDS;
+    const base = Array.isArray(medicines) ? medicines : DEFAULT_MEDS;
     setMedicines(base.filter((m) => m.id !== medId));
   };
 
@@ -587,7 +578,12 @@ export default function MedicineReminderCard({
 
       {/* Medicine List — Clean, Spacious & Large Font */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-        {activeList.map((med) => {
+        {activeList.length === 0 ? (
+          <div style={{ textAlign: 'center', padding: '18px 14px', borderRadius: 15, background: '#F8FAFC', border: '1px dashed #CBD5E1', color: '#64748B', fontSize: 14, lineHeight: 1.5 }}>
+            কোনো ওষুধ যোগ করা নেই। ডাক্তারের প্রেসক্রিপশন অনুযায়ী উপরে <strong>“+ ওষুধ যোগ”</strong> বাটনে চাপুন।
+          </div>
+        ) : (
+        activeList.map((med) => {
           const totalDays = Number(med.durationDays || 30);
           const elapsed = daysElapsedSince(med.startDate, todayYmd);
           const remaining = Math.max(0, totalDays - elapsed);
@@ -661,7 +657,8 @@ export default function MedicineReminderCard({
               )}
             </div>
           );
-        })}
+        })
+        )}
       </div>
 
       {/* Compact Daily Water Hydration Pill */}

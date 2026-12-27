@@ -65,7 +65,32 @@ import { HOSPITAL_MAPS_DIRECTIONS_URL, HOSPITAL_WHATSAPP_SERVICE } from '../../d
 import { applyPageSEO } from '../../utils/seoMeta';
 
 const STORAGE_KEY = 'alafiyah_pregnancy_care_v1';
+const ACTIVE_UID_KEY = 'alafiyah_pregnancy_active_uid';
+const USER_STORAGE_PREFIX = 'alafiyah_pregnancy_user_';
 const BN_DIGITS = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+
+function normalizePhoneDigits(raw = '') {
+  const en = String(raw || '').replace(/[০-৯]/g, (ch) => String(BN_DIGITS.indexOf(ch)));
+  const digits = en.replace(/\D/g, '');
+  if (digits.length === 13 && digits.startsWith('8801')) return digits.slice(2);
+  return digits;
+}
+
+function getMobileUserId(rawMobile = '') {
+  const phone = normalizePhoneDigits(rawMobile);
+  return /^01\d{9}$/.test(phone) ? `preg_${phone}` : '';
+}
+
+function loadUserStateByUid(uid) {
+  if (!uid) return null;
+  try {
+    const raw = localStorage.getItem(`${USER_STORAGE_PREFIX}${uid}`);
+    if (!raw) return null;
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
 const MONTHS_BN = [
   'জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন',
   'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর',
@@ -110,9 +135,21 @@ function getTodayYmd() {
 
 function loadSavedState() {
   try {
+    const activeUid = localStorage.getItem(ACTIVE_UID_KEY);
+    if (activeUid) {
+      const userState = loadUserStateByUid(activeUid);
+      if (userState) return userState;
+    }
+    // One-time seamless migration from legacy single-key localStorage
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
-    return JSON.parse(raw);
+    const legacy = JSON.parse(raw);
+    const uid = getMobileUserId(legacy?.mobile);
+    if (uid && legacy?.hasRegistered) {
+      localStorage.setItem(`${USER_STORAGE_PREFIX}${uid}`, JSON.stringify(legacy));
+      localStorage.setItem(ACTIVE_UID_KEY, uid);
+    }
+    return legacy;
   } catch {
     return null;
   }
@@ -168,7 +205,7 @@ export default function PregnancyCareApp() {
   const [dailyChecks, setDailyChecks] = useState(
     saved?.dailyChecks || { folic: false, iron: false, calcium: false, water: false }
   );
-  const [medicines, setMedicines] = useState(saved?.medicines || []);
+  const [medicines, setMedicines] = useState(Array.isArray(saved?.medicines) ? saved.medicines : null);
   const [medLogs, setMedLogs] = useState(saved?.medLogs || {});
   const [bagChecked, setBagChecked] = useState(saved?.bagChecked || {});
   const [checkedRedFlags, setCheckedRedFlags] = useState({});
@@ -258,35 +295,41 @@ export default function PregnancyCareApp() {
     };
   }, []);
 
-  // Persist to localStorage automatically
+  // Persist to per-mobile-number unique localStorage key (0 Firestore reads/writes on daily usage!)
   useEffect(() => {
+    const uid = getMobileUserId(mobile);
+    const snapshot = {
+      userId: uid || '',
+      hasRegistered,
+      motherName,
+      mobile,
+      address,
+      pregnancyOrder,
+      riskConditions,
+      lmpDate,
+      kicks,
+      kickLogs,
+      vitals,
+      dailyChecks,
+      medicines,
+      medLogs,
+      bagChecked,
+      contractionLogs,
+      reportVault,
+      readNotifIds,
+      favoriteNames,
+      nextCheckupDate,
+      nextCheckupNote,
+      moodLogs,
+    };
     try {
-      localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify({
-          hasRegistered,
-          motherName,
-          mobile,
-          address,
-          pregnancyOrder,
-          riskConditions,
-          lmpDate,
-          kicks,
-          kickLogs,
-          vitals,
-          dailyChecks,
-          medicines,
-          medLogs,
-          bagChecked,
-          contractionLogs,
-          reportVault,
-          readNotifIds,
-          favoriteNames,
-          nextCheckupDate,
-          nextCheckupNote,
-          moodLogs,
-        })
-      );
+      if (hasRegistered && uid) {
+        localStorage.setItem(`${USER_STORAGE_PREFIX}${uid}`, JSON.stringify(snapshot));
+        localStorage.setItem(ACTIVE_UID_KEY, uid);
+      } else if (!hasRegistered) {
+        // Keep anonymous draft separate without overwriting logged-out users' saved data
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
+      }
     } catch {
       // ignore storage quota errors
     }
@@ -656,15 +699,58 @@ export default function PregnancyCareApp() {
   const handleRecoverAccount = async (e) => {
     e.preventDefault();
     setRegError('');
+    const uid = getMobileUserId(recoverMobile);
+    if (!uid) {
+      setRegError('অনুগ্রহ করে সঠিক ১১ সংখ্যার মোবাইল নম্বর দিন (যেমন: ০১XXXXXXXXX)।');
+      return;
+    }
+
+    // 1) Check local device storage first (0 Firestore reads — instant restore including medicines & logs!)
+    const localProf = loadUserStateByUid(uid);
+    if (localProf && localProf.lmpDate) {
+      setMotherName(localProf.motherName || '');
+      setMobile(localProf.mobile || normalizePhoneDigits(recoverMobile));
+      setAddress(localProf.address || '');
+      setLmpDate(localProf.lmpDate || '');
+      setPregnancyOrder(localProf.pregnancyOrder || '১ম সন্তান');
+      setRiskConditions(Array.isArray(localProf.riskConditions) ? localProf.riskConditions : []);
+      setKicks(localProf.kicks || 0);
+      setKickLogs(localProf.kickLogs || []);
+      setVitals(localProf.vitals || []);
+      setDailyChecks(localProf.dailyChecks || { folic: false, iron: false, calcium: false, water: false });
+      setMedicines(Array.isArray(localProf.medicines) ? localProf.medicines : null);
+      setMedLogs(localProf.medLogs || {});
+      setBagChecked(localProf.bagChecked || {});
+      setContractionLogs(localProf.contractionLogs || []);
+      setReportVault(localProf.reportVault || []);
+      setReadNotifIds(localProf.readNotifIds || []);
+      setFavoriteNames(localProf.favoriteNames || []);
+      setNextCheckupDate(localProf.nextCheckupDate || '');
+      setNextCheckupNote(localProf.nextCheckupNote || '');
+      setMoodLogs(localProf.moodLogs || {});
+      setBrowsingWeek(null);
+      setHasRegistered(true);
+      try {
+        localStorage.setItem(ACTIVE_UID_KEY, uid);
+      } catch {
+        // ignore
+      }
+      setSyncMessage(`✅ স্বাগতম ${localProf.motherName || 'আম্মু'}! আপনার সব তথ্য ও ওষুধের তালিকা ফিরে এসেছে।`);
+      return;
+    }
+
+    // 2) Not on this device yet -> 1 single Firestore doc read via unique ID preg_<mobile>
     setRecoverLoading(true);
     try {
       const prof = await recoverPregnancyProfileByMobile(recoverMobile, 'alafiyah_main');
       setMotherName(prof.motherName || '');
-      setMobile(prof.mobile || recoverMobile);
+      setMobile(prof.mobile || normalizePhoneDigits(recoverMobile));
       setAddress(prof.address || '');
       setLmpDate(prof.lmpDate || '');
       setPregnancyOrder(prof.pregnancyOrder || '১ম সন্তান');
       setRiskConditions(Array.isArray(prof.riskConditions) ? prof.riskConditions : []);
+      setMedicines(null);
+      setMedLogs({});
       setBrowsingWeek(null);
       setHasRegistered(true);
       setSyncMessage(`✅ স্বাগতম ${prof.motherName || 'আম্মু'}! আপনার আগের প্রোফাইল সফলভাবে ফিরে এসেছে।`);
@@ -680,6 +766,8 @@ export default function PregnancyCareApp() {
       return;
     }
     try {
+      // Only clear the active session pointer — keep per-mobile user data safely saved locally!
+      localStorage.removeItem(ACTIVE_UID_KEY);
       localStorage.removeItem(STORAGE_KEY);
     } catch {
       // ignore
@@ -691,6 +779,20 @@ export default function PregnancyCareApp() {
     setAddress('');
     setLmpDate('');
     setRiskConditions([]);
+    setKicks(0);
+    setKickLogs([]);
+    setVitals([]);
+    setDailyChecks({ folic: false, iron: false, calcium: false, water: false });
+    setMedicines(null);
+    setMedLogs({});
+    setBagChecked({});
+    setContractionLogs([]);
+    setReportVault([]);
+    setReadNotifIds([]);
+    setFavoriteNames([]);
+    setNextCheckupDate('');
+    setNextCheckupNote('');
+    setMoodLogs({});
     setRecoverMobile('');
     setOnboardingTab('register');
     setSyncMessage('');
@@ -1667,6 +1769,7 @@ export default function PregnancyCareApp() {
 
               {/* Smart Medicine Reminder */}
               <MedicineReminderCard
+                userId={getMobileUserId(mobile) || 'default'}
                 medicines={medicines}
                 setMedicines={setMedicines}
                 medLogs={medLogs}

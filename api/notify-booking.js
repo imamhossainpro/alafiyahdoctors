@@ -22,6 +22,65 @@ export default async function handler(req, res) {
   try {
     const { action, mobile, hospitalId = DEFAULT_HOSPITAL_ID, appointmentId, testMode, token } = req.body || {};
 
+    // ✅ Unique Per-Mobile-Number Upsert for Pregnancy Care (1 unique doc ID: preg_<mobile>, minimal writes!)
+    if (action === 'pregnancy_upsert') {
+      const { profile = {} } = req.body || {};
+      const bn = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+      const en = String(profile.mobile || mobile || '').replace(/[০-৯]/g, (ch) => String(bn.indexOf(ch)));
+      const digits = en.replace(/\D/g, '');
+      const cleanPhone =
+        digits.length === 13 && digits.startsWith('8801') ? digits.slice(2) : digits;
+
+      const cleanName = String(profile.patientName || profile.motherName || '').trim();
+      if (cleanName.length < 2) {
+        return res.status(400).json({ success: false, error: 'মায়ের নাম অন্তত ২ অক্ষরের হতে হবে।' });
+      }
+      if (!/^01\d{9}$/.test(cleanPhone)) {
+        return res.status(400).json({ success: false, error: 'সঠিক ১১ সংখ্যার মোবাইল নম্বর দিন।' });
+      }
+
+      const docId = `preg_${cleanPhone}`;
+      const nowIso = new Date().toISOString();
+      const { db } = ensureFirebaseAdmin();
+      const docRef = db
+        .collection('hospitals')
+        .doc(hospitalId)
+        .collection('diagnosticBookings')
+        .doc(docId);
+
+      const payload = {
+        userId: docId,
+        source: 'pregnancy_care_app',
+        bookingType: 'package',
+        status: 'pending',
+        careStatus: profile.highRiskAlert ? 'high_risk' : 'active',
+        patientName: cleanName.slice(0, 80),
+        mobile: cleanPhone,
+        address: String(profile.address || '').trim().slice(0, 220),
+        serviceName: 'আল-আফিয়াহ প্রেগন্যান্সি কেয়ার',
+        packageTitle: `মাতৃসেবা (সপ্তাহ ${Number(profile.currentWeek) || 1})`,
+        lmpDate: String(profile.lmpDate || ''),
+        eddDate: String(profile.eddDate || ''),
+        currentWeek: Number(profile.currentWeek) || 1,
+        trimester: String(profile.trimester || ''),
+        pregnancyOrder: String(profile.pregnancyOrder || '১ম সন্তান'),
+        riskConditions: Array.isArray(profile.riskConditions) ? profile.riskConditions.slice(0, 10) : [],
+        highRiskAlert: Boolean(profile.highRiskAlert),
+        alertReason: String(profile.alertReason || '').slice(0, 240),
+        latestBp: String(profile.latestBp || ''),
+        latestWeight: String(profile.latestWeight || ''),
+        updatedAt: nowIso,
+      };
+
+      const existing = await docRef.get();
+      if (!existing.exists) {
+        payload.createdAt = nowIso;
+      }
+
+      await docRef.set(payload, { merge: true });
+      return res.status(200).json({ success: true, id: docId, profile: payload });
+    }
+
     // ✅ Passwordless Pregnancy Care Profile Recovery by Exact 11-Digit Mobile Number
     if (action === 'pregnancy_recover') {
       const bn = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
@@ -40,30 +99,36 @@ export default async function handler(req, res) {
       }
 
       const { db } = ensureFirebaseAdmin();
-      const snap = await db
+      const colRef = db
         .collection('hospitals')
         .doc(hospitalId)
-        .collection('diagnosticBookings')
-        .where('mobile', '==', cleanPhone)
-        .limit(20)
-        .get();
+        .collection('diagnosticBookings');
 
-      const matches = snap.docs
-        .map((d) => d.data())
-        .filter((d) => d.source === 'pregnancy_care_app' && d.lmpDate)
-        .sort((a, b) => String(b.updatedAt || b.createdAt || '').localeCompare(String(a.updatedAt || a.createdAt || '')));
+      // 1) Try O(1) direct unique doc ID lookup first (costs only 1 single Firestore read!)
+      const directSnap = await colRef.doc(`preg_${cleanPhone}`).get();
+      let latest = directSnap.exists ? directSnap.data() : null;
 
-      if (matches.length === 0) {
+      // 2) Fallback for older pre-unique-ID registrations
+      if (!latest || !latest.lmpDate) {
+        const snap = await colRef.where('mobile', '==', cleanPhone).limit(10).get();
+        const matches = snap.docs
+          .map((d) => d.data())
+          .filter((d) => d.source === 'pregnancy_care_app' && d.lmpDate)
+          .sort((a, b) => String(b.updatedAt || b.createdAt || '').localeCompare(String(a.updatedAt || a.createdAt || '')));
+        latest = matches[0] || null;
+      }
+
+      if (!latest) {
         return res.status(404).json({
           success: false,
           error: 'এই মোবাইল নম্বরে কোনো আগের প্রোফাইল পাওয়া যায়নি। অনুগ্রহ করে নতুন রেজিস্ট্রেশন করুন।',
         });
       }
 
-      const latest = matches[0];
       return res.status(200).json({
         success: true,
         profile: {
+          userId: `preg_${cleanPhone}`,
           motherName: latest.patientName || '',
           mobile: latest.mobile || cleanPhone,
           address: latest.address || '',
