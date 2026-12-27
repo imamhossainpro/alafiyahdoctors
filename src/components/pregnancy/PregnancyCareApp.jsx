@@ -177,6 +177,10 @@ export default function PregnancyCareApp() {
   const [recoverLoading, setRecoverLoading] = useState(false);
   const [regError, setRegError] = useState('');
   const [activeTab, setActiveTab] = useState('home');
+  const [homeSub, setHomeSub] = useState('overview'); // 'overview' | 'medicine' | 'week'
+  const [trackerSub, setTrackerSub] = useState('kick'); // 'kick' | 'timer' | 'vitals' | 'mood'
+  const [checkupSub, setCheckupSub] = useState('food'); // 'food' | 'schedule' | 'vault' | 'bag'
+  const [islamicSub, setIslamicSub] = useState('names'); // 'names' | 'duas'
   const [motherName, setMotherName] = useState(saved?.motherName || '');
   const [mobile, setMobile] = useState(saved?.mobile || '');
   const [address, setAddress] = useState(saved?.address || '');
@@ -399,18 +403,13 @@ export default function PregnancyCareApp() {
   const t2Pct = Math.min(100, Math.max(0, Math.round(((metrics.completedWeeks - 13) / 14) * 100)));
   const t3Pct = Math.min(100, Math.max(0, Math.round(((metrics.completedWeeks - 27) / 13) * 100)));
 
-  const jumpToSection = (tabId, elementId = null) => {
+  const openFocusedView = (tabId, subKey = null) => {
     setActiveTab(tabId);
-    if (elementId) {
-      window.setTimeout(() => {
-        const el = document.getElementById(elementId);
-        if (el) {
-          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
-      }, 90);
-    } else {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
+    if (tabId === 'home') setHomeSub(subKey || 'overview');
+    if (tabId === 'tracker' && subKey) setTrackerSub(subKey);
+    if (tabId === 'checkup' && subKey) setCheckupSub(subKey);
+    if (tabId === 'islamic' && subKey) setIslamicSub(subKey);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleDateValueChange = (rawVal) => {
@@ -1291,7 +1290,7 @@ export default function PregnancyCareApp() {
         .pc-bkash-grid {
           display: grid;
           grid-template-columns: repeat(4, minmax(0, 1fr));
-          gap: 10px 8px;
+          gap: 14px 8px;
         }
         .pc-bkash-item {
           border: none;
@@ -1300,7 +1299,7 @@ export default function PregnancyCareApp() {
           display: flex;
           flex-direction: column;
           align-items: center;
-          gap: 6px;
+          gap: 7px;
           cursor: pointer;
           font-family: inherit;
           transition: transform 0.16s ease;
@@ -1309,20 +1308,75 @@ export default function PregnancyCareApp() {
           transform: scale(0.95);
         }
         .pc-bkash-ico {
-          width: 52px;
-          height: 52px;
-          border-radius: 17px;
+          width: 54px;
+          height: 54px;
+          border-radius: 18px;
           display: grid;
           place-items: center;
-          font-size: 24px;
+          font-size: 25px;
           box-shadow: 0 6px 14px -10px rgba(15, 41, 66, 0.25);
         }
         .pc-bkash-lbl {
-          font-size: 12.5px;
+          font-size: 13.5px;
           font-weight: 800;
-          color: #1E293B;
-          line-height: 1.25;
+          color: #0F2942;
+          line-height: 1.28;
           text-align: center;
+        }
+        .pc-subbar {
+          display: flex;
+          gap: 8px;
+          overflow-x: auto;
+          padding: 6px;
+          margin-bottom: 14px;
+          background: #FFFFFF;
+          border: 1px solid #E2E8F0;
+          border-radius: 16px;
+          scrollbar-width: none;
+          -webkit-overflow-scrolling: touch;
+        }
+        .pc-subbar::-webkit-scrollbar {
+          display: none;
+        }
+        .pc-sub-btn {
+          flex: 1 0 auto;
+          border: none;
+          background: transparent;
+          color: #475569;
+          padding: 10px 14px;
+          border-radius: 12px;
+          font-family: inherit;
+          font-size: 14px;
+          font-weight: 800;
+          cursor: pointer;
+          white-space: nowrap;
+          transition: all 0.18s ease;
+        }
+        .pc-sub-btn.active {
+          background: #0D7C73;
+          color: #FFFFFF;
+          box-shadow: 0 6px 14px -8px rgba(13, 124, 115, 0.55);
+        }
+        .pc-back-bar {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 10px;
+          margin-bottom: 14px;
+        }
+        .pc-back-btn {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          padding: 9px 14px;
+          border-radius: 12px;
+          border: 1px solid #CBD5E1;
+          background: #FFFFFF;
+          color: #0F2942;
+          font-family: inherit;
+          font-size: 14px;
+          font-weight: 800;
+          cursor: pointer;
         }
         .pc-fruit-pedestal {
           width: 48px;
@@ -1575,14 +1629,16 @@ export default function PregnancyCareApp() {
               role="tab"
               aria-selected={activeTab === id}
               className={`pc-tab-btn ${activeTab === id ? 'active' : ''}`}
-              onClick={() => setActiveTab(id)}
+              onClick={() => openFocusedView(id, id === 'home' ? 'overview' : null)}
             >
               <Icon size={17} /> {label}
             </button>
           ))}
         </div>
 
-        {/* VERSION 1B: iOS 18 BENTO SERENE — 3-Step Trimester Progress Bar */}
+        {/* VERSION 1B: iOS 18 BENTO SERENE — Shown cleanly on Home Overview only (so sub-views stay focused & uncluttered!) */}
+        {activeTab === 'home' && homeSub === 'overview' && (
+          <>
         <div className="pc-serene-hero">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
             <div style={{ minWidth: 0 }}>
@@ -1645,19 +1701,21 @@ export default function PregnancyCareApp() {
 
           <div className="pc-bento-tile rose">
             <div style={{ marginBottom: 10 }}>
-              <div style={{ fontSize: 12.5, color: '#64748B', fontWeight: 600 }}>আদর্শ দৈর্ঘ্য</div>
-              <div style={{ fontSize: 20, fontWeight: 800, color: '#0D7C73', lineHeight: 1.2, marginTop: 2 }}>
+              <div style={{ fontSize: 13.5, color: '#64748B', fontWeight: 600 }}>আদর্শ দৈর্ঘ্য</div>
+              <div style={{ fontSize: 21, fontWeight: 800, color: '#0D7C73', lineHeight: 1.2, marginTop: 2 }}>
                 {weekInfo.length}
               </div>
             </div>
             <div style={{ paddingTop: 9, borderTop: '1px solid #F6DCE7' }}>
-              <div style={{ fontSize: 12.5, color: '#64748B', fontWeight: 600 }}>আদর্শ ওজন</div>
-              <div style={{ fontSize: 20, fontWeight: 800, color: '#0F2942', lineHeight: 1.2, marginTop: 2 }}>
+              <div style={{ fontSize: 13.5, color: '#64748B', fontWeight: 600 }}>আদর্শ ওজন</div>
+              <div style={{ fontSize: 21, fontWeight: 800, color: '#0F2942', lineHeight: 1.2, marginTop: 2 }}>
                 {weekInfo.weight}
               </div>
             </div>
           </div>
         </div>
+          </>
+        )}
 
           {/* Quick Onboarding / Profile Editor (Synced to Al-Afiyah Maternal CRM) */}
           {editingProfile && (
@@ -1820,104 +1878,127 @@ export default function PregnancyCareApp() {
           {/* ================= TAB 1: HOME DASHBOARD ================= */}
           {activeTab === 'home' && (
             <>
-              {/* bKash-Style Quick-Access Bento Service Grid */}
-              <div className="pc-card" style={{ padding: '16px 14px 14px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, padding: '0 4px' }}>
-                  <strong style={{ fontSize: 16, color: '#0F2942' }}>সব সেবা এক ট্যাপে</strong>
-                  <span style={{ fontSize: 12, fontWeight: 700, color: '#0D7C73' }}>অফলাইনেও চলে</span>
-                </div>
-                <div className="pc-bkash-grid">
-                  {[
-                    { ico: '🥗', label: 'কী খাবেন?', bg: '#ECFDF5', tab: 'checkup', target: 'pc-food-guide' },
-                    { ico: '🌙', label: 'শিশুর নাম', bg: '#FDF2F8', tab: 'islamic', target: 'pc-baby-names' },
-                    { ico: '💓', label: 'বেবি কিক', bg: '#FFF1F2', tab: 'tracker', target: null },
-                    { ico: '🩺', label: 'চেকআপ', bg: '#EFF6FF', tab: 'checkup', target: null },
-                    { ico: '🤲', label: 'মাসনুন দুআ', bg: '#F0FDFA', tab: 'islamic', target: null },
-                    { ico: '⏱️', label: 'প্রসব টাইমার', bg: '#FFFBEB', tab: 'tracker', target: null },
-                    { ico: '📄', label: 'রিপোর্ট ভল্ট', bg: '#F5F3FF', tab: 'checkup', target: null },
-                    { ico: '🛡️', label: '২৪/৭ জরুরি', bg: '#FEF2F2', tab: 'emergency', target: null },
-                  ].map((svc) => (
-                    <button
-                      key={svc.label}
-                      type="button"
-                      className="pc-bkash-item"
-                      onClick={() => jumpToSection(svc.tab, svc.target)}
-                    >
-                      <div className="pc-bkash-ico" style={{ background: svc.bg }}>
-                        {svc.ico}
+              {homeSub === 'overview' && (
+                <>
+                  {/* bKash-Style Quick-Access Bento Service Grid (1 Tap -> Focused Section) */}
+                  <div className="pc-card" style={{ padding: '18px 14px 16px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, padding: '0 4px' }}>
+                      <strong style={{ fontSize: 17, color: '#0F2942' }}>সব সেবা এক ট্যাপে</strong>
+                      <span style={{ fontSize: 13, fontWeight: 700, color: '#0D7C73' }}>অফলাইনেও চলে</span>
+                    </div>
+                    <div className="pc-bkash-grid">
+                      {[
+                        { ico: '💊', label: 'ওষুধ', bg: '#ECFDF5', tab: 'home', sub: 'medicine' },
+                        { ico: '🌱', label: 'সপ্তাহ গাইড', bg: '#F0FDFA', tab: 'home', sub: 'week' },
+                        { ico: '🥗', label: 'কী খাবেন?', bg: '#ECFDF5', tab: 'checkup', sub: 'food' },
+                        { ico: '🌙', label: 'শিশুর নাম', bg: '#FDF2F8', tab: 'islamic', sub: 'names' },
+                        { ico: '💓', label: 'বেবি কিক', bg: '#FFF1F2', tab: 'tracker', sub: 'kick' },
+                        { ico: '🩺', label: 'চেকআপ', bg: '#EFF6FF', tab: 'checkup', sub: 'schedule' },
+                        { ico: '🤲', label: 'মাসনুন দুআ', bg: '#F0FDFA', tab: 'islamic', sub: 'duas' },
+                        { ico: '🛡️', label: '২৪/৭ জরুরি', bg: '#FEF2F2', tab: 'emergency', sub: null },
+                      ].map((svc) => (
+                        <button
+                          key={svc.label}
+                          type="button"
+                          className="pc-bkash-item"
+                          onClick={() => openFocusedView(svc.tab, svc.sub)}
+                        >
+                          <div className="pc-bkash-ico" style={{ background: svc.bg }}>
+                            {svc.ico}
+                          </div>
+                          <span className="pc-bkash-lbl">{svc.label}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Next Doctor Checkup Reminder Card (Quiet, Clean & Large Font) */}
+                  <div className="pc-card" style={{ padding: '16px 18px', background: nextCheckupDaysLeft !== null && nextCheckupDaysLeft >= 0 && nextCheckupDaysLeft <= 2 ? '#FFFBEB' : '#FFFFFF', borderColor: nextCheckupDaysLeft !== null && nextCheckupDaysLeft >= 0 && nextCheckupDaysLeft <= 2 ? '#FDE68A' : '#E8EDF2' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
+                        <div style={{ width: 42, height: 42, borderRadius: 12, background: '#ECFDF8', color: '#0D7C73', display: 'grid', placeItems: 'center', flexShrink: 0 }}>
+                          <IconCheckup size={21} />
+                        </div>
+                        <div style={{ minWidth: 0 }}>
+                          <div style={{ fontSize: 16, fontWeight: 800, color: '#0F2942', lineHeight: 1.3 }}>
+                            {nextCheckupDate && nextCheckupDaysLeft !== null && nextCheckupDaysLeft >= 0
+                              ? nextCheckupDaysLeft === 0
+                                ? 'আজ আপনার ডাক্তার চেকআপ — রিপোর্ট সাথে নিন!'
+                                : nextCheckupDaysLeft === 1
+                                ? 'আগামীকাল আপনার ডাক্তার চেকআপ!'
+                                : `পরবর্তী চেকআপ: ${formatDateBn(parseLocalYmd(nextCheckupDate))}`
+                              : 'পরবর্তী ডাক্তার চেকআপ তারিখ সেট করুন'}
+                          </div>
+                          <div style={{ fontSize: 14, color: '#64748B', marginTop: 2 }}>
+                            {nextCheckupDate && nextCheckupDaysLeft !== null && nextCheckupDaysLeft >= 0
+                              ? `${nextCheckupDaysLeft > 1 ? `বাকি ${toBn(nextCheckupDaysLeft)} দিন` : 'সময়মতো উপস্থিত হোন'}${nextCheckupNote ? ` · ${nextCheckupNote}` : ''}`
+                              : 'ফলো-আপ তারিখ দিয়ে রাখলে সময়মতো মনে করিয়ে দেবো'}
+                          </div>
+                        </div>
                       </div>
-                      <span className="pc-bkash-lbl">{svc.label}</span>
+                      <button
+                        type="button"
+                        onClick={() => setEditingNextCheckup((v) => !v)}
+                        style={{ border: '1px solid #CBD5E1', background: '#FFFFFF', color: '#0F2942', padding: '8px 13px', borderRadius: 10, fontSize: 13.5, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', flexShrink: 0 }}
+                      >
+                        {editingNextCheckup ? 'বন্ধ' : nextCheckupDate ? 'বদলান' : 'সেট করুন'}
+                      </button>
+                    </div>
+
+                    {editingNextCheckup && (
+                      <div style={{ marginTop: 12, paddingTop: 12, borderTop: '1px solid #F1F5F9', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                        <input
+                          type="date"
+                          className="pc-input"
+                          min={todayYmd}
+                          value={nextCheckupDate}
+                          onChange={(e) => setNextCheckupDate(e.target.value)}
+                        />
+                        <input
+                          type="text"
+                          className="pc-input"
+                          value={nextCheckupNote}
+                          onChange={(e) => setNextCheckupNote(e.target.value)}
+                          placeholder="ডাক্তারের নাম / নোট (ঐচ্ছিক)"
+                        />
+                      </div>
+                    )}
+                  </div>
+                </>
+              )}
+
+              {/* Focused View: Smart Medicine Reminder */}
+              {homeSub === 'medicine' && (
+                <>
+                  <div className="pc-back-bar">
+                    <button type="button" className="pc-back-btn" onClick={() => setHomeSub('overview')}>
+                      <ChevronLeft size={17} /> হোমে ফিরুন
                     </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Next Doctor Checkup Reminder Card (Quiet, Clean & Large Font) */}
-              <div className="pc-card" style={{ padding: '16px 18px', background: nextCheckupDaysLeft !== null && nextCheckupDaysLeft >= 0 && nextCheckupDaysLeft <= 2 ? '#FFFBEB' : '#FFFFFF', borderColor: nextCheckupDaysLeft !== null && nextCheckupDaysLeft >= 0 && nextCheckupDaysLeft <= 2 ? '#FDE68A' : '#E8EDF2' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
-                    <div style={{ width: 40, height: 40, borderRadius: 12, background: '#ECFDF8', color: '#0D7C73', display: 'grid', placeItems: 'center', flexShrink: 0 }}>
-                      <IconCheckup size={20} />
-                    </div>
-                    <div style={{ minWidth: 0 }}>
-                      <div style={{ fontSize: 15.5, fontWeight: 800, color: '#0F2942', lineHeight: 1.3 }}>
-                        {nextCheckupDate && nextCheckupDaysLeft !== null && nextCheckupDaysLeft >= 0
-                          ? nextCheckupDaysLeft === 0
-                            ? 'আজ আপনার ডাক্তার চেকআপ — রিপোর্ট সাথে নিন!'
-                            : nextCheckupDaysLeft === 1
-                            ? 'আগামীকাল আপনার ডাক্তার চেকআপ!'
-                            : `পরবর্তী চেকআপ: ${formatDateBn(parseLocalYmd(nextCheckupDate))}`
-                          : 'পরবর্তী ডাক্তার চেকআপ তারিখ সেট করুন'}
-                      </div>
-                      <div style={{ fontSize: 13.5, color: '#64748B', marginTop: 2 }}>
-                        {nextCheckupDate && nextCheckupDaysLeft !== null && nextCheckupDaysLeft >= 0
-                          ? `${nextCheckupDaysLeft > 1 ? `বাকি ${toBn(nextCheckupDaysLeft)} দিন` : 'সময়মতো উপস্থিত হোন'}${nextCheckupNote ? ` · ${nextCheckupNote}` : ''}`
-                          : 'ফলো-আপ তারিখ দিয়ে রাখলে সময়মতো মনে করিয়ে দেবো'}
-                      </div>
-                    </div>
+                    <span style={{ fontSize: 14, fontWeight: 800, color: '#0D7C73' }}>💊 ওষুধের রিমাইন্ডার</span>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setEditingNextCheckup((v) => !v)}
-                    style={{ border: '1px solid #CBD5E1', background: '#FFFFFF', color: '#0F2942', padding: '7px 12px', borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', flexShrink: 0 }}
-                  >
-                    {editingNextCheckup ? 'বন্ধ' : nextCheckupDate ? 'বদলান' : 'সেট করুন'}
-                  </button>
-                </div>
+                  <MedicineReminderCard
+                    userId={getMobileUserId(mobile) || 'default'}
+                    medicines={medicines}
+                    setMedicines={setMedicines}
+                    medLogs={medLogs}
+                    setMedLogs={setMedLogs}
+                    waterDone={Boolean(dailyChecks.water)}
+                    onToggleWater={() => setDailyChecks((p) => ({ ...p, water: !p.water }))}
+                  />
+                </>
+              )}
 
-                {editingNextCheckup && (
-                  <div style={{ marginTop: 11, paddingTop: 11, borderTop: '1px solid #F1F5F9', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-                    <input
-                      type="date"
-                      className="pc-input"
-                      min={todayYmd}
-                      value={nextCheckupDate}
-                      onChange={(e) => setNextCheckupDate(e.target.value)}
-                    />
-                    <input
-                      type="text"
-                      className="pc-input"
-                      value={nextCheckupNote}
-                      onChange={(e) => setNextCheckupNote(e.target.value)}
-                      placeholder="ডাক্তারের নাম / নোট (ঐচ্ছিক)"
-                    />
+              {/* Focused View: Week-by-Week Explorer */}
+              {homeSub === 'week' && (
+                <>
+                  <div className="pc-back-bar">
+                    <button type="button" className="pc-back-btn" onClick={() => setHomeSub('overview')}>
+                      <ChevronLeft size={17} /> হোমে ফিরুন
+                    </button>
+                    <span style={{ fontSize: 14, fontWeight: 800, color: '#0D7C73' }}>🌱 সপ্তাহভিত্তিক গাইড</span>
                   </div>
-                )}
-              </div>
-
-              {/* Smart Medicine Reminder */}
-              <MedicineReminderCard
-                userId={getMobileUserId(mobile) || 'default'}
-                medicines={medicines}
-                setMedicines={setMedicines}
-                medLogs={medLogs}
-                setMedLogs={setMedLogs}
-                waterDone={Boolean(dailyChecks.water)}
-                onToggleWater={() => setDailyChecks((p) => ({ ...p, water: !p.water }))}
-              />
-
-              {/* Week-by-Week Explorer Card */}
-              <div className="pc-card">
+                  {/* Week-by-Week Explorer Card */}
+                  <div className="pc-card">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginBottom: 14, flexWrap: 'wrap' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                     <div style={{ width: 34, height: 34, borderRadius: 10, background: '#ECFDF8', color: '#0D7C73', display: 'grid', placeItems: 'center', flexShrink: 0 }}>
@@ -2014,13 +2095,34 @@ export default function PregnancyCareApp() {
                   </a>
                 </div>
               </div>
+                </>
+              )}
             </>
           )}
 
-          {/* ================= TAB 2: TRACKERS ================= */}
+          {/* ================= TAB 2: TRACKERS (Focused Sub-Tabs) ================= */}
           {activeTab === 'tracker' && (
-            <div className="pc-grid-2">
+            <>
+              <div className="pc-subbar" role="tablist" aria-label="ট্র্যাকার বিভাগ">
+                {[
+                  { id: 'kick', label: '💓 বেবি কিক' },
+                  { id: 'timer', label: '⏱️ প্রসব টাইমার' },
+                  { id: 'vitals', label: '📊 ওজন ও BP' },
+                  { id: 'mood', label: '😊 মুড নোট' },
+                ].map((sub) => (
+                  <button
+                    key={sub.id}
+                    type="button"
+                    className={`pc-sub-btn ${trackerSub === sub.id ? 'active' : ''}`}
+                    onClick={() => setTrackerSub(sub.id)}
+                  >
+                    {sub.label}
+                  </button>
+                ))}
+              </div>
+
               {/* Baby Kick Counter */}
+              {trackerSub === 'kick' && (
               <div className="pc-card" style={{ textAlign: 'center' }}>
                 <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, marginBottom: 4, color: '#9D174D' }}>
                   <IconPulse size={20} />
@@ -2067,10 +2169,11 @@ export default function PregnancyCareApp() {
                   </div>
                 )}
               </div>
+              )}
 
-              {/* Weight & BP Tracker + Daily Mood & Symptom Diary + Contraction Timer */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-                <div className="pc-card" style={{ marginBottom: 0 }}>
+              {/* Weight & BP Tracker */}
+              {trackerSub === 'vitals' && (
+                <div className="pc-card">
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10, color: '#12366A' }}>
                     <IconVitals size={20} />
                     <h2 style={{ fontSize: 18, color: '#12366A', margin: 0 }}>ওজন ও ব্লাড প্রেশার লগ</h2>
@@ -2133,9 +2236,11 @@ export default function PregnancyCareApp() {
                     </>
                   )}
                 </div>
+              )}
 
-                {/* Daily Mood & Symptom Diary (Replaces duplicate vitamin checklist) */}
-                <div className="pc-card" style={{ marginBottom: 0 }}>
+              {/* Daily Mood & Symptom Diary */}
+              {trackerSub === 'mood' && (
+                <div className="pc-card">
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8, color: '#0D7C73' }}>
                     <IconMood size={20} />
                     <h2 style={{ fontSize: 17.5, color: '#0F2942', margin: 0 }}>আজকের লক্ষণ ও মুড নোট</h2>
@@ -2186,9 +2291,11 @@ export default function PregnancyCareApp() {
                     </div>
                   )}
                 </div>
+              )}
 
-                {/* Contraction (Labor Pain) Timer */}
-                <div className="pc-card" style={{ marginBottom: 0 }}>
+              {/* Contraction (Labor Pain) Timer */}
+              {trackerSub === 'timer' && (
+                <div className="pc-card">
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
                     <h2 style={{ fontSize: 17.5, color: '#9D174D', margin: 0, display: 'inline-flex', alignItems: 'center', gap: 7 }}>
                       <Timer size={18} /> প্রসব বেদনা (Contraction) টাইমার
@@ -2221,13 +2328,32 @@ export default function PregnancyCareApp() {
                     </div>
                   )}
                 </div>
-              </div>
-            </div>
+              )}
+            </>
           )}
 
-          {/* ================= TAB 3: CHECKUPS & DELIVERY BAG ================= */}
+          {/* ================= TAB 3: CHECKUPS & FOOD GUIDE (Focused Sub-Tabs) ================= */}
           {activeTab === 'checkup' && (
             <>
+              <div className="pc-subbar" role="tablist" aria-label="চেকআপ ও খাবার বিভাগ">
+                {[
+                  { id: 'food', label: '🥗 খাবার গাইড' },
+                  { id: 'schedule', label: '🩺 চেকআপ' },
+                  { id: 'vault', label: '📄 রিপোর্ট' },
+                  { id: 'bag', label: '🎒 হসপিটাল ব্যাগ' },
+                ].map((sub) => (
+                  <button
+                    key={sub.id}
+                    type="button"
+                    className={`pc-sub-btn ${checkupSub === sub.id ? 'active' : ''}`}
+                    onClick={() => setCheckupSub(sub.id)}
+                  >
+                    {sub.label}
+                  </button>
+                ))}
+              </div>
+
+              {checkupSub === 'schedule' && (
               <div className="pc-card">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 14 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
@@ -2278,8 +2404,10 @@ export default function PregnancyCareApp() {
                   })}
                 </div>
               </div>
+              )}
 
               {/* Prescription & Ultrasound Report Vault (Saved privately on device) */}
+              {checkupSub === 'vault' && (
               <div className="pc-card">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 10, flexWrap: 'wrap' }}>
                   <h2 style={{ fontSize: 18.5, color: '#0F2942', margin: 0, display: 'inline-flex', alignItems: 'center', gap: 8 }}>
@@ -2348,8 +2476,11 @@ export default function PregnancyCareApp() {
                   </div>
                 )}
               </div>
+              )}
 
-              {/* What to Eat / Avoid Instant Search Guide (100% Offline Ready) */}
+              {/* What to Eat / Avoid Instant Search Guide + Daily Bangladeshi Diet Chart */}
+              {checkupSub === 'food' && (
+              <>
               <div id="pc-food-guide">
                 <FoodSafetyGuideCard />
               </div>
@@ -2368,8 +2499,11 @@ export default function PregnancyCareApp() {
                   ))}
                 </div>
               </div>
+              </>
+              )}
 
               {/* Delivery Hospital Bag Checklist */}
+              {checkupSub === 'bag' && (
               <div className="pc-card">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
                   <h2 style={{ fontSize: 19, color: '#12366A', margin: 0, display: 'inline-flex', alignItems: 'center', gap: 8 }}>
@@ -2415,12 +2549,30 @@ export default function PregnancyCareApp() {
                   })}
                 </div>
               </div>
+              )}
             </>
           )}
 
-          {/* ================= TAB 4: ISLAMIC CARE & BABY NAMES ================= */}
+          {/* ================= TAB 4: ISLAMIC CARE & BABY NAMES (Focused Sub-Tabs) ================= */}
           {activeTab === 'islamic' && (
             <>
+              <div className="pc-subbar" role="tablist" aria-label="ইসলামী বিভাগ">
+                {[
+                  { id: 'names', label: '🌙 ১,৫৬০+ শিশুর নাম' },
+                  { id: 'duas', label: '🤲 মাসনুন দুআ' },
+                ].map((sub) => (
+                  <button
+                    key={sub.id}
+                    type="button"
+                    className={`pc-sub-btn ${islamicSub === sub.id ? 'active' : ''}`}
+                    onClick={() => setIslamicSub(sub.id)}
+                  >
+                    {sub.label}
+                  </button>
+                ))}
+              </div>
+
+              {islamicSub === 'duas' && (
               <div className="pc-card">
                 <div style={{ display: 'flex', alignItems: 'center', gap: 9, marginBottom: 14, color: '#0D7C73' }}>
                   <div style={{ width: 34, height: 34, borderRadius: 10, background: '#ECFDF8', display: 'grid', placeItems: 'center', flexShrink: 0 }}>
@@ -2443,7 +2595,9 @@ export default function PregnancyCareApp() {
                   ))}
                 </div>
               </div>
+              )}
 
+              {islamicSub === 'names' && (
               <div id="pc-baby-names" className="pc-card">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 12 }}>
                   <div>
@@ -2609,6 +2763,7 @@ export default function PregnancyCareApp() {
                   </>
                 )}
               </div>
+              )}
             </>
           )}
 
@@ -2878,7 +3033,7 @@ export default function PregnancyCareApp() {
               key={id}
               type="button"
               className={`pc-m-btn ${activeTab === id ? 'active' : ''}`}
-              onClick={() => setActiveTab(id)}
+              onClick={() => openFocusedView(id, id === 'home' ? 'overview' : null)}
             >
               <span className="pc-m-ico-wrap">
                 <Icon size={19} />
