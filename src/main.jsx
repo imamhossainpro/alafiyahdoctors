@@ -23,3 +23,12 @@ ReactDOM.createRoot(document.getElementById('root')).render(
     </AuthProvider>
   </BrowserRouter>
 );
+
+// ✅ Register PWA Service Worker in production for offline Pregnancy Care support
+if (import.meta.env.PROD && typeof window !== 'undefined' && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {
+      // ignore SW registration errors in restricted webviews
+    });
+  });
+}

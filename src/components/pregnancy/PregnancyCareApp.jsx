@@ -29,6 +29,7 @@ import {
 import DiagnosticLayout from '../diagnostics/DiagnosticLayout';
 import PregnancyCareLanding from './PregnancyCareLanding';
 import MedicineReminderCard from './MedicineReminderCard';
+import FoodSafetyGuideCard from './FoodSafetyGuideCard';
 import {
   IconHome,
   IconPulse,
@@ -133,6 +134,7 @@ export default function PregnancyCareApp() {
   const saved = useMemo(() => loadSavedState(), []);
 
   const [isAppMode, setIsAppMode] = useState(() => isInstalledAppMode());
+  const [isOnline, setIsOnline] = useState(() => (typeof navigator !== 'undefined' ? navigator.onLine : true));
   const [hasRegistered, setHasRegistered] = useState(Boolean(saved?.hasRegistered));
   const [onboardingTab, setOnboardingTab] = useState('register'); // 'register' | 'recover'
   const [recoverMobile, setRecoverMobile] = useState('');
@@ -240,6 +242,19 @@ export default function PregnancyCareApp() {
         },
       ],
     });
+  }, []);
+
+  // Track online/offline state for calm offline mode notice
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const goOnline = () => setIsOnline(true);
+    const goOffline = () => setIsOnline(false);
+    window.addEventListener('online', goOnline);
+    window.addEventListener('offline', goOffline);
+    return () => {
+      window.removeEventListener('online', goOnline);
+      window.removeEventListener('offline', goOffline);
+    };
   }, []);
 
   // Persist to localStorage automatically
@@ -1325,6 +1340,28 @@ export default function PregnancyCareApp() {
       </header>
 
       <div className="pc-wrap">
+        {!isOnline && (
+          <div
+            role="status"
+            style={{
+              marginBottom: 12,
+              padding: '9px 13px',
+              borderRadius: 12,
+              background: '#FFFBEB',
+              border: '1px solid #FDE68A',
+              color: '#92400E',
+              fontSize: 12.5,
+              fontWeight: 700,
+              display: 'flex',
+              alignItems: 'center',
+              gap: 8,
+              lineHeight: 1.45,
+            }}
+          >
+            <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#D97706', flexShrink: 0 }} />
+            <span>অফলাইন মোড চালু — সপ্তাহের হিসাব, ওষুধ, খাবার গাইড, কিক কাউন্টার ও সেভ করা তথ্য ইন্টারনেট ছাড়াই চলছে।</span>
+          </div>
+        )}
         {/* Desktop Tabs */}
         <div className="pc-desktop-tabs" role="tablist">
           {NAV_TABS.map(({ id, label, Icon }) => (
@@ -2099,6 +2136,9 @@ export default function PregnancyCareApp() {
                   </div>
                 )}
               </div>
+
+              {/* What to Eat / Avoid Instant Search Guide (100% Offline Ready) */}
+              <FoodSafetyGuideCard />
 
               {/* Bangladeshi Pregnancy Diet Chart */}
               <div className="pc-card">

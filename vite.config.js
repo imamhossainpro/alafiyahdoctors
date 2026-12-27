@@ -8,7 +8,7 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       injectRegister: false,
-      includeAssets: ['favicon.png', 'apple-touch-icon.png', 'logo.png'],
+      includeAssets: ['favicon.png', 'apple-touch-icon.png', 'logo.png', 'pregnancy-care-logo.svg', 'pregnancy-care-logo.png'],
       manifest: {
         name: 'আল-আফিয়াহ হসপিটাল এন্ড ডায়াগনস্টিক সেন্টার',
         short_name: 'আল-আফিয়াহ',
@@ -75,7 +75,7 @@ export default defineConfig({
         skipWaiting: true,
         // ✅ HTML কখনো stale precache হবে না — নতুন Vercel deploy-এ 404 JS hash সমস্যা চিরতরে বন্ধ!
         navigateFallback: null,
-        globPatterns: ['manifest.webmanifest', 'pwa-192x192.png'],
+        globPatterns: ['manifest.webmanifest', 'pwa-192x192.png', 'pregnancy-care-logo.svg', 'pregnancy-care-logo.png'],
         runtimeCaching: [
           {
             // ✅ পেজ নেভিগেশন সবসময় NetworkFirst (অনলাইনে লেটেস্ট index.html, অফলাইনে ক্যাশ)
@@ -101,7 +101,7 @@ export default defineConfig({
             handler: 'NetworkOnly',
           },
           {
-            // ✅ JS/CSS চাঙ্কগুলো ব্যবহারের সময় অন-ডিমান্ড ক্যাশ হবে (২য় বার ইনস্ট্যান্ট লোড)
+            // ✅ JS/CSS চাঙ্কগুলো ব্যবহারের সময় অন-ডিমান্ড ক্যাশ হবে (২য় বার ইনস্ট্যান্ট লোড ও অফলাইন সাপোর্ট)
             urlPattern: ({ request, sameOrigin }) =>
               sameOrigin && (request.destination === 'script' || request.destination === 'style'),
             handler: 'CacheFirst',
@@ -110,6 +110,20 @@ export default defineConfig({
               cacheableResponse: { statuses: [0, 200] },
               expiration: {
                 maxEntries: 80,
+                maxAgeSeconds: 60 * 60 * 24 * 30,
+              },
+            },
+          },
+          {
+            // ✅ একই ডোমেইনের আইকন ও ছবিগুলো অফলাইনেও লোড হবে
+            urlPattern: ({ request, sameOrigin }) =>
+              sameOrigin && request.destination === 'image',
+            handler: 'StaleWhileRevalidate',
+            options: {
+              cacheName: 'app-local-images',
+              cacheableResponse: { statuses: [0, 200] },
+              expiration: {
+                maxEntries: 60,
                 maxAgeSeconds: 60 * 60 * 24 * 30,
               },
             },

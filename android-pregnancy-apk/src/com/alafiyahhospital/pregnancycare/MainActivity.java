@@ -8,6 +8,9 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.Color;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -32,6 +35,24 @@ public class MainActivity extends Activity {
     private static final String APP_URL = "https://doctors.alafiyahhospital.com/pregnancy-care";
     private WebView webView;
     private LinearLayout splashView;
+    private boolean triedOfflineCacheFallback = false;
+
+    private boolean isNetworkAvailable() {
+        try {
+            ConnectivityManager cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (cm == null) return false;
+            Network active = cm.getActiveNetwork();
+            if (active == null) return false;
+            NetworkCapabilities caps = cm.getNetworkCapabilities(active);
+            return caps != null && (
+                    caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
+                    caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) ||
+                    caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
+            );
+        } catch (Exception e) {
+            return true;
+        }
+    }
 
     private class PregnancyAppBridge {
         @JavascriptInterface
@@ -132,8 +153,8 @@ public class MainActivity extends Activity {
         settings.setGeolocationEnabled(true);
         settings.setLoadWithOverviewMode(true);
         settings.setUseWideViewPort(true);
-        settings.setCacheMode(WebSettings.LOAD_DEFAULT);
-        settings.setUserAgentString(settings.getUserAgentString() + " AlAfiyahPregnancyApp/1.3");
+        settings.setCacheMode(isNetworkAvailable() ? WebSettings.LOAD_DEFAULT : WebSettings.LOAD_CACHE_ELSE_NETWORK);
+        settings.setUserAgentString(settings.getUserAgentString() + " AlAfiyahPregnancyApp/1.4");
 
         webView.addJavascriptInterface(new PregnancyAppBridge(), "PregnancyAppNative");
 
@@ -183,6 +204,13 @@ public class MainActivity extends Activity {
             @Override
             public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
                 if (request.isForMainFrame()) {
+                    // First try serving the cached app offline before showing the offline error card
+                    if (!triedOfflineCacheFallback) {
+                        triedOfflineCacheFallback = true;
+                        view.getSettings().setCacheMode(WebSettings.LOAD_CACHE_ONLY);
+                        view.loadUrl(APP_URL);
+                        return;
+                    }
                     if (splashView != null) {
                         splashView.setVisibility(View.GONE);
                     }
@@ -191,7 +219,7 @@ public class MainActivity extends Activity {
                             + ".box{background:#fff;border-radius:20px;padding:28px 22px;box-shadow:0 12px 30px rgba(15,41,66,0.12);max-width:340px;}"
                             + "h2{margin:0 0 8px;font-size:20px;}p{color:#475569;font-size:14px;line-height:1.6;}"
                             + "a{display:inline-block;margin-top:16px;padding:12px 24px;background:#0D7C73;color:#fff;text-decoration:none;border-radius:12px;font-weight:700;}</style></head>"
-                            + "<body><div class='box'><h2>ইন্টারনেট সংযোগ নেই</h2><p>প্রেগন্যান্সি কেয়ার চালু করতে অনুগ্রহ করে মোবাইল ডাটা বা Wi-Fi অন করে আবার চেষ্টা করুন।</p>"
+                            + "<body><div class='box'><h2>প্রথমবার চালুর জন্য ইন্টারনেট প্রয়োজন</h2><p>প্রথমবার একবার ইন্টারনেট দিয়ে ওপেন করলে পরবর্তীতে অফলাইনেও অ্যাপ ব্যবহার করতে পারবেন।</p>"
                             + "<a href='" + APP_URL + "'>আবার চেষ্টা করুন</a></div></body></html>";
                     view.loadDataWithBaseURL(null, offlineHtml, "text/html", "UTF-8", null);
                 }
