@@ -31,3 +31,5 @@ auth_info_baileys/
 .env*
 .env.local
 .env
+android-pregnancy-apk/build/
+android-pregnancy-apk/*.keystore

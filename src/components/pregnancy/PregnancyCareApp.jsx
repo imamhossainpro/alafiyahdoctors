@@ -75,12 +75,13 @@ function loadSavedState() {
 
 function isInstalledAppMode() {
   if (typeof window === 'undefined') return false;
+  const isNativeApk = typeof navigator !== 'undefined' && /AlAfiyahPregnancyApp/i.test(navigator.userAgent || '');
   const isStandaloneMedia = window.matchMedia?.('(display-mode: standalone)')?.matches;
   const isFullscreenMedia = window.matchMedia?.('(display-mode: fullscreen)')?.matches;
   const isMinimalUiMedia = window.matchMedia?.('(display-mode: minimal-ui)')?.matches;
   const isIOSStandalone = window.navigator?.standalone === true;
   const isTWA = typeof document !== 'undefined' && document.referrer?.startsWith('android-app://');
-  return Boolean(isStandaloneMedia || isFullscreenMedia || isMinimalUiMedia || isIOSStandalone || isTWA);
+  return Boolean(isNativeApk || isStandaloneMedia || isFullscreenMedia || isMinimalUiMedia || isIOSStandalone || isTWA);
 }
 
 export default function PregnancyCareApp() {

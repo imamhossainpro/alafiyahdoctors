@@ -1,0 +1,133 @@
+package com.alafiyahhospital.pregnancycare;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.Color;
+import android.net.Uri;
+import android.os.Bundle;
+import android.view.Gravity;
+import android.view.View;
+import android.view.Window;
+import android.webkit.GeolocationPermissions;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
+import android.widget.ProgressBar;
+
+public class MainActivity extends Activity {
+    private static final String APP_URL = "https://doctors.alafiyahhospital.com/pregnancy-care";
+    private WebView webView;
+    private ProgressBar progressBar;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+
+        Window window = getWindow();
+        window.setStatusBarColor(Color.parseColor("#0F2942"));
+
+        FrameLayout root = new FrameLayout(this);
+        root.setBackgroundColor(Color.parseColor("#F0FDFA"));
+
+        webView = new WebView(this);
+        webView.setLayoutParams(new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+        ));
+
+        progressBar = new ProgressBar(this);
+        FrameLayout.LayoutParams pbParams = new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT
+        );
+        pbParams.gravity = Gravity.CENTER;
+        progressBar.setLayoutParams(pbParams);
+
+        root.addView(webView);
+        root.addView(progressBar);
+        setContentView(root);
+
+        WebSettings settings = webView.getSettings();
+        settings.setJavaScriptEnabled(true);
+        settings.setDomStorageEnabled(true);
+        settings.setDatabaseEnabled(true);
+        settings.setGeolocationEnabled(true);
+        settings.setLoadWithOverviewMode(true);
+        settings.setUseWideViewPort(true);
+        settings.setCacheMode(WebSettings.LOAD_DEFAULT);
+        settings.setUserAgentString(settings.getUserAgentString() + " AlAfiyahPregnancyApp/1.0");
+
+        webView.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback callback) {
+                callback.invoke(origin, true, false);
+            }
+        });
+
+        webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageStarted(WebView view, String url, Bitmap favicon) {
+                progressBar.setVisibility(View.VISIBLE);
+            }
+
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                progressBar.setVisibility(View.GONE);
+            }
+
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                Uri uri = request.getUrl();
+                String url = uri.toString();
+                String scheme = uri.getScheme() != null ? uri.getScheme().toLowerCase() : "";
+
+                if (scheme.equals("tel") || scheme.equals("mailto") || scheme.equals("whatsapp") || scheme.equals("geo")) {
+                    try {
+                        startActivity(new Intent(Intent.ACTION_VIEW, uri));
+                    } catch (Exception ignored) {}
+                    return true;
+                }
+
+                if (url.contains("wa.me") || url.contains("maps.google.com") || url.contains("goo.gl/maps") || url.contains("facebook.com")) {
+                    try {
+                        startActivity(new Intent(Intent.ACTION_VIEW, uri));
+                    } catch (Exception ignored) {}
+                    return true;
+                }
+
+                return false;
+            }
+
+            @Override
+            public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
+                if (request.isForMainFrame()) {
+                    progressBar.setVisibility(View.GONE);
+                    String offlineHtml = "<!DOCTYPE html><html lang='bn'><head><meta charset='utf-8'/><meta name='viewport' content='width=device-width,initial-scale=1'/>"
+                            + "<style>body{font-family:sans-serif;background:#F0FDFA;color:#0F2942;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:20px;text-align:center;}"
+                            + ".box{background:#fff;border-radius:20px;padding:28px 22px;box-shadow:0 12px 30px rgba(15,41,66,0.12);max-width:340px;}"
+                            + "h2{margin:0 0 8px;font-size:20px;}p{color:#475569;font-size:14px;line-height:1.6;}"
+                            + "a{display:inline-block;margin-top:16px;padding:12px 24px;background:#0D7C73;color:#fff;text-decoration:none;border-radius:12px;font-weight:700;}</style></head>"
+                            + "<body><div class='box'><h2>ইন্টারনেট সংযোগ নেই</h2><p>আল-আফিয়াহ প্রেগন্যান্সি কেয়ার চালু করতে অনুগ্রহ করে মোবাইল ডাটা বা Wi-Fi অন করে আবার চেষ্টা করুন।</p>"
+                            + "<a href='" + APP_URL + "'>আবার চেষ্টা করুন</a></div></body></html>";
+                    view.loadDataWithBaseURL(null, offlineHtml, "text/html", "UTF-8", null);
+                }
+            }
+        });
+
+        webView.loadUrl(APP_URL);
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (webView != null && webView.canGoBack()) {
+            webView.goBack();
+        } else {
+            super.onBackPressed();
+        }
+    }
+}

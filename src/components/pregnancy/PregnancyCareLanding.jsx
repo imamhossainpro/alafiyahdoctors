@@ -7,7 +7,7 @@
 // ✅ 1-Click PWA Install (Android/Chrome) + 2-Step iOS/Browser Install Guide
 // ✅ Step-by-Step Guide + 6 Core Features + Al-Afiyah Parda Delivery & 24/7 NICU Band
 // ==================================================
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Download,
@@ -65,17 +65,15 @@ const MOCKUP_SCREENS = [
   },
 ];
 
+const APK_DOWNLOAD_URL = '/downloads/al-afiyah-pregnancy-care.apk';
+
 export default function PregnancyCareLanding() {
   const [activeIndex, setActiveIndex] = useState(0);
-  const [deferredPrompt, setDeferredPrompt] = useState(null);
   const [showInstallHelp, setShowInstallHelp] = useState(false);
-  const [installOsTab, setInstallOsTab] = useState(() => {
-    if (typeof navigator !== 'undefined' && /iPhone|iPad|iPod/i.test(navigator.userAgent)) {
-      return 'ios';
-    }
-    return 'android';
-  });
-  const [justInstalled, setJustInstalled] = useState(false);
+  const [downloadStarted, setDownloadStarted] = useState(false);
+  const isIOSDevice =
+    typeof navigator !== 'undefined' && /iPhone|iPad|iPod/i.test(navigator.userAgent);
+  const [installOsTab, setInstallOsTab] = useState(() => (isIOSDevice ? 'ios' : 'android'));
 
   const isInAppBrowser =
     typeof navigator !== 'undefined' &&
@@ -87,36 +85,20 @@ export default function PregnancyCareLanding() {
   const handleNextScreen = () =>
     setActiveIndex((prev) => (prev === MOCKUP_SCREENS.length - 1 ? 0 : prev + 1));
 
-  useEffect(() => {
-    const handler = (e) => {
-      e.preventDefault();
-      setDeferredPrompt(e);
-    };
-    const installedHandler = () => {
-      setJustInstalled(true);
-      setDeferredPrompt(null);
-      setShowInstallHelp(false);
-    };
-    window.addEventListener('beforeinstallprompt', handler);
-    window.addEventListener('appinstalled', installedHandler);
-    return () => {
-      window.removeEventListener('beforeinstallprompt', handler);
-      window.removeEventListener('appinstalled', installedHandler);
-    };
-  }, []);
-
-  const handleInstallClick = async () => {
-    if (deferredPrompt) {
-      deferredPrompt.prompt();
-      try {
-        await deferredPrompt.userChoice;
-      } catch {
-        // ignore
-      }
-      setDeferredPrompt(null);
+  const handleInstallClick = () => {
+    if (isIOSDevice) {
+      setInstallOsTab('ios');
+      setShowInstallHelp(true);
       return;
     }
-    setShowInstallHelp(true);
+    // 1-Click Direct Android APK Download!
+    const link = document.createElement('a');
+    link.href = APK_DOWNLOAD_URL;
+    link.setAttribute('download', 'al-afiyah-pregnancy-care.apk');
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setDownloadStarted(true);
   };
 
   return (
@@ -491,9 +473,16 @@ export default function PregnancyCareLanding() {
                 </button>
               </div>
 
-              {justInstalled ? (
+              {downloadStarted ? (
                 <div style={{ padding: '12px 15px', borderRadius: 14, background: '#ECFDF5', border: '1px solid #6EE7B7', color: '#065F46', fontSize: 13.5, fontWeight: 700, marginBottom: 18, lineHeight: 1.55 }}>
-                  ✅ অ্যাপ ইনস্টল সম্পন্ন হয়েছে! এখন আপনার ফোনের হোম স্ক্রিন থেকে <strong>“আল-আফিয়াহ”</strong> অ্যাপ আইকন ওপেন করে প্রেগন্যান্সি কেয়ার ব্যবহার করুন।
+                  ✅ <strong>al-afiyah-pregnancy-care.apk</strong> ডাউনলোড শুরু হয়েছে! ডাউনলোড শেষে ফাইলটিতে ট্যাপ করে <strong>Install</strong> করুন।{' '}
+                  <button
+                    type="button"
+                    onClick={() => setShowInstallHelp(true)}
+                    style={{ border: 'none', background: 'transparent', color: '#0D7C73', textDecoration: 'underline', fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit', padding: 0 }}
+                  >
+                    ইনস্টল করার নিয়ম দেখুন
+                  </button>
                 </div>
               ) : (
                 <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '8px 13px', borderRadius: 12, background: '#FFF7ED', border: '1px solid #FED7AA', color: '#9A3412', fontSize: 12.5, fontWeight: 700, marginBottom: 18 }}>
@@ -742,22 +731,22 @@ export default function PregnancyCareLanding() {
                   ? [
                       {
                         step: '১',
-                        title: 'অ্যাপ ডাউনলোড ও ইনস্টল করুন',
-                        desc: 'নিচের বা পেইজের “ফোনে অ্যাপ ইনস্টল করুন (ফ্রি)” বাটনে ক্লিক করে “Install” চাপুন। অপশন না এলে Chrome-এর উপরে ডান কোণায় ⋮ (৩ ডট) → “Install app / Add to Home screen” ট্যাপ করুন।',
+                        title: '১ ক্লিকে অ্যাপ ফাইল (.apk) ডাউনলোড করুন',
+                        desc: 'নিচের বা পেইজের “ফোনে অ্যাপ ইনস্টল করুন (ফ্রি)” বাটনে ট্যাপ করলেই আপনার ফোনে al-afiyah-pregnancy-care.apk ফাইলটি সরাসরি ডাউনলোড হয়ে যাবে।',
                         bg: '#F0FDFA',
                         border: '#CCFBF1',
                       },
                       {
                         step: '২',
-                        title: 'হোম স্ক্রিন থেকে অ্যাপ ওপেন করুন',
-                        desc: 'কয়েক সেকেন্ডেই ডাউনলোড ও ইনস্টল সম্পন্ন হবে। এরপর ব্রাউজার বন্ধ করে ফোনের হোম স্ক্রিনে আসা “আল-আফিয়াহ” অ্যাপ আইকনে ক্লিক করে ওপেন করুন।',
+                        title: 'ডাউনলোড করা ফাইলটি ইনস্টল করুন',
+                        desc: 'ডাউনলোড শেষে ফোনের উপরের নোটিফিকেশন বা Downloads ফোল্ডার থেকে ফাইলটিতে ট্যাপ করে “Install” চাপুন। প্রথমবার চাইলে Settings → “Allow from this source” অন করে দিন।',
                         bg: '#F8FAFC',
                         border: '#E2E8F0',
                       },
                       {
                         step: '৩',
-                        title: 'সহজ লগইন ও ফ্রি রেজিস্ট্রেশন করুন',
-                        desc: 'অ্যাপ ওপেন হলেই “প্রেগন্যান্সি কেয়ার” অপশনে ঢুকে মায়ের নাম, মোবাইল নম্বর এবং শেষ মাসিকের প্রথম তারিখ (LMP) দিয়ে “চালু করুন” বাটনে ট্যাপ করুন। কোনো পাসওয়ার্ড বা ওটিপি লাগবে না!',
+                        title: 'অ্যাপ ওপেন করে সহজ লগইন / রেজিস্ট্রেশন করুন',
+                        desc: 'হোম স্ক্রিনে আসা “আল-আফিয়াহ প্রেগন্যান্সি” অ্যাপ আইকনে ক্লিক করুন। ওপেন হলেই মায়ের নাম, মোবাইল নম্বর এবং শেষ মাসিকের প্রথম তারিখ (LMP) দিয়ে “চালু করুন” ট্যাপ করুন—কোনো পাসওয়ার্ড বা ওটিপি লাগবে না!',
                         bg: '#EFF6FF',
                         border: '#DBEAFE',
                       },
@@ -843,14 +832,14 @@ export default function PregnancyCareLanding() {
 
               {/* Action Buttons Inside Modal */}
               <div style={{ display: 'flex', gap: 10, marginTop: 16 }}>
-                {deferredPrompt ? (
+                {installOsTab === 'android' ? (
                   <button
                     type="button"
                     className="pcl-btn-primary"
                     style={{ flex: 1 }}
                     onClick={handleInstallClick}
                   >
-                    <Download size={17} /> এখনই অ্যাপ ডাউনলোড ও ইনস্টল করুন
+                    <Download size={17} /> এখনই অ্যাপ ডাউনলোড করুন (.apk)
                   </button>
                 ) : (
                   <button
