@@ -395,9 +395,23 @@ export default function PregnancyCareApp() {
   const weekInfo = PREGNANCY_WEEKS[Math.min(39, Math.max(0, activeWeekNum - 1))];
 
   // SVG Ring math
-  const radius = 52;
-  const circumference = 2 * Math.PI * radius;
-  const strokeDashoffset = circumference - (metrics.progressPct / 100) * circumference;
+  const t1Pct = Math.min(100, Math.max(0, Math.round((metrics.completedWeeks / 13) * 100)));
+  const t2Pct = Math.min(100, Math.max(0, Math.round(((metrics.completedWeeks - 13) / 14) * 100)));
+  const t3Pct = Math.min(100, Math.max(0, Math.round(((metrics.completedWeeks - 27) / 13) * 100)));
+
+  const jumpToSection = (tabId, elementId = null) => {
+    setActiveTab(tabId);
+    if (elementId) {
+      window.setTimeout(() => {
+        const el = document.getElementById(elementId);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }, 90);
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
 
   const handleDateValueChange = (rawVal) => {
     setRegError('');
@@ -1214,40 +1228,114 @@ export default function PregnancyCareApp() {
           padding: 15px 15px 0;
         }
         .pc-serene-hero {
-          background: linear-gradient(145deg, #FFFFFF 0%, #F2FBF9 100%);
+          background: linear-gradient(155deg, #FFFFFF 0%, #F2FBF9 100%);
           border: 1px solid #D8EFEA;
           border-radius: 24px;
           padding: 18px 18px 16px;
           box-shadow: 0 10px 28px -20px rgba(13, 124, 115, 0.28);
+          margin-bottom: 12px;
+        }
+        .pc-bento-tri-grid {
+          display: grid;
+          grid-template-columns: repeat(3, 1fr);
+          gap: 8px;
+          margin-top: 14px;
+        }
+        .pc-bento-tri-track {
+          height: 8px;
+          border-radius: 999px;
+          background: #E2F0ED;
+          overflow: hidden;
+          margin-bottom: 5px;
+        }
+        .pc-bento-tri-fill {
+          height: 100%;
+          border-radius: 999px;
+          background: linear-gradient(90deg, #0D7C73, #14B8A6);
+          transition: width 0.35s ease;
+        }
+        .pc-bento-tri-lbl {
+          font-size: 11.5px;
+          font-weight: 700;
+          color: #64748B;
+          text-align: center;
+        }
+        .pc-bento-tri-lbl.active {
+          color: #0D7C73;
+          font-weight: 800;
+        }
+        .pc-bento-2col {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 11px;
           margin-bottom: 14px;
         }
-        .pc-hero-row {
+        .pc-bento-tile {
+          background: #FFFFFF;
+          border: 1px solid #E2EBF0;
+          border-radius: 22px;
+          padding: 15px 14px;
+          box-shadow: 0 8px 22px -18px rgba(15, 41, 66, 0.16);
           display: flex;
-          align-items: center;
+          flex-direction: column;
           justify-content: space-between;
-          gap: 12px;
         }
-        .pc-metrics-row {
+        .pc-bento-tile.mint {
+          background: linear-gradient(155deg, #FFFFFF 0%, #EFFBF8 100%);
+          border-color: #CFECE6;
+        }
+        .pc-bento-tile.rose {
+          background: linear-gradient(155deg, #FFFFFF 0%, #FFF5F8 100%);
+          border-color: #F8DCE7;
+        }
+        .pc-bkash-grid {
           display: grid;
-          grid-template-columns: repeat(3, minmax(0, 1fr));
-          margin-top: 15px;
-          padding-top: 14px;
-          border-top: 1px solid #E3F0ED;
-          text-align: center;
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+          gap: 10px 8px;
+        }
+        .pc-bkash-item {
+          border: none;
+          background: transparent;
+          padding: 6px 2px;
+          display: flex;
+          flex-direction: column;
           align-items: center;
+          gap: 6px;
+          cursor: pointer;
+          font-family: inherit;
+          transition: transform 0.16s ease;
+        }
+        .pc-bkash-item:active {
+          transform: scale(0.95);
+        }
+        .pc-bkash-ico {
+          width: 52px;
+          height: 52px;
+          border-radius: 17px;
+          display: grid;
+          place-items: center;
+          font-size: 24px;
+          box-shadow: 0 6px 14px -10px rgba(15, 41, 66, 0.25);
+        }
+        .pc-bkash-lbl {
+          font-size: 12.5px;
+          font-weight: 800;
+          color: #1E293B;
+          line-height: 1.25;
+          text-align: center;
         }
         .pc-fruit-pedestal {
-          width: 46px;
-          height: 46px;
-          margin: 0 auto 6px;
-          border-radius: 50%;
+          width: 48px;
+          height: 48px;
+          border-radius: 16px;
           background: #FFFFFF;
           border: 1.5px solid #D8EFEA;
           box-shadow: 0 6px 14px -8px rgba(13, 124, 115, 0.32);
           display: grid;
           place-items: center;
-          font-size: 24px;
+          font-size: 26px;
           line-height: 1;
+          margin-bottom: 8px;
         }
         .pc-desktop-tabs {
           display: flex;
@@ -1494,61 +1582,79 @@ export default function PregnancyCareApp() {
           ))}
         </div>
 
-        {/* Apple Health Ring Pro Progress Card + Fruit Visual Pedestal */}
+        {/* VERSION 1B: iOS 18 BENTO SERENE — 3-Step Trimester Progress Bar */}
         <div className="pc-serene-hero">
-          <div className="pc-hero-row">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
             <div style={{ minWidth: 0 }}>
               <span style={{ display: 'inline-block', padding: '3px 11px', borderRadius: 999, background: '#ECFDF8', color: '#0D7C73', fontSize: 13, fontWeight: 700, marginBottom: 6 }}>
                 {metrics.trimester}
               </span>
-              <h1 style={{ fontSize: 'clamp(26px, 6.8vw, 33px)', fontWeight: 800, color: '#0F2942', lineHeight: 1.18, margin: '0 0 6px' }}>
+              <h1 style={{ fontSize: 'clamp(27px, 7vw, 34px)', fontWeight: 800, color: '#0F2942', lineHeight: 1.15, margin: '0 0 5px' }}>
                 {toBn(metrics.completedWeeks)} সপ্তাহ {toBn(metrics.extraDays)} দিন
               </h1>
-              <div style={{ fontSize: 14.5, color: '#64748B', lineHeight: 1.48 }}>
-                ডেলিভারি: <strong style={{ color: '#0F2942' }}>{formatDateBn(metrics.edd)}</strong> · বাকি <strong style={{ color: '#0D7C73' }}>{toBn(metrics.daysRemaining)} দিন</strong>
+              <div style={{ fontSize: 14.5, color: '#64748B', lineHeight: 1.45 }}>
+                সম্ভাব্য ডেলিভারি: <strong style={{ color: '#0F2942' }}>{formatDateBn(metrics.edd)}</strong>
               </div>
             </div>
-
-            {/* Crisp Serene Progress Ring */}
-            <svg width="90" height="90" viewBox="0 0 128 128" style={{ flexShrink: 0 }}>
-              <circle cx="64" cy="64" r={radius} fill="none" stroke="#DCECE9" strokeWidth="11" />
-              <circle
-                cx="64"
-                cy="64"
-                r={radius}
-                fill="none"
-                stroke="#0D7C73"
-                strokeWidth="11"
-                strokeLinecap="round"
-                strokeDasharray={circumference}
-                strokeDashoffset={strokeDashoffset}
-                transform="rotate(-90 64 64)"
-              />
-              <text x="64" y="61" textAnchor="middle" fill="#0D7C73" fontSize="24" fontWeight="800">
+            <div style={{ textAlign: 'right', flexShrink: 0 }}>
+              <div style={{ fontSize: 24, fontWeight: 900, color: '#0D7C73', lineHeight: 1.05 }}>
                 {toBn(metrics.progressPct)}%
-              </text>
-              <text x="64" y="81" textAnchor="middle" fill="#64748B" fontSize="13" fontWeight="700">
-                {toBn(metrics.completedWeeks)}/৪০ সঃ
-              </text>
-            </svg>
+              </div>
+              <div style={{ fontSize: 12.5, fontWeight: 700, color: '#64748B', marginTop: 2 }}>
+                বাকি {toBn(metrics.daysRemaining)} দিন
+              </div>
+            </div>
           </div>
 
-          {/* 3-Metric Strip with Visual Fruit/Seed Pedestal right above Baby Size! */}
-          <div className="pc-metrics-row">
-            <div style={{ borderRight: '1px solid #E3F0ED', padding: '0 6px' }}>
-              <div className="pc-fruit-pedestal" role="img" aria-label={weekInfo.size}>
-                {weekInfo.emoji}
+          {/* 3-Step Trimester Progress Bar */}
+          <div className="pc-bento-tri-grid" aria-label="৩-ধাপের ত্রৈমাসিক অগ্রগতি">
+            <div>
+              <div className="pc-bento-tri-track">
+                <div className="pc-bento-tri-fill" style={{ width: `${t1Pct}%` }} />
               </div>
-              <div style={{ fontSize: 12.5, color: '#64748B', fontWeight: 600 }}>শিশুর আকার</div>
-              <div style={{ fontSize: 15.5, fontWeight: 800, color: '#0F2942', marginTop: 2 }}>{weekInfo.size}-এর সমান</div>
+              <div className={`pc-bento-tri-lbl ${metrics.completedWeeks <= 13 ? 'active' : ''}`}>১ম ত্রৈমাসিক</div>
             </div>
-            <div style={{ borderRight: '1px solid #E3F0ED', padding: '0 6px' }}>
+            <div>
+              <div className="pc-bento-tri-track">
+                <div className="pc-bento-tri-fill" style={{ width: `${t2Pct}%` }} />
+              </div>
+              <div className={`pc-bento-tri-lbl ${metrics.completedWeeks > 13 && metrics.completedWeeks <= 27 ? 'active' : ''}`}>২য় ত্রৈমাসিক</div>
+            </div>
+            <div>
+              <div className="pc-bento-tri-track">
+                <div className="pc-bento-tri-fill" style={{ width: `${t3Pct}%` }} />
+              </div>
+              <div className={`pc-bento-tri-lbl ${metrics.completedWeeks > 27 ? 'active' : ''}`}>৩য় ত্রৈমাসিক</div>
+            </div>
+          </div>
+        </div>
+
+        {/* 2-Column Smart Bento Cards (Baby Size + Ideal Length & Weight) */}
+        <div className="pc-bento-2col">
+          <div className="pc-bento-tile mint">
+            <div className="pc-fruit-pedestal" role="img" aria-label={weekInfo.size}>
+              {weekInfo.emoji}
+            </div>
+            <div>
+              <div style={{ fontSize: 12.5, color: '#64748B', fontWeight: 600 }}>শিশুর বর্তমান আকার</div>
+              <div style={{ fontSize: 17, fontWeight: 800, color: '#0F2942', marginTop: 2, lineHeight: 1.25 }}>
+                {weekInfo.size}-এর সমান
+              </div>
+            </div>
+          </div>
+
+          <div className="pc-bento-tile rose">
+            <div style={{ marginBottom: 10 }}>
               <div style={{ fontSize: 12.5, color: '#64748B', fontWeight: 600 }}>আদর্শ দৈর্ঘ্য</div>
-              <div style={{ fontSize: 18, fontWeight: 800, color: '#0D7C73', marginTop: 6 }}>{weekInfo.length}</div>
+              <div style={{ fontSize: 20, fontWeight: 800, color: '#0D7C73', lineHeight: 1.2, marginTop: 2 }}>
+                {weekInfo.length}
+              </div>
             </div>
-            <div style={{ padding: '0 6px' }}>
+            <div style={{ paddingTop: 9, borderTop: '1px solid #F6DCE7' }}>
               <div style={{ fontSize: 12.5, color: '#64748B', fontWeight: 600 }}>আদর্শ ওজন</div>
-              <div style={{ fontSize: 18, fontWeight: 800, color: '#0F2942', marginTop: 6 }}>{weekInfo.weight}</div>
+              <div style={{ fontSize: 20, fontWeight: 800, color: '#0F2942', lineHeight: 1.2, marginTop: 2 }}>
+                {weekInfo.weight}
+              </div>
             </div>
           </div>
         </div>
@@ -1714,6 +1820,38 @@ export default function PregnancyCareApp() {
           {/* ================= TAB 1: HOME DASHBOARD ================= */}
           {activeTab === 'home' && (
             <>
+              {/* bKash-Style Quick-Access Bento Service Grid */}
+              <div className="pc-card" style={{ padding: '16px 14px 14px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, padding: '0 4px' }}>
+                  <strong style={{ fontSize: 16, color: '#0F2942' }}>সব সেবা এক ট্যাপে</strong>
+                  <span style={{ fontSize: 12, fontWeight: 700, color: '#0D7C73' }}>অফলাইনেও চলে</span>
+                </div>
+                <div className="pc-bkash-grid">
+                  {[
+                    { ico: '🥗', label: 'কী খাবেন?', bg: '#ECFDF5', tab: 'checkup', target: 'pc-food-guide' },
+                    { ico: '🌙', label: 'শিশুর নাম', bg: '#FDF2F8', tab: 'islamic', target: 'pc-baby-names' },
+                    { ico: '💓', label: 'বেবি কিক', bg: '#FFF1F2', tab: 'tracker', target: null },
+                    { ico: '🩺', label: 'চেকআপ', bg: '#EFF6FF', tab: 'checkup', target: null },
+                    { ico: '🤲', label: 'মাসনুন দুআ', bg: '#F0FDFA', tab: 'islamic', target: null },
+                    { ico: '⏱️', label: 'প্রসব টাইমার', bg: '#FFFBEB', tab: 'tracker', target: null },
+                    { ico: '📄', label: 'রিপোর্ট ভল্ট', bg: '#F5F3FF', tab: 'checkup', target: null },
+                    { ico: '🛡️', label: '২৪/৭ জরুরি', bg: '#FEF2F2', tab: 'emergency', target: null },
+                  ].map((svc) => (
+                    <button
+                      key={svc.label}
+                      type="button"
+                      className="pc-bkash-item"
+                      onClick={() => jumpToSection(svc.tab, svc.target)}
+                    >
+                      <div className="pc-bkash-ico" style={{ background: svc.bg }}>
+                        {svc.ico}
+                      </div>
+                      <span className="pc-bkash-lbl">{svc.label}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
               {/* Next Doctor Checkup Reminder Card (Quiet, Clean & Large Font) */}
               <div className="pc-card" style={{ padding: '16px 18px', background: nextCheckupDaysLeft !== null && nextCheckupDaysLeft >= 0 && nextCheckupDaysLeft <= 2 ? '#FFFBEB' : '#FFFFFF', borderColor: nextCheckupDaysLeft !== null && nextCheckupDaysLeft >= 0 && nextCheckupDaysLeft <= 2 ? '#FDE68A' : '#E8EDF2' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
@@ -2212,7 +2350,9 @@ export default function PregnancyCareApp() {
               </div>
 
               {/* What to Eat / Avoid Instant Search Guide (100% Offline Ready) */}
-              <FoodSafetyGuideCard />
+              <div id="pc-food-guide">
+                <FoodSafetyGuideCard />
+              </div>
 
               {/* Bangladeshi Pregnancy Diet Chart */}
               <div className="pc-card">
@@ -2304,7 +2444,7 @@ export default function PregnancyCareApp() {
                 </div>
               </div>
 
-              <div className="pc-card">
+              <div id="pc-baby-names" className="pc-card">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 12 }}>
                   <div>
                     <h2 style={{ fontSize: 18.5, color: '#9D174D', margin: 0 }}>অর্থসহ সুন্দর ইসলামিক শিশুর নাম</h2>
