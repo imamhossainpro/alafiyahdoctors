@@ -520,7 +520,7 @@ export default function PregnancyCareApp() {
         setAddressDistrict(geoDistrict || parsed.district);
         setAddressDivision(geoDivision || parsed.division);
         setAddress(gpsAddress);
-        setLocFeedback({ type: 'ok', text: '✓ আপনার এক্সাক্ট ঠিকানা, থানা, জেলা ও বিভাগ পাওয়া গেছে।' });
+        setLocFeedback({ type: 'ok', text: '✓ আপনার এলাকা, থানা ও জেলা অটো-ফিল হয়েছে।' });
         return;
       }
 
@@ -535,7 +535,7 @@ export default function PregnancyCareApp() {
         setLocFeedback({
           type: 'ok',
           text: ipLoc.thana
-            ? '✓ আপনার এলাকা, থানা, জেলা ও বিভাগ অটো-ফিল হয়েছে।'
+            ? '✓ আপনার এলাকা, থানা ও জেলা অটো-ফিল হয়েছে।'
             : '✓ প্রাথমিক লোকেশন পাওয়া গেছে — চাইলে সামনে আপনার সঠিক এলাকা ও থানা যোগ করে নিন।',
         });
         return;
@@ -1275,7 +1275,7 @@ export default function PregnancyCareApp() {
 
             <div>
               <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 13, fontWeight: 700, color: '#334155', marginBottom: 5 }}>
-                <span>পূর্ণ ঠিকানা (এলাকা, থানা, জেলা ও বিভাগ)</span>
+                <span>পূর্ণ ঠিকানা (এলাকা, থানা ও জেলা)</span>
                 <button
                   type="button"
                   onClick={handleAutoLocation}
@@ -1289,7 +1289,7 @@ export default function PregnancyCareApp() {
                 type="text"
                 value={address}
                 onChange={(e) => handleManualAddressInput(e.target.value)}
-                placeholder="যেমন: বাকলিয়া, বাকলিয়া থানা, চট্টগ্রাম, চট্টগ্রাম বিভাগ"
+                placeholder="যেমন: লালখান বাজার, খুলশী, চট্টগ্রাম"
                 style={{ width: '100%', padding: '10px 13px', borderRadius: 12, border: '1.5px solid #CBD5E1', fontSize: 14.5, fontFamily: 'inherit', boxSizing: 'border-box' }}
               />
               {locFeedback?.text && (
@@ -2118,7 +2118,7 @@ export default function PregnancyCareApp() {
                 </div>
                 <div>
                   <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 13, fontWeight: 700, color: '#334155', marginBottom: 5 }}>
-                    <span>পূর্ণ ঠিকানা (এলাকা, থানা, জেলা ও বিভাগ)</span>
+                    <span>পূর্ণ ঠিকানা (এলাকা, থানা ও জেলা)</span>
                     <button
                       type="button"
                       onClick={handleAutoLocation}
@@ -2133,7 +2133,7 @@ export default function PregnancyCareApp() {
                     className="pc-input"
                     value={address}
                     onChange={(e) => handleManualAddressInput(e.target.value)}
-                    placeholder="যেমন: বাকলিয়া, বাকলিয়া থানা, চট্টগ্রাম, চট্টগ্রাম বিভাগ"
+                    placeholder="যেমন: লালখান বাজার, খুলশী, চট্টগ্রাম"
                   />
                   {locFeedback?.text && (
                     <div style={{ marginTop: 5, fontSize: 12, fontWeight: 600, color: locFeedback.type === 'ok' ? '#0D7C73' : '#B45309' }}>

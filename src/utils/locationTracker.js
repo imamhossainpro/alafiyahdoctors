@@ -567,17 +567,22 @@ export const formatAreaThanaDistrict = ({ area = '', thana = '', district = '', 
   return result.join(', ');
 };
 
-// Serial order strictly: এক্সাক্ট ঠিকানা/এলাকা, থানা, জেলা, বিভাগ
-export const formatExactAddressSerial = ({ area = '', thana = '', district = '', division = '' } = {}) => {
+// Clean display label for Thana (e.g. "খুলশী থানা" -> "খুলশী")
+export const cleanThanaDisplay = (raw = '') =>
+  String(raw || '')
+    .replace(/\s*(থানা|thana)$/i, '')
+    .trim();
+
+// Compact 1-line serial format: এলাকা, থানা, জেলা (e.g. "লালখান বাজার, খুলশী, চট্টগ্রাম")
+export const formatExactAddressSerial = ({ area = '', thana = '', district = '' } = {}) => {
   const cleanArea = String(area || '').trim();
-  const cleanThana = String(thana || '').trim();
+  const cleanThana = cleanThanaDisplay(thana);
   const cleanDistrict = normalizeDistrictBn(district);
-  const cleanDivision = normalizeDivisionBn(division) || inferDivisionFromDistrict(cleanDistrict);
 
   const result = [];
-  [cleanArea, cleanThana, cleanDistrict, cleanDivision].forEach((val) => {
+  [cleanArea, cleanThana, cleanDistrict].forEach((val) => {
     if (!val) return;
-    if (!result.some((existing) => existing.toLowerCase() === val.toLowerCase())) {
+    if (!result.some((existing) => isSamePlace(existing, val))) {
       result.push(val);
     }
   });
