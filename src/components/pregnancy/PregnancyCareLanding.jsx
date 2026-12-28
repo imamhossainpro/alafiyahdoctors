@@ -254,62 +254,94 @@ export default function PregnancyCareLanding() {
           gap: 6px;
         }
 
-        /* REAL STUDIO SMARTPHONE MOCKUP GALLERY */
+        /* 5-CARD 3D STACKED COVERFLOW SLIDER */
         .pcl-phone-stage {
           display: flex;
           flex-direction: column;
           align-items: center;
           width: 100%;
+          overflow: visible;
         }
-        .pcl-mockup-frame {
+        .pcl-coverflow-stage {
           position: relative;
           width: 100%;
-          max-width: 340px;
-          border-radius: 28px;
+          max-width: 540px;
+          height: 496px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          touch-action: pan-y;
+          user-select: none;
+        }
+        .pcl-cf-card {
+          position: absolute;
+          top: 50%;
+          left: 50%;
+          width: 264px;
+          aspect-ratio: 9 / 16;
+          border-radius: 24px;
           overflow: hidden;
           background: #FFFFFF;
-          border: 1.5px solid rgba(13, 124, 115, 0.18);
-          box-shadow:
-            0 28px 60px -24px rgba(15, 41, 66, 0.3),
-            0 0 0 4px rgba(255, 255, 255, 0.9);
-          animation: pclCardFloat 5.5s ease-in-out infinite;
-          transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
+          cursor: pointer;
+          border: 2px solid rgba(20, 184, 166, 0.25);
+          transition:
+            transform 0.58s cubic-bezier(0.22, 1, 0.36, 1),
+            opacity 0.48s ease,
+            box-shadow 0.48s ease,
+            filter 0.48s ease,
+            border-color 0.35s ease;
+          will-change: transform, opacity;
         }
-        .pcl-mockup-frame:hover {
-          animation-play-state: paused;
-          box-shadow:
-            0 34px 68px -22px rgba(13, 124, 115, 0.36),
-            0 0 0 4px rgba(255, 255, 255, 0.96);
-        }
-        @keyframes pclCardFloat {
-          0%, 100% { transform: translateY(0px); }
-          50% { transform: translateY(-6px); }
-        }
-        .pcl-mockup-img-wrap {
-          position: relative;
-          width: 100%;
-          aspect-ratio: 9 / 16;
-          background: #F4F9F8;
-          overflow: hidden;
-        }
-        .pcl-slider-track {
-          display: flex;
-          width: 100%;
-          height: 100%;
-          transition: transform 0.56s cubic-bezier(0.22, 1, 0.36, 1);
-          will-change: transform;
-        }
-        .pcl-slide {
-          flex: 0 0 100%;
-          width: 100%;
-          height: 100%;
-          transform: scale(0.93);
-          opacity: 0.45;
-          transition: transform 0.56s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
-        }
-        .pcl-slide.is-active {
-          transform: scale(1);
+        .pcl-cf-card.pos-0 {
+          transform: translate(-50%, -50%) translateX(0px) scale(1);
+          z-index: 5;
           opacity: 1;
+          border-color: rgba(13, 148, 136, 0.72);
+          box-shadow:
+            0 0 0 2px rgba(255, 255, 255, 0.92),
+            0 0 34px rgba(20, 184, 166, 0.42),
+            0 28px 54px -20px rgba(15, 41, 66, 0.38);
+          filter: brightness(1);
+        }
+        .pcl-cf-card.pos-1 {
+          transform: translate(-50%, -50%) translateX(106px) scale(0.84);
+          z-index: 3;
+          opacity: 0.88;
+          box-shadow:
+            0 0 22px rgba(20, 184, 166, 0.22),
+            0 18px 36px -18px rgba(15, 41, 66, 0.28);
+          filter: brightness(0.95) saturate(0.92);
+        }
+        .pcl-cf-card.pos--1 {
+          transform: translate(-50%, -50%) translateX(-106px) scale(0.84);
+          z-index: 3;
+          opacity: 0.88;
+          box-shadow:
+            0 0 22px rgba(20, 184, 166, 0.22),
+            0 18px 36px -18px rgba(15, 41, 66, 0.28);
+          filter: brightness(0.95) saturate(0.92);
+        }
+        .pcl-cf-card.pos-2 {
+          transform: translate(-50%, -50%) translateX(182px) scale(0.68);
+          z-index: 1;
+          opacity: 0.56;
+          box-shadow:
+            0 0 16px rgba(20, 184, 166, 0.14),
+            0 12px 24px -16px rgba(15, 41, 66, 0.22);
+          filter: brightness(0.88) saturate(0.8);
+        }
+        .pcl-cf-card.pos--2 {
+          transform: translate(-50%, -50%) translateX(-182px) scale(0.68);
+          z-index: 1;
+          opacity: 0.56;
+          box-shadow:
+            0 0 16px rgba(20, 184, 166, 0.14),
+            0 12px 24px -16px rgba(15, 41, 66, 0.22);
+          filter: brightness(0.88) saturate(0.8);
+        }
+        .pcl-cf-card:not(.pos-0):hover {
+          opacity: 0.96;
+          border-color: rgba(13, 148, 136, 0.55);
         }
         .pcl-mockup-img {
           width: 100%;
@@ -324,9 +356,7 @@ export default function PregnancyCareLanding() {
           justify-content: center;
           align-items: center;
           gap: 7px;
-          padding: 10px 12px 12px;
-          background: #FFFFFF;
-          border-top: 1px solid #EEF2F6;
+          margin-top: 12px;
         }
         .pcl-dot {
           position: relative;
@@ -359,8 +389,16 @@ export default function PregnancyCareLanding() {
           from { transform: scaleX(0); }
           to { transform: scaleX(1); }
         }
+        @media (max-width: 560px) {
+          .pcl-coverflow-stage { height: 416px; }
+          .pcl-cf-card { width: 222px; border-radius: 20px; }
+          .pcl-cf-card.pos-1 { transform: translate(-50%, -50%) translateX(74px) scale(0.84); }
+          .pcl-cf-card.pos--1 { transform: translate(-50%, -50%) translateX(-74px) scale(0.84); }
+          .pcl-cf-card.pos-2 { transform: translate(-50%, -50%) translateX(124px) scale(0.68); }
+          .pcl-cf-card.pos--2 { transform: translate(-50%, -50%) translateX(-124px) scale(0.68); }
+        }
         @media (prefers-reduced-motion: reduce) {
-          .pcl-mockup-frame, .pcl-dot-progress { animation: none; }
+          .pcl-dot-progress { animation: none; }
         }
         .pcl-nav-arrow {
           position: absolute;
@@ -666,74 +704,88 @@ export default function PregnancyCareLanding() {
               </div>
             </div>
 
-            {/* Interactive Smooth Promo Image Slider */}
+            {/* Interactive 5-Card 3D Stacked Coverflow Slider */}
             <div
               className="pcl-phone-stage"
               onMouseEnter={() => setSliderPaused(true)}
               onMouseLeave={() => setSliderPaused(false)}
             >
               <div
-                className="pcl-mockup-frame"
-                aria-label="অ্যাপ প্রিভিউ স্লাইডার"
+                className="pcl-coverflow-stage"
+                aria-label="অ্যাপ প্রিভিউ ৩ডি কভারফ্লো স্লাইডার"
                 onTouchStart={handleTouchStart}
                 onTouchEnd={handleTouchEnd}
               >
-                <div className="pcl-mockup-img-wrap">
-                  <div
-                    className="pcl-slider-track"
-                    style={{ transform: `translateX(-${activeIndex * 100}%)` }}
-                  >
-                    {MOCKUP_SCREENS.map((screen, idx) => (
-                      <div key={screen.id} className={`pcl-slide ${activeIndex === idx ? 'is-active' : ''}`}>
-                        <img
-                          src={screen.src}
-                          alt={screen.alt}
-                          className="pcl-mockup-img"
-                          width={720}
-                          height={1280}
-                          decoding="async"
-                          loading={idx === 0 ? 'eager' : 'lazy'}
-                        />
-                      </div>
-                    ))}
-                  </div>
-                  <button
-                    type="button"
-                    className="pcl-nav-arrow prev"
-                    onClick={handlePrevScreen}
-                    aria-label="আগের স্ক্রিন দেখুন"
-                  >
-                    <ChevronLeft size={18} />
-                  </button>
-                  <button
-                    type="button"
-                    className="pcl-nav-arrow next"
-                    onClick={handleNextScreen}
-                    aria-label="পরবর্তী স্ক্রিন দেখুন"
-                  >
-                    <ChevronRight size={18} />
-                  </button>
-                </div>
-
-                {/* Animated Progress Pagination Dots */}
-                <div className="pcl-slider-dots" aria-label="স্লাইড নির্দেশক">
-                  {MOCKUP_SCREENS.map((screen, idx) => (
-                    <button
+                {MOCKUP_SCREENS.map((screen, idx) => {
+                  const total = MOCKUP_SCREENS.length;
+                  let offset = (idx - activeIndex + total) % total;
+                  if (offset > Math.floor(total / 2)) offset -= total; // -2, -1, 0, 1, 2
+                  return (
+                    <div
                       key={screen.id}
-                      type="button"
-                      className={`pcl-dot ${activeIndex === idx ? 'active' : ''}`}
+                      className={`pcl-cf-card pos-${offset}`}
                       onClick={() => setActiveIndex(idx)}
-                      aria-label={screen.label}
+                      role="button"
+                      tabIndex={0}
+                      aria-label={screen.title}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setActiveIndex(idx);
+                        }
+                      }}
                     >
-                      {activeIndex === idx && (
-                        <span
-                          key={`prog-${activeIndex}`}
-                          className={`pcl-dot-progress ${sliderPaused ? 'paused' : ''}`}
-                        />
-                      )}
-                    </button>
-                  ))}
-                </div>
+                      <img
+                        src={screen.src}
+                        alt={screen.alt}
+                        className="pcl-mockup-img"
+                        width={720}
+                        height={1280}
+                        decoding="async"
+                        loading={idx === 0 ? 'eager' : 'lazy'}
+                      />
+                    </div>
+                  );
+                })}
+
+                <button
+                  type="button"
+                  className="pcl-nav-arrow prev"
+                  style={{ zIndex: 8, left: 4 }}
+                  onClick={handlePrevScreen}
+                  aria-label="আগের স্ক্রিন দেখুন"
+                >
+                  <ChevronLeft size={19} />
+                </button>
+                <button
+                  type="button"
+                  className="pcl-nav-arrow next"
+                  style={{ zIndex: 8, right: 4 }}
+                  onClick={handleNextScreen}
+                  aria-label="পরবর্তী স্ক্রিন দেখুন"
+                >
+                  <ChevronRight size={19} />
+                </button>
+              </div>
+
+              {/* Animated Progress Pagination Dots */}
+              <div className="pcl-slider-dots" aria-label="স্লাইড নির্দেশক">
+                {MOCKUP_SCREENS.map((screen, idx) => (
+                  <button
+                    key={screen.id}
+                    type="button"
+                    className={`pcl-dot ${activeIndex === idx ? 'active' : ''}`}
+                    onClick={() => setActiveIndex(idx)}
+                    aria-label={screen.label}
+                  >
+                    {activeIndex === idx && (
+                      <span
+                        key={`prog-${activeIndex}`}
+                        className={`pcl-dot-progress ${sliderPaused ? 'paused' : ''}`}
+                      />
+                    )}
+                  </button>
+                ))}
               </div>
 
               {/* 5-Screen Compact Tab Switcher */}
