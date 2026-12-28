@@ -7,6 +7,7 @@ import {
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
   signInWithPopup,
+  signInWithCustomToken,
   browserPopupRedirectResolver,
   GoogleAuthProvider,
   updateProfile,
@@ -43,6 +44,59 @@ export const googleSignIn = async () => {
   const provider = new GoogleAuthProvider();
   provider.setCustomParameters({ prompt: 'select_account' });
   return await signInWithPopup(auth, provider, browserPopupRedirectResolver);
+};
+
+// ==================================================
+// ✅ Automas SMS OTP Send & Verify (Mobile Login)
+// ==================================================
+export const sendMobileOtp = async (mobile, hospitalId = 'alafiyah_main') => {
+  const res = await fetch('/api/notify-booking', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      action: 'otp_send',
+      hospitalId,
+      mobile,
+    }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.success) {
+    const err = new Error(data.error || 'OTP পাঠাতে সমস্যা হয়েছে।');
+    err.code = data.code || 'OTP_SEND_FAILED';
+    err.retryAfterSec = Number(data.retryAfterSec || 0);
+    throw err;
+  }
+  return data;
+};
+
+export const verifyMobileOtpAndSignIn = async (
+  mobile,
+  otp,
+  name = '',
+  hospitalId = 'alafiyah_main'
+) => {
+  const res = await fetch('/api/notify-booking', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      action: 'otp_verify',
+      hospitalId,
+      mobile,
+      otp,
+      name,
+    }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.success || !data.customToken) {
+    throw new Error(data.error || 'OTP যাচাই ব্যর্থ হয়েছে।');
+  }
+
+  const cred = await signInWithCustomToken(auth, data.customToken);
+  return {
+    user: cred.user,
+    mobile: data.mobile,
+    name: data.name,
+  };
 };
 
 // ==================================================

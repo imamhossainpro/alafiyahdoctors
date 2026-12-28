@@ -8,10 +8,13 @@
 // ✅ GA4 tracking
 // ✅ Post-auth: সব user হোম পেজে (/) redirect
 // ==================================================
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Mail,
+  Phone,
+  KeyRound,
+  Clock,
   Loader2,
   AlertCircle,
   CheckCircle2,
@@ -20,28 +23,55 @@ import {
   User as UserIcon,
 } from 'lucide-react';
 
-import { db, trackEvent } from '../firebase';
-import { doc, getDoc } from 'firebase/firestore';
+import { trackEvent } from '../firebase';
 import {
   emailSignIn,
   emailSignUp,
   googleSignIn,
   ensureUserDoc,
+  sendMobileOtp,
+  verifyMobileOtpAndSignIn,
 } from '../services/authService';
 
 const DEFAULT_HOSPITAL_ID = 'alafiyah_main';
+const OTP_TIMER_STORAGE_KEY = 'alafiyah_otp_cooldown_until';
+const BN_DIGITS = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+const toBn = (v) => String(v ?? '').replace(/\d/g, (d) => BN_DIGITS[Number(d)]);
+
+function formatTimerMMSS(sec) {
+  const s = Math.max(0, Math.floor(sec));
+  const m = Math.floor(s / 60);
+  const rem = s % 60;
+  return `${toBn(m)}:${toBn(String(rem).padStart(2, '0'))}`;
+}
 
 // ==================================================
 // ✅ Main Component
 // ==================================================
-export default function AuthPage({ onClose }) {
+export default function AuthPage({ onClose, stayOnPage = false, subtitle = '' }) {
   const navigate = useNavigate();
 
-  // ✅ DEFAULT TAB = Google
-  const [tab, setTab] = useState('google');
+  // ✅ DEFAULT TAB = Mobile OTP (Automas SMS)
+  const [tab, setTab] = useState('mobile');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+
+  // ---------- Mobile OTP state ----------
+  const [mobileInput, setMobileInput] = useState('');
+  const [otpName, setOtpName] = useState('');
+  const [otpCode, setOtpCode] = useState('');
+  const [otpSent, setOtpSent] = useState(false);
+  const [maskedMobile, setMaskedMobile] = useState('');
+  const [cooldownSec, setCooldownSec] = useState(() => {
+    try {
+      const until = Number(localStorage.getItem(OTP_TIMER_STORAGE_KEY) || 0);
+      return until > Date.now() ? Math.ceil((until - Date.now()) / 1000) : 0;
+    } catch {
+      return 0;
+    }
+  });
+  const [isLockedTimer, setIsLockedTimer] = useState(false);
 
   // ---------- Email state ----------
   const [email, setEmail] = useState('');
@@ -49,36 +79,118 @@ export default function AuthPage({ onClose }) {
   const [isRegister, setIsRegister] = useState(false);
   const [name, setName] = useState('');
 
-  // ==================================================
-  // ✅ Post-Auth Handler — সব user হোম পেজে যাবে
-  // ==================================================
-  const handlePostAuth = async (firebaseUser, provider) => {
+  // Live countdown ticker for OTP cooldown / anti-abuse lockout timer
+  useEffect(() => {
+    if (cooldownSec <= 0) {
+      setIsLockedTimer(false);
+      return undefined;
+    }
+    const id = window.setInterval(() => {
+      setCooldownSec((prev) => {
+        if (prev <= 1) {
+          try {
+            localStorage.removeItem(OTP_TIMER_STORAGE_KEY);
+          } catch {
+            // ignore
+          }
+          setIsLockedTimer(false);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [cooldownSec]);
+
+  const startTimer = (seconds, locked = false) => {
+    const sec = Math.max(0, Math.ceil(Number(seconds) || 0));
+    if (sec <= 0) return;
+    setCooldownSec(sec);
+    setIsLockedTimer(locked || sec > 90);
     try {
-      // ১. Firestore-এ user doc তৈরি/আপডেট
+      localStorage.setItem(OTP_TIMER_STORAGE_KEY, String(Date.now() + sec * 1000));
+    } catch {
+      // ignore
+    }
+  };
+
+  // ==================================================
+  // ✅ Post-Auth Handler
+  // ==================================================
+  const handlePostAuth = async (firebaseUser, provider, extraMeta = {}) => {
+    try {
       await ensureUserDoc(DEFAULT_HOSPITAL_ID, firebaseUser, {
         authProvider: provider,
-        name: firebaseUser.displayName || '',
+        name: extraMeta.name || firebaseUser.displayName || '',
+        ...(extraMeta.mobile ? { mobile: extraMeta.mobile } : {}),
       });
 
-      // ২. GA4 tracking
       trackEvent(`login_${provider}`, { method: provider });
 
-      console.log('✅ Login successful, redirecting to home');
-
-      // ৩. Modal হলে onClose কল হবে
       if (typeof onClose === 'function') {
         onClose();
       }
 
-      // ৪. সব user হোম পেজে যাবে
-      setTimeout(() => {
-        navigate('/', { replace: true });
-      }, 100);
+      if (!stayOnPage) {
+        setTimeout(() => {
+          navigate('/', { replace: true });
+        }, 100);
+      }
     } catch (err) {
       console.error('Post-auth error:', err);
       setError(
         'লগইন সম্পন্ন হয়েছে কিন্তু ব্যবহারকারীর তথ্য লোড করা যায়নি'
       );
+    }
+  };
+
+  // ==================================================
+  // ✅ Automas SMS OTP — Send & Verify
+  // ==================================================
+  const handleSendOtp = async (e) => {
+    if (e && e.preventDefault) e.preventDefault();
+    if (loading || cooldownSec > 0) return;
+    setError('');
+    setSuccess('');
+    setLoading(true);
+    try {
+      const res = await sendMobileOtp(mobileInput, DEFAULT_HOSPITAL_ID);
+      setOtpSent(true);
+      setMaskedMobile(res.maskedMobile || mobileInput);
+      setSuccess(res.message || 'আপনার মোবাইলে ৬ ডিজিটের OTP পাঠানো হয়েছে।');
+      startTimer(res.cooldownSec || 60, false);
+    } catch (err) {
+      if (err.retryAfterSec > 0) {
+        startTimer(err.retryAfterSec, err.code === 'OTP_LOCKED' || err.code === 'OTP_DAILY_LIMIT');
+      }
+      setError(err.message || 'OTP পাঠাতে সমস্যা হয়েছে।');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleVerifyOtp = async (e) => {
+    e.preventDefault();
+    if (loading) return;
+    setError('');
+    setSuccess('');
+    setLoading(true);
+    try {
+      const res = await verifyMobileOtpAndSignIn(
+        mobileInput,
+        otpCode,
+        otpName,
+        DEFAULT_HOSPITAL_ID
+      );
+      setSuccess('ভেরিফিকেশন সফল হয়েছে! লগইন হচ্ছে...');
+      await handlePostAuth(res.user, 'phone_otp', {
+        mobile: res.mobile,
+        name: res.name,
+      });
+    } catch (err) {
+      setError(err.message || 'OTP যাচাই ব্যর্থ হয়েছে।');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -348,7 +460,7 @@ export default function AuthPage({ onClose }) {
             স্বাগতম
           </h2>
           <p style={{ margin: 0, fontSize: '13.5px', color: '#64748b' }}>
-            আপনার সিরিয়াল দেখতে লগইন করুন
+            {subtitle || 'মোবাইল OTP বা Gmail দিয়ে নিরাপদে লগইন করুন'}
           </p>
         </div>
 
@@ -360,6 +472,18 @@ export default function AuthPage({ onClose }) {
             background: '#f8fafc',
           }}
         >
+          <button
+            type="button"
+            style={tabStyle(tab === 'mobile')}
+            onClick={() => {
+              setTab('mobile');
+              setError('');
+              setSuccess('');
+            }}
+          >
+            <Phone size={15} /> মোবাইল OTP
+          </button>
+
           <button
             type="button"
             style={tabStyle(tab === 'google')}
@@ -446,6 +570,212 @@ export default function AuthPage({ onClose }) {
             >
               <CheckCircle2 size={16} style={{ flexShrink: 0 }} />
               <span>{success}</span>
+            </div>
+          )}
+
+          {/* MOBILE OTP TAB (Automas SMS) */}
+          {tab === 'mobile' && (
+            <div>
+              {!otpSent ? (
+                <form onSubmit={handleSendOtp}>
+                  <div style={{ marginBottom: '13px' }}>
+                    <label style={labelStyle}>আপনার নাম (ঐচ্ছিক)</label>
+                    <div style={{ position: 'relative' }}>
+                      <UserIcon
+                        size={16}
+                        color="#94a3b8"
+                        style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)' }}
+                      />
+                      <input
+                        type="text"
+                        value={otpName}
+                        onChange={(e) => setOtpName(e.target.value)}
+                        placeholder="যেমন: মোঃ রফিকুল ইসলাম"
+                        style={inputStyle}
+                      />
+                    </div>
+                  </div>
+
+                  <div style={{ marginBottom: '14px' }}>
+                    <label style={labelStyle}>মোবাইল নম্বর *</label>
+                    <div style={{ position: 'relative' }}>
+                      <Phone
+                        size={16}
+                        color="#94a3b8"
+                        style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)' }}
+                      />
+                      <input
+                        type="tel"
+                        required
+                        value={mobileInput}
+                        onChange={(e) => setMobileInput(e.target.value)}
+                        placeholder="018XXXXXXXX"
+                        style={inputStyle}
+                      />
+                    </div>
+                  </div>
+
+                  {cooldownSec > 0 && (
+                    <div
+                      style={{
+                        marginBottom: '12px',
+                        padding: '10px 12px',
+                        borderRadius: '10px',
+                        background: isLockedTimer ? '#fef2f2' : '#fffbeb',
+                        border: `1px solid ${isLockedTimer ? '#fecaca' : '#fde68a'}`,
+                        color: isLockedTimer ? '#991b1b' : '#92400e',
+                        fontSize: '12.5px',
+                        fontWeight: '700',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '8px',
+                      }}
+                    >
+                      <Clock size={15} style={{ flexShrink: 0 }} />
+                      <span>
+                        {isLockedTimer
+                          ? `নিরাপত্তা লক চালু আছে — আবার চেষ্টা করুন ${formatTimerMMSS(cooldownSec)} পর`
+                          : `নতুন OTP পাঠাতে অপেক্ষা করুন: ${formatTimerMMSS(cooldownSec)}`}
+                      </span>
+                    </div>
+                  )}
+
+                  <button
+                    type="submit"
+                    disabled={loading || cooldownSec > 0}
+                    style={{
+                      ...primaryBtn,
+                      background:
+                        loading || cooldownSec > 0
+                          ? '#94a3b8'
+                          : 'linear-gradient(135deg, #0d9488, #1c5fa8)',
+                      cursor: loading || cooldownSec > 0 ? 'not-allowed' : 'pointer',
+                    }}
+                  >
+                    {loading ? (
+                      <>
+                        <Loader2 size={17} className="spin" /> OTP পাঠানো হচ্ছে...
+                      </>
+                    ) : cooldownSec > 0 ? (
+                      <>অপেক্ষা করুন ({formatTimerMMSS(cooldownSec)})</>
+                    ) : (
+                      <>SMS-এ OTP কোড পাঠান</>
+                    )}
+                  </button>
+
+                  <p style={{ margin: '12px 0 0', fontSize: '12px', color: '#64748b', textAlign: 'center', lineHeight: 1.5 }}>
+                    আপনার মোবাইলে ৬ ডিজিটের ভেরিফিকেশন কোড পাঠানো হবে। নিরাপত্তার জন্য বারবার OTP রিকোয়েস্টে স্বয়ংক্রিয় টাইমার চালু হয়।
+                  </p>
+                </form>
+              ) : (
+                <form onSubmit={handleVerifyOtp}>
+                  <div
+                    style={{
+                      marginBottom: '14px',
+                      padding: '10px 12px',
+                      borderRadius: '10px',
+                      background: '#f0fdfa',
+                      border: '1px solid #99f6e4',
+                      fontSize: '13px',
+                      color: '#0f766e',
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      gap: '8px',
+                    }}
+                  >
+                    <span>
+                      <strong>{maskedMobile || mobileInput}</strong> নম্বরে OTP পাঠানো হয়েছে
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setOtpSent(false);
+                        setOtpCode('');
+                        setError('');
+                        setSuccess('');
+                      }}
+                      style={{
+                        border: 'none',
+                        background: 'transparent',
+                        color: '#1c5fa8',
+                        fontWeight: '700',
+                        fontSize: '12px',
+                        cursor: 'pointer',
+                        textDecoration: 'underline',
+                        fontFamily: 'inherit',
+                      }}
+                    >
+                      নম্বর বদলান
+                    </button>
+                  </div>
+
+                  <div style={{ marginBottom: '14px' }}>
+                    <label style={labelStyle}>৬ ডিজিটের OTP কোড লিখুন *</label>
+                    <div style={{ position: 'relative' }}>
+                      <KeyRound
+                        size={16}
+                        color="#94a3b8"
+                        style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)' }}
+                      />
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={6}
+                        required
+                        value={otpCode}
+                        onChange={(e) => setOtpCode(e.target.value)}
+                        placeholder="১২৩৪৫৬"
+                        style={{
+                          ...inputStyle,
+                          letterSpacing: '6px',
+                          fontWeight: '800',
+                          fontSize: '18px',
+                        }}
+                      />
+                    </div>
+                  </div>
+
+                  <button type="submit" disabled={loading} style={primaryBtn}>
+                    {loading ? (
+                      <>
+                        <Loader2 size={17} className="spin" /> যাচাই হচ্ছে...
+                      </>
+                    ) : (
+                      <>OTP যাচাই করে লগইন করুন</>
+                    )}
+                  </button>
+
+                  <div style={{ marginTop: '14px', textAlign: 'center', fontSize: '13px', color: '#475569' }}>
+                    {cooldownSec > 0 ? (
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontWeight: '700', color: isLockedTimer ? '#b91c1c' : '#b45309' }}>
+                        <Clock size={14} />
+                        {isLockedTimer
+                          ? `নিরাপত্তা টাইমার: ${formatTimerMMSS(cooldownSec)}`
+                          : `পুনরায় OTP পাঠাতে পারবেন: ${formatTimerMMSS(cooldownSec)} পর`}
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={handleSendOtp}
+                        disabled={loading}
+                        style={{
+                          border: 'none',
+                          background: 'transparent',
+                          color: '#0d9488',
+                          fontWeight: '800',
+                          fontSize: '13.5px',
+                          cursor: 'pointer',
+                          textDecoration: 'underline',
+                          fontFamily: 'inherit',
+                        }}
+                      >
+                        পুনরায় OTP পাঠান
+                      </button>
+                    )}
+                  </div>
+                </form>
+              )}
             </div>
           )}
 

@@ -40,13 +40,16 @@ import {
   trackEvent,
 } from '../firebase';
 import { useHospital } from '../context/HospitalContext';
+import { useAuth } from '../context/AuthContext';
+import AuthPage from './AuthPage';
 import { getBDTodayString } from '../utils/bdDate';
 import { formatAllTimeSlotsText } from '../utils/timeSlots';
 import {
   getApprovedReviewsForDoctor,
   verifyAppointmentById,
-  verifyPatientBookingByMobile,
   submitVerifiedReview,
+  submitLoggedInReview,
+  getMyDoctorReviews,
 } from '../services/reviewService';
 
 const DEFAULT_HOSPITAL_ID = 'alafiyah_main';
@@ -87,6 +90,7 @@ export default function DoctorProfilePage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { currentHospital } = useHospital();
+  const { user } = useAuth();
   const hospitalId = currentHospital?.id || DEFAULT_HOSPITAL_ID;
 
   const [doctor, setDoctor] = useState(null);
@@ -98,15 +102,16 @@ export default function DoctorProfilePage() {
   const [reviews, setReviews] = useState([]);
   const [avgRating, setAvgRating] = useState(0);
   const [reviewCount, setReviewCount] = useState(0);
+  const [myDoctorReview, setMyDoctorReview] = useState(null);
 
   // Share UI
   const [copied, setCopied] = useState(false);
   const [showShareSheet, setShowShareSheet] = useState(false);
 
-  // Verified Review Modal
+  // Login-Gated Review Modal
+  const [showAuthModal, setShowAuthModal] = useState(false);
+  const [pendingOpenReview, setPendingOpenReview] = useState(false);
   const [showReviewModal, setShowReviewModal] = useState(false);
-  const [verifyMobile, setVerifyMobile] = useState('');
-  const [verifying, setVerifying] = useState(false);
   const [verifyError, setVerifyError] = useState('');
   const [verifiedAppt, setVerifiedAppt] = useState(null);
 
@@ -314,52 +319,79 @@ export default function DoctorProfilePage() {
     }
   };
 
+  // Fetch logged-in user's own review for this doctor (shows pending/verified status!)
+  useEffect(() => {
+    if (!user?.uid || !doctorId) {
+      setMyDoctorReview(null);
+      return undefined;
+    }
+    let active = true;
+    getMyDoctorReviews(hospitalId, doctorId)
+      .then((list) => {
+        if (active) setMyDoctorReview(list[0] || null);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [user?.uid, hospitalId, doctorId]);
+
+  // Auto-open review modal right after guest completes Mobile OTP / Gmail login
+  useEffect(() => {
+    if (user?.uid && pendingOpenReview) {
+      setPendingOpenReview(false);
+      setShowAuthModal(false);
+      setReviewerName(user.name || user.displayName || '');
+      setShowReviewModal(true);
+      setVerifyError('');
+      setReviewSubmitted(false);
+    }
+  }, [user, pendingOpenReview]);
+
   const openReviewModal = () => {
+    if (!user?.uid) {
+      setPendingOpenReview(true);
+      setShowAuthModal(true);
+      return;
+    }
     setShowReviewModal(true);
     setVerifyError('');
     setReviewSubmitted(false);
     setVerifiedAppt(null);
-    setVerifyMobile('');
+    setReviewerName(user.name || user.displayName || '');
     setRatingValue(5);
     setReviewComment('');
   };
 
-  const handleVerifyMobileSubmit = async (e) => {
-    e.preventDefault();
-    if (!doctor || verifying) return;
-    setVerifying(true);
-    setVerifyError('');
-    try {
-      const res = await verifyPatientBookingByMobile(hospitalId, doctor.id, verifyMobile);
-      if (res.valid) {
-        setVerifiedAppt(res.appointment);
-        setReviewerName(res.appointment.patientName || '');
-      } else {
-        setVerifyError(res.reason || 'ভেরিফিকেশন ব্যর্থ হয়েছে।');
-      }
-    } catch (err) {
-      setVerifyError(err?.message || 'ভেরিফিকেশন করতে সমস্যা হয়েছে। আবার চেষ্টা করুন।');
-    } finally {
-      setVerifying(false);
-    }
-  };
-
   const handleReviewSubmit = async (e) => {
     e.preventDefault();
-    if (!doctor || !verifiedAppt || submittingReview) return;
+    if (!doctor || submittingReview) return;
     setSubmittingReview(true);
     setVerifyError('');
     try {
-      await submitVerifiedReview(hospitalId, {
-        appointmentId: verifiedAppt.id,
-        doctorId: doctor.id,
-        doctorName: doctor.name,
-        deptName: doctor.deptName,
-        patientName: reviewerName || verifiedAppt.patientName,
-        rating: ratingValue,
-        comment: reviewComment,
-        visitDate: verifiedAppt.visitDate,
-      });
+      let created = null;
+      if (verifiedAppt?.id) {
+        created = await submitVerifiedReview(hospitalId, {
+          appointmentId: verifiedAppt.id,
+          doctorId: doctor.id,
+          doctorName: doctor.name,
+          deptName: doctor.deptName,
+          patientName: reviewerName || verifiedAppt.patientName,
+          rating: ratingValue,
+          comment: reviewComment,
+          visitDate: verifiedAppt.visitDate,
+        });
+      } else {
+        created = await submitLoggedInReview(hospitalId, {
+          doctorId: doctor.id,
+          doctorName: doctor.name,
+          deptName: doctor.deptName,
+          patientName: reviewerName || user?.name || user?.displayName || 'রোগী',
+          rating: ratingValue,
+          comment: reviewComment,
+        });
+      }
+      if (created) setMyDoctorReview(created);
       setReviewSubmitted(true);
       trackEvent('doctor_review_submitted', {
         doctor_id: doctor.id,
@@ -719,6 +751,49 @@ export default function DoctorProfilePage() {
             </button>
           </div>
 
+          {/* Logged-in Patient's Own Pending Review Status Banner */}
+          {myDoctorReview && myDoctorReview.status === 'pending' && (
+            <div
+              style={{
+                marginBottom: 16,
+                padding: '14px 16px',
+                borderRadius: 14,
+                background: '#fffbeb',
+                border: '1.5px solid #fde68a',
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                  <strong style={{ fontSize: 14.5, color: '#0f172a' }}>{myDoctorReview.patientName} (আপনার রিভিউ)</strong>
+                  <span
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 4,
+                      padding: '3px 10px',
+                      borderRadius: 999,
+                      background: '#fef3c7',
+                      color: '#b45309',
+                      fontSize: 12,
+                      fontWeight: 800,
+                    }}
+                  >
+                    <Clock size={12} /> পেন্ডিং · অ্যাডমিন অনুমোদনের অপেক্ষায়
+                  </span>
+                </div>
+                <StarRow rating={myDoctorReview.rating} size={15} />
+              </div>
+              {myDoctorReview.comment && (
+                <p style={{ margin: '8px 0 0', fontSize: 13.5, color: '#475569', lineHeight: 1.55 }}>
+                  {myDoctorReview.comment}
+                </p>
+              )}
+              <div style={{ marginTop: 6, fontSize: 12, color: '#92400e', fontWeight: 600 }}>
+                অ্যাডমিন অনুমোদন করলেই এটি সবার জন্য <strong>ভেরিফায়েড রিভিউ</strong> হিসেবে প্রকাশিত হবে।
+              </div>
+            </div>
+          )}
+
           {reviewCount > 0 ? (
             <>
               <div className="dp-review-summary">
@@ -752,7 +827,7 @@ export default function DoctorProfilePage() {
                         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                           <strong style={{ fontSize: 14.5, color: '#0f172a' }}>{rev.patientName}</strong>
                           <span className="dp-verified-tag">
-                            <CheckCircle2 size={12} /> ভেরিফায়েড রোগী
+                            <CheckCircle2 size={12} /> ভেরিফায়েড রিভিউ
                           </span>
                         </div>
                         {rev.visitDate && (
@@ -832,7 +907,7 @@ export default function DoctorProfilePage() {
                   ধন্যবাদ স্যার/ম্যাডাম!
                 </h4>
                 <p style={{ margin: '0 0 18px', fontSize: 14, color: '#475569', lineHeight: 1.6 }}>
-                  আপনার মূল্যবান রিভিউটি সফলভাবে জমা হয়েছে। হাসপাতাল কর্তৃপক্ষ যাচাই করার সাথে সাথেই এটি ডাক্তারের প্রোফাইলে প্রদর্শিত হবে।
+                  আপনার রিভিউটি সফলভাবে জমা হয়েছে এবং বর্তমানে <strong>পেন্ডিং</strong> অবস্থায় আছে। অ্যাডমিন অনুমোদন করার সাথে সাথেই এটি <strong>ভেরিফায়েড রিভিউ</strong> হিসেবে প্রকাশিত হবে।
                 </p>
                 <button
                   type="button"
@@ -842,41 +917,34 @@ export default function DoctorProfilePage() {
                   ঠিক আছে
                 </button>
               </div>
-            ) : !verifiedAppt ? (
-              <form onSubmit={handleVerifyMobileSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                <p style={{ margin: 0, fontSize: 13.5, color: '#475569', lineHeight: 1.55 }}>
-                  ভুয়া রিভিউ রোধে শুধুমাত্র <strong>{doctor.name}</strong>-এর কাছে সিরিয়াল নেওয়া রোগীরাই রিভিউ দিতে পারবেন। আপনার বুকিং করা মোবাইল নম্বরটি দিয়ে যাচাই করুন:
+            ) : myDoctorReview && !verifiedAppt ? (
+              <div style={{ textAlign: 'center', padding: '14px 6px' }}>
+                <ShieldCheck size={42} color={myDoctorReview.status === 'approved' ? '#16a34a' : '#d97706'} style={{ marginBottom: 10 }} />
+                <h4 style={{ margin: '0 0 6px', fontSize: 17, color: '#0f172a' }}>
+                  আপনি ইতিমধ্যেই রিভিউ দিয়েছেন
+                </h4>
+                <p style={{ margin: '0 0 14px', fontSize: 13.5, color: '#475569', lineHeight: 1.6 }}>
+                  বর্তমান অবস্থা:{' '}
+                  <strong style={{ color: myDoctorReview.status === 'approved' ? '#15803d' : '#b45309' }}>
+                    {myDoctorReview.status === 'approved' ? 'ভেরিফায়েড রিভিউ ✓' : 'পেন্ডিং (অ্যাডমিন অনুমোদনের অপেক্ষায়)'}
+                  </strong>
                 </p>
-
-                <input
-                  type="tel"
-                  className="dp-input"
-                  placeholder="বুকিং মোবাইল নম্বর (যেমন: 018XXXXXXXX)"
-                  value={verifyMobile}
-                  onChange={(e) => setVerifyMobile(e.target.value)}
-                  required
-                />
-
-                {verifyError && (
-                  <div style={{ padding: '9px 12px', borderRadius: 9, background: '#fef2f2', color: '#991b1b', fontSize: 13, border: '1px solid #fecaca' }}>
-                    {verifyError}
-                  </div>
-                )}
-
                 <button
-                  type="submit"
-                  disabled={verifying}
-                  style={{ padding: '11px', borderRadius: 10, border: 'none', background: 'linear-gradient(135deg, #1c5fa8, #0d9488)', color: '#fff', fontSize: 14.5, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}
+                  type="button"
+                  onClick={() => setShowReviewModal(false)}
+                  style={{ padding: '10px 22px', borderRadius: 10, border: 'none', background: '#1c5fa8', color: '#fff', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}
                 >
-                  {verifying ? 'যাচাই হচ্ছে...' : 'বুকিং যাচাই করুন'}
+                  বন্ধ করুন
                 </button>
-              </form>
+              </div>
             ) : (
               <form onSubmit={handleReviewSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 13 }}>
                 <div style={{ padding: '10px 12px', borderRadius: 10, background: '#f0fdf4', border: '1px solid #bbf7d0', fontSize: 13, color: '#166534', display: 'flex', alignItems: 'center', gap: 7 }}>
                   <CheckCircle2 size={16} />
                   <span>
-                    ভেরিফায়েড বুকিং নিশ্চিত হয়েছে ({formatDateBn(verifiedAppt.visitDate)})
+                    {verifiedAppt
+                      ? `ভেরিফায়েড বুকিং নিশ্চিত হয়েছে (${formatDateBn(verifiedAppt.visitDate)})`
+                      : `লগইন নিশ্চিত: ${user?.mobile || user?.email || user?.name || 'রোগী'}`}
                   </span>
                 </div>
 
@@ -951,6 +1019,18 @@ export default function DoctorProfilePage() {
             )}
           </div>
         </div>
+      )}
+
+      {/* Inline Login Modal (Mobile OTP / Gmail) for Guests clicking Review */}
+      {showAuthModal && (
+        <AuthPage
+          stayOnPage
+          subtitle="ডাক্তারের রিভিউ দিতে মোবাইল OTP বা Gmail দিয়ে লগইন করুন"
+          onClose={() => {
+            setShowAuthModal(false);
+            setPendingOpenReview(false);
+          }}
+        />
       )}
     </div>
     </DiagnosticLayout>

@@ -25,6 +25,7 @@ import {
   AlertCircle,
   Phone,
   Plus,
+  Star,
 } from 'lucide-react';
 
 import { useAuth } from '../../context/AuthContext';
@@ -33,6 +34,7 @@ import {
   subscribeToPatientBookings,
   linkAppointmentsToPatient,
 } from '../../services/patientAuthService';
+import { getMyDoctorReviews } from '../../services/reviewService';
 import BookingCard from './BookingCard';
 import EmptyState from './EmptyState';
 import { AppShellSkeleton } from '../ui/SkeletonScreens';
@@ -89,6 +91,7 @@ export default function PatientDashboard() {
   const hospitalId = currentHospital?.id || 'alafiyah_main';
 
   const [bookings, setBookings] = useState([]);
+  const [myReviews, setMyReviews] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [filter, setFilter] = useState('all');
@@ -126,6 +129,25 @@ export default function PatientDashboard() {
     link();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.uid, user?.mobile, hospitalId]);
+
+  // ==================================================
+  // ✅ Load Patient's Own Submitted Reviews (Pending + Verified)
+  // ==================================================
+  useEffect(() => {
+    if (!user?.uid) {
+      setMyReviews([]);
+      return undefined;
+    }
+    let active = true;
+    getMyDoctorReviews(hospitalId)
+      .then((list) => {
+        if (active) setMyReviews(list);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [user?.uid, hospitalId, reloadKey]);
 
   // ==================================================
   // ✅ Subscribe to bookings (real-time)
@@ -781,6 +803,105 @@ export default function PatientDashboard() {
           </div>
         )}
       </div>
+
+      {/* ==================================================
+          My Submitted Doctor Reviews (Pending / Verified)
+          ================================================== */}
+      {myReviews.length > 0 && (
+        <div
+          style={{
+            maxWidth: '900px',
+            margin: '26px auto 0',
+            padding: '0 20px',
+          }}
+        >
+          <div
+            style={{
+              background: '#ffffff',
+              borderRadius: '18px',
+              padding: '20px',
+              border: '1px solid #e2e8f0',
+              boxShadow: '0 4px 16px rgba(15,23,42,0.05)',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px', flexWrap: 'wrap', gap: '8px' }}>
+              <h3 style={{ margin: 0, fontSize: '17px', fontWeight: '800', color: '#0f172a', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <Star size={18} color="#f59e0b" fill="#f59e0b" /> আমার দেওয়া ডাক্তার রিভিউ ({myReviews.length})
+              </h3>
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              {myReviews.map((rev) => {
+                const isApproved = rev.status === 'approved';
+                const isHidden = rev.status === 'hidden';
+                return (
+                  <div
+                    key={rev.id}
+                    style={{
+                      padding: '14px 16px',
+                      borderRadius: '14px',
+                      background: isApproved ? '#f0fdf4' : isHidden ? '#f8fafc' : '#fffbeb',
+                      border: `1px solid ${isApproved ? '#bbf7d0' : isHidden ? '#e2e8f0' : '#fde68a'}`,
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                      <div>
+                        <strong style={{ fontSize: '15px', color: '#0f172a' }}>
+                          {rev.doctorName || 'ডাক্তার'}
+                        </strong>
+                        {rev.deptName && (
+                          <span style={{ marginLeft: '8px', fontSize: '12.5px', color: '#64748b' }}>
+                            ({rev.deptName})
+                          </span>
+                        )}
+                      </div>
+                      <span
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '5px',
+                          padding: '4px 10px',
+                          borderRadius: '999px',
+                          fontSize: '12px',
+                          fontWeight: '800',
+                          background: isApproved ? '#dcfce7' : isHidden ? '#e2e8f0' : '#fef3c7',
+                          color: isApproved ? '#15803d' : isHidden ? '#475569' : '#b45309',
+                        }}
+                      >
+                        {isApproved ? (
+                          <>
+                            <CheckCircle2 size={13} /> ভেরিফায়েড রিভিউ
+                          </>
+                        ) : isHidden ? (
+                          'অপ্রকাশিত'
+                        ) : (
+                          <>
+                            <Clock size={13} /> পেন্ডিং (অ্যাডমিন অনুমোদনের অপেক্ষায়)
+                          </>
+                        )}
+                      </span>
+                    </div>
+                    <div style={{ marginTop: '6px', display: 'flex', alignItems: 'center', gap: '3px' }}>
+                      {[1, 2, 3, 4, 5].map((n) => (
+                        <Star
+                          key={n}
+                          size={14}
+                          fill={n <= Number(rev.rating) ? '#f59e0b' : 'none'}
+                          color={n <= Number(rev.rating) ? '#f59e0b' : '#cbd5e1'}
+                        />
+                      ))}
+                    </div>
+                    {rev.comment && (
+                      <p style={{ margin: '8px 0 0', fontSize: '13.5px', color: '#334155', lineHeight: 1.55 }}>
+                        {rev.comment}
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ==================================================
           Floating "New Booking" button

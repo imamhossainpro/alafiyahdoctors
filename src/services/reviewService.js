@@ -8,6 +8,7 @@
 // ✅ Admin Approval workflow: pending -> approved | hidden
 // ==================================================
 import {
+  auth,
   db,
   collection,
   doc,
@@ -239,6 +240,72 @@ export async function getAllReviewsForAdmin(hospitalId = DEFAULT_HOSPITAL_ID) {
     .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
 }
 
+// ==================================================
+// 🔐 Submit Logged-In Review (Mobile OTP or Gmail -> Pending until Admin Approves)
+// ==================================================
+export async function submitLoggedInReview(
+  hospitalId = DEFAULT_HOSPITAL_ID,
+  { doctorId, doctorName, deptName, patientName, rating, comment }
+) {
+  const currentUser = auth.currentUser;
+  if (!currentUser) {
+    throw new Error('রিভিউ দেওয়ার জন্য অনুগ্রহ করে প্রথমে লগইন করুন।');
+  }
+  const idToken = await currentUser.getIdToken();
+  const res = await fetch('/api/notify-booking', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${idToken}`,
+    },
+    body: JSON.stringify({
+      action: 'review_submit',
+      hospitalId,
+      doctorId,
+      doctorName,
+      deptName,
+      patientName,
+      rating,
+      comment,
+    }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.success) {
+    const err = new Error(data.error || 'রিভিউ জমা দিতে সমস্যা হয়েছে।');
+    err.alreadyReviewed = Boolean(data.alreadyReviewed);
+    throw err;
+  }
+  return data.review;
+}
+
+export async function getMyDoctorReviews(
+  hospitalId = DEFAULT_HOSPITAL_ID,
+  doctorId = ''
+) {
+  const currentUser = auth.currentUser;
+  if (!currentUser) return [];
+  try {
+    const idToken = await currentUser.getIdToken();
+    const res = await fetch('/api/notify-booking', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${idToken}`,
+      },
+      body: JSON.stringify({
+        action: 'my_reviews',
+        hospitalId,
+        doctorId,
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.success) return [];
+    return Array.isArray(data.reviews) ? data.reviews : [];
+  } catch {
+    return [];
+  }
+}
+
 export async function updateReviewStatus(
   hospitalId = DEFAULT_HOSPITAL_ID,
   reviewId,
@@ -248,6 +315,7 @@ export async function updateReviewStatus(
   const reviewRef = doc(db, 'hospitals', hospitalId, 'doctorReviews', reviewId);
   await updateDoc(reviewRef, {
     status,
+    verified: status === 'approved',
     moderatedAt: new Date().toISOString(),
     moderatedBy: staffUser?.uid || 'admin',
     moderatedByName: staffUser?.name || staffUser?.email || 'Admin',
