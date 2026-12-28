@@ -306,42 +306,41 @@ export default function PregnancyCareLanding() {
         .pcl-cf-card.pos-1 {
           transform: translate(-50%, -50%) translateX(106px) scale(0.84);
           z-index: 3;
-          opacity: 0.88;
+          opacity: 0.5;
           box-shadow:
-            0 0 22px rgba(20, 184, 166, 0.22),
-            0 18px 36px -18px rgba(15, 41, 66, 0.28);
-          filter: brightness(0.95) saturate(0.92);
+            0 0 18px rgba(20, 184, 166, 0.14),
+            0 16px 32px -18px rgba(15, 41, 66, 0.22);
+          filter: blur(2px) brightness(0.96) saturate(0.75);
         }
         .pcl-cf-card.pos--1 {
           transform: translate(-50%, -50%) translateX(-106px) scale(0.84);
           z-index: 3;
-          opacity: 0.88;
+          opacity: 0.5;
           box-shadow:
-            0 0 22px rgba(20, 184, 166, 0.22),
-            0 18px 36px -18px rgba(15, 41, 66, 0.28);
-          filter: brightness(0.95) saturate(0.92);
+            0 0 18px rgba(20, 184, 166, 0.14),
+            0 16px 32px -18px rgba(15, 41, 66, 0.22);
+          filter: blur(2px) brightness(0.96) saturate(0.75);
         }
         .pcl-cf-card.pos-2 {
           transform: translate(-50%, -50%) translateX(182px) scale(0.68);
           z-index: 1;
-          opacity: 0.56;
+          opacity: 0.24;
           box-shadow:
-            0 0 16px rgba(20, 184, 166, 0.14),
-            0 12px 24px -16px rgba(15, 41, 66, 0.22);
-          filter: brightness(0.88) saturate(0.8);
+            0 10px 22px -16px rgba(15, 41, 66, 0.18);
+          filter: blur(4px) brightness(0.94) saturate(0.6);
         }
         .pcl-cf-card.pos--2 {
           transform: translate(-50%, -50%) translateX(-182px) scale(0.68);
           z-index: 1;
-          opacity: 0.56;
+          opacity: 0.24;
           box-shadow:
-            0 0 16px rgba(20, 184, 166, 0.14),
-            0 12px 24px -16px rgba(15, 41, 66, 0.22);
-          filter: brightness(0.88) saturate(0.8);
+            0 10px 22px -16px rgba(15, 41, 66, 0.18);
+          filter: blur(4px) brightness(0.94) saturate(0.6);
         }
         .pcl-cf-card:not(.pos-0):hover {
-          opacity: 0.96;
-          border-color: rgba(13, 148, 136, 0.55);
+          opacity: 0.78;
+          filter: blur(0.6px) brightness(0.98);
+          border-color: rgba(13, 148, 136, 0.5);
         }
         .pcl-mockup-img {
           width: 100%;
