@@ -1242,7 +1242,17 @@ export default async function handler(req, res) {
         return { ok: resp.ok, status: resp.status, data: json };
       };
 
-      const [summaryRes, pagesRes, devicesRes, dailyRes, channelsRes, citiesRes] = await Promise.all([
+      const [
+        summaryRes,
+        pagesRes,
+        devicesRes,
+        dailyRes,
+        channelsRes,
+        citiesRes,
+        funnelExploreRes,
+        funnelBookingRes,
+        funnelSuccessRes,
+      ] = await Promise.all([
         runReport({
           metrics: [
             { name: 'activeUsers' },
@@ -1287,6 +1297,45 @@ export default async function handler(req, res) {
           orderBys: [{ metric: { metricName: 'activeUsers' }, desc: true }],
           limit: 6,
         }),
+        // Exact deduplicated GA4 Funnel Step 2: Doctor / Service / Pregnancy pages
+        runReport({
+          metrics: [{ name: 'activeUsers' }],
+          dimensionFilter: {
+            filter: {
+              fieldName: 'pagePath',
+              stringFilter: {
+                matchType: 'PARTIAL_REGEXP',
+                value: '^/(all-doctors|dr/|department/|diagnostics|tests|test/|packages|pregnancy-care|services|surgery|pharmacy|home-sample)',
+              },
+            },
+          },
+        }),
+        // Exact deduplicated GA4 Funnel Step 3: /booking or /booking/:doctorId
+        runReport({
+          metrics: [{ name: 'activeUsers' }],
+          dimensionFilter: {
+            filter: {
+              fieldName: 'pagePath',
+              stringFilter: {
+                matchType: 'PARTIAL_REGEXP',
+                value: '^/booking(/|$)',
+              },
+            },
+          },
+        }),
+        // Exact deduplicated GA4 Funnel Step 4: /booking-success/:appointmentId
+        runReport({
+          metrics: [{ name: 'activeUsers' }],
+          dimensionFilter: {
+            filter: {
+              fieldName: 'pagePath',
+              stringFilter: {
+                matchType: 'BEGINS_WITH',
+                value: '/booking-success',
+              },
+            },
+          },
+        }),
       ]);
 
       if (!summaryRes.ok) {
@@ -1317,23 +1366,16 @@ export default async function handler(req, res) {
         engagementRate: Number(((Number(r.metricValues?.[3]?.value || 0)) * 100).toFixed(1)),
       }));
 
-      // Build accurate Patient Conversion Funnel from GA4 page-level active users
-      const isInternalPath = (p = '') =>
-        /^\/(dashboard|admin|edit|doctor|checkin|login)/i.test(String(p || ''));
-      const publicPages = topPages.filter((p) => !isInternalPath(p.path));
-      const serviceUsers = publicPages
-        .filter((p) =>
-          /^\/(all-doctors|dr\/|department\/|diagnostics|tests|test\/|packages|pregnancy-care|services|surgery|pharmacy|home-sample)/i.test(
-            p.path
-          )
-        )
-        .reduce((maxU, p) => maxU + p.users, 0);
-      const bookingPageUsers = publicPages
-        .filter((p) => /^\/booking(\/|$)/i.test(p.path))
-        .reduce((sum, p) => sum + p.users, 0);
-      const bookingSuccessUsers = publicPages
-        .filter((p) => /^\/booking-success(\/|$)/i.test(p.path))
-        .reduce((sum, p) => sum + p.users, 0);
+      // Exact deduplicated GA4 activeUsers for each funnel step (captures dynamic /booking/:id & /booking-success/:id)
+      const serviceUsers = funnelExploreRes.ok
+        ? Number(funnelExploreRes.data?.rows?.[0]?.metricValues?.[0]?.value || 0)
+        : 0;
+      const bookingPageUsers = funnelBookingRes.ok
+        ? Number(funnelBookingRes.data?.rows?.[0]?.metricValues?.[0]?.value || 0)
+        : 0;
+      const bookingSuccessUsers = funnelSuccessRes.ok
+        ? Number(funnelSuccessRes.data?.rows?.[0]?.metricValues?.[0]?.value || 0)
+        : 0;
 
       const step1Users = Math.max(activeUsers, serviceUsers, bookingPageUsers, bookingSuccessUsers);
       const step2Users = Math.min(step1Users, Math.max(serviceUsers, bookingPageUsers));
