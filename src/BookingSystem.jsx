@@ -649,9 +649,10 @@ export default function BookingSystem({
   // ✅ NEW: Track Step 1 (Prevents multiple fires on every keystroke)
   const [hasTrackedStep1, setHasTrackedStep1] = useState(false);
 
-  // Lightbox + location popup
+  // Lightbox + location popup + collapsible optional details
   const [showImageLightbox, setShowImageLightbox] = useState(false);
   const [showLocationDetails, setShowLocationDetails] = useState(false);
+  const [showExtraInfo, setShowExtraInfo] = useState(false);
 
   // Location (4-state Soft-Prompt: 'prompt' | 'loading' | 'captured' | 'skipped')
   const [bookingLocation, setBookingLocation] = useState(null);
@@ -1127,9 +1128,8 @@ export default function BookingSystem({
     setSuccessMsg('');
 
     try {
-      // Validate (supports both Bangla & English patient names)
+      // Validate (minimal required fields: Bangla/English name + valid 11-digit mobile)
       if (!formData.nameEn.trim()) throw new Error('রোগীর নাম লিখুন');
-      if (!formData.age.trim()) throw new Error('বয়স লিখুন');
       if (!formData.mobile.trim()) throw new Error('মোবাইল নম্বর লিখুন');
       if (formData.mobile.length !== 13 || !formData.mobile.startsWith('880')) {
         throw new Error('সঠিক ১১ digit মোবাইল নম্বর লিখুন (যেমন: 01889885094)');
@@ -1440,7 +1440,6 @@ export default function BookingSystem({
   const step2Done = Boolean(selectedDate && (!selectedDoctor || effectiveAllowedDays.length === 0 || effectiveAllowedDays.includes(selectedDayName)));
   const step3Done = Boolean(
     formData.nameEn?.trim() &&
-    formData.age?.trim() &&
     String(formData.mobile || '').replace(/\D/g, '').length >= 10
   );
   const currentStep = !step1Done ? 1 : !step2Done ? 2 : !step3Done ? 3 : 4;
@@ -1970,41 +1969,31 @@ export default function BookingSystem({
             </div>
           </div>
 
-          {/* ==================== STEP 3: PATIENT INFO ==================== */}
+          {/* ==================== STEP 3: MINIMAL PATIENT INFO ==================== */}
           <div className="form-section" id="bk-step-patient">
-            <div className="section-title">
-              <User size={18} /> ধাপ ৩: রোগীর তথ্য <span className="required-asterisk">*</span>
-            </div>
-
-            <div className="form-group">
-              <label>
-                রোগীর নাম (বাংলা বা ইংরেজি) <span className="required-asterisk">*</span>
-              </label>
-              <input
-                type="text"
-                className="input"
-                name="nameEn"
-                value={formData.nameEn}
-                onChange={handleChange}
-                required
-                placeholder="যেমন: আব্দুল্লাহ মামুন বা Abdullah Mamun"
-                autoComplete="off"
-              />
+            <div className="section-title" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                <User size={18} /> ধাপ ৩: রোগীর তথ্য <span className="required-asterisk">*</span>
+              </span>
+              <span style={{ fontSize: 11.5, fontWeight: 700, color: '#0D7C73', background: '#f0fdfa', border: '1px solid #99f6e4', padding: '2px 9px', borderRadius: 999 }}>
+                মাত্র ২টি তথ্য দিন
+              </span>
             </div>
 
             <div className="bk-row-2">
               <div className="form-group">
                 <label>
-                  বয়স <span className="required-asterisk">*</span>
+                  রোগীর নাম (বাংলা বা ইংরেজি) <span className="required-asterisk">*</span>
                 </label>
                 <input
                   type="text"
                   className="input"
-                  name="age"
-                  value={formData.age}
+                  name="nameEn"
+                  value={formData.nameEn}
                   onChange={handleChange}
                   required
-                  placeholder="যেমন: ২৫ বা 25"
+                  placeholder="যেমন: আব্দুল্লাহ মামুন বা Abdullah"
+                  autoComplete="name"
                 />
               </div>
 
@@ -2020,163 +2009,211 @@ export default function BookingSystem({
               </div>
             </div>
 
-            <div className="form-group">
-              <label>
-                লিঙ্গ <span className="required-asterisk">*</span>
-              </label>
-              <div className="gender-pills-row">
-                {['পুরুষ', 'মহিলা', 'অন্যান্য'].map((g) => (
-                  <button
-                    key={g}
-                    type="button"
-                    className={`gender-pill-btn ${formData.gender === g ? 'active' : ''}`}
-                    onClick={() => setFormData((prev) => ({ ...prev, gender: g }))}
-                  >
-                    {g}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Inline Location Auto-fill + Address */}
-            {locationStatus === 'loading' && (
-              <div className="loc-loading-card" role="status" aria-live="polite" style={{ marginBottom: 12 }}>
-                <Loader2 size={18} className="spin" color="#0D7C73" style={{ flexShrink: 0 }} />
-                <span>আপনার এলাকা ও আসল থানা শনাক্ত করা হচ্ছে...</span>
-              </div>
-            )}
-
-            {locationStatus === 'captured' ? (
-              <div className="form-group">
-                <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                  <span>বর্তমান ঠিকানা — এলাকা, থানা ও জেলা (ঐচ্ছিক)</span>
-                  <button
-                    type="button"
-                    className="loc-inline-btn"
-                    onClick={handleEditAddressManual}
-                  >
-                    পরিবর্তন করুন
-                  </button>
-                </label>
-                <div className="loc-fields-grid">
-                  <div>
-                    <label style={{ fontSize: '12px', color: '#64748b', marginBottom: 4 }}>
-                      এলাকা / গ্রাম
-                    </label>
-                    <input
-                      ref={addressInputRef}
-                      type="text"
-                      className="input"
-                      name="area"
-                      value={formData.area}
-                      onChange={handleChange}
-                      placeholder="যেমন: বাকলিয়া, চকবাজার"
-                    />
-                  </div>
-                  <div>
-                    <label style={{ fontSize: '12px', color: '#64748b', marginBottom: 4 }}>
-                      থানা / উপজেলা
-                    </label>
-                    <input
-                      type="text"
-                      className="input"
-                      name="thana"
-                      value={formData.thana}
-                      onChange={handleChange}
-                      placeholder="যেমন: বাকলিয়া থানা, চকবাজার থানা"
-                    />
-                  </div>
-                  <div>
-                    <label style={{ fontSize: '12px', color: '#64748b', marginBottom: 4 }}>
-                      জেলা
-                    </label>
-                    <input
-                      type="text"
-                      className="input"
-                      name="district"
-                      value={formData.district}
-                      onChange={handleChange}
-                      placeholder="যেমন: চট্টগ্রাম জেলা"
-                    />
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <div className="form-group">
-                <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                  <span>বর্তমান ঠিকানা (ঐচ্ছিক)</span>
-                  <button
-                    type="button"
-                    className="loc-inline-btn"
-                    onClick={handleRequestLocation}
-                  >
-                    <MapPin size={13} /> আমার এলাকা অটো-ফিল
-                  </button>
-                </label>
-                <textarea
-                  ref={addressInputRef}
-                  className="textarea"
-                  name="address"
-                  value={formData.address}
-                  onChange={handleChange}
-                  placeholder="আপনার বর্তমান ঠিকানা লিখুন বা উপরের অটো-ফিল বাটনে ক্লিক করুন"
-                  style={{ minHeight: 68 }}
-                />
-              </div>
-            )}
-
-            {/* ==================== REFERRAL INFO ==================== */}
-            <div className="form-group" style={{ marginBottom: 0 }}>
-              <label>রেফারেল তথ্য — কীভাবে আমাদের সম্পর্কে জেনেছেন? (ঐচ্ছিক)</label>
-              <select
-                className="select"
-                name="referralSource"
-                value={formData.referralSource}
-                onChange={handleChange}
+            {/* Collapsible Optional Fields (Age, Gender, Address, Referral) */}
+            <div style={{ marginTop: 4 }}>
+              <button
+                type="button"
+                onClick={() => setShowExtraInfo((prev) => !prev)}
+                style={{
+                  width: '100%',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 8,
+                  padding: '9px 12px',
+                  borderRadius: 10,
+                  border: '1px dashed #cbd5e1',
+                  background: showExtraInfo ? '#f8fafc' : '#ffffff',
+                  color: '#475569',
+                  fontSize: 12.5,
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  fontFamily: 'inherit',
+                }}
               >
-                <option value="">-- নির্বাচন করুন --</option>
-                <option value="Walk-in / নিজে এসেছেন">Walk-in / নিজে এসেছেন</option>
-                <option value="Refer Doctor">Refer Doctor</option>
-                <option value="Facebook">Facebook</option>
-                <option value="Google">Google</option>
-                <option value="Campaign / Medical Camp">Campaign / Medical Camp</option>
-                <option value="Doctor Link">Doctor Link</option>
-                <option value="আত্মীয়/বন্ধু">আত্মীয়/বন্ধু</option>
-                <option value="অন্যান্য">অন্যান্য</option>
-              </select>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                  <PlusCircle size={15} color="#0D7C73" />
+                  বয়স, লিঙ্গ ও ঠিকানা যোগ করুন (ঐচ্ছিক)
+                </span>
+                <span style={{ fontSize: 11.5, color: '#0D7C73' }}>
+                  {showExtraInfo ? 'লুকান ▲' : 'খুলুন ▼'}
+                </span>
+              </button>
+
+              {showExtraInfo && (
+                <div style={{ marginTop: 12, paddingTop: 12, borderTop: '1px solid #f1f5f9' }}>
+                  <div className="bk-row-2">
+                    <div className="form-group">
+                      <label>বয়স (ঐচ্ছিক)</label>
+                      <input
+                        type="text"
+                        className="input"
+                        name="age"
+                        value={formData.age}
+                        onChange={handleChange}
+                        placeholder="যেমন: ২৫ বা 25"
+                      />
+                    </div>
+
+                    <div className="form-group">
+                      <label>লিঙ্গ (ঐচ্ছিক)</label>
+                      <div className="gender-pills-row">
+                        {['পুরুষ', 'মহিলা', 'অন্যান্য'].map((g) => (
+                          <button
+                            key={g}
+                            type="button"
+                            className={`gender-pill-btn ${formData.gender === g ? 'active' : ''}`}
+                            onClick={() => setFormData((prev) => ({ ...prev, gender: g }))}
+                          >
+                            {g}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Inline Location Auto-fill + Address */}
+                  {locationStatus === 'loading' && (
+                    <div className="loc-loading-card" role="status" aria-live="polite" style={{ marginBottom: 12 }}>
+                      <Loader2 size={18} className="spin" color="#0D7C73" style={{ flexShrink: 0 }} />
+                      <span>আপনার এলাকা ও আসল থানা শনাক্ত করা হচ্ছে...</span>
+                    </div>
+                  )}
+
+                  {locationStatus === 'captured' ? (
+                    <div className="form-group">
+                      <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                        <span>বর্তমান ঠিকানা — এলাকা, থানা ও জেলা (ঐচ্ছিক)</span>
+                        <button
+                          type="button"
+                          className="loc-inline-btn"
+                          onClick={handleEditAddressManual}
+                        >
+                          পরিবর্তন করুন
+                        </button>
+                      </label>
+                      <div className="loc-fields-grid">
+                        <div>
+                          <label style={{ fontSize: '12px', color: '#64748b', marginBottom: 4 }}>
+                            এলাকা / গ্রাম
+                          </label>
+                          <input
+                            ref={addressInputRef}
+                            type="text"
+                            className="input"
+                            name="area"
+                            value={formData.area}
+                            onChange={handleChange}
+                            placeholder="যেমন: বাকলিয়া, চকবাজার"
+                          />
+                        </div>
+                        <div>
+                          <label style={{ fontSize: '12px', color: '#64748b', marginBottom: 4 }}>
+                            থানা / উপজেলা
+                          </label>
+                          <input
+                            type="text"
+                            className="input"
+                            name="thana"
+                            value={formData.thana}
+                            onChange={handleChange}
+                            placeholder="যেমন: বাকলিয়া থানা, চকবাজার থানা"
+                          />
+                        </div>
+                        <div>
+                          <label style={{ fontSize: '12px', color: '#64748b', marginBottom: 4 }}>
+                            জেলা
+                          </label>
+                          <input
+                            type="text"
+                            className="input"
+                            name="district"
+                            value={formData.district}
+                            onChange={handleChange}
+                            placeholder="যেমন: চট্টগ্রাম জেলা"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="form-group">
+                      <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                        <span>বর্তমান ঠিকানা (ঐচ্ছিক)</span>
+                        <button
+                          type="button"
+                          className="loc-inline-btn"
+                          onClick={handleRequestLocation}
+                        >
+                          <MapPin size={13} /> আমার এলাকা অটো-ফিল
+                        </button>
+                      </label>
+                      <input
+                        ref={addressInputRef}
+                        type="text"
+                        className="input"
+                        name="address"
+                        value={formData.address}
+                        onChange={handleChange}
+                        placeholder="যেমন: চকবাজার, চট্টগ্রাম"
+                      />
+                    </div>
+                  )}
+
+                  {/* Referral Info */}
+                  <div className="form-group" style={{ marginBottom: 0 }}>
+                    <label>রেফারেল তথ্য — কীভাবে আমাদের সম্পর্কে জেনেছেন? (ঐচ্ছিক)</label>
+                    <select
+                      className="select"
+                      name="referralSource"
+                      value={formData.referralSource}
+                      onChange={handleChange}
+                    >
+                      <option value="">-- নির্বাচন করুন --</option>
+                      <option value="Walk-in / নিজে এসেছেন">Walk-in / নিজে এসেছেন</option>
+                      <option value="Refer Doctor">Refer Doctor</option>
+                      <option value="Facebook">Facebook</option>
+                      <option value="Google">Google</option>
+                      <option value="Campaign / Medical Camp">Campaign / Medical Camp</option>
+                      <option value="Doctor Link">Doctor Link</option>
+                      <option value="আত্মীয়/বন্ধু">আত্মীয়/বন্ধু</option>
+                      <option value="অন্যান্য">অন্যান্য</option>
+                    </select>
+                  </div>
+
+                  {formData.referralSource === 'Refer Doctor' && (
+                    <div className="conditional-field" style={{ marginTop: 10 }}>
+                      <div className="form-group" style={{ marginBottom: 0 }}>
+                        <label>রেফারিং ডাক্তারের নাম লিখুন</label>
+                        <input
+                          type="text"
+                          className="input"
+                          name="referredDoctorName"
+                          value={formData.referredDoctorName}
+                          onChange={handleChange}
+                          placeholder="যেমনঃ ডাঃ কামরুল হাসান"
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  {formData.referralSource === 'অন্যান্য' && (
+                    <div className="conditional-field" style={{ marginTop: 10 }}>
+                      <div className="form-group" style={{ marginBottom: 0 }}>
+                        <label>অন্যান্য উৎস সম্পর্কে লিখুন</label>
+                        <input
+                          type="text"
+                          className="input"
+                          name="otherReferralNote"
+                          value={formData.otherReferralNote}
+                          onChange={handleChange}
+                          placeholder="যেমনঃ ফেসবুক গ্রুপ, মাইক্রোব্লগ..."
+                        />
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
-
-            {formData.referralSource === 'Refer Doctor' && (
-              <div className="conditional-field" style={{ marginTop: 10 }}>
-                <div className="form-group" style={{ marginBottom: 0 }}>
-                  <label>রেফারিং ডাক্তারের নাম লিখুন</label>
-                  <input
-                    type="text"
-                    className="input"
-                    name="referredDoctorName"
-                    value={formData.referredDoctorName}
-                    onChange={handleChange}
-                    placeholder="যেমনঃ ডাঃ কামরুল হাসান"
-                  />
-                </div>
-              </div>
-            )}
-
-            {formData.referralSource === 'অন্যান্য' && (
-              <div className="conditional-field" style={{ marginTop: 10 }}>
-                <div className="form-group" style={{ marginBottom: 0 }}>
-                  <label>অন্যান্য উৎস সম্পর্কে লিখুন</label>
-                  <input
-                    type="text"
-                    className="input"
-                    name="otherReferralNote"
-                    value={formData.otherReferralNote}
-                    onChange={handleChange}
-                    placeholder="যেমনঃ ফেসবুক গ্রুপ, মাইক্রোব্লগ..."
-                  />
-                </div>
-              </div>
-            )}
           </div>
 
           {/* ==================== COMPACT SUMMARY (Only when Doctor or Name entered) ==================== */}
@@ -2256,6 +2293,24 @@ export default function BookingSystem({
               </>
             )}
           </button>
+
+          <div
+            style={{
+              marginTop: 10,
+              textAlign: 'center',
+              fontSize: 12,
+              fontWeight: 600,
+              color: '#0D7C73',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 6,
+              flexWrap: 'wrap',
+            }}
+          >
+            <CheckCircle2 size={14} />
+            <span>কোনো অগ্রিম টাকা লাগবে না • সাথে সাথে SMS-এ সিরিয়াল নম্বর পাবেন</span>
+          </div>
         </form>
       </div>
 
