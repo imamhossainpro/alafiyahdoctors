@@ -184,6 +184,12 @@ export async function getDiagnosticBookings(hospitalId = DEFAULT_HOSPITAL_ID) {
   );
   return snap.docs
     .map((d) => ({ id: d.id, ...d.data() }))
+    .filter(
+      (b) =>
+        b.source !== 'pregnancy_care_app' &&
+        !String(b.id || '').startsWith('preg_') &&
+        b.serviceName !== 'আল-আফিয়াহ প্রেগন্যান্সি কেয়ার'
+    )
     .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
 }
 

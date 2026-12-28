@@ -358,7 +358,15 @@ export default function AdminDashboard({ user: propUser }) {
           setPendingReviews(pendingRevSnap.size);
         }
         if (pendingDiagSnap) {
-          setPendingDiagnosticRequests(pendingDiagSnap.size);
+          const realDiagnosticPending = pendingDiagSnap.docs.filter((d) => {
+            const data = d.data() || {};
+            return (
+              data.source !== 'pregnancy_care_app' &&
+              !String(d.id || '').startsWith('preg_') &&
+              data.serviceName !== 'আল-আফিয়াহ প্রেগন্যান্সি কেয়ার'
+            );
+          }).length;
+          setPendingDiagnosticRequests(realDiagnosticPending);
         }
       })
       .catch((err) => console.error('❌ Departments/Panels load error:', err));
