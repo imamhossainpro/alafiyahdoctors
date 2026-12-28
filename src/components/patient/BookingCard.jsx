@@ -29,6 +29,7 @@ import {
   Clock3,
 } from 'lucide-react';
 import StatusTimeline from './StatusTimeline';
+import { formatDateDDMMYYYY } from '../../utils/bdDate';
 
 // ==================================================
 // ✅ Status styles — Color Psychology
@@ -121,22 +122,9 @@ const STATUS_STYLES = {
 };
 
 // ==================================================
-// ✅ Date format helper
+// ✅ Date format helper (dd/mm/yyyy)
 // ==================================================
-const formatDate = (dateStr) => {
-  if (!dateStr) return '';
-  try {
-    const d = new Date(dateStr + 'T00:00:00');
-    if (isNaN(d.getTime())) return dateStr;
-    return d.toLocaleDateString('bn-BD', {
-      day: '2-digit',
-      month: 'long',
-      year: 'numeric',
-    });
-  } catch {
-    return dateStr;
-  }
-};
+const formatDate = (dateStr) => formatDateDDMMYYYY(dateStr);
 
 // ==================================================
 // ✅ Main Component

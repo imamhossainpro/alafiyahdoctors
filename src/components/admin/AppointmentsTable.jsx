@@ -42,6 +42,7 @@ import {
   normalizeBookingDate,
   normalizeAppointmentStatus,
   getBDPresetRange,
+  formatDateDDMMYYYY,
 } from '../../utils/bdDate';
 import { useHospital } from '../../context/HospitalContext';
 import { usePermission } from '../../context/PermissionContext';
@@ -1113,7 +1114,7 @@ const handleConfirmSuccess = async () => {
                   <td>${appt.serialNo || '-'}</td>
                   <td>${appt.name || '-'}</td>
                   <td>${appt.mobile || '-'}</td>
-                  <td>${appt.bookingDate || '-'}</td>
+                  <td>${formatDateDDMMYYYY(appt.bookingDate) || '-'}</td>
                   <td>${appt.status || 'pending'}</td>
                 </tr>
               `
@@ -2050,7 +2051,7 @@ const handleConfirmSuccess = async () => {
                       {appt.mobile}
                     </td>
                     <td style={{ padding: '8px 6px', whiteSpace: 'nowrap', fontSize: isSmallScreen ? '11px' : '13px' }}>
-                      {appt.bookingDate}
+                      {formatDateDDMMYYYY(appt.bookingDate)}
                       <br />
                       <small style={{ color: '#64748b' }}>({appt.bookingDay})</small>
                     </td>
@@ -2508,7 +2509,7 @@ const handleConfirmSuccess = async () => {
                               {appt.mobile}
                             </td>
                             <td style={{ padding: '6px 8px', whiteSpace: 'nowrap' }}>
-                              {appt.bookingDate}
+                              {formatDateDDMMYYYY(appt.bookingDate)}
                             </td>
                             {!isSmallScreen && (
                               <td style={{ padding: '6px 8px' }}>
@@ -2720,7 +2721,7 @@ const handleConfirmSuccess = async () => {
                 <strong>বুকিং তারিখ:</strong>
                 <br />
                 <span style={{ fontWeight: '700' }}>
-                  {viewDetails.bookingDate} ({viewDetails.bookingDay})
+                  {formatDateDDMMYYYY(viewDetails.bookingDate)} ({viewDetails.bookingDay})
                 </span>
               </div>
               <div>

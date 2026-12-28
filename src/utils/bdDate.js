@@ -136,3 +136,14 @@ export function getWeekdayIndexFromISO(isoDate) {
   const [y, m, d] = parts;
   return new Date(Date.UTC(y, m - 1, d)).getUTCDay();
 }
+
+/**
+ * Formats any YYYY-MM-DD (or Date/Timestamp) into standard dd/mm/yyyy (e.g. 29/12/2026).
+ */
+export function formatDateDDMMYYYY(dateInput) {
+  const iso = normalizeBookingDate(dateInput);
+  if (!iso) return typeof dateInput === 'string' ? dateInput : '';
+  const [y, m, d] = iso.split('-');
+  if (!y || !m || !d) return iso;
+  return `${d}/${m}/${y}`;
+}

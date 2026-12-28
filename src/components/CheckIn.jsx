@@ -10,6 +10,7 @@
 // ==================================================
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { formatDateDDMMYYYY } from '../utils/bdDate';
 import {
   CheckCircle,
   AlertCircle,
@@ -508,7 +509,7 @@ export default function CheckIn() {
                 </div>
                 <div className="checkin-info-row">
                   <Calendar size={18} color="#1c5fa8" />
-                  <strong>তারিখ:</strong> {appointment.bookingDate}
+                  <strong>তারিখ:</strong> {formatDateDDMMYYYY(appointment.bookingDate)}
                 </div>
                 <div className="checkin-info-row">
                   <Clock size={18} color="#1c5fa8" />

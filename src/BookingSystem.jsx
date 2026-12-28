@@ -22,7 +22,7 @@ import BangladeshMobileInput, {
   toDisplayFormat,
 } from './components/BangladeshMobileInput';
 import { trackMetaEvent } from './utils/metaPixel';
-import { getBDOffsetDateString } from './utils/bdDate';
+import { getBDOffsetDateString, formatDateDDMMYYYY } from './utils/bdDate';
 import {
   formatSlotLabelBn,
   formatDayTimeTextBn,
@@ -1645,7 +1645,7 @@ export default function BookingSystem({
                       }}
                     >
                       <CalendarDays size={15} />
-                      {chamberOffAlert.suggestedDate} তারিখে সিরিয়াল নিন →
+                      {formatDateDDMMYYYY(chamberOffAlert.suggestedDate)} তারিখে সিরিয়াল নিন →
                     </button>
                   )}
                 </div>
@@ -1700,7 +1700,7 @@ export default function BookingSystem({
             />
             {selectedDayName && (
               <span className="day-badge" style={{ marginTop: 10 }}>
-                নির্বাচিত তারিখ: {toBanglaDigits(selectedDate)} ({selectedDayName})
+                নির্বাচিত তারিখ: {formatDateDDMMYYYY(selectedDate)} ({selectedDayName})
               </span>
             )}
           </div>
