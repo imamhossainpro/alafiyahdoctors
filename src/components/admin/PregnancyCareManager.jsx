@@ -16,6 +16,8 @@ import {
   Loader2,
   Bell,
   Send,
+  Filter,
+  RotateCcw,
 } from 'lucide-react';
 import {
   getPregnancyCareLeads,
@@ -25,6 +27,11 @@ import {
   getPregnancyNotifications,
   deletePregnancyNotification,
 } from '../../services/pregnancyCareService';
+import {
+  parseStructuredBangladeshAddress,
+  formatExactAddressSerial,
+  inferDivisionFromDistrict,
+} from '../../utils/locationTracker';
 
 const BN = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
 const toBn = (n) => String(n ?? '').replace(/\d/g, (d) => BN[Number(d)]);
@@ -42,6 +49,13 @@ export default function PregnancyCareManager({ hospitalId = 'alafiyah_main' }) {
   const [leads, setLeads] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('all');
+  const [divisionFilter, setDivisionFilter] = useState('all');
+  const [districtFilter, setDistrictFilter] = useState('all');
+  const [thanaFilter, setThanaFilter] = useState('all');
+  const [trimesterFilter, setTrimesterFilter] = useState('all');
+  const [orderFilter, setOrderFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [sortBy, setSortBy] = useState('newest');
   const [search, setSearch] = useState('');
   const [busyId, setBusyId] = useState(null);
 
@@ -123,33 +137,171 @@ export default function PregnancyCareManager({ hospitalId = 'alafiyah_main' }) {
     setCustomNotifs((prev) => prev.filter((n) => n.id !== id));
   };
 
+  const enrichedLeads = useMemo(() => {
+    return leads.map((l) => {
+      const parsed = parseStructuredBangladeshAddress(l.address || '');
+      const area = String(l.addressArea || parsed.area || '').trim();
+      const thana = String(l.addressThana || parsed.thana || '').trim();
+      const district = String(l.addressDistrict || parsed.district || '').trim();
+      const division = String(
+        l.addressDivision || parsed.division || inferDivisionFromDistrict(district) || ''
+      ).trim();
+      const serialAddress =
+        formatExactAddressSerial({ area, thana, district, division }) || String(l.address || '').trim();
+      const weekNum = Number(l.currentWeek) || 0;
+      const trimesterCode =
+        weekNum > 0
+          ? weekNum < 13
+            ? 't1'
+            : weekNum < 27
+            ? 't2'
+            : 't3'
+          : String(l.trimester || '').includes('১ম')
+          ? 't1'
+          : String(l.trimester || '').includes('২য়') || String(l.trimester || '').includes('২য়')
+          ? 't2'
+          : String(l.trimester || '').includes('৩য়') || String(l.trimester || '').includes('৩য়')
+          ? 't3'
+          : '';
+      return {
+        ...l,
+        _area: area,
+        _thana: thana,
+        _district: district,
+        _division: division,
+        _serialAddress: serialAddress,
+        _trimesterCode: trimesterCode,
+        _daysLeft: daysUntilDate(l.eddDate),
+      };
+    });
+  }, [leads]);
+
   const stats = useMemo(() => {
     let upcoming30 = 0;
+    let upcoming60 = 0;
     let highRisk = 0;
+    let pending = 0;
     let contacted = 0;
-    leads.forEach((l) => {
-      const d = daysUntilDate(l.eddDate);
+    let delivered = 0;
+    enrichedLeads.forEach((l) => {
+      const d = l._daysLeft;
       if (d !== null && d >= 0 && d <= 30 && l.careStatus !== 'delivered') upcoming30 += 1;
+      if (d !== null && d >= 0 && d <= 60 && l.careStatus !== 'delivered') upcoming60 += 1;
       if (l.highRiskAlert && l.careStatus !== 'delivered') highRisk += 1;
-      if (l.careStatus === 'contacted' || l.careStatus === 'delivered') contacted += 1;
+      if (l.careStatus === 'delivered') delivered += 1;
+      else if (l.careStatus === 'contacted') contacted += 1;
+      else pending += 1;
     });
-    return { total: leads.length, upcoming30, highRisk, contacted };
-  }, [leads]);
+    return {
+      total: enrichedLeads.length,
+      upcoming30,
+      upcoming60,
+      highRisk,
+      pending,
+      contacted,
+      delivered,
+      followedOrDelivered: contacted + delivered,
+    };
+  }, [enrichedLeads]);
+
+  // Dynamic cascading location filter options with counts
+  const divisionOptions = useMemo(() => {
+    const map = new Map();
+    enrichedLeads.forEach((l) => {
+      if (l._division) map.set(l._division, (map.get(l._division) || 0) + 1);
+    });
+    return [...map.entries()].sort((a, b) => b[1] - a[1]);
+  }, [enrichedLeads]);
+
+  const districtOptions = useMemo(() => {
+    const map = new Map();
+    enrichedLeads.forEach((l) => {
+      if (divisionFilter !== 'all' && l._division !== divisionFilter) return;
+      if (l._district) map.set(l._district, (map.get(l._district) || 0) + 1);
+    });
+    return [...map.entries()].sort((a, b) => b[1] - a[1]);
+  }, [enrichedLeads, divisionFilter]);
+
+  const thanaOptions = useMemo(() => {
+    const map = new Map();
+    enrichedLeads.forEach((l) => {
+      if (divisionFilter !== 'all' && l._division !== divisionFilter) return;
+      if (districtFilter !== 'all' && l._district !== districtFilter) return;
+      if (l._thana) map.set(l._thana, (map.get(l._thana) || 0) + 1);
+    });
+    return [...map.entries()].sort((a, b) => b[1] - a[1]);
+  }, [enrichedLeads, divisionFilter, districtFilter]);
+
+  const hasActiveFilters =
+    filter !== 'all' ||
+    divisionFilter !== 'all' ||
+    districtFilter !== 'all' ||
+    thanaFilter !== 'all' ||
+    trimesterFilter !== 'all' ||
+    orderFilter !== 'all' ||
+    statusFilter !== 'all' ||
+    Boolean(search.trim());
+
+  const resetAllFilters = () => {
+    setFilter('all');
+    setDivisionFilter('all');
+    setDistrictFilter('all');
+    setThanaFilter('all');
+    setTrimesterFilter('all');
+    setOrderFilter('all');
+    setStatusFilter('all');
+    setSortBy('newest');
+    setSearch('');
+  };
 
   const filteredLeads = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return leads.filter((l) => {
-      const d = daysUntilDate(l.eddDate);
+    const list = enrichedLeads.filter((l) => {
+      const d = l._daysLeft;
       if (filter === 'upcoming30' && !(d !== null && d >= 0 && d <= 30 && l.careStatus !== 'delivered')) return false;
+      if (filter === 'upcoming60' && !(d !== null && d >= 0 && d <= 60 && l.careStatus !== 'delivered')) return false;
       if (filter === 'high_risk' && !(l.highRiskAlert && l.careStatus !== 'delivered')) return false;
       if (filter === 'pending' && l.careStatus !== 'active' && l.careStatus !== 'high_risk') return false;
+      if (filter === 'contacted' && l.careStatus !== 'contacted') return false;
+      if (filter === 'delivered' && l.careStatus !== 'delivered') return false;
+
+      if (divisionFilter !== 'all' && l._division !== divisionFilter) return false;
+      if (districtFilter !== 'all' && l._district !== districtFilter) return false;
+      if (thanaFilter !== 'all' && l._thana !== thanaFilter) return false;
+      if (trimesterFilter !== 'all' && l._trimesterCode !== trimesterFilter) return false;
+      if (orderFilter !== 'all' && (l.pregnancyOrder || '১ম সন্তান') !== orderFilter) return false;
+      if (statusFilter !== 'all' && (l.careStatus || 'active') !== statusFilter) return false;
+
       if (q) {
-        const hay = `${l.patientName || ''} ${l.mobile || ''} ${l.address || ''} ${l.alertReason || ''}`.toLowerCase();
+        const hay = `${l.patientName || ''} ${l.mobile || ''} ${l._serialAddress || ''} ${l.address || ''} ${l._area || ''} ${l._thana || ''} ${l._district || ''} ${l._division || ''} ${l.alertReason || ''}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
-  }, [leads, filter, search]);
+
+    if (sortBy === 'edd_soonest') {
+      return [...list].sort((a, b) => {
+        const da = a._daysLeft === null || a._daysLeft < 0 ? 9999 : a._daysLeft;
+        const db = b._daysLeft === null || b._daysLeft < 0 ? 9999 : b._daysLeft;
+        return da - db;
+      });
+    }
+    if (sortBy === 'highest_week') {
+      return [...list].sort((a, b) => (Number(b.currentWeek) || 0) - (Number(a.currentWeek) || 0));
+    }
+    return list;
+  }, [
+    enrichedLeads,
+    filter,
+    divisionFilter,
+    districtFilter,
+    thanaFilter,
+    trimesterFilter,
+    orderFilter,
+    statusFilter,
+    sortBy,
+    search,
+  ]);
 
   const handleStatusChange = async (lead, nextStatus) => {
     setBusyId(lead.id);
@@ -236,7 +388,7 @@ export default function PregnancyCareManager({ hospitalId = 'alafiyah_main' }) {
           { label: 'মোট নিবন্ধিত মা', val: stats.total, color: '#12366A', bg: '#EFF6FF' },
           { label: 'আগামী ৩০ দিনে ডেলিভারি', val: stats.upcoming30, color: '#B8256E', bg: '#FFF5F8' },
           { label: 'হাই-রিস্ক / জরুরি অ্যালার্ট', val: stats.highRisk, color: '#DC2626', bg: '#FEF2F2' },
-          { label: 'ফলো-আপ / ডেলিভারি সম্পন্ন', val: stats.contacted, color: '#0D7C73', bg: '#ECFDF8' },
+          { label: 'ফলো-আপ / ডেলিভারি সম্পন্ন', val: stats.followedOrDelivered, color: '#0D7C73', bg: '#ECFDF8' },
         ].map((k) => (
           <div
             key={k.label}
@@ -411,8 +563,11 @@ export default function PregnancyCareManager({ hospitalId = 'alafiyah_main' }) {
             {[
               { id: 'all', label: `সব (${toBn(stats.total)})` },
               { id: 'upcoming30', label: `আগামী ৩০ দিনে ডেলিভারি (${toBn(stats.upcoming30)})` },
-              { id: 'high_risk', label: `হাই-রিস্ক অ্যালার্ট (${toBn(stats.highRisk)})` },
-              { id: 'pending', label: 'ফলো-আপ বাকি' },
+              { id: 'upcoming60', label: `আগামী ৬০ দিনে (${toBn(stats.upcoming60)})` },
+              { id: 'high_risk', label: `হাই-রিস্ক (${toBn(stats.highRisk)})` },
+              { id: 'pending', label: `ফলো-আপ বাকি (${toBn(stats.pending)})` },
+              { id: 'contacted', label: `ফলো-আপ সম্পন্ন (${toBn(stats.contacted)})` },
+              { id: 'delivered', label: `ডেলিভারি সম্পন্ন (${toBn(stats.delivered)})` },
             ].map((f) => (
               <button
                 key={f.id}
@@ -424,7 +579,7 @@ export default function PregnancyCareManager({ hospitalId = 'alafiyah_main' }) {
                   border: `1px solid ${filter === f.id ? '#0D7C73' : '#CBD5E1'}`,
                   background: filter === f.id ? '#0D7C73' : '#FFFFFF',
                   color: filter === f.id ? '#FFFFFF' : '#334155',
-                  fontSize: 13,
+                  fontSize: 12.5,
                   fontWeight: 700,
                   cursor: 'pointer',
                   fontFamily: 'inherit',
@@ -435,13 +590,13 @@ export default function PregnancyCareManager({ hospitalId = 'alafiyah_main' }) {
             ))}
           </div>
 
-          <div style={{ position: 'relative', minWidth: 230, flex: '0 1 280px' }}>
+          <div style={{ position: 'relative', minWidth: 230, flex: '0 1 290px' }}>
             <Search size={15} color="#94A3B8" style={{ position: 'absolute', left: 11, top: 11 }} />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="নাম, মোবাইল বা থানা খুঁজুন..."
+              placeholder="নাম, মোবাইল, এলাকা, থানা, জেলা..."
               style={{
                 width: '100%',
                 padding: '8px 12px 8px 34px',
@@ -450,8 +605,153 @@ export default function PregnancyCareManager({ hospitalId = 'alafiyah_main' }) {
                 fontSize: 13.5,
                 fontFamily: 'inherit',
                 outline: 'none',
+                boxSizing: 'border-box',
               }}
             />
+          </div>
+        </div>
+
+        {/* Advanced Category & Location Filters (বিভাগ, জেলা, থানা, ত্রৈমাসিক, সন্তান, স্ট্যাটাস ও সর্টিং) */}
+        <div
+          style={{
+            background: '#F8FAFC',
+            border: '1px solid #E2E8F0',
+            borderRadius: 12,
+            padding: '11px 12px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 10,
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12.5, fontWeight: 800, color: '#0F2942' }}>
+              <Filter size={14} color="#0D7C73" /> লোকেশন ও ক্যাটাগরি ফিল্টার
+            </span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+              <span style={{ fontSize: 12, fontWeight: 700, color: '#475569' }}>
+                মোট {toBn(stats.total)} জনের মধ্যে <strong style={{ color: '#0D7C73' }}>{toBn(filteredLeads.length)}</strong> জন দেখানো হচ্ছে
+              </span>
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  onClick={resetAllFilters}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 4,
+                    padding: '4px 10px',
+                    borderRadius: 999,
+                    border: '1px solid #FECACA',
+                    background: '#FEF2F2',
+                    color: '#DC2626',
+                    fontSize: 11.5,
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    fontFamily: 'inherit',
+                  }}
+                >
+                  <RotateCcw size={12} /> ফিল্টার রিসেট
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
+              gap: 8,
+            }}
+          >
+            <select
+              value={divisionFilter}
+              onChange={(e) => {
+                setDivisionFilter(e.target.value);
+                setDistrictFilter('all');
+                setThanaFilter('all');
+              }}
+              style={{ padding: '7px 10px', borderRadius: 9, border: '1px solid #CBD5E1', background: '#FFFFFF', fontSize: 12.5, fontWeight: 700, color: '#0F2942', fontFamily: 'inherit' }}
+            >
+              <option value="all">সব বিভাগ</option>
+              {divisionOptions.map(([div, count]) => (
+                <option key={div} value={div}>
+                  {div} ({toBn(count)})
+                </option>
+              ))}
+            </select>
+
+            <select
+              value={districtFilter}
+              onChange={(e) => {
+                setDistrictFilter(e.target.value);
+                setThanaFilter('all');
+              }}
+              style={{ padding: '7px 10px', borderRadius: 9, border: '1px solid #CBD5E1', background: '#FFFFFF', fontSize: 12.5, fontWeight: 700, color: '#0F2942', fontFamily: 'inherit' }}
+            >
+              <option value="all">সব জেলা</option>
+              {districtOptions.map(([dist, count]) => (
+                <option key={dist} value={dist}>
+                  {dist} ({toBn(count)})
+                </option>
+              ))}
+            </select>
+
+            <select
+              value={thanaFilter}
+              onChange={(e) => setThanaFilter(e.target.value)}
+              style={{ padding: '7px 10px', borderRadius: 9, border: '1px solid #CBD5E1', background: '#FFFFFF', fontSize: 12.5, fontWeight: 700, color: '#0F2942', fontFamily: 'inherit' }}
+            >
+              <option value="all">সব থানা / উপজেলা</option>
+              {thanaOptions.map(([th, count]) => (
+                <option key={th} value={th}>
+                  {th} ({toBn(count)})
+                </option>
+              ))}
+            </select>
+
+            <select
+              value={trimesterFilter}
+              onChange={(e) => setTrimesterFilter(e.target.value)}
+              style={{ padding: '7px 10px', borderRadius: 9, border: '1px solid #CBD5E1', background: '#FFFFFF', fontSize: 12.5, fontWeight: 700, color: '#0F2942', fontFamily: 'inherit' }}
+            >
+              <option value="all">সব ত্রৈমাসিক</option>
+              <option value="t1">১ম ত্রৈমাসিক (১–১২ সপ্তাহ)</option>
+              <option value="t2">২য় ত্রৈমাসিক (১৩–২৬ সপ্তাহ)</option>
+              <option value="t3">৩য় ত্রৈমাসিক (২৭–৪০ সপ্তাহ)</option>
+            </select>
+
+            <select
+              value={orderFilter}
+              onChange={(e) => setOrderFilter(e.target.value)}
+              style={{ padding: '7px 10px', borderRadius: 9, border: '1px solid #CBD5E1', background: '#FFFFFF', fontSize: 12.5, fontWeight: 700, color: '#0F2942', fontFamily: 'inherit' }}
+            >
+              <option value="all">সব সন্তান ক্রম</option>
+              <option value="১ম সন্তান">১ম সন্তান</option>
+              <option value="২য় সন্তান">২য় সন্তান</option>
+              <option value="৩য়+ সন্তান">৩য়+ সন্তান</option>
+            </select>
+
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              style={{ padding: '7px 10px', borderRadius: 9, border: '1px solid #CBD5E1', background: '#FFFFFF', fontSize: 12.5, fontWeight: 700, color: '#0F2942', fontFamily: 'inherit' }}
+            >
+              <option value="all">সব স্ট্যাটাস</option>
+              <option value="active">চলমান</option>
+              <option value="high_risk">হাই-রিস্ক</option>
+              <option value="contacted">ফলো-আপ সম্পন্ন</option>
+              <option value="delivered">ডেলিভারি সম্পন্ন</option>
+            </select>
+
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value)}
+              style={{ padding: '7px 10px', borderRadius: 9, border: '1px solid #CBD5E1', background: '#FFFFFF', fontSize: 12.5, fontWeight: 700, color: '#0D7C73', fontFamily: 'inherit' }}
+            >
+              <option value="newest">সর্ট: সর্বশেষ নিবন্ধিত</option>
+              <option value="edd_soonest">সর্ট: ডেলিভারি নিকটতম (EDD)</option>
+              <option value="highest_week">সর্ট: সর্বোচ্চ সপ্তাহ</option>
+            </select>
           </div>
         </div>
 
@@ -505,12 +805,54 @@ export default function PregnancyCareManager({ hospitalId = 'alafiyah_main' }) {
                           {daysLeft !== null && daysLeft >= 0 ? ` (${toBn(daysLeft)} দিন বাকি)` : ''}
                         </span>
                       )}
-                      {lead.address && (
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                          <MapPin size={13} /> {lead.address}
+                      {lead._serialAddress && (
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: '#0F2942', fontWeight: 600 }}>
+                          <MapPin size={13} color="#0D7C73" /> {lead._serialAddress}
                         </span>
                       )}
                     </div>
+
+                    {(lead._thana || lead._district || lead._division) && (
+                      <div style={{ marginTop: 6, display: 'flex', flexWrap: 'wrap', gap: 5 }}>
+                        {lead._thana && (
+                          <button
+                            type="button"
+                            onClick={() => setThanaFilter(lead._thana)}
+                            title="এই থানা দিয়ে ফিল্টার করুন"
+                            style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 999, border: '1px solid #CCFBF1', background: '#F0FDFA', color: '#0F766E', cursor: 'pointer', fontFamily: 'inherit' }}
+                          >
+                            থানা: {lead._thana}
+                          </button>
+                        )}
+                        {lead._district && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setDistrictFilter(lead._district);
+                              setThanaFilter('all');
+                            }}
+                            title="এই জেলা দিয়ে ফিল্টার করুন"
+                            style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 999, border: '1px solid #DBEAFE', background: '#EFF6FF', color: '#1D4ED8', cursor: 'pointer', fontFamily: 'inherit' }}
+                          >
+                            জেলা: {lead._district}
+                          </button>
+                        )}
+                        {lead._division && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setDivisionFilter(lead._division);
+                              setDistrictFilter('all');
+                              setThanaFilter('all');
+                            }}
+                            title="এই বিভাগ দিয়ে ফিল্টার করুন"
+                            style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 999, border: '1px solid #E2E8F0', background: '#F8FAFC', color: '#334155', cursor: 'pointer', fontFamily: 'inherit' }}
+                          >
+                            বিভাগ: {lead._division}
+                          </button>
+                        )}
+                      </div>
+                    )}
 
                     {lead.alertReason && (
                       <div style={{ marginTop: 6, fontSize: 12.5, fontWeight: 700, color: '#B91C1C' }}>

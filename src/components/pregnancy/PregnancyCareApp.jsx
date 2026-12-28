@@ -64,7 +64,10 @@ import {
 import {
   captureCompleteLocation,
   captureApproximateIpLocation,
-  formatAreaThanaDistrict,
+  formatExactAddressSerial,
+  parseStructuredBangladeshAddress,
+  BD_DIVISIONS_BN,
+  inferDivisionFromDistrict,
 } from '../../utils/locationTracker';
 import { HOSPITAL_MAPS_DIRECTIONS_URL, HOSPITAL_WHATSAPP_SERVICE } from '../../data/hospitalServicesData';
 import { applyPageSEO } from '../../utils/seoMeta';
@@ -190,7 +193,15 @@ export default function PregnancyCareApp() {
   const [islamicSub, setIslamicSub] = useState('names'); // 'names' | 'duas'
   const [motherName, setMotherName] = useState(saved?.motherName || '');
   const [mobile, setMobile] = useState(saved?.mobile || '');
+  const initialParsedAddr = useMemo(
+    () => parseStructuredBangladeshAddress(saved?.address || ''),
+    [saved?.address]
+  );
   const [address, setAddress] = useState(saved?.address || '');
+  const [addressArea, setAddressArea] = useState(saved?.addressArea || initialParsedAddr.area || '');
+  const [addressThana, setAddressThana] = useState(saved?.addressThana || initialParsedAddr.thana || '');
+  const [addressDistrict, setAddressDistrict] = useState(saved?.addressDistrict || initialParsedAddr.district || '');
+  const [addressDivision, setAddressDivision] = useState(saved?.addressDivision || initialParsedAddr.division || '');
   const [pregnancyOrder, setPregnancyOrder] = useState(saved?.pregnancyOrder || '১ম সন্তান');
   const [riskConditions, setRiskConditions] = useState(saved?.riskConditions || []);
   const [syncingProfile, setSyncingProfile] = useState(false);
@@ -321,6 +332,10 @@ export default function PregnancyCareApp() {
       motherName,
       mobile,
       address,
+      addressArea,
+      addressThana,
+      addressDistrict,
+      addressDivision,
       pregnancyOrder,
       riskConditions,
       lmpDate,
@@ -354,7 +369,7 @@ export default function PregnancyCareApp() {
     } catch {
       // ignore storage quota errors
     }
-  }, [hasRegistered, motherName, mobile, address, pregnancyOrder, riskConditions, lmpDate, kicks, kickLogs, vitals, dailyChecks, medicines, medLogs, bagChecked, contractionLogs, reportVault, readNotifIds, favoriteNames, nextCheckupDate, nextCheckupNote, moodLogs, babyBirthDate, babyName, epiDone, privacyAccepted]);
+  }, [hasRegistered, motherName, mobile, address, addressArea, addressThana, addressDistrict, addressDivision, pregnancyOrder, riskConditions, lmpDate, kicks, kickLogs, vitals, dailyChecks, medicines, medLogs, bagChecked, contractionLogs, reportVault, readNotifIds, favoriteNames, nextCheckupDate, nextCheckupNote, moodLogs, babyBirthDate, babyName, epiDone, privacyAccepted]);
 
   // Contraction live timer tick
   useEffect(() => {
@@ -466,15 +481,54 @@ export default function PregnancyCareApp() {
     );
   };
 
+  const updateStructuredAddressPart = (field, value) => {
+    const nextArea = field === 'area' ? value : addressArea;
+    const nextThana = field === 'thana' ? value : addressThana;
+    const nextDistrict = field === 'district' ? value : addressDistrict;
+    let nextDivision = field === 'division' ? value : addressDivision;
+    if (field === 'district' && !nextDivision) {
+      nextDivision = inferDivisionFromDistrict(value);
+    }
+
+    setAddressArea(nextArea);
+    setAddressThana(nextThana);
+    setAddressDistrict(nextDistrict);
+    setAddressDivision(nextDivision);
+
+    const serial = formatExactAddressSerial({
+      area: nextArea,
+      thana: nextThana,
+      district: nextDistrict,
+      division: nextDivision,
+    });
+    setAddress(serial);
+    if (locFeedback) setLocFeedback(null);
+  };
+
+  const handleManualAddressInput = (rawVal) => {
+    setAddress(rawVal);
+    const parsed = parseStructuredBangladeshAddress(rawVal);
+    setAddressArea(parsed.area);
+    setAddressThana(parsed.thana);
+    setAddressDistrict(parsed.district);
+    setAddressDivision(parsed.division);
+    if (locFeedback) setLocFeedback(null);
+  };
+
   const handleAutoLocation = async () => {
     setLocLoading(true);
     setLocFeedback(null);
     try {
       const loc = await captureCompleteLocation();
-      const formatted = formatAreaThanaDistrict({
-        area: loc?.geo?.area || '',
-        thana: loc?.geo?.thana || '',
-        district: loc?.geo?.district || '',
+      const geoArea = loc?.geo?.area || '';
+      const geoThana = loc?.geo?.thana || '';
+      const geoDistrict = loc?.geo?.district || '';
+      const geoDivision = loc?.geo?.division || inferDivisionFromDistrict(geoDistrict);
+      const formatted = formatExactAddressSerial({
+        area: geoArea,
+        thana: geoThana,
+        district: geoDistrict,
+        division: geoDivision,
       });
       const validSummary =
         loc?.summary &&
@@ -485,30 +539,39 @@ export default function PregnancyCareApp() {
       const gpsAddress = formatted || validSummary || loc?.geo?.fullAddress || '';
 
       if (gpsAddress) {
+        const parsed = parseStructuredBangladeshAddress(gpsAddress);
+        setAddressArea(geoArea || parsed.area);
+        setAddressThana(geoThana || parsed.thana);
+        setAddressDistrict(geoDistrict || parsed.district);
+        setAddressDivision(geoDivision || parsed.division);
         setAddress(gpsAddress);
-        setLocFeedback({ type: 'ok', text: '✓ আপনার বর্তমান লোকেশন পাওয়া গেছে।' });
+        setLocFeedback({ type: 'ok', text: '✓ আপনার এক্সাক্ট ঠিকানা, থানা, জেলা ও বিভাগ পাওয়া গেছে।' });
         return;
       }
 
       // Graceful fallback when GPS is blocked/unavailable (e.g. inside older WebView or indoor GPS timeout)
       const ipLoc = await captureApproximateIpLocation();
       if (ipLoc?.summary) {
+        setAddressArea(ipLoc.area || '');
+        setAddressThana(ipLoc.thana || '');
+        setAddressDistrict(ipLoc.district || '');
+        setAddressDivision(ipLoc.division || '');
         setAddress(ipLoc.summary);
         setLocFeedback({
           type: 'ok',
-          text: '✓ প্রাথমিক লোকেশন পাওয়া গেছে — চাইলে সঠিক এলাকা ও থানা যোগ করে নিন।',
+          text: '✓ জেলা ও বিভাগ পাওয়া গেছে — নিচে আপনার এক্সাক্ট এলাকা ও থানা যোগ করে নিন।',
         });
         return;
       }
 
       setLocFeedback({
         type: 'warn',
-        text: 'লোকেশন পাওয়া যায়নি। ফোনের GPS/Location চালু করে আবার চেষ্টা করুন অথবা হাতে লিখে দিন।',
+        text: 'লোকেশন পাওয়া যায়নি। ফোনের GPS/Location চালু করে আবার চেষ্টা করুন অথবা নিচে হাতে লিখে দিন।',
       });
     } catch {
       setLocFeedback({
         type: 'warn',
-        text: 'লোকেশন শনাক্ত করা যায়নি। অনুগ্রহ করে এলাকা ও থানা লিখে দিন।',
+        text: 'লোকেশন শনাক্ত করা যায়নি। অনুগ্রহ করে এলাকা, থানা, জেলা ও বিভাগ লিখে দিন।',
       });
     } finally {
       setLocLoading(false);
@@ -551,11 +614,27 @@ export default function PregnancyCareApp() {
 
     setSyncingProfile(true);
     setSyncMessage('');
+    const serialAddress =
+      formatExactAddressSerial({
+        area: addressArea,
+        thana: addressThana,
+        district: addressDistrict,
+        division: addressDivision,
+      }) || address;
+    const parsedFinal = parseStructuredBangladeshAddress(serialAddress);
+    const finalArea = addressArea || parsedFinal.area;
+    const finalThana = addressThana || parsedFinal.thana;
+    const finalDistrict = addressDistrict || parsedFinal.district;
+    const finalDivision = addressDivision || parsedFinal.division;
     try {
       await registerPregnancyProfile('alafiyah_main', {
         motherName: trimmedName,
         mobile,
-        address,
+        address: serialAddress,
+        addressArea: finalArea,
+        addressThana: finalThana,
+        addressDistrict: finalDistrict,
+        addressDivision: finalDivision,
         lmpDate,
         eddDate: metrics.eddIso,
         currentWeek: metrics.currentWeek,
@@ -622,6 +701,10 @@ export default function PregnancyCareApp() {
         motherName,
         mobile,
         address,
+        addressArea,
+        addressThana,
+        addressDistrict,
+        addressDivision,
         lmpDate,
         eddDate: metrics.eddIso,
         currentWeek: metrics.currentWeek,
@@ -782,7 +865,12 @@ export default function PregnancyCareApp() {
     if (localProf && localProf.lmpDate) {
       setMotherName(localProf.motherName || '');
       setMobile(localProf.mobile || normalizePhoneDigits(recoverMobile));
+      const pLocal = parseStructuredBangladeshAddress(localProf.address || '');
       setAddress(localProf.address || '');
+      setAddressArea(localProf.addressArea || pLocal.area || '');
+      setAddressThana(localProf.addressThana || pLocal.thana || '');
+      setAddressDistrict(localProf.addressDistrict || pLocal.district || '');
+      setAddressDivision(localProf.addressDivision || pLocal.division || '');
       setLmpDate(localProf.lmpDate || '');
       setPregnancyOrder(localProf.pregnancyOrder || '১ম সন্তান');
       setRiskConditions(Array.isArray(localProf.riskConditions) ? localProf.riskConditions : []);
@@ -817,7 +905,12 @@ export default function PregnancyCareApp() {
       const prof = await recoverPregnancyProfileByMobile(recoverMobile, 'alafiyah_main');
       setMotherName(prof.motherName || '');
       setMobile(prof.mobile || normalizePhoneDigits(recoverMobile));
+      const pRemote = parseStructuredBangladeshAddress(prof.address || '');
       setAddress(prof.address || '');
+      setAddressArea(prof.addressArea || pRemote.area || '');
+      setAddressThana(prof.addressThana || pRemote.thana || '');
+      setAddressDistrict(prof.addressDistrict || pRemote.district || '');
+      setAddressDivision(prof.addressDivision || pRemote.division || '');
       setLmpDate(prof.lmpDate || '');
       setPregnancyOrder(prof.pregnancyOrder || '১ম সন্তান');
       setRiskConditions(Array.isArray(prof.riskConditions) ? prof.riskConditions : []);
@@ -849,6 +942,10 @@ export default function PregnancyCareApp() {
     setMotherName('');
     setMobile('');
     setAddress('');
+    setAddressArea('');
+    setAddressThana('');
+    setAddressDistrict('');
+    setAddressDivision('');
     setLmpDate('');
     setRiskConditions([]);
     setKicks(0);
@@ -1201,7 +1298,7 @@ export default function PregnancyCareApp() {
 
             <div>
               <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 13, fontWeight: 700, color: '#334155', marginBottom: 5 }}>
-                <span>এলাকা ও থানা (ঐচ্ছিক)</span>
+                <span>পূর্ণ ঠিকানা (এলাকা, থানা, জেলা ও বিভাগ)</span>
                 <button
                   type="button"
                   onClick={handleAutoLocation}
@@ -1214,13 +1311,43 @@ export default function PregnancyCareApp() {
               <input
                 type="text"
                 value={address}
-                onChange={(e) => {
-                  setAddress(e.target.value);
-                  if (locFeedback) setLocFeedback(null);
-                }}
-                placeholder="যেমন: বাকলিয়া, বাকলিয়া থানা, চট্টগ্রাম"
+                onChange={(e) => handleManualAddressInput(e.target.value)}
+                placeholder="যেমন: বাকলিয়া, বাকলিয়া থানা, চট্টগ্রাম, চট্টগ্রাম বিভাগ"
                 style={{ width: '100%', padding: '10px 13px', borderRadius: 12, border: '1.5px solid #CBD5E1', fontSize: 14.5, fontFamily: 'inherit', boxSizing: 'border-box' }}
               />
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 7, marginTop: 7 }}>
+                <input
+                  type="text"
+                  value={addressArea}
+                  onChange={(e) => updateStructuredAddressPart('area', e.target.value)}
+                  placeholder="এক্সাক্ট ঠিকানা / এলাকা"
+                  style={{ width: '100%', padding: '8px 10px', borderRadius: 10, border: '1px solid #CBD5E1', fontSize: 13, fontFamily: 'inherit', boxSizing: 'border-box', background: '#F8FAFC' }}
+                />
+                <input
+                  type="text"
+                  value={addressThana}
+                  onChange={(e) => updateStructuredAddressPart('thana', e.target.value)}
+                  placeholder="থানা / উপজেলা"
+                  style={{ width: '100%', padding: '8px 10px', borderRadius: 10, border: '1px solid #CBD5E1', fontSize: 13, fontFamily: 'inherit', boxSizing: 'border-box', background: '#F8FAFC' }}
+                />
+                <input
+                  type="text"
+                  value={addressDistrict}
+                  onChange={(e) => updateStructuredAddressPart('district', e.target.value)}
+                  placeholder="জেলা (যেমন: চট্টগ্রাম)"
+                  style={{ width: '100%', padding: '8px 10px', borderRadius: 10, border: '1px solid #CBD5E1', fontSize: 13, fontFamily: 'inherit', boxSizing: 'border-box', background: '#F8FAFC' }}
+                />
+                <select
+                  value={addressDivision}
+                  onChange={(e) => updateStructuredAddressPart('division', e.target.value)}
+                  style={{ width: '100%', padding: '8px 10px', borderRadius: 10, border: '1px solid #CBD5E1', fontSize: 13, fontFamily: 'inherit', boxSizing: 'border-box', background: '#F8FAFC', color: addressDivision ? '#0F172A' : '#64748B' }}
+                >
+                  <option value="">বিভাগ নির্বাচন করুন</option>
+                  {BD_DIVISIONS_BN.map((div) => (
+                    <option key={div} value={div}>{div}</option>
+                  ))}
+                </select>
+              </div>
               {locFeedback?.text && (
                 <div style={{ marginTop: 5, fontSize: 12, fontWeight: 600, color: locFeedback.type === 'ok' ? '#0D7C73' : '#B45309' }}>
                   {locFeedback.text}
@@ -2047,7 +2174,7 @@ export default function PregnancyCareApp() {
                 </div>
                 <div>
                   <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 13, fontWeight: 700, color: '#334155', marginBottom: 5 }}>
-                    <span>এলাকা ও থানা</span>
+                    <span>পূর্ণ ঠিকানা (এলাকা, থানা, জেলা ও বিভাগ)</span>
                     <button
                       type="button"
                       onClick={handleAutoLocation}
@@ -2061,12 +2188,46 @@ export default function PregnancyCareApp() {
                     type="text"
                     className="pc-input"
                     value={address}
-                    onChange={(e) => {
-                      setAddress(e.target.value);
-                      if (locFeedback) setLocFeedback(null);
-                    }}
-                    placeholder="যেমন: বাকলিয়া, বাকলিয়া থানা, চট্টগ্রাম"
+                    onChange={(e) => handleManualAddressInput(e.target.value)}
+                    placeholder="যেমন: বাকলিয়া, বাকলিয়া থানা, চট্টগ্রাম, চট্টগ্রাম বিভাগ"
                   />
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 7, marginTop: 7 }}>
+                    <input
+                      type="text"
+                      className="pc-input"
+                      style={{ padding: '8px 10px', fontSize: 13, background: '#F8FAFC' }}
+                      value={addressArea}
+                      onChange={(e) => updateStructuredAddressPart('area', e.target.value)}
+                      placeholder="এক্সাক্ট ঠিকানা / এলাকা"
+                    />
+                    <input
+                      type="text"
+                      className="pc-input"
+                      style={{ padding: '8px 10px', fontSize: 13, background: '#F8FAFC' }}
+                      value={addressThana}
+                      onChange={(e) => updateStructuredAddressPart('thana', e.target.value)}
+                      placeholder="থানা / উপজেলা"
+                    />
+                    <input
+                      type="text"
+                      className="pc-input"
+                      style={{ padding: '8px 10px', fontSize: 13, background: '#F8FAFC' }}
+                      value={addressDistrict}
+                      onChange={(e) => updateStructuredAddressPart('district', e.target.value)}
+                      placeholder="জেলা (যেমন: চট্টগ্রাম)"
+                    />
+                    <select
+                      className="pc-input"
+                      style={{ padding: '8px 10px', fontSize: 13, background: '#F8FAFC', color: addressDivision ? '#0F172A' : '#64748B' }}
+                      value={addressDivision}
+                      onChange={(e) => updateStructuredAddressPart('division', e.target.value)}
+                    >
+                      <option value="">বিভাগ নির্বাচন করুন</option>
+                      {BD_DIVISIONS_BN.map((div) => (
+                        <option key={div} value={div}>{div}</option>
+                      ))}
+                    </select>
+                  </div>
                   {locFeedback?.text && (
                     <div style={{ marginTop: 5, fontSize: 12, fontWeight: 600, color: locFeedback.type === 'ok' ? '#0D7C73' : '#B45309' }}>
                       {locFeedback.text}

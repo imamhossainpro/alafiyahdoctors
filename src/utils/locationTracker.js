@@ -92,6 +92,136 @@ export const captureGPS = () => {
 // ==================================================
 // ✅ Lightweight IP-Based Fallback (when GPS is unavailable/blocked)
 // ==================================================
+export const BD_DIVISIONS_BN = [
+  'চট্টগ্রাম বিভাগ',
+  'ঢাকা বিভাগ',
+  'সিলেট বিভাগ',
+  'রাজশাহী বিভাগ',
+  'খুলনা বিভাগ',
+  'বরিশাল বিভাগ',
+  'রংপুর বিভাগ',
+  'ময়মনসিংহ বিভাগ',
+];
+
+const BD_DIVISION_MAP = {
+  chittagong: 'চট্টগ্রাম বিভাগ',
+  chattogram: 'চট্টগ্রাম বিভাগ',
+  'চট্টগ্রাম': 'চট্টগ্রাম বিভাগ',
+  dhaka: 'ঢাকা বিভাগ',
+  'ঢাকা': 'ঢাকা বিভাগ',
+  sylhet: 'সিলেট বিভাগ',
+  'সিলেট': 'সিলেট বিভাগ',
+  rajshahi: 'রাজশাহী বিভাগ',
+  'রাজশাহী': 'রাজশাহী বিভাগ',
+  khulna: 'খুলনা বিভাগ',
+  'খুলনা': 'খুলনা বিভাগ',
+  barisal: 'বরিশাল বিভাগ',
+  barishal: 'বরিশাল বিভাগ',
+  'বরিশাল': 'বরিশাল বিভাগ',
+  rangpur: 'রংপুর বিভাগ',
+  'রংপুর': 'রংপুর বিভাগ',
+  mymensingh: 'ময়মনসিংহ বিভাগ',
+  'ময়মনসিংহ': 'ময়মনসিংহ বিভাগ',
+  'ময়মনসিংহ': 'ময়মনসিংহ বিভাগ',
+};
+
+const BD_DISTRICT_TO_DIVISION = {
+  'চট্টগ্রাম': 'চট্টগ্রাম বিভাগ',
+  'কক্সবাজার': 'চট্টগ্রাম বিভাগ',
+  'কুমিল্লা': 'চট্টগ্রাম বিভাগ',
+  'ফেনী': 'চট্টগ্রাম বিভাগ',
+  'নোয়াখালী': 'চট্টগ্রাম বিভাগ',
+  'নোয়াখালী': 'চট্টগ্রাম বিভাগ',
+  'ব্রাহ্মণবাড়িয়া': 'চট্টগ্রাম বিভাগ',
+  'ব্রাহ্মণবাড়িয়া': 'চট্টগ্রাম বিভাগ',
+  'চাঁদপুর': 'চট্টগ্রাম বিভাগ',
+  'লক্ষ্মীপুর': 'চট্টগ্রাম বিভাগ',
+  'রাঙ্গামাটি': 'চট্টগ্রাম বিভাগ',
+  'খাগড়াছড়ি': 'চট্টগ্রাম বিভাগ',
+  'খাগড়াছড়ি': 'চট্টগ্রাম বিভাগ',
+  'বান্দরবান': 'চট্টগ্রাম বিভাগ',
+  'ঢাকা': 'ঢাকা বিভাগ',
+  'গাজীপুর': 'ঢাকা বিভাগ',
+  'নারায়ণগঞ্জ': 'ঢাকা বিভাগ',
+  'নারায়ণগঞ্জ': 'ঢাকা বিভাগ',
+  'নরসিংদী': 'ঢাকা বিভাগ',
+  'মুন্সীগঞ্জ': 'ঢাকা বিভাগ',
+  'মানিকগঞ্জ': 'ঢাকা বিভাগ',
+  'টাঙ্গাইল': 'ঢাকা বিভাগ',
+  'ফরিদপুর': 'ঢাকা বিভাগ',
+  'মাদারীপুর': 'ঢাকা বিভাগ',
+  'শরীয়তপুর': 'ঢাকা বিভাগ',
+  'গোপালগঞ্জ': 'ঢাকা বিভাগ',
+  'রাজবাড়ী': 'ঢাকা বিভাগ',
+  'কিশোরগঞ্জ': 'ঢাকা বিভাগ',
+  'সিলেট': 'সিলেট বিভাগ',
+  'মৌলভীবাজার': 'সিলেট বিভাগ',
+  'হবিগঞ্জ': 'সিলেট বিভাগ',
+  'সুনামগঞ্জ': 'সিলেট বিভাগ',
+  'রাজশাহী': 'রাজশাহী বিভাগ',
+  'বগুড়া': 'রাজশাহী বিভাগ',
+  'পাবনা': 'রাজশাহী বিভাগ',
+  'সিরাজগঞ্জ': 'রাজশাহী বিভাগ',
+  'নাটোর': 'রাজশাহী বিভাগ',
+  'নওগাঁ': 'রাজশাহী বিভাগ',
+  'চাঁপাইনবাবগঞ্জ': 'রাজশাহী বিভাগ',
+  'জয়পুরহাট': 'রাজশাহী বিভাগ',
+  'খুলনা': 'খুলনা বিভাগ',
+  'যশোর': 'খুলনা বিভাগ',
+  'সাতক্ষীরা': 'খুলনা বিভাগ',
+  'বাগেরহাট': 'খুলনা বিভাগ',
+  'কুষ্টিয়া': 'খুলনা বিভাগ',
+  'ঝিনাইদহ': 'খুলনা বিভাগ',
+  'চুয়াডাঙ্গা': 'খুলনা বিভাগ',
+  'মেহেরপুর': 'খুলনা বিভাগ',
+  'মাগুরা': 'খুলনা বিভাগ',
+  'নড়াইল': 'খুলনা বিভাগ',
+  'বরিশাল': 'বরিশাল বিভাগ',
+  'পটুয়াখালী': 'বরিশাল বিভাগ',
+  'ভোলা': 'বরিশাল বিভাগ',
+  'পিরোজপুর': 'বরিশাল বিভাগ',
+  'ঝালকাঠি': 'বরিশাল বিভাগ',
+  'বরগুনা': 'বরিশাল বিভাগ',
+  'রংপুর': 'রংপুর বিভাগ',
+  'দিনাজপুর': 'রংপুর বিভাগ',
+  'কুড়িগ্রাম': 'রংপুর বিভাগ',
+  'গাইবান্ধা': 'রংপুর বিভাগ',
+  'নীলফামারী': 'রংপুর বিভাগ',
+  'লালমনিরহাট': 'রংপুর বিভাগ',
+  'ঠাকুরগাঁও': 'রংপুর বিভাগ',
+  'পঞ্চগড়': 'রংপুর বিভাগ',
+  'ময়মনসিংহ': 'ময়মনসিংহ বিভাগ',
+  'ময়মনসিংহ': 'ময়মনসিংহ বিভাগ',
+  'জামালপুর': 'ময়মনসিংহ বিভাগ',
+  'নেত্রকোনা': 'ময়মনসিংহ বিভাগ',
+  'শেরপুর': 'ময়মনসিংহ বিভাগ',
+};
+
+export const normalizeDivisionBn = (raw = '') => {
+  const cleaned = String(raw || '')
+    .replace(/\bdivision\b/gi, '')
+    .replace(/বিভাগ/g, '')
+    .trim();
+  if (!cleaned) return '';
+  return BD_DIVISION_MAP[cleaned.toLowerCase()] || (cleaned.endsWith('বিভাগ') ? cleaned : `${cleaned} বিভাগ`);
+};
+
+export const normalizeDistrictBn = (raw = '') => {
+  const cleaned = String(raw || '')
+    .replace(/\bdistrict\b/gi, '')
+    .replace(/\bdivision\b/gi, '')
+    .replace(/(জেলা|বিভাগ|শহর|মহানগর|সিটি কর্পোরেশন)/g, '')
+    .trim();
+  if (!cleaned) return '';
+  return BD_CITY_BN_MAP[cleaned.toLowerCase()] || cleaned;
+};
+
+export const inferDivisionFromDistrict = (district = '') => {
+  const clean = normalizeDistrictBn(district);
+  if (!clean) return '';
+  return BD_DISTRICT_TO_DIVISION[clean] || '';
+};
+
 const BD_CITY_BN_MAP = {
   chittagong: 'চট্টগ্রাম',
   chattogram: 'চট্টগ্রাম',
@@ -111,6 +241,16 @@ const BD_CITY_BN_MAP = {
   noakhali: 'নোয়াখালী',
   narayanganj: 'নারায়ণগঞ্জ',
   gazipur: 'গাজীপুর',
+  brahmanbaria: 'ব্রাহ্মণবাড়িয়া',
+  chandpur: 'চাঁদপুর',
+  lakshmipur: 'লক্ষ্মীপুর',
+  rangamati: 'রাঙ্গামাটি',
+  khagrachhari: 'খাগড়াছড়ি',
+  bandarban: 'বান্দরবান',
+  bogra: 'বগুড়া',
+  bogura: 'বগুড়া',
+  jessore: 'যশোর',
+  jashore: 'যশোর',
 };
 
 export const captureApproximateIpLocation = async () => {
@@ -127,15 +267,19 @@ export const captureApproximateIpLocation = async () => {
 
     const rawCity = String(data.city || '').trim();
     const rawRegion = String(data.region || '').trim();
-    const cityBn = BD_CITY_BN_MAP[rawCity.toLowerCase()] || rawCity;
-    const regionBn = BD_CITY_BN_MAP[rawRegion.toLowerCase()] || rawRegion;
-    const parts = [cityBn, regionBn && regionBn !== cityBn ? regionBn : ''].filter(Boolean);
-    if (parts.length === 0) return null;
+    const district = normalizeDistrictBn(rawCity || rawRegion);
+    const division = normalizeDivisionBn(rawRegion) || inferDivisionFromDistrict(district);
+    const summary = formatExactAddressSerial({ district, division });
+    if (!summary) return null;
 
     return {
-      summary: parts.join(', '),
-      city: cityBn,
-      region: regionBn,
+      summary,
+      area: '',
+      thana: '',
+      district,
+      division,
+      city: district,
+      region: division,
       latitude: data.latitude ?? null,
       longitude: data.longitude ?? null,
       source: 'ip',
@@ -257,7 +401,7 @@ const CHATTOGRAM_THANA_RULES = [
     lat: 22.3292,
     lng: 91.8125,
     keywords: [
-      'ডবলমুরিং', 'double mooring', 'আগ্রাবাদ', 'agrabad', 'দেওয়ানহাট', 'dewanhut', 'dewanhat',
+      'ডবলমুরিং', 'double mooring', 'doublemuring', 'doublemooring', 'আগ্রাবাদ', 'agrabad', 'দেওয়ানহাট', 'dewanhut', 'dewanhat',
       'চৌমুহনী', 'chowmuhani', 'বাদামতলী', 'badamtoli', 'পাঠানটুলী', 'pathantuli',
       'মনসুরাবাদ', 'mansurabad', 'মিস্ত্রিপাড়া', 'বেপারীপাড়া', 'কদমতলী', 'kadamtali',
     ],
@@ -386,9 +530,9 @@ function matchNearestCmpThana(lat, lng) {
   return bestDistSq <= 0.0025 ? bestThana : '';
 }
 
-export const formatAreaThanaDistrict = ({ area = '', thana = '', district = '' } = {}) => {
+export const formatAreaThanaDistrict = ({ area = '', thana = '', district = '', division = '' } = {}) => {
   const result = [];
-  [area, thana, district].forEach((raw) => {
+  [area, thana, district, division].forEach((raw) => {
     const val = String(raw || '').trim();
     if (!val) return;
     if (!result.some((existing) => existing.toLowerCase() === val.toLowerCase())) {
@@ -396,6 +540,105 @@ export const formatAreaThanaDistrict = ({ area = '', thana = '', district = '' }
     }
   });
   return result.join(', ');
+};
+
+// Serial order strictly: এক্সাক্ট ঠিকানা/এলাকা, থানা, জেলা, বিভাগ
+export const formatExactAddressSerial = ({ area = '', thana = '', district = '', division = '' } = {}) => {
+  const cleanArea = String(area || '').trim();
+  const cleanThana = String(thana || '').trim();
+  const cleanDistrict = normalizeDistrictBn(district);
+  const cleanDivision = normalizeDivisionBn(division) || inferDivisionFromDistrict(cleanDistrict);
+
+  const result = [];
+  [cleanArea, cleanThana, cleanDistrict, cleanDivision].forEach((val) => {
+    if (!val) return;
+    if (!result.some((existing) => existing.toLowerCase() === val.toLowerCase())) {
+      result.push(val);
+    }
+  });
+  return result.join(', ');
+};
+
+// Parse structured { area, thana, district, division } from any free-text Bengali/English address
+export const parseStructuredBangladeshAddress = (rawAddress = '') => {
+  const raw = String(rawAddress || '').trim();
+  if (!raw) {
+    return { area: '', thana: '', district: '', division: '', formatted: '' };
+  }
+
+  const parts = raw
+    .split(/[,،]+/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+
+  let division = '';
+  let district = '';
+  let thana = '';
+  const areaParts = [];
+
+  parts.forEach((part) => {
+    if (/বিভাগ|division/i.test(part)) {
+      division = normalizeDivisionBn(part);
+      return;
+    }
+    if (/থানা|thana|উপজেলা|upazila/i.test(part)) {
+      if (!thana) thana = part;
+      return;
+    }
+    const maybeDistrict = normalizeDistrictBn(part);
+    if (!district && BD_DISTRICT_TO_DIVISION[maybeDistrict] && parts.length >= 2) {
+      district = maybeDistrict;
+      return;
+    }
+    areaParts.push(part);
+  });
+
+  // Match known Chattogram Thanas / Upazilas from full text if not explicitly found
+  const matchedCtgThana = matchChattogramThanaByText(raw);
+  if (!thana && matchedCtgThana) {
+    thana = matchedCtgThana;
+  }
+
+  // If Chattogram thana matched, infer district & division
+  if (matchedCtgThana) {
+    if (!district) district = 'চট্টগ্রাম';
+    if (!division) division = 'চট্টগ্রাম বিভাগ';
+  }
+
+  // Check if any known district appears anywhere in raw text
+  if (!district) {
+    const lowerRaw = raw.toLowerCase();
+    for (const [enKey, bnDist] of Object.entries(BD_CITY_BN_MAP)) {
+      if (lowerRaw.includes(enKey)) {
+        district = bnDist;
+        break;
+      }
+    }
+  }
+  if (!district) {
+    for (const bnDist of Object.keys(BD_DISTRICT_TO_DIVISION)) {
+      if (raw.includes(bnDist)) {
+        district = bnDist;
+        break;
+      }
+    }
+  }
+
+  if (!division && district) {
+    division = inferDivisionFromDistrict(district);
+  }
+
+  const area = areaParts
+    .filter((p) => !isSamePlace(p, thana) && !isSamePlace(p, district) && !isSamePlace(p, division))
+    .join(', ');
+
+  return {
+    area: area || (parts.length === 1 && !thana && !district && !division ? parts[0] : ''),
+    thana,
+    district,
+    division,
+    formatted: formatExactAddressSerial({ area, thana, district, division }) || raw,
+  };
 };
 
 function extractBangladeshAddressParts(addr = {}, displayName = '', lat = null, lng = null) {
@@ -506,10 +749,17 @@ function extractBangladeshAddressParts(addr = {}, displayName = '', lat = null, 
     addr.village ||
     '';
 
+  const cleanDistrict = normalizeDistrictBn(district);
+  const cleanDivision =
+    normalizeDivisionBn(addr.state || addr.region || displayParts.find((p) => /বিভাগ|division/i.test(p)) || '') ||
+    inferDivisionFromDistrict(cleanDistrict) ||
+    (matchChattogramThanaByText(combinedText) ? 'চট্টগ্রাম বিভাগ' : '');
+
   return {
     area: String(area || '').trim(),
     thana: String(thana || '').trim(),
-    district: String(district || '').trim(),
+    district: cleanDistrict || String(district || '').trim(),
+    division: cleanDivision,
   };
 }
 
@@ -525,7 +775,7 @@ export const reverseGeocode = async (lat, lng) => {
     if (!response.ok) throw new Error('Reverse geocode failed');
     const data = await response.json();
     const addr = data.address || {};
-    const { area, thana, district } = extractBangladeshAddressParts(
+    const { area, thana, district, division } = extractBangladeshAddressParts(
       addr,
       data.display_name || '',
       lat,
@@ -535,7 +785,7 @@ export const reverseGeocode = async (lat, lng) => {
     return {
       country: addr.country || '',
       countryCode: addr.country_code?.toUpperCase() || '',
-      division: addr.state || addr.region || '',
+      division,
       district,
       thana,
       city: addr.city || addr.town || addr.village || '',
@@ -617,10 +867,11 @@ export const captureCompleteLocation = async () => {
       };
     }
 
-    const formattedSummary = formatAreaThanaDistrict({
+    const formattedSummary = formatExactAddressSerial({
       area: geo?.area || '',
       thana: geo?.thana || '',
       district: geo?.district || '',
+      division: geo?.division || '',
     });
 
     const fallbackSummary = [
