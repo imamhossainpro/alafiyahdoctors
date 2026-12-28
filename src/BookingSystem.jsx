@@ -1691,11 +1691,28 @@ export default function BookingSystem({
             </div>
           )}
 
-          {/* ✅ 1. Compact Doctor Selection (Department Chips + Clean Dropdown — No Scrollbox!) */}
+          {/* ✅ 1. Classic Monthly Calendar Date Picker (FIRST!) */}
+          <div className="form-section" id="bk-step-date" style={{ marginBottom: 14 }}>
+            <div className="section-title" style={{ marginBottom: 10, fontSize: 14.5 }}>
+              <CalendarDays size={17} /> ১. তারিখ নির্বাচন করুন <span className="required-asterisk">*</span>
+            </div>
+            <CustomCalendar
+              selectedDate={selectedDate}
+              onDateChange={setSelectedDate}
+              allowedDays={effectiveAllowedDays}
+            />
+            {selectedDayName && (
+              <span className="day-badge" style={{ marginTop: 10 }}>
+                নির্বাচিত তারিখ: {toBanglaDigits(selectedDate)} ({selectedDayName})
+              </span>
+            )}
+          </div>
+
+          {/* ✅ 2. Compact Doctor Selection (Department Chips + Clean Dropdown — No Scrollbox!) */}
           {!isDirectBooking && (
             <div className="form-section" id="bk-step-doctor" style={{ marginBottom: 14 }}>
               <div className="section-title" style={{ marginBottom: 10, fontSize: 14.5 }}>
-                <Stethoscope size={17} /> ১. ডাক্তার নির্বাচন করুন <span className="required-asterisk">*</span>
+                <Stethoscope size={17} /> ২. ডাক্তার নির্বাচন করুন <span className="required-asterisk">*</span>
               </div>
 
               {/* Horizontal Department Filter Chips */}
@@ -1817,23 +1834,6 @@ export default function BookingSystem({
               )}
             </div>
           )}
-
-          {/* ✅ 2. Classic Monthly Calendar Date Picker */}
-          <div className="form-section" id="bk-step-date" style={{ marginBottom: 14 }}>
-            <div className="section-title" style={{ marginBottom: 10, fontSize: 14.5 }}>
-              <CalendarDays size={17} /> ২. তারিখ নির্বাচন করুন <span className="required-asterisk">*</span>
-            </div>
-            <CustomCalendar
-              selectedDate={selectedDate}
-              onDateChange={setSelectedDate}
-              allowedDays={effectiveAllowedDays}
-            />
-            {selectedDayName && (
-              <span className="day-badge" style={{ marginTop: 10 }}>
-                নির্বাচিত তারিখ: {toBanglaDigits(selectedDate)} ({selectedDayName})
-              </span>
-            )}
-          </div>
 
           {/* ✅ 3. Patient Info (Name + Age + Mobile + Gender + Referral Dropdown) */}
           <div className="form-section" id="bk-step-patient" style={{ marginBottom: 14 }}>
