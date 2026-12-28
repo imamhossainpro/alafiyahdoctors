@@ -72,6 +72,59 @@ function formatSecBn(sec) {
   return `${toBn(s)} সেকেন্ড`;
 }
 
+function getClientIp(req) {
+  const fwd = req.headers['x-forwarded-for'] || req.headers['x-real-ip'] || '';
+  return String(Array.isArray(fwd) ? fwd[0] : fwd).split(',')[0].trim().slice(0, 64) || 'unknown';
+}
+
+async function logPasswordResetEvent(db, hospitalId, req, eventData = {}) {
+  try {
+    await db
+      .collection('hospitals')
+      .doc(hospitalId)
+      .collection('passwordResetLogs')
+      .add({
+        ...eventData,
+        ip: getClientIp(req),
+        userAgent: String(req.headers['user-agent'] || '').slice(0, 180),
+        createdAt: new Date().toISOString(),
+      });
+  } catch (err) {
+    console.warn('⚠️ logPasswordResetEvent failed:', err?.message);
+  }
+}
+
+async function checkAccountLockByIdentifier(db, hospitalId, { phone = '', email = '' } = {}) {
+  const usersCol = db.collection('hospitals').doc(hospitalId).collection('users');
+  if (phone) {
+    const variants = [phone, `88${phone}`, `+88${phone}`, phone.slice(1)];
+    const snap = await usersCol.where('mobile', 'in', variants).limit(5).get();
+    for (const d of snap.docs) {
+      const data = d.data() || {};
+      if (data.isActive === false || data.accountLocked === true) {
+        return { locked: true, uid: d.id, reason: data.lockedReason || '' };
+      }
+    }
+    const direct = await usersCol.doc(`phone_${phone}`).get();
+    if (direct.exists) {
+      const data = direct.data() || {};
+      if (data.isActive === false || data.accountLocked === true) {
+        return { locked: true, uid: direct.id, reason: data.lockedReason || '' };
+      }
+    }
+  }
+  if (email) {
+    const snap = await usersCol.where('email', '==', email.toLowerCase()).limit(5).get();
+    for (const d of snap.docs) {
+      const data = d.data() || {};
+      if (data.isActive === false || data.accountLocked === true) {
+        return { locked: true, uid: d.id, reason: data.lockedReason || '' };
+      }
+    }
+  }
+  return { locked: false };
+}
+
 async function verifyAuthenticatedPatient(req) {
   const authHeader = req.headers.authorization || req.headers.Authorization || '';
   if (!authHeader.startsWith('Bearer ')) {
@@ -110,6 +163,23 @@ export default async function handler(req, res) {
       const { db } = ensureFirebaseAdmin();
       const now = Date.now();
 
+      // Check if Admin has locked this account/mobile
+      const lockCheck = await checkAccountLockByIdentifier(db, hospitalId, { phone: cleanPhone });
+      if (lockCheck.locked) {
+        await logPasswordResetEvent(db, hospitalId, req, {
+          type: purpose === 'password_reset' ? 'mobile_otp_reset' : 'mobile_otp_send',
+          identifier: cleanPhone,
+          uid: lockCheck.uid || `phone_${cleanPhone}`,
+          status: 'blocked_locked',
+          reason: lockCheck.reason || 'অ্যাডমিন কর্তৃক অ্যাকাউন্ট লক করা',
+        });
+        return res.status(403).json({
+          success: false,
+          code: 'ACCOUNT_LOCKED',
+          error: 'নিরাপত্তার কারণে অ্যাডমিন আপনার অ্যাকাউন্টটি লক করেছেন। সহায়তার জন্য হসপিটালে যোগাযোগ করুন।',
+        });
+      }
+
       // If purpose is password_reset, enforce 7-day cooldown BEFORE sending SMS!
       if (purpose === 'password_reset') {
         const credSnap = await db
@@ -122,6 +192,13 @@ export default async function handler(req, res) {
           const credData = credSnap.data() || {};
           if (credData.passwordResetLockUntil && credData.passwordResetLockUntil > now) {
             const remMs = credData.passwordResetLockUntil - now;
+            await logPasswordResetEvent(db, hospitalId, req, {
+              type: 'mobile_otp_reset',
+              identifier: cleanPhone,
+              uid: credData.uid || `phone_${cleanPhone}`,
+              status: 'blocked_7d_limit',
+              reason: `৭ দিনের লক সক্রিয় (বাকি ${formatDaysHoursBn(remMs)})`,
+            });
             return res.status(429).json({
               success: false,
               code: 'PASSWORD_RESET_7D_LOCK',
@@ -230,6 +307,16 @@ export default async function handler(req, res) {
         },
         { merge: true }
       );
+
+      if (purpose === 'password_reset') {
+        await logPasswordResetEvent(db, hospitalId, req, {
+          type: 'mobile_otp_reset',
+          identifier: cleanPhone,
+          uid: `phone_${cleanPhone}`,
+          status: 'otp_sent',
+          reason: 'পাসওয়ার্ড রিসেট OTP পাঠানো হয়েছে',
+        });
+      }
 
       return res.status(200).json({
         success: true,
@@ -413,6 +500,15 @@ export default async function handler(req, res) {
         { merge: true }
       );
 
+      await logPasswordResetEvent(db, hospitalId, req, {
+        type: purpose === 'password_reset' ? 'mobile_otp_reset' : 'mobile_password_set',
+        identifier: cleanPhone,
+        uid,
+        userName: finalName,
+        status: 'completed',
+        reason: purpose === 'password_reset' ? 'OTP যাচাই করে নতুন পাসওয়ার্ড রিসেট সম্পন্ন' : 'নতুন মোবাইল পাসওয়ার্ড সেট সম্পন্ন',
+      });
+
       const customToken = await auth.createCustomToken(uid, {
         mobile: cleanPhone,
         authProvider: baseUser?.email ? 'google_and_phone' : 'phone_otp',
@@ -473,8 +569,12 @@ export default async function handler(req, res) {
       const uSnap = await userRef.get();
       const uData = uSnap.exists ? uSnap.data() : {};
 
-      if (uData.isActive === false) {
-        return res.status(403).json({ success: false, error: 'আপনার অ্যাকাউন্টটি নিষ্ক্রিয় করা হয়েছে।' });
+      if (uData.isActive === false || uData.accountLocked === true) {
+        return res.status(403).json({
+          success: false,
+          code: 'ACCOUNT_LOCKED',
+          error: 'নিরাপত্তার কারণে অ্যাডমিন আপনার অ্যাকাউন্টটি লক করেছেন। সহায়তার জন্য হসপিটালে যোগাযোগ করুন।',
+        });
       }
 
       const nowIso = new Date().toISOString();
@@ -489,6 +589,15 @@ export default async function handler(req, res) {
         },
         { merge: true }
       );
+
+      await logPasswordResetEvent(db, hospitalId, req, {
+        type: purpose === 'password_reset' ? 'mobile_otp_reset' : 'mobile_password_set',
+        identifier: cleanPhone,
+        uid,
+        userName: finalName,
+        status: 'completed',
+        reason: purpose === 'password_reset' ? 'OTP যাচাই করে নতুন পাসওয়ার্ড রিসেট সম্পন্ন' : 'নতুন মোবাইল পাসওয়ার্ড সেট সম্পন্ন',
+      });
 
       const customToken = await auth.createCustomToken(uid, {
         mobile: cleanPhone,
@@ -517,6 +626,24 @@ export default async function handler(req, res) {
       }
 
       const { db } = ensureFirebaseAdmin();
+
+      // Check if Admin has locked this email account
+      const emailLockCheck = await checkAccountLockByIdentifier(db, hospitalId, { email: cleanEmail });
+      if (emailLockCheck.locked) {
+        await logPasswordResetEvent(db, hospitalId, req, {
+          type: 'email_reset',
+          identifier: cleanEmail,
+          uid: emailLockCheck.uid || '',
+          status: 'blocked_locked',
+          reason: emailLockCheck.reason || 'অ্যাডমিন কর্তৃক অ্যাকাউন্ট লক করা',
+        });
+        return res.status(403).json({
+          success: false,
+          code: 'ACCOUNT_LOCKED',
+          error: 'নিরাপত্তার কারণে অ্যাডমিন আপনার অ্যাকাউন্টটি লক করেছেন। সহায়তার জন্য হসপিটালে যোগাযোগ করুন।',
+        });
+      }
+
       const emailKey = crypto.createHash('sha256').update(cleanEmail).digest('hex').slice(0, 32);
       const lockRef = db
         .collection('hospitals')
@@ -530,6 +657,12 @@ export default async function handler(req, res) {
         const d = snap.data() || {};
         if (d.lockedUntil && d.lockedUntil > now) {
           const remMs = d.lockedUntil - now;
+          await logPasswordResetEvent(db, hospitalId, req, {
+            type: 'email_reset',
+            identifier: cleanEmail,
+            status: 'blocked_7d_limit',
+            reason: `৭ দিনের লক সক্রিয় (বাকি ${formatDaysHoursBn(remMs)})`,
+          });
           return res.status(429).json({
             success: false,
             code: 'PASSWORD_RESET_7D_LOCK',
@@ -547,9 +680,149 @@ export default async function handler(req, res) {
         { merge: true }
       );
 
+      // Lookup matching user for audit log
+      let matchedEmailUid = '';
+      let matchedEmailName = '';
+      try {
+        const uSnap = await db.collection('hospitals').doc(hospitalId).collection('users').where('email', '==', cleanEmail).limit(1).get();
+        if (!uSnap.empty) {
+          matchedEmailUid = uSnap.docs[0].id;
+          matchedEmailName = uSnap.docs[0].data()?.name || '';
+        }
+      } catch {
+        // ignore
+      }
+
+      await logPasswordResetEvent(db, hospitalId, req, {
+        type: 'email_reset',
+        identifier: cleanEmail,
+        uid: matchedEmailUid,
+        userName: matchedEmailName,
+        status: 'completed',
+        reason: 'ইমেইল পাসওয়ার্ড রিসেট লিংক পাঠানো হয়েছে',
+      });
+
       return res.status(200).json({
         success: true,
         message: 'ইমেইল পাসওয়ার্ড রিসেট অনুমোদিত হয়েছে।',
+      });
+    }
+
+    // ==================================================
+    // 🛡️ 2d. ADMIN SECURITY: LIST PASSWORD RESET LOGS
+    // ==================================================
+    if (action === 'admin_password_reset_logs') {
+      const staff = await verifyStaffRequest(req, { hospitalId });
+      if (!staff.ok) {
+        return res.status(staff.status).json({ success: false, error: staff.error });
+      }
+      const { db } = ensureFirebaseAdmin();
+      const hRef = db.collection('hospitals').doc(hospitalId);
+      const [logsSnap, usersSnap] = await Promise.all([
+        hRef.collection('passwordResetLogs').limit(150).get(),
+        hRef.collection('users').limit(300).get(),
+      ]);
+
+      const usersByUid = new Map();
+      const usersByMobile = new Map();
+      const usersByEmail = new Map();
+      usersSnap.docs.forEach((d) => {
+        const u = { id: d.id, ...d.data() };
+        usersByUid.set(d.id, u);
+        if (u.mobile) usersByMobile.set(normalizeBdMobileServer(u.mobile), u);
+        if (u.email) usersByEmail.set(String(u.email).toLowerCase(), u);
+      });
+
+      const logs = logsSnap.docs
+        .map((d) => {
+          const item = { id: d.id, ...d.data() };
+          const idStr = String(item.identifier || '').trim();
+          const matchedUser =
+            (item.uid && usersByUid.get(item.uid)) ||
+            usersByMobile.get(normalizeBdMobileServer(idStr)) ||
+            usersByEmail.get(idStr.toLowerCase()) ||
+            null;
+          return {
+            ...item,
+            resolvedUid: matchedUser?.id || item.uid || '',
+            resolvedName: matchedUser?.name || item.userName || 'অজানা ইউজার',
+            resolvedRole: matchedUser?.role || 'patient',
+            isLocked: Boolean(matchedUser && (matchedUser.isActive === false || matchedUser.accountLocked === true)),
+            lockedReason: matchedUser?.lockedReason || '',
+          };
+        })
+        .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+
+      return res.status(200).json({ success: true, logs });
+    }
+
+    // ==================================================
+    // 🔒 2e. ADMIN SECURITY: LOCK / UNLOCK USER ACCOUNT (Revokes Sessions Immediately)
+    // ==================================================
+    if (action === 'admin_toggle_account_lock') {
+      const staff = await verifyStaffRequest(req, { hospitalId });
+      if (!staff.ok) {
+        return res.status(staff.status).json({ success: false, error: staff.error });
+      }
+      const { targetUid = '', identifier = '', lock = true, reason = '' } = req.body || {};
+      const { db, auth } = ensureFirebaseAdmin();
+      const usersCol = db.collection('hospitals').doc(hospitalId).collection('users');
+
+      let resolvedUid = String(targetUid || '').trim();
+      const cleanId = String(identifier || '').trim();
+      const cleanPhone = normalizeBdMobileServer(cleanId);
+      const isPhone = /^01[3-9]\d{8}$/.test(cleanPhone);
+      const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanId);
+
+      if (!resolvedUid && isPhone) {
+        const snap = await usersCol.where('mobile', 'in', [cleanPhone, `88${cleanPhone}`, `+88${cleanPhone}`]).limit(1).get();
+        resolvedUid = snap.empty ? `phone_${cleanPhone}` : snap.docs[0].id;
+      } else if (!resolvedUid && isEmail) {
+        const snap = await usersCol.where('email', '==', cleanId.toLowerCase()).limit(1).get();
+        resolvedUid = snap.empty ? `email_${crypto.createHash('sha256').update(cleanId.toLowerCase()).digest('hex').slice(0, 16)}` : snap.docs[0].id;
+      }
+
+      if (!resolvedUid) {
+        return res.status(400).json({ success: false, error: 'টার্গেট ইউজার শনাক্ত করা যায়নি।' });
+      }
+
+      // Prevent admin from accidentally locking themselves
+      if (lock && resolvedUid === staff.user.uid) {
+        return res.status(400).json({ success: false, error: 'আপনি নিজের অ্যাডমিন অ্যাকাউন্ট লক করতে পারবেন না।' });
+      }
+
+      const nowIso = new Date().toISOString();
+      await usersCol.doc(resolvedUid).set(
+        {
+          uid: resolvedUid,
+          ...(isPhone ? { mobile: cleanPhone } : {}),
+          ...(isEmail ? { email: cleanId.toLowerCase() } : {}),
+          isActive: !lock,
+          accountLocked: Boolean(lock),
+          lockedReason: lock ? String(reason || 'সন্দেহজনক কার্যকলাপ / অ্যাডমিন লক').slice(0, 180) : '',
+          lockedAt: lock ? nowIso : '',
+          lockedBy: lock ? staff.user.uid : '',
+          lockedByName: lock ? (staff.user.name || staff.user.email || 'Admin') : '',
+          updatedAt: nowIso,
+        },
+        { merge: true }
+      );
+
+      // Immediately disable/enable Firebase Auth user & revoke active tokens
+      try {
+        await auth.updateUser(resolvedUid, { disabled: Boolean(lock) });
+        if (lock) {
+          await auth.revokeRefreshTokens(resolvedUid);
+        }
+      } catch {
+        // user may not exist in Firebase Auth yet (e.g., pre-locked phone/email)
+      }
+
+      return res.status(200).json({
+        success: true,
+        uid: resolvedUid,
+        locked: Boolean(lock),
+        message: lock ? 'অ্যাকাউন্টটি সফলভাবে লক করা হয়েছে এবং সেশন বিচ্ছিন্ন করা হয়েছে।' : 'অ্যাকাউন্টটি সফলভাবে আনলক করা হয়েছে।',
       });
     }
 
