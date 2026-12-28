@@ -1242,7 +1242,7 @@ export default async function handler(req, res) {
         return { ok: resp.ok, status: resp.status, data: json };
       };
 
-      const [summaryRes, pagesRes, devicesRes] = await Promise.all([
+      const [summaryRes, pagesRes, devicesRes, dailyRes, channelsRes, citiesRes] = await Promise.all([
         runReport({
           metrics: [
             { name: 'activeUsers' },
@@ -1250,6 +1250,7 @@ export default async function handler(req, res) {
             { name: 'screenPageViews' },
             { name: 'sessions' },
             { name: 'averageSessionDuration' },
+            { name: 'engagementRate' },
           ],
         }),
         runReport({
@@ -1262,6 +1263,24 @@ export default async function handler(req, res) {
           dimensions: [{ name: 'deviceCategory' }],
           metrics: [{ name: 'activeUsers' }],
           orderBys: [{ metric: { metricName: 'activeUsers' }, desc: true }],
+        }),
+        runReport({
+          dimensions: [{ name: 'date' }],
+          metrics: [{ name: 'activeUsers' }, { name: 'screenPageViews' }],
+          orderBys: [{ dimension: { dimensionName: 'date' }, desc: false }],
+          limit: 95,
+        }),
+        runReport({
+          dimensions: [{ name: 'sessionDefaultChannelGroup' }],
+          metrics: [{ name: 'sessions' }, { name: 'activeUsers' }],
+          orderBys: [{ metric: { metricName: 'sessions' }, desc: true }],
+          limit: 6,
+        }),
+        runReport({
+          dimensions: [{ name: 'city' }],
+          metrics: [{ name: 'activeUsers' }],
+          orderBys: [{ metric: { metricName: 'activeUsers' }, desc: true }],
+          limit: 6,
         }),
       ]);
 
@@ -1283,6 +1302,7 @@ export default async function handler(req, res) {
       const pageViews = Number(mVals[2]?.value || 0);
       const sessions = Number(mVals[3]?.value || 0);
       const avgSessionDuration = Number(mVals[4]?.value || 0);
+      const engagementRate = Number(((Number(mVals[5]?.value || 0)) * 100).toFixed(1));
 
       const topPages = (pagesRes.ok ? pagesRes.data?.rows || [] : []).map((r) => ({
         path: r.dimensionValues?.[0]?.value || '/',
@@ -1294,6 +1314,29 @@ export default async function handler(req, res) {
         users: Number(r.metricValues?.[0]?.value || 0),
       }));
 
+      const daily = (dailyRes.ok ? dailyRes.data?.rows || [] : []).map((r) => {
+        const raw = String(r.dimensionValues?.[0]?.value || '');
+        const formatted = raw.length === 8 ? `${raw.slice(0, 4)}-${raw.slice(4, 6)}-${raw.slice(6, 8)}` : raw;
+        return {
+          date: formatted,
+          users: Number(r.metricValues?.[0]?.value || 0),
+          views: Number(r.metricValues?.[1]?.value || 0),
+        };
+      });
+
+      const channels = (channelsRes.ok ? channelsRes.data?.rows || [] : []).map((r) => ({
+        channel: r.dimensionValues?.[0]?.value || 'Direct',
+        sessions: Number(r.metricValues?.[0]?.value || 0),
+        users: Number(r.metricValues?.[1]?.value || 0),
+      }));
+
+      const cities = (citiesRes.ok ? citiesRes.data?.rows || [] : [])
+        .map((r) => ({
+          city: r.dimensionValues?.[0]?.value || 'Unknown',
+          users: Number(r.metricValues?.[0]?.value || 0),
+        }))
+        .filter((c) => c.city && c.city !== '(not set)');
+
       return res.status(200).json({
         success: true,
         propertyId,
@@ -1303,8 +1346,12 @@ export default async function handler(req, res) {
           pageViews,
           sessions,
           avgSessionDuration,
+          engagementRate,
           topPages,
           devices,
+          daily,
+          channels,
+          cities,
         },
       });
     }

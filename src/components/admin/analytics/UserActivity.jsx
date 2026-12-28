@@ -236,9 +236,16 @@ export default function UserActivity({ data, loading, error, hospitalId = 'alafi
     pageViews = 0,
     sessions = 0,
     avgSessionDuration = 0,
+    engagementRate = 0,
     topPages = [],
     devices = [],
+    daily = [],
+    channels = [],
+    cities = [],
   } = data;
+
+  const maxDailyViews = Math.max(1, ...daily.map((d) => d.views || 0));
+  const maxDailyUsers = Math.max(1, ...daily.map((d) => d.users || 0));
 
   return (
     <div style={cardStyle}>
@@ -312,7 +319,53 @@ export default function UserActivity({ data, loading, error, hospitalId = 'alafi
           color="#16a34a"
           bg="rgba(22, 163, 74, 0.1)"
         />
+        <MetricCard
+          label="Engagement Rate"
+          value={`${engagementRate || 0}%`}
+          Icon={MousePointer}
+          color="#0D7C73"
+          bg="rgba(13, 124, 115, 0.1)"
+        />
       </div>
+
+      {/* Daily Trend Bar (Users & Page Views) */}
+      {daily.length > 0 && (
+        <div
+          style={{
+            background: '#f8fafc',
+            border: '1px solid #e2e8f0',
+            borderRadius: '10px',
+            padding: '14px 16px',
+            marginBottom: '16px',
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, flexWrap: 'wrap', gap: 8 }}>
+            <span style={{ fontSize: 13, fontWeight: 700, color: '#1e293b' }}>
+              📈 দৈনিক ভিজিটর ও পেজভিউ ট্রেন্ড
+            </span>
+            <div style={{ display: 'flex', gap: 12, fontSize: 11.5, fontWeight: 700 }}>
+              <span style={{ color: '#8b5cf6' }}>■ পেজভিউ</span>
+              <span style={{ color: '#1c5fa8' }}>■ ইউজার</span>
+            </div>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'flex-end', gap: 3, height: 92, paddingTop: 6, overflowX: 'auto' }}>
+            {daily.map((d) => {
+              const vH = d.views > 0 ? Math.max(5, Math.round((d.views / maxDailyViews) * 94)) : 2;
+              const uH = d.users > 0 ? Math.max(5, Math.round((d.users / maxDailyUsers) * 94)) : 2;
+              return (
+                <div
+                  key={d.date}
+                  title={`${d.date} — ইউজার: ${d.users}, পেজভিউ: ${d.views}`}
+                  style={{ flex: '1 1 8px', minWidth: 6, height: '100%', display: 'flex', alignItems: 'flex-end', gap: 1 }}
+                >
+                  <div style={{ width: '48%', height: `${vH}%`, background: 'rgba(139, 92, 246, 0.35)', borderRadius: '3px 3px 0 0' }} />
+                  <div style={{ width: '48%', height: `${uH}%`, background: '#1c5fa8', borderRadius: '3px 3px 0 0' }} />
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* Two column: Top Pages + Devices */}
       <div
@@ -485,6 +538,54 @@ export default function UserActivity({ data, loading, error, hospitalId = 'alafi
       >
         💡 এই data Google Analytics 4 থেকে আসছে — behavioral metrics (anonymous)
       </div>
+      {/* Traffic Channels + Top Cities */}
+      {(channels.length > 0 || cities.length > 0) && (
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))',
+            alignItems: 'stretch',
+            gap: '16px',
+            marginTop: '16px',
+          }}
+        >
+          <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '14px 16px' }}>
+            <div style={{ fontSize: '13px', fontWeight: '700', color: '#1e293b', marginBottom: '10px' }}>
+              🌐 ট্রাফিক সোর্স (Channels)
+            </div>
+            {channels.length === 0 ? (
+              <div style={{ fontSize: '12px', color: '#94a3b8' }}>কোনো channel data নেই</div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                {channels.map((ch, i) => (
+                  <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12.5, padding: '6px 9px', background: '#fff', borderRadius: 7, border: '1px solid #f1f5f9' }}>
+                    <span style={{ fontWeight: 700, color: '#334155' }}>{ch.channel}</span>
+                    <span style={{ fontWeight: 800, color: '#0D7C73' }}>{formatNumber(ch.sessions)} সেশন</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '14px 16px' }}>
+            <div style={{ fontSize: '13px', fontWeight: '700', color: '#1e293b', marginBottom: '10px' }}>
+              📍 টপ শহর / লোকেশন (Top Cities)
+            </div>
+            {cities.length === 0 ? (
+              <div style={{ fontSize: '12px', color: '#94a3b8' }}>কোনো city data নেই</div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                {cities.map((ct, i) => (
+                  <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12.5, padding: '6px 9px', background: '#fff', borderRadius: 7, border: '1px solid #f1f5f9' }}>
+                    <span style={{ fontWeight: 700, color: '#334155' }}>{ct.city}</span>
+                    <span style={{ fontWeight: 800, color: '#1c5fa8' }}>{formatNumber(ct.users)} ইউজার</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
