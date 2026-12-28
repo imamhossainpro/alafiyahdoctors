@@ -35,6 +35,7 @@ import {
   linkAppointmentsToPatient,
 } from '../../services/patientAuthService';
 import { getMyDoctorReviews } from '../../services/reviewService';
+import { linkAndSyncGmailWithAccount } from '../../services/authService';
 import BookingCard from './BookingCard';
 import EmptyState from './EmptyState';
 import { AppShellSkeleton } from '../ui/SkeletonScreens';
@@ -94,6 +95,8 @@ export default function PatientDashboard() {
   const [myReviews, setMyReviews] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [syncingGmail, setSyncingGmail] = useState(false);
+  const [syncNotice, setSyncNotice] = useState('');
   const [filter, setFilter] = useState('all');
   const [refreshing, setRefreshing] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
@@ -537,6 +540,82 @@ export default function PatientDashboard() {
           </div>
         </div>
       </div>
+
+      {/* ==================================================
+          Gmail Sync Banner (For Mobile-OTP Users -> Sync Data, Role & Permissions)
+          ================================================== */}
+      {user && user.mobile && !user.email && (
+        <div
+          style={{
+            maxWidth: '900px',
+            margin: '-30px auto 16px',
+            padding: '0 20px',
+            position: 'relative',
+            zIndex: 3,
+          }}
+        >
+          <div
+            style={{
+              background: '#f0fdfa',
+              border: '1.5px solid #99f6e4',
+              borderRadius: '14px',
+              padding: '14px 18px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '14px',
+              flexWrap: 'wrap',
+              boxShadow: '0 6px 20px rgba(13,148,136,0.10)',
+            }}
+          >
+            <div style={{ flex: 1, minWidth: '220px' }}>
+              <div style={{ fontSize: '14.5px', fontWeight: '800', color: '#0f2942' }}>
+                Gmail অ্যাকাউন্ট সিংক করে সব ডেটা ও পারমিশন রিস্টোর করুন
+              </div>
+              <div style={{ fontSize: '12.5px', color: '#475569', marginTop: '3px', lineHeight: 1.5 }}>
+                আপনার আগে থেকে Gmail অ্যাকাউন্ট (রোগী/ডাক্তার/অ্যাডমিন) থাকলে লিংক করলেই সব বুকিং, রিভিউ ও রোল-পারমিশন স্বয়ংক্রিয়ভাবে রিস্টোর হয়ে যাবে।
+              </div>
+              {syncNotice && (
+                <div style={{ marginTop: '6px', fontSize: '12.5px', fontWeight: '700', color: '#0d7c73' }}>
+                  {syncNotice}
+                </div>
+              )}
+            </div>
+            <button
+              type="button"
+              disabled={syncingGmail}
+              onClick={async () => {
+                setSyncingGmail(true);
+                setSyncNotice('');
+                setError('');
+                try {
+                  const res = await linkAndSyncGmailWithAccount(user.mobile || '', hospitalId);
+                  setSyncNotice(res.message || 'Gmail সফলভাবে সিংক হয়েছে!');
+                  setReloadKey((k) => k + 1);
+                } catch (err) {
+                  setError(err?.message || 'Gmail সিংক করা যায়নি।');
+                } finally {
+                  setSyncingGmail(false);
+                }
+              }}
+              style={{
+                padding: '10px 16px',
+                borderRadius: '10px',
+                border: 'none',
+                background: syncingGmail ? '#94a3b8' : 'linear-gradient(135deg, #1c5fa8, #0d9488)',
+                color: '#ffffff',
+                fontSize: '13.5px',
+                fontWeight: '700',
+                cursor: syncingGmail ? 'not-allowed' : 'pointer',
+                fontFamily: 'inherit',
+                flexShrink: 0,
+              }}
+            >
+              {syncingGmail ? 'সিংক হচ্ছে...' : 'Gmail লিংক / সিংক করুন'}
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* ==================================================
           Mobile Missing Banner

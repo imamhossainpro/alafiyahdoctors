@@ -31,6 +31,7 @@ import {
   ensureUserDoc,
   sendMobileOtp,
   verifyMobileOtpAndSignIn,
+  syncAccountWithServer,
 } from '../services/authService';
 
 const DEFAULT_HOSPITAL_ID = 'alafiyah_main';
@@ -124,6 +125,15 @@ export default function AuthPage({ onClose, stayOnPage = false, subtitle = '' })
         name: extraMeta.name || firebaseUser.displayName || '',
         ...(extraMeta.mobile ? { mobile: extraMeta.mobile } : {}),
       });
+
+      // Automatically sync/restore any matching Mobile OTP <-> Gmail data, bookings, reviews & role permissions
+      if (provider === 'google' || provider === 'phone_otp') {
+        syncAccountWithServer({
+          hospitalId: DEFAULT_HOSPITAL_ID,
+          linkedMobile: extraMeta.mobile || '',
+          linkedEmail: firebaseUser.email || '',
+        }).catch(() => {});
+      }
 
       trackEvent(`login_${provider}`, { method: provider });
 

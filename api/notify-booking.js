@@ -249,10 +249,41 @@ export default async function handler(req, res) {
       // OTP verified -> invalidate OTP hash immediately (preserve rate-limit windows)
       await otpRef.set({ otpHash: '', expiresAt: 0, verifyAttempts: 0, lastVerifiedAt: new Date(now).toISOString() }, { merge: true });
 
-      const uid = `phone_${cleanPhone}`;
       const cleanName = String(name || '').trim().slice(0, 80);
+      const usersCol = db.collection('hospitals').doc(hospitalId).collection('users');
 
-      // Ensure Firebase Auth user exists
+      // 🔍 Check if an existing Gmail/Email/Staff account already has this mobile number!
+      const mobileVariants = [
+        cleanPhone,
+        `88${cleanPhone}`,
+        `+88${cleanPhone}`,
+        cleanPhone.slice(1),
+      ];
+      let matchedExistingDoc = null;
+      try {
+        const matchSnap = await usersCol.where('mobile', 'in', mobileVariants).limit(10).get();
+        if (!matchSnap.empty) {
+          const roleRank = { super_admin: 6, 'super-admin': 6, admin: 5, 'sub-admin': 4, doctor: 4, moderator: 3, editor: 3, receptionist: 3, patient: 2, viewer: 1 };
+          const candidates = matchSnap.docs
+            .map((d) => ({ id: d.id, data: d.data() }))
+            .filter((c) => c.data.isActive !== false)
+            .sort((a, b) => {
+              const rDiff = (roleRank[b.data.role] || 0) - (roleRank[a.data.role] || 0);
+              if (rDiff !== 0) return rDiff;
+              const emailDiff = (b.data.email ? 1 : 0) - (a.data.email ? 1 : 0);
+              if (emailDiff !== 0) return emailDiff;
+              return (b.data.approved ? 1 : 0) - (a.data.approved ? 1 : 0);
+            });
+          matchedExistingDoc = candidates[0] || null;
+        }
+      } catch {
+        // fallback to deterministic phone UID
+      }
+
+      const uid = matchedExistingDoc?.id || `phone_${cleanPhone}`;
+      const existingUser = matchedExistingDoc?.data || null;
+
+      // Ensure Firebase Auth user exists for this UID
       let authUser = null;
       try {
         authUser = await auth.getUser(uid);
@@ -262,19 +293,15 @@ export default async function handler(req, res) {
       } catch {
         authUser = await auth.createUser({
           uid,
-          displayName: cleanName || `রোগী (${cleanPhone.slice(-4)})`,
+          displayName: cleanName || existingUser?.name || `রোগী (${cleanPhone.slice(-4)})`,
         });
       }
 
-      // Ensure Firestore user document exists (never downgrade existing staff roles)
-      const userRef = db
-        .collection('hospitals')
-        .doc(hospitalId)
-        .collection('users')
-        .doc(uid);
-      const userSnap = await userRef.get();
-      const existingUser = userSnap.exists ? userSnap.data() : null;
-      const finalName = cleanName || existingUser?.name || authUser?.displayName || `রোগী (${cleanPhone.slice(-4)})`;
+      // Ensure Firestore user document exists & preserves 100% of role/permissions/email
+      const userRef = usersCol.doc(uid);
+      const userSnap = matchedExistingDoc ? null : await userRef.get();
+      const baseUser = existingUser || (userSnap?.exists ? userSnap.data() : null);
+      const finalName = cleanName || baseUser?.name || authUser?.displayName || `রোগী (${cleanPhone.slice(-4)})`;
       const nowIso = new Date(now).toISOString();
 
       await userRef.set(
@@ -282,21 +309,21 @@ export default async function handler(req, res) {
           uid,
           mobile: cleanPhone,
           name: finalName,
-          role: existingUser?.role || 'patient',
-          approved: existingUser?.approved ?? false,
-          isActive: existingUser?.isActive !== false,
-          authProvider: existingUser?.authProvider || 'phone_otp',
+          role: baseUser?.role || 'patient',
+          approved: baseUser?.approved ?? false,
+          isActive: baseUser?.isActive !== false,
+          authProvider: baseUser?.authProvider || 'phone_otp',
           hospitalId,
           phoneVerified: true,
           lastLoginAt: nowIso,
-          ...(existingUser ? {} : { createdAt: nowIso }),
+          ...(baseUser ? {} : { createdAt: nowIso }),
         },
         { merge: true }
       );
 
       const customToken = await auth.createCustomToken(uid, {
         mobile: cleanPhone,
-        authProvider: 'phone_otp',
+        authProvider: baseUser?.email ? 'google_and_phone' : 'phone_otp',
       });
 
       return res.status(200).json({
@@ -304,7 +331,134 @@ export default async function handler(req, res) {
         customToken,
         uid,
         mobile: cleanPhone,
+        email: baseUser?.email || authUser?.email || '',
+        role: baseUser?.role || 'patient',
+        syncedWithExisting: Boolean(matchedExistingDoc && matchedExistingDoc.id !== `phone_${cleanPhone}`),
         name: finalName,
+      });
+    }
+
+    // ==================================================
+    // 🔄 2b. SYNC / MERGE MOBILE OTP ACCOUNT WITH GMAIL (Restore Data, Bookings, Reviews & Role/Permissions)
+    // ==================================================
+    if (action === 'sync_mobile_gmail') {
+      const check = await verifyAuthenticatedPatient(req);
+      if (!check.ok) {
+        return res.status(check.status).json({ success: false, error: check.error });
+      }
+
+      const { db, uid, decoded } = check;
+      const { linkedMobile = '', linkedEmail = '', previousUid = '' } = req.body || {};
+      const cleanPhone = normalizeBdMobileServer(linkedMobile || decoded.mobile || '');
+      const cleanEmail = String(linkedEmail || decoded.email || '').trim().toLowerCase();
+
+      const hRef = db.collection('hospitals').doc(hospitalId);
+      const usersCol = hRef.collection('users');
+      const activeUserRef = usersCol.doc(uid);
+      const activeSnap = await activeUserRef.get();
+      const activeData = activeSnap.exists ? activeSnap.data() : {};
+
+      // Collect all candidate legacy/secondary user docs matching mobile, email, or previousUid
+      const docsToMerge = [];
+      if (previousUid && previousUid !== uid) {
+        const prevSnap = await usersCol.doc(previousUid).get();
+        if (prevSnap.exists) docsToMerge.push({ id: prevSnap.id, data: prevSnap.data() });
+      }
+      if (/^01[3-9]\d{8}$/.test(cleanPhone)) {
+        const phoneDocId = `phone_${cleanPhone}`;
+        if (phoneDocId !== uid && !docsToMerge.some((d) => d.id === phoneDocId)) {
+          const pSnap = await usersCol.doc(phoneDocId).get();
+          if (pSnap.exists) docsToMerge.push({ id: pSnap.id, data: pSnap.data() });
+        }
+        const mVariants = [cleanPhone, `88${cleanPhone}`, `+88${cleanPhone}`, cleanPhone.slice(1)];
+        const byMob = await usersCol.where('mobile', 'in', mVariants).limit(10).get();
+        byMob.docs.forEach((d) => {
+          if (d.id !== uid && !docsToMerge.some((x) => x.id === d.id)) {
+            docsToMerge.push({ id: d.id, data: d.data() });
+          }
+        });
+      }
+      if (cleanEmail) {
+        const byEmail = await usersCol.where('email', '==', cleanEmail).limit(5).get();
+        byEmail.docs.forEach((d) => {
+          if (d.id !== uid && !docsToMerge.some((x) => x.id === d.id)) {
+            docsToMerge.push({ id: d.id, data: d.data() });
+          }
+        });
+      }
+
+      // Preserve highest role, approval & permissions across active + matched accounts
+      const roleRank = { super_admin: 6, 'super-admin': 6, admin: 5, 'sub-admin': 4, doctor: 4, moderator: 3, editor: 3, receptionist: 3, patient: 2, viewer: 1 };
+      let bestRole = activeData.role || 'patient';
+      let bestApproved = Boolean(activeData.approved);
+      let bestPermissionOverrides = activeData.permissionOverrides || null;
+      let bestDoctorId = activeData.doctorId || '';
+      let bestDesignation = activeData.designation || '';
+      let bestName = activeData.name || decoded.name || '';
+      let bestPhoto = activeData.photoURL || decoded.picture || '';
+      const finalMobile = cleanPhone || normalizeBdMobileServer(activeData.mobile || '');
+
+      for (const item of docsToMerge) {
+        const d = item.data || {};
+        if ((roleRank[d.role] || 0) > (roleRank[bestRole] || 0)) {
+          bestRole = d.role;
+          if (d.permissionOverrides) bestPermissionOverrides = d.permissionOverrides;
+          if (d.doctorId) bestDoctorId = d.doctorId;
+          if (d.designation) bestDesignation = d.designation;
+        }
+        if (d.approved === true) bestApproved = true;
+        if (!bestName && d.name) bestName = d.name;
+        if (!bestPhoto && d.photoURL) bestPhoto = d.photoURL;
+      }
+
+      const nowIso = new Date().toISOString();
+      const mergedProfile = {
+        uid,
+        name: bestName || 'ব্যবহারকারী',
+        role: bestRole,
+        approved: bestApproved,
+        isActive: activeData.isActive !== false,
+        hospitalId,
+        ...(cleanEmail ? { email: cleanEmail } : activeData.email ? { email: activeData.email } : {}),
+        ...(finalMobile ? { mobile: finalMobile, phoneVerified: true } : {}),
+        ...(bestPhoto ? { photoURL: bestPhoto } : {}),
+        ...(bestPermissionOverrides ? { permissionOverrides: bestPermissionOverrides } : {}),
+        ...(bestDoctorId ? { doctorId: bestDoctorId } : {}),
+        ...(bestDesignation ? { designation: bestDesignation } : {}),
+        authProvider: cleanEmail && finalMobile ? 'google_and_phone' : activeData.authProvider || 'google',
+        syncedAt: nowIso,
+        updatedAt: nowIso,
+      };
+      await activeUserRef.set(mergedProfile, { merge: true });
+
+      // Migrate bookings & doctor reviews from merged secondary UIDs to active UID
+      let migratedBookings = 0;
+      let migratedReviews = 0;
+      const secondaryUids = docsToMerge.map((d) => d.id);
+      for (const oldUid of secondaryUids) {
+        try {
+          const appts = await hRef.collection('appointments').where('userId', '==', oldUid).limit(50).get();
+          for (const aDoc of appts.docs) {
+            await aDoc.ref.set({ userId: uid, syncedFromUid: oldUid }, { merge: true });
+            migratedBookings++;
+          }
+          const revs = await hRef.collection('doctorReviews').where('userId', '==', oldUid).limit(50).get();
+          for (const rDoc of revs.docs) {
+            await rDoc.ref.set({ userId: uid, syncedFromUid: oldUid }, { merge: true });
+            migratedReviews++;
+          }
+        } catch {
+          // ignore individual migration errors
+        }
+      }
+
+      return res.status(200).json({
+        success: true,
+        profile: mergedProfile,
+        migratedBookings,
+        migratedReviews,
+        mergedAccountsCount: docsToMerge.length,
+        message: 'আপনার মোবাইল নম্বর ও Gmail অ্যাকাউন্ট সফলভাবে সিংক হয়েছে এবং সব ডেটা ও পারমিশন রিস্টোর হয়েছে।',
       });
     }
 

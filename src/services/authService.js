@@ -8,6 +8,8 @@ import {
   createUserWithEmailAndPassword,
   signInWithPopup,
   signInWithCustomToken,
+  linkWithPopup,
+  signInWithCredential,
   browserPopupRedirectResolver,
   GoogleAuthProvider,
   updateProfile,
@@ -95,7 +97,95 @@ export const verifyMobileOtpAndSignIn = async (
   return {
     user: cred.user,
     mobile: data.mobile,
+    email: data.email || '',
+    role: data.role || 'patient',
+    syncedWithExisting: Boolean(data.syncedWithExisting),
     name: data.name,
+  };
+};
+
+// ==================================================
+// 🔄 Sync Mobile OTP Account with Gmail (Restores Data, Bookings, Reviews & Role/Permissions)
+// ==================================================
+export const syncAccountWithServer = async ({
+  hospitalId = 'alafiyah_main',
+  linkedMobile = '',
+  linkedEmail = '',
+  previousUid = '',
+} = {}) => {
+  const currentUser = auth.currentUser;
+  if (!currentUser) throw new Error('লগইন করা নেই।');
+  const idToken = await currentUser.getIdToken(true);
+  const res = await fetch('/api/notify-booking', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${idToken}`,
+    },
+    body: JSON.stringify({
+      action: 'sync_mobile_gmail',
+      hospitalId,
+      linkedMobile,
+      linkedEmail,
+      previousUid,
+    }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.success) {
+    throw new Error(data.error || 'অ্যাকাউন্ট সিংক করা যায়নি।');
+  }
+  return data;
+};
+
+export const linkAndSyncGmailWithAccount = async (
+  currentMobile = '',
+  hospitalId = 'alafiyah_main'
+) => {
+  const currentUser = auth.currentUser;
+  if (!currentUser) {
+    throw new Error('অনুগ্রহ করে প্রথমে লগইন করুন।');
+  }
+
+  const previousUid = currentUser.uid;
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: 'select_account' });
+
+  let activeUser = currentUser;
+  let linkedEmail = '';
+
+  try {
+    const linked = await linkWithPopup(currentUser, provider, browserPopupRedirectResolver);
+    activeUser = linked.user;
+    linkedEmail = linked.user?.email || '';
+  } catch (err) {
+    if (err?.code === 'auth/credential-already-in-use' || err?.code === 'auth/email-already-in-use') {
+      const pendingCred = GoogleAuthProvider.credentialFromError(err);
+      if (pendingCred) {
+        const signed = await signInWithCredential(auth, pendingCred);
+        activeUser = signed.user;
+        linkedEmail = signed.user?.email || '';
+      } else {
+        const signed = await signInWithPopup(auth, provider, browserPopupRedirectResolver);
+        activeUser = signed.user;
+        linkedEmail = signed.user?.email || '';
+      }
+    } else if (err?.code === 'auth/popup-closed-by-user') {
+      throw new Error('Gmail সিংক বাতিল করা হয়েছে।');
+    } else {
+      throw err;
+    }
+  }
+
+  const syncRes = await syncAccountWithServer({
+    hospitalId,
+    linkedMobile: currentMobile,
+    linkedEmail: linkedEmail || activeUser?.email || '',
+    previousUid,
+  });
+
+  return {
+    user: activeUser,
+    ...syncRes,
   };
 };
 
