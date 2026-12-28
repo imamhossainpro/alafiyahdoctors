@@ -30,6 +30,7 @@ import DiagnosticLayout from '../diagnostics/DiagnosticLayout';
 import PregnancyCareLanding from './PregnancyCareLanding';
 import MedicineReminderCard from './MedicineReminderCard';
 import FoodSafetyGuideCard from './FoodSafetyGuideCard';
+import BabyVaccineTrackerCard from './BabyVaccineTrackerCard';
 import {
   IconHome,
   IconPulse,
@@ -179,7 +180,7 @@ export default function PregnancyCareApp() {
   const [activeTab, setActiveTab] = useState('home');
   const [homeSub, setHomeSub] = useState('overview'); // 'overview' | 'medicine' | 'week'
   const [trackerSub, setTrackerSub] = useState('kick'); // 'kick' | 'timer' | 'vitals' | 'mood'
-  const [checkupSub, setCheckupSub] = useState('food'); // 'food' | 'schedule' | 'vault' | 'bag'
+  const [checkupSub, setCheckupSub] = useState('food'); // 'food' | 'schedule' | 'vaccine' | 'vault' | 'bag'
   const [islamicSub, setIslamicSub] = useState('names'); // 'names' | 'duas'
   const [motherName, setMotherName] = useState(saved?.motherName || '');
   const [mobile, setMobile] = useState(saved?.mobile || '');
@@ -241,6 +242,11 @@ export default function PregnancyCareApp() {
   // Daily Mood & Symptom Diary
   const [moodLogs, setMoodLogs] = useState(saved?.moodLogs || {});
   const [moodNoteInput, setMoodNoteInput] = useState('');
+
+  // Bangladesh EPI Newborn Vaccination Tracker (per-mobile localStorage)
+  const [babyBirthDate, setBabyBirthDate] = useState(saved?.babyBirthDate || '');
+  const [babyName, setBabyName] = useState(saved?.babyName || '');
+  const [epiDone, setEpiDone] = useState(saved?.epiDone || {});
 
   useEffect(() => {
     const mq = window.matchMedia?.('(display-mode: standalone)');
@@ -325,6 +331,9 @@ export default function PregnancyCareApp() {
       nextCheckupDate,
       nextCheckupNote,
       moodLogs,
+      babyBirthDate,
+      babyName,
+      epiDone,
     };
     try {
       if (hasRegistered && uid) {
@@ -337,7 +346,7 @@ export default function PregnancyCareApp() {
     } catch {
       // ignore storage quota errors
     }
-  }, [hasRegistered, motherName, mobile, address, pregnancyOrder, riskConditions, lmpDate, kicks, kickLogs, vitals, dailyChecks, medicines, medLogs, bagChecked, contractionLogs, reportVault, readNotifIds, favoriteNames, nextCheckupDate, nextCheckupNote, moodLogs]);
+  }, [hasRegistered, motherName, mobile, address, pregnancyOrder, riskConditions, lmpDate, kicks, kickLogs, vitals, dailyChecks, medicines, medLogs, bagChecked, contractionLogs, reportVault, readNotifIds, favoriteNames, nextCheckupDate, nextCheckupNote, moodLogs, babyBirthDate, babyName, epiDone]);
 
   // Contraction live timer tick
   useEffect(() => {
@@ -1964,6 +1973,41 @@ export default function PregnancyCareApp() {
                       </div>
                     )}
                   </div>
+
+                  {/* 1-Tap Bangladesh EPI Newborn Vaccination Tracker Card */}
+                  <button
+                    type="button"
+                    onClick={() => openFocusedView('checkup', 'vaccine')}
+                    className="pc-card"
+                    style={{
+                      width: '100%',
+                      padding: '15px 18px',
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      gap: 12,
+                      textAlign: 'left',
+                      cursor: 'pointer',
+                      fontFamily: 'inherit',
+                      background: 'linear-gradient(135deg, #F0FDFA 0%, #FFFFFF 100%)',
+                      borderColor: '#CCFBF1',
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
+                      <div style={{ width: 42, height: 42, borderRadius: 12, background: '#CCFBF1', color: '#0F766E', display: 'grid', placeItems: 'center', fontSize: 21, flexShrink: 0 }}>
+                        💉
+                      </div>
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ fontSize: 16, fontWeight: 800, color: '#0F2942', lineHeight: 1.3 }}>
+                          নবজাতকের টিকা ক্যালেন্ডার (EPI)
+                        </div>
+                        <div style={{ fontSize: 13.5, color: '#64748B', marginTop: 2 }}>
+                          জন্ম থেকে ১৫ মাস · বাংলাদেশ জাতীয় টিকাদান সূচি ({toBn(Object.keys(epiDone || {}).length)}/৬ সম্পন্ন)
+                        </div>
+                      </div>
+                    </div>
+                    <ChevronRight size={20} color="#0D7C73" style={{ flexShrink: 0 }} />
+                  </button>
                 </>
               )}
 
@@ -2339,8 +2383,9 @@ export default function PregnancyCareApp() {
                 {[
                   { id: 'food', label: '🥗 খাবার গাইড' },
                   { id: 'schedule', label: '🩺 চেকআপ' },
+                  { id: 'vaccine', label: '💉 টিকা (EPI)' },
                   { id: 'vault', label: '📄 রিপোর্ট' },
-                  { id: 'bag', label: '🎒 হসপিটাল ব্যাগ' },
+                  { id: 'bag', label: '🎒 ব্যাগ' },
                 ].map((sub) => (
                   <button
                     key={sub.id}
@@ -2500,6 +2545,18 @@ export default function PregnancyCareApp() {
                 </div>
               </div>
               </>
+              )}
+
+              {checkupSub === 'vaccine' && (
+                <BabyVaccineTrackerCard
+                  eddIso={metrics.eddIso}
+                  babyBirthDate={babyBirthDate}
+                  setBabyBirthDate={setBabyBirthDate}
+                  babyName={babyName}
+                  setBabyName={setBabyName}
+                  epiDone={epiDone}
+                  setEpiDone={setEpiDone}
+                />
               )}
 
               {/* Delivery Hospital Bag Checklist */}
