@@ -57,6 +57,7 @@ import {
   captureCompleteLocation,
   buildBookingLocationPayload,
   formatAreaThanaDistrict,
+  formatExactAddressSerial,
 } from './utils/locationTracker';
 
 // ==================================================
@@ -695,7 +696,7 @@ export default function BookingSystem({
         const detectedThana = location.geo?.thana || '';
         const detectedDistrict = location.geo?.district || '';
         const combinedAddress =
-          formatAreaThanaDistrict({
+          formatExactAddressSerial({
             area: detectedArea,
             thana: detectedThana,
             district: detectedDistrict,
@@ -709,7 +710,7 @@ export default function BookingSystem({
           const nextThana = prev.thana.trim() ? prev.thana : detectedThana;
           const nextDistrict = prev.district.trim() ? prev.district : detectedDistrict;
           const nextAddress =
-            formatAreaThanaDistrict({
+            formatExactAddressSerial({
               area: nextArea,
               thana: nextThana,
               district: nextDistrict,
@@ -1954,7 +1955,7 @@ export default function BookingSystem({
               </div>
             )}
 
-            {/* Optional Address (Always visible, single clean line + auto-fill) */}
+            {/* Optional Address (Always ONE single clean input field + auto-fill) */}
             <div style={{ marginTop: 4 }}>
               {locationStatus === 'loading' && (
                 <div className="loc-loading-card" role="status" aria-live="polite" style={{ marginBottom: 10 }}>
@@ -1963,39 +1964,23 @@ export default function BookingSystem({
                 </div>
               )}
 
-              {locationStatus === 'captured' ? (
-                <div className="form-group" style={{ marginBottom: 0 }}>
-                  <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                    <span>বর্তমান ঠিকানা — এলাকা, থানা ও জেলা (ঐচ্ছিক)</span>
-                    <button type="button" className="loc-inline-btn" onClick={handleEditAddressManual}>
-                      পরিবর্তন করুন
-                    </button>
-                  </label>
-                  <div className="loc-fields-grid">
-                    <input ref={addressInputRef} type="text" className="input" name="area" value={formData.area} onChange={handleChange} placeholder="এলাকা / গ্রাম" />
-                    <input type="text" className="input" name="thana" value={formData.thana} onChange={handleChange} placeholder="থানা / উপজেলা" />
-                    <input type="text" className="input" name="district" value={formData.district} onChange={handleChange} placeholder="জেলা" />
-                  </div>
-                </div>
-              ) : (
-                <div className="form-group" style={{ marginBottom: 0 }}>
-                  <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                    <span>বর্তমান ঠিকানা (ঐচ্ছিক)</span>
-                    <button type="button" className="loc-inline-btn" onClick={handleRequestLocation}>
-                      <MapPin size={13} /> আমার এলাকা অটো-ফিল
-                    </button>
-                  </label>
-                  <input
-                    ref={addressInputRef}
-                    type="text"
-                    className="input"
-                    name="address"
-                    value={formData.address}
-                    onChange={handleChange}
-                    placeholder="যেমন: চকবাজার, চট্টগ্রাম"
-                  />
-                </div>
-              )}
+              <div className="form-group" style={{ marginBottom: 0 }}>
+                <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                  <span>বর্তমান ঠিকানা (ঐচ্ছিক)</span>
+                  <button type="button" className="loc-inline-btn" onClick={handleRequestLocation}>
+                    <MapPin size={13} /> {locationStatus === 'captured' ? 'পুনরায় অটো-ফিল' : 'আমার এলাকা অটো-ফিল'}
+                  </button>
+                </label>
+                <input
+                  ref={addressInputRef}
+                  type="text"
+                  className="input"
+                  name="address"
+                  value={formData.address}
+                  onChange={handleChange}
+                  placeholder="যেমন: Bakalia Access Road, বাকলিয়া, চট্টগ্রাম"
+                />
+              </div>
             </div>
           </div>
 
