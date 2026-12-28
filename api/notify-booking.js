@@ -1252,6 +1252,7 @@ export default async function handler(req, res) {
         funnelExploreRes,
         funnelBookingRes,
         funnelSuccessRes,
+        leadEventsRes,
       ] = await Promise.all([
         runReport({
           metrics: [
@@ -1332,6 +1333,19 @@ export default async function handler(req, res) {
               stringFilter: {
                 matchType: 'BEGINS_WITH',
                 value: '/booking-success',
+              },
+            },
+          },
+        }),
+        // Call & WhatsApp Lead Click Events
+        runReport({
+          dimensions: [{ name: 'eventName' }],
+          metrics: [{ name: 'eventCount' }, { name: 'activeUsers' }],
+          dimensionFilter: {
+            filter: {
+              fieldName: 'eventName',
+              inListFilter: {
+                values: ['phone_call_click', 'whatsapp_click'],
               },
             },
           },
@@ -1449,6 +1463,26 @@ export default async function handler(req, res) {
         }))
         .filter((c) => c.city && c.city !== '(not set)');
 
+      const leadEventRows = leadEventsRes.ok ? leadEventsRes.data?.rows || [] : [];
+      const leadActions = {
+        callClicks: 0,
+        callUsers: 0,
+        whatsappClicks: 0,
+        whatsappUsers: 0,
+      };
+      leadEventRows.forEach((r) => {
+        const ev = String(r.dimensionValues?.[0]?.value || '');
+        const count = Number(r.metricValues?.[0]?.value || 0);
+        const users = Number(r.metricValues?.[1]?.value || 0);
+        if (ev === 'phone_call_click') {
+          leadActions.callClicks = count;
+          leadActions.callUsers = users;
+        } else if (ev === 'whatsapp_click') {
+          leadActions.whatsappClicks = count;
+          leadActions.whatsappUsers = users;
+        }
+      });
+
       return res.status(200).json({
         success: true,
         propertyId,
@@ -1461,6 +1495,7 @@ export default async function handler(req, res) {
           engagementRate,
           topPages,
           funnelSteps,
+          leadActions,
           devices,
           daily,
           channels,

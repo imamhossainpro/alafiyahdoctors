@@ -9,13 +9,70 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { trackEvent } from '../firebase';
-import { trackMetaPageView } from '../utils/metaPixel';
+import { trackMetaPageView, trackMetaEvent } from '../utils/metaPixel';
 
 let lastTrackedPath = '';
 let lastTrackedTs = 0;
+let lastLeadEventKey = '';
+let lastLeadEventTs = 0;
 
 export default function AnalyticsTracker() {
   const location = useLocation();
+
+  // ✅ Global delegated click tracker for Phone Call (tel:) & WhatsApp (wa.me / whatsapp.com)
+  useEffect(() => {
+    const handleLeadClick = (e) => {
+      const anchor = e.target?.closest?.('a[href]');
+      if (!anchor) return;
+      const href = String(anchor.getAttribute('href') || '').trim();
+      if (!href) return;
+
+      const isTel = /^tel:/i.test(href);
+      const isWhatsApp = /wa\.me\/|api\.whatsapp\.com|whatsapp\.com\/send/i.test(href);
+      if (!isTel && !isWhatsApp) return;
+
+      const eventName = isTel ? 'phone_call_click' : 'whatsapp_click';
+      const now = Date.now();
+      const dedupeKey = `${eventName}:${href}`;
+      if (dedupeKey === lastLeadEventKey && now - lastLeadEventTs < 800) return;
+      lastLeadEventKey = dedupeKey;
+      lastLeadEventTs = now;
+
+      const pagePath = window.location.pathname || '/';
+      const linkText = String(anchor.textContent || anchor.getAttribute('aria-label') || '')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 80);
+      const phoneNumber = isTel ? href.replace(/^tel:/i, '').trim() : '';
+
+      const payload = {
+        page_path: pagePath,
+        link_text: linkText || (isTel ? 'Call' : 'WhatsApp'),
+        ...(phoneNumber ? { phone_number: phoneNumber } : {}),
+      };
+
+      trackEvent(eventName, payload);
+
+      if (Array.isArray(window.dataLayer)) {
+        window.dataLayer.push({
+          event: eventName,
+          ...payload,
+        });
+      }
+
+      try {
+        trackMetaEvent('Contact', {
+          content_name: isTel ? 'Phone Call Click' : 'WhatsApp Click',
+          content_category: pagePath,
+        });
+      } catch {
+        // non-blocking
+      }
+    };
+
+    document.addEventListener('click', handleLeadClick, true);
+    return () => document.removeEventListener('click', handleLeadClick, true);
+  }, []);
 
   useEffect(() => {
     const currentPath = location.pathname + location.search;

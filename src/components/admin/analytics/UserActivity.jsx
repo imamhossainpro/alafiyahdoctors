@@ -272,12 +272,20 @@ export default function UserActivity({ data, loading, error, hospitalId = 'alafi
     engagementRate = 0,
     topPages = [],
     funnelSteps = [],
+    leadActions = {},
     devices = [],
     daily = [],
     channels = [],
     cities = [],
     propertyId: activePropertyId = '551709872',
   } = data;
+
+  const onlineConfirmedUsers = funnelSteps[funnelSteps.length - 1]?.users || 0;
+  const callClicks = Number(leadActions?.callClicks || 0);
+  const callUsers = Number(leadActions?.callUsers || 0);
+  const whatsappClicks = Number(leadActions?.whatsappClicks || 0);
+  const whatsappUsers = Number(leadActions?.whatsappUsers || 0);
+  const totalCombinedLeads = onlineConfirmedUsers + callUsers + whatsappUsers;
 
   const filteredPages = excludeInternal
     ? topPages.filter((p) => !isInternalAdminPath(p.path))
@@ -576,6 +584,47 @@ export default function UserActivity({ data, loading, error, hospitalId = 'alafi
                 </div>
               );
             })}
+          </div>
+
+          {/* Unified Direct Lead Actions (Online Form + Phone Call + WhatsApp) */}
+          <div
+            style={{
+              marginTop: 14,
+              paddingTop: 12,
+              borderTop: '1px dashed #cbd5e1',
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
+              gap: 10,
+            }}
+          >
+            <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 10, padding: '10px 12px' }}>
+              <div style={{ fontSize: 11, fontWeight: 700, color: '#15803d' }}>✅ অনলাইন সিরিয়াল</div>
+              <div style={{ fontSize: 18, fontWeight: 800, color: '#14532d', marginTop: 2 }}>
+                {formatNumber(onlineConfirmedUsers)} জন
+              </div>
+              <div style={{ fontSize: 10.5, color: '#166534' }}>ফর্ম কনফার্মেশন</div>
+            </div>
+            <div style={{ background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: 10, padding: '10px 12px' }}>
+              <div style={{ fontSize: 11, fontWeight: 700, color: '#1d4ed8' }}>📞 ফোন কল ক্লিক</div>
+              <div style={{ fontSize: 18, fontWeight: 800, color: '#1e3a8a', marginTop: 2 }}>
+                {formatNumber(callClicks)} ক্লিক
+              </div>
+              <div style={{ fontSize: 10.5, color: '#1e40af' }}>{formatNumber(callUsers)} জন ভিজিটর</div>
+            </div>
+            <div style={{ background: '#ecfdf5', border: '1px solid #a7f3d0', borderRadius: 10, padding: '10px 12px' }}>
+              <div style={{ fontSize: 11, fontWeight: 700, color: '#047857' }}>💬 WhatsApp ক্লিক</div>
+              <div style={{ fontSize: 18, fontWeight: 800, color: '#064e3b', marginTop: 2 }}>
+                {formatNumber(whatsappClicks)} ক্লিক
+              </div>
+              <div style={{ fontSize: 10.5, color: '#065f46' }}>{formatNumber(whatsappUsers)} জন ভিজিটর</div>
+            </div>
+            <div style={{ background: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: 10, padding: '10px 12px' }}>
+              <div style={{ fontSize: 11, fontWeight: 700, color: '#0f172a' }}>🔥 মোট কম্বাইন্ড লিড</div>
+              <div style={{ fontSize: 18, fontWeight: 800, color: '#0D7C73', marginTop: 2 }}>
+                {formatNumber(totalCombinedLeads)} জন
+              </div>
+              <div style={{ fontSize: 10.5, color: '#475569' }}>ফর্ম + কল + WhatsApp</div>
+            </div>
           </div>
         </div>
       )}

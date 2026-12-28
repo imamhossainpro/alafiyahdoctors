@@ -75,7 +75,7 @@ const BANGLA_DAYS = [
 ];
 
 const MAX_DAYS_AHEAD = 7;
-const ENGLISH_NAME_REGEX = /^[A-Za-z\s.\-']*$/;
+const BILINGUAL_NAME_REGEX = /^[\u0980-\u09FFA-Za-z\s.\-']*$/;
 
 // ==================================================
 // ✅ BD timezone helpers
@@ -1018,16 +1018,16 @@ export default function BookingSystem({
     ) {
       return;
     }
-    if (!/^[A-Za-z\s.\-']$/.test(e.key)) {
+    if (!/^[\u0980-\u09FFA-Za-z\s.\-']$/.test(e.key)) {
       e.preventDefault();
     }
   };
 
   const handleNamePaste = (e) => {
     const pasted = (e.clipboardData || window.clipboardData).getData('text');
-    if (!ENGLISH_NAME_REGEX.test(pasted)) {
+    if (!BILINGUAL_NAME_REGEX.test(pasted)) {
       e.preventDefault();
-      alert('শুধু ইংরেজি অক্ষরে নাম paste করুন');
+      alert('অনুগ্রহ করে বাংলা বা ইংরেজি অক্ষরে নাম লিখুন');
     }
   };
 
@@ -1045,7 +1045,7 @@ export default function BookingSystem({
     if (name === 'age') {
       setFormData((prev) => ({ ...prev, [name]: toEnglishDigits(value) }));
     } else if (name === 'nameEn') {
-      const cleaned = value.replace(/[^A-Za-z\s.\-']/g, '');
+      const cleaned = value.replace(/[^\u0980-\u09FFA-Za-z\s.\-']/g, '');
       setFormData((prev) => ({ ...prev, [name]: cleaned }));
     } else if (name === 'area' || name === 'thana' || name === 'district') {
       setFormData((prev) => {
