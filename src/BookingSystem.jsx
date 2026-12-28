@@ -2152,7 +2152,7 @@ export default function BookingSystem({
                 }}
               >
                 <CheckCircle2 size={14} />
-                <span>কোনো অগ্রিম টাকা লাগবে না • সাথে সাথে SMS-এ সিরিয়াল নম্বর পাবেন</span>
+                <span>কোনো অগ্রিম টাকা লাগবে না • বুকিং কনফার্ম হলেই কল ও SMS কনফার্মেশন</span>
               </div>
             </>
           )}
