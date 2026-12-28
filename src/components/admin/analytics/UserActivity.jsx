@@ -7,7 +7,7 @@
 // ✅ Device breakdown
 // ✅ No PII (anonymous metrics only)
 // ==================================================
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Users,
   UserPlus,
@@ -15,7 +15,11 @@ import {
   MousePointer,
   Clock,
   AlertCircle,
+  Copy,
+  Check,
+  Save,
 } from 'lucide-react';
+import { getAuthHeaders } from '../../../utils/authHeader';
 
 // ==================================================
 // ✅ Format duration (seconds → "Xm Ys")
@@ -96,7 +100,46 @@ function MetricCard({ label, value, Icon, color, bg }) {
 // ==================================================
 // ✅ Main Component
 // ==================================================
-export default function UserActivity({ data, loading, error }) {
+export default function UserActivity({ data, loading, error, hospitalId = 'alafiyah_main', onRefresh }) {
+  const [propInput, setPropInput] = useState(
+    (typeof error === 'object' && error?.propertyId) || ''
+  );
+  const [savingProp, setSavingProp] = useState(false);
+  const [saveMsg, setSaveMsg] = useState('');
+  const [copied, setCopied] = useState(false);
+
+  const errMsg = typeof error === 'string' ? error : error?.message || '';
+  const serviceEmail = typeof error === 'object' ? error?.serviceAccountEmail || '' : '';
+
+  const handleSavePropertyId = async (e) => {
+    e.preventDefault();
+    setSaveMsg('');
+    setSavingProp(true);
+    try {
+      const headers = await getAuthHeaders({ 'Content-Type': 'application/json' });
+      const resp = await fetch('/api/notify-booking', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          action: 'ga4_save_property_id',
+          hospitalId,
+          propertyId: propInput.trim(),
+        }),
+      });
+      const json = await resp.json().catch(() => ({}));
+      if (!resp.ok || !json?.success) {
+        setSaveMsg(`⚠️ ${json?.error || 'সেভ করা যায়নি।'}`);
+      } else {
+        setSaveMsg('✅ Property ID সেভ হয়েছে! ডেটা রিফ্রেশ হচ্ছে...');
+        onRefresh?.();
+      }
+    } catch {
+      setSaveMsg('⚠️ নেটওয়ার্ক সমস্যা হয়েছে।');
+    } finally {
+      setSavingProp(false);
+    }
+  };
+
   // Loading skeleton
   if (loading) {
     return (
@@ -107,34 +150,69 @@ export default function UserActivity({ data, loading, error }) {
     );
   }
 
-  // Error state
+  // Error / Setup state
   if (error) {
     return (
       <div style={cardStyle}>
         <h4 style={titleStyle}>👥 User Activity (GA4)</h4>
         <div
           style={{
-            textAlign: 'center',
-            padding: '30px 20px',
-            background: '#fef3c7',
-            borderRadius: '8px',
+            padding: '18px 20px',
+            background: '#fffbeb',
+            borderRadius: '12px',
             border: '1px solid #fde68a',
+            color: '#92400e',
           }}
         >
-          <AlertCircle size={28} color="#d97706" />
-          <p
-            style={{
-              marginTop: '8px',
-              fontSize: '13px',
-              color: '#92400e',
-              fontWeight: '600',
-            }}
-          >
-            GA4 data unavailable
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 800, fontSize: 14 }}>
+            <AlertCircle size={18} color="#d97706" /> GA4 কানেকশন সেটআপ প্রয়োজন
+          </div>
+          <p style={{ marginTop: 6, fontSize: 13, color: '#78350f', lineHeight: 1.55 }}>
+            {errMsg}
           </p>
-          <p style={{ marginTop: '4px', fontSize: '12px', color: '#a16207' }}>
-            {error}
-          </p>
+
+          {serviceEmail && (
+            <div style={{ marginTop: 12, padding: '10px 12px', borderRadius: 10, background: '#FFFFFF', border: '1px solid #fcd34d', color: '#0f2942' }}>
+              <div style={{ fontSize: 12.5, fontWeight: 700, marginBottom: 6 }}>
+                ১) Google Analytics (GA4) → Admin → Property Access Management-এ নিচের ইমেইলটি <strong>Viewer</strong> হিসেবে অ্যাড করুন এবং Google Cloud-এ <strong>Google Analytics Data API</strong> Enable করুন:
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                <code style={{ fontSize: 12, background: '#f1f5f9', padding: '4px 8px', borderRadius: 6 }}>
+                  {serviceEmail}
+                </code>
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard?.writeText(serviceEmail);
+                    setCopied(true);
+                    setTimeout(() => setCopied(false), 2000);
+                  }}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '4px 10px', borderRadius: 8, border: 'none', background: '#0D7C73', color: '#fff', fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}
+                >
+                  {copied ? <Check size={13} /> : <Copy size={13} />}
+                  {copied ? 'কপি হয়েছে' : 'কপি করুন'}
+                </button>
+              </div>
+            </div>
+          )}
+
+          <form onSubmit={handleSavePropertyId} style={{ marginTop: 12, display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+            <input
+              type="text"
+              value={propInput}
+              onChange={(e) => setPropInput(e.target.value)}
+              placeholder="GA4 Property ID দিন (যেমন: 451234567)"
+              style={{ flex: '1 1 220px', padding: '8px 12px', borderRadius: 9, border: '1px solid #cbd5e1', fontSize: 13, fontFamily: 'inherit', background: '#fff' }}
+            />
+            <button
+              type="submit"
+              disabled={savingProp || !propInput.trim()}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 14px', borderRadius: 9, border: 'none', background: '#0F2942', color: '#fff', fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}
+            >
+              <Save size={14} /> {savingProp ? 'সেভ হচ্ছে...' : 'Property ID সেভ ও কানেক্ট'}
+            </button>
+          </form>
+          {saveMsg && <div style={{ marginTop: 8, fontSize: 12.5, fontWeight: 700 }}>{saveMsg}</div>}
         </div>
       </div>
     );

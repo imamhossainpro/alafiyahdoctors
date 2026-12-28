@@ -332,37 +332,39 @@ export async function getOfficerPerformance(hospitalId, dateRange) {
 }
 
 // ==================================================
-// ✅ GA4 Metrics (server-side proxy)
+// ✅ GA4 Metrics (via Vercel Serverless /api/notify-booking)
 // ==================================================
 export async function getGA4Metrics(hospitalId, dateRange) {
-  if (!hospitalId) return null;
+  if (!hospitalId) return { ok: false, error: 'Hospital ID পাওয়া যায়নি।' };
 
   try {
-    const url = new URL(`${API_BASE_URL}/api/analytics/ga4`);
-    url.searchParams.set('hospitalId', hospitalId);
-    url.searchParams.set('startDate', dateRange.start);
-    url.searchParams.set('endDate', dateRange.end);
-
     const headers = await getAuthHeaders({ 'Content-Type': 'application/json' });
-    const response = await fetch(url.toString(), {
-      method: 'GET',
+    const response = await fetch('/api/notify-booking', {
+      method: 'POST',
       headers,
+      body: JSON.stringify({
+        action: 'ga4_analytics',
+        hospitalId,
+        startDate: dateRange?.start || '28daysAgo',
+        endDate: dateRange?.end || 'today',
+      }),
     });
 
-    if (!response.ok) {
-      throw new Error(`GA4 API error: ${response.status}`);
+    const json = await response.json().catch(() => ({}));
+    if (!response.ok || !json?.success) {
+      return {
+        ok: false,
+        error: json?.error || `GA4 API error: ${response.status}`,
+        serviceAccountEmail: json?.serviceAccountEmail || '',
+        propertyId: json?.propertyId || '',
+        code: json?.code || '',
+      };
     }
 
-    const data = await response.json();
-
-    if (!data.success) {
-      throw new Error(data.error || 'GA4 fetch failed');
-    }
-
-    return data.data;
+    return { ok: true, data: json.data, propertyId: json.propertyId || '' };
   } catch (error) {
     console.error('❌ getGA4Metrics error:', error);
-    return null;
+    return { ok: false, error: error?.message || 'GA4 ডেটা লোড করা যায়নি।' };
   }
 }
 

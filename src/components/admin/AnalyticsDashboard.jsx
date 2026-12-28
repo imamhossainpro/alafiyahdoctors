@@ -115,14 +115,21 @@ export default function AnalyticsDashboard({ user }) {
     // ✅ GA4 fetch (separate — fail করলেও dashboard কাজ করবে)
     try {
       const ga4Result = await getGA4Metrics(hospitalId, currentRange);
-      if (ga4Result) {
-        setGa4Data(ga4Result);
+      if (ga4Result?.ok && ga4Result.data) {
+        setGa4Data(ga4Result.data);
+        setGa4Error(null);
       } else {
-        setGa4Error('GA4 data unavailable');
+        setGa4Data(null);
+        setGa4Error({
+          message: ga4Result?.error || 'GA4 data unavailable',
+          serviceAccountEmail: ga4Result?.serviceAccountEmail || '',
+          propertyId: ga4Result?.propertyId || '',
+        });
       }
     } catch (err) {
       console.error('❌ GA4 load error:', err);
-      setGa4Error(err.message || 'GA4 data load failed');
+      setGa4Data(null);
+      setGa4Error({ message: err.message || 'GA4 data load failed' });
     } finally {
       setGa4Loading(false);
     }
@@ -366,6 +373,8 @@ export default function AnalyticsDashboard({ user }) {
         data={ga4Data}
         loading={ga4Loading}
         error={ga4Error}
+        hospitalId={hospitalId}
+        onRefresh={loadAllData}
       />
 
       {/* 🔍 NEW: Live Google Search Console SEO Analytics */}

@@ -1119,6 +1119,196 @@ export default async function handler(req, res) {
       return res.status(200).json({ success: true, id: docId, profile: payload });
     }
 
+    // ✅ Save GA4 Property ID in Firestore settings (Staff authenticated — no Vercel redeploy needed!)
+    if (action === 'ga4_save_property_id') {
+      const authCheck = await verifyStaffRequest(req, { hospitalId });
+      if (!authCheck.ok) {
+        return res.status(authCheck.status).json({ success: false, error: authCheck.error });
+      }
+      const rawId = String(req.body?.propertyId || '').replace(/^properties\//i, '').replace(/\D/g, '');
+      if (rawId.length < 6 || rawId.length > 16) {
+        return res.status(400).json({
+          success: false,
+          error: 'সঠিক GA4 Property ID দিন (যেমন: 451234567 — শুধুমাত্র সংখ্যা)।',
+        });
+      }
+      const { db } = ensureFirebaseAdmin();
+      await db
+        .collection('hospitals')
+        .doc(hospitalId)
+        .collection('settings')
+        .doc('integrations')
+        .set(
+          { ga4PropertyId: rawId, updatedAt: new Date().toISOString() },
+          { merge: true }
+        );
+      return res.status(200).json({ success: true, propertyId: rawId });
+    }
+
+    // ✅ Live Google Analytics 4 (GA4) Behavioral Report (Staff authenticated)
+    if (action === 'ga4_analytics') {
+      const authCheck = await verifyStaffRequest(req, { hospitalId });
+      if (!authCheck.ok) {
+        return res.status(authCheck.status).json({ success: false, error: authCheck.error });
+      }
+
+      const startDate = String(req.body?.startDate || '').trim() || '28daysAgo';
+      const endDate = String(req.body?.endDate || '').trim() || 'today';
+
+      let tokenInfo;
+      try {
+        tokenInfo = await getGoogleAccessToken(
+          'https://www.googleapis.com/auth/analytics.readonly'
+        );
+      } catch (err) {
+        return res.status(503).json({
+          success: false,
+          error: `Google OAuth টোকেন তৈরি করা যায়নি: ${err?.message || 'Service Account error'}`,
+        });
+      }
+
+      // 1) Resolve GA4 Property ID: env -> Firestore settings -> GA4 Admin auto-discovery
+      let propertyId = String(process.env.GA4_PROPERTY_ID || '')
+        .replace(/^properties\//i, '')
+        .replace(/\D/g, '');
+
+      const { db } = ensureFirebaseAdmin();
+      const settingsRef = db
+        .collection('hospitals')
+        .doc(hospitalId)
+        .collection('settings')
+        .doc('integrations');
+
+      if (!propertyId) {
+        const snap = await settingsRef.get().catch(() => null);
+        if (snap?.exists && snap.data()?.ga4PropertyId) {
+          propertyId = String(snap.data().ga4PropertyId).replace(/\D/g, '');
+        }
+      }
+
+      if (!propertyId) {
+        try {
+          const sumResp = await fetch(
+            'https://analyticsadmin.googleapis.com/v1beta/accountSummaries?pageSize=20',
+            { headers: { Authorization: `Bearer ${tokenInfo.accessToken}` } }
+          );
+          const sumJson = await sumResp.json().catch(() => ({}));
+          const summaries = sumJson?.accountSummaries || [];
+          for (const acc of summaries) {
+            const props = acc?.propertySummaries || [];
+            const match =
+              props.find((p) => /afiyah|hospital|doctor/i.test(p.displayName || '')) || props[0];
+            if (match?.property) {
+              propertyId = String(match.property).replace(/^properties\//i, '').replace(/\D/g, '');
+              if (propertyId) {
+                await settingsRef
+                  .set({ ga4PropertyId: propertyId, updatedAt: new Date().toISOString() }, { merge: true })
+                  .catch(() => {});
+                break;
+              }
+            }
+          }
+        } catch {
+          // ignore auto-discovery errors; handled below
+        }
+      }
+
+      if (!propertyId) {
+        return res.status(400).json({
+          success: false,
+          code: 'GA4_SETUP_NEEDED',
+          serviceAccountEmail: tokenInfo.clientEmail,
+          error:
+            'GA4 Property ID পাওয়া যায়নি। Google Cloud-এ Google Analytics Data API চালু করে নিচে GA4 Property ID সেভ করুন এবং GA4-এ এই Service Account ইমেইলটি Viewer হিসেবে অ্যাড করুন।',
+        });
+      }
+
+      const runReport = async (reportBody) => {
+        const resp = await fetch(
+          `https://analyticsdata.googleapis.com/v1beta/properties/${propertyId}:runReport`,
+          {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${tokenInfo.accessToken}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              dateRanges: [{ startDate, endDate }],
+              ...reportBody,
+            }),
+          }
+        );
+        const json = await resp.json().catch(() => ({}));
+        return { ok: resp.ok, status: resp.status, data: json };
+      };
+
+      const [summaryRes, pagesRes, devicesRes] = await Promise.all([
+        runReport({
+          metrics: [
+            { name: 'activeUsers' },
+            { name: 'newUsers' },
+            { name: 'screenPageViews' },
+            { name: 'sessions' },
+            { name: 'averageSessionDuration' },
+          ],
+        }),
+        runReport({
+          dimensions: [{ name: 'pagePath' }],
+          metrics: [{ name: 'screenPageViews' }],
+          orderBys: [{ metric: { metricName: 'screenPageViews' }, desc: true }],
+          limit: 10,
+        }),
+        runReport({
+          dimensions: [{ name: 'deviceCategory' }],
+          metrics: [{ name: 'activeUsers' }],
+          orderBys: [{ metric: { metricName: 'activeUsers' }, desc: true }],
+        }),
+      ]);
+
+      if (!summaryRes.ok) {
+        return res.status(summaryRes.status === 403 ? 403 : 400).json({
+          success: false,
+          code: 'GA4_ACCESS_DENIED',
+          propertyId,
+          serviceAccountEmail: tokenInfo.clientEmail,
+          error:
+            summaryRes.data?.error?.message ||
+            'GA4 ডেটা পাওয়া যায়নি। Google Analytics Data API চালু আছে এবং Service Account ইমেইলটি GA4 Property-তে Viewer হিসেবে অ্যাড আছে কি না যাচাই করুন।',
+        });
+      }
+
+      const mVals = summaryRes.data?.rows?.[0]?.metricValues || [];
+      const activeUsers = Number(mVals[0]?.value || 0);
+      const newUsers = Number(mVals[1]?.value || 0);
+      const pageViews = Number(mVals[2]?.value || 0);
+      const sessions = Number(mVals[3]?.value || 0);
+      const avgSessionDuration = Number(mVals[4]?.value || 0);
+
+      const topPages = (pagesRes.ok ? pagesRes.data?.rows || [] : []).map((r) => ({
+        path: r.dimensionValues?.[0]?.value || '/',
+        views: Number(r.metricValues?.[0]?.value || 0),
+      }));
+
+      const devices = (devicesRes.ok ? devicesRes.data?.rows || [] : []).map((r) => ({
+        device: String(r.dimensionValues?.[0]?.value || 'desktop').toLowerCase(),
+        users: Number(r.metricValues?.[0]?.value || 0),
+      }));
+
+      return res.status(200).json({
+        success: true,
+        propertyId,
+        data: {
+          activeUsers,
+          newUsers,
+          pageViews,
+          sessions,
+          avgSessionDuration,
+          topPages,
+          devices,
+        },
+      });
+    }
+
     // ✅ Google Search Console Live SEO Analytics (Staff authenticated)
     if (action === 'gsc_analytics') {
       const authCheck = await verifyStaffRequest(req, { hospitalId });
