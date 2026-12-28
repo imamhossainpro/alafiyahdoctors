@@ -601,7 +601,7 @@ export default function AuthPage({ onClose, stayOnPage = false, subtitle = '' })
                         value={otpName}
                         onChange={(e) => setOtpName(e.target.value)}
                         placeholder="যেমন: মোঃ রফিকুল ইসলাম"
-                        style={inputStyle}
+                        style={{ ...inputStyle, paddingLeft: '38px' }}
                       />
                     </div>
                   </div>
@@ -620,7 +620,7 @@ export default function AuthPage({ onClose, stayOnPage = false, subtitle = '' })
                         value={mobileInput}
                         onChange={(e) => setMobileInput(e.target.value)}
                         placeholder="018XXXXXXXX"
-                        style={inputStyle}
+                        style={{ ...inputStyle, paddingLeft: '38px' }}
                       />
                     </div>
                   </div>
@@ -654,7 +654,7 @@ export default function AuthPage({ onClose, stayOnPage = false, subtitle = '' })
                     type="submit"
                     disabled={loading || cooldownSec > 0}
                     style={{
-                      ...primaryBtn,
+                      ...btnPrimary,
                       background:
                         loading || cooldownSec > 0
                           ? '#94a3b8'
@@ -738,6 +738,7 @@ export default function AuthPage({ onClose, stayOnPage = false, subtitle = '' })
                         placeholder="১২৩৪৫৬"
                         style={{
                           ...inputStyle,
+                          paddingLeft: '38px',
                           letterSpacing: '6px',
                           fontWeight: '800',
                           fontSize: '18px',
@@ -746,7 +747,7 @@ export default function AuthPage({ onClose, stayOnPage = false, subtitle = '' })
                     </div>
                   </div>
 
-                  <button type="submit" disabled={loading} style={primaryBtn}>
+                  <button type="submit" disabled={loading} style={btnPrimary}>
                     {loading ? (
                       <>
                         <Loader2 size={17} className="spin" /> যাচাই হচ্ছে...
