@@ -181,6 +181,8 @@ export default function PregnancyCareApp() {
   const [recoverMobile, setRecoverMobile] = useState('');
   const [recoverLoading, setRecoverLoading] = useState(false);
   const [regError, setRegError] = useState('');
+  const [privacyAccepted, setPrivacyAccepted] = useState(Boolean(saved?.privacyAccepted));
+  const [showPrivacyModal, setShowPrivacyModal] = useState(false);
   const [activeTab, setActiveTab] = useState('home');
   const [homeSub, setHomeSub] = useState('overview'); // 'overview' | 'medicine' | 'week'
   const [trackerSub, setTrackerSub] = useState('kick'); // 'kick' | 'timer' | 'vitals' | 'mood'
@@ -339,6 +341,7 @@ export default function PregnancyCareApp() {
       babyBirthDate,
       babyName,
       epiDone,
+      privacyAccepted,
     };
     try {
       if (hasRegistered && uid) {
@@ -351,7 +354,7 @@ export default function PregnancyCareApp() {
     } catch {
       // ignore storage quota errors
     }
-  }, [hasRegistered, motherName, mobile, address, pregnancyOrder, riskConditions, lmpDate, kicks, kickLogs, vitals, dailyChecks, medicines, medLogs, bagChecked, contractionLogs, reportVault, readNotifIds, favoriteNames, nextCheckupDate, nextCheckupNote, moodLogs, babyBirthDate, babyName, epiDone]);
+  }, [hasRegistered, motherName, mobile, address, pregnancyOrder, riskConditions, lmpDate, kicks, kickLogs, vitals, dailyChecks, medicines, medLogs, bagChecked, contractionLogs, reportVault, readNotifIds, favoriteNames, nextCheckupDate, nextCheckupNote, moodLogs, babyBirthDate, babyName, epiDone, privacyAccepted]);
 
   // Contraction live timer tick
   useEffect(() => {
@@ -539,6 +542,10 @@ export default function PregnancyCareApp() {
     }
     if (metrics.isOverdue) {
       setRegError('তারিখটি ৪২ সপ্তাহের বেশি পুরোনো দেখাচ্ছে। অনুগ্রহ করে সঠিক তারিখ যাচাই করে দিন।');
+      return;
+    }
+    if (!hasRegistered && !privacyAccepted) {
+      setRegError('অ্যাপ ব্যবহার শুরু করতে অনুগ্রহ করে প্রাইভেসি ও নিরাপত্তা পলিসিতে টিক মার্ক দিন।');
       return;
     }
 
@@ -763,6 +770,10 @@ export default function PregnancyCareApp() {
     const uid = getMobileUserId(recoverMobile);
     if (!uid) {
       setRegError('অনুগ্রহ করে সঠিক ১১ সংখ্যার মোবাইল নম্বর দিন (যেমন: ০১XXXXXXXXX)।');
+      return;
+    }
+    if (!privacyAccepted) {
+      setRegError('লগিন করতে অনুগ্রহ করে প্রাইভেসি ও নিরাপত্তা পলিসিতে টিক মার্ক দিন।');
       return;
     }
 
@@ -1030,6 +1041,57 @@ export default function PregnancyCareApp() {
                     style={{ width: '100%', padding: '11px 13px', borderRadius: 12, border: '1.5px solid #CBD5E1', fontSize: 15, fontFamily: 'inherit', boxSizing: 'border-box' }}
                   />
                 </div>
+                <label
+                  style={{
+                    display: 'flex',
+                    alignItems: 'flex-start',
+                    gap: 10,
+                    padding: '11px 12px',
+                    borderRadius: 13,
+                    background: '#F0FDFA',
+                    border: `1.5px solid ${privacyAccepted ? '#0D9488' : '#99F6E4'}`,
+                    cursor: 'pointer',
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={privacyAccepted}
+                    onChange={(e) => {
+                      setPrivacyAccepted(e.target.checked);
+                      if (e.target.checked) setRegError('');
+                    }}
+                    style={{ width: 19, height: 19, marginTop: 2, accentColor: '#0D7C73', flexShrink: 0, cursor: 'pointer' }}
+                  />
+                  <div style={{ fontSize: 12.5, lineHeight: 1.5, color: '#0F2942' }}>
+                    <span style={{ fontWeight: 700 }}>
+                      আমি{' '}
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          setShowPrivacyModal(true);
+                        }}
+                        style={{
+                          border: 'none',
+                          background: 'transparent',
+                          padding: 0,
+                          color: '#0D7C73',
+                          fontWeight: 800,
+                          textDecoration: 'underline',
+                          cursor: 'pointer',
+                          fontFamily: 'inherit',
+                          fontSize: 'inherit',
+                        }}
+                      >
+                        প্রাইভেসি ও নিরাপত্তা পলিসি
+                      </button>{' '}
+                      মেনে অ্যাপ ব্যবহারে সম্মতি দিচ্ছি।
+                    </span>
+                    <div style={{ fontSize: 11.5, color: '#475569', marginTop: 3 }}>
+                      🔒 আপনার সব ব্যক্তিগত ও স্বাস্থ্যতথ্য ১০০% নিরাপদ ও গোপন রাখা হয় — কখনোই তৃতীয় পক্ষের সাথে শেয়ার করা হয় না।
+                    </div>
+                  </div>
+                </label>
                 <button
                   type="button"
                   onClick={handleRecoverAccount}
@@ -1190,6 +1252,58 @@ export default function PregnancyCareApp() {
               ))}
             </div>
 
+            <label
+              style={{
+                display: 'flex',
+                alignItems: 'flex-start',
+                gap: 10,
+                padding: '11px 12px',
+                borderRadius: 13,
+                background: '#F0FDFA',
+                border: `1.5px solid ${privacyAccepted ? '#0D9488' : '#99F6E4'}`,
+                cursor: 'pointer',
+              }}
+            >
+              <input
+                type="checkbox"
+                checked={privacyAccepted}
+                onChange={(e) => {
+                  setPrivacyAccepted(e.target.checked);
+                  if (e.target.checked) setRegError('');
+                }}
+                style={{ width: 19, height: 19, marginTop: 2, accentColor: '#0D7C73', flexShrink: 0, cursor: 'pointer' }}
+              />
+              <div style={{ fontSize: 12.5, lineHeight: 1.5, color: '#0F2942' }}>
+                <span style={{ fontWeight: 700 }}>
+                  আমি{' '}
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      setShowPrivacyModal(true);
+                    }}
+                    style={{
+                      border: 'none',
+                      background: 'transparent',
+                      padding: 0,
+                      color: '#0D7C73',
+                      fontWeight: 800,
+                      textDecoration: 'underline',
+                      cursor: 'pointer',
+                      fontFamily: 'inherit',
+                      fontSize: 'inherit',
+                    }}
+                  >
+                    প্রাইভেসি ও নিরাপত্তা পলিসি
+                  </button>{' '}
+                  মেনে অ্যাপ ব্যবহারে সম্মতি দিচ্ছি।
+                </span>
+                <div style={{ fontSize: 11.5, color: '#475569', marginTop: 3 }}>
+                  🔒 আপনার সব ব্যক্তিগত ও স্বাস্থ্যতথ্য ১০০% নিরাপদ ও গোপন রাখা হয় — শুধুমাত্র আপনার মাতৃসেবার জন্য ব্যবহৃত হয়, কখনোই কারো সাথে শেয়ার করা হয় না।
+                </div>
+              </div>
+            </label>
+
             <button
               type="submit"
               disabled={syncingProfile}
@@ -1213,6 +1327,102 @@ export default function PregnancyCareApp() {
             )}
           </div>
         </form>
+
+        {showPrivacyModal && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="প্রাইভেসি ও নিরাপত্তা পলিসি"
+            onClick={() => setShowPrivacyModal(false)}
+            style={{
+              position: 'fixed',
+              inset: 0,
+              zIndex: 9999,
+              background: 'rgba(15, 41, 66, 0.58)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: 16,
+            }}
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              style={{
+                width: '100%',
+                maxWidth: 420,
+                background: '#FFFFFF',
+                borderRadius: 22,
+                padding: '22px 20px 18px',
+                boxShadow: '0 24px 54px rgba(15, 41, 66, 0.25)',
+                maxHeight: '85vh',
+                overflowY: 'auto',
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginBottom: 12 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
+                  <span style={{ width: 36, height: 36, borderRadius: 11, background: '#ECFDF8', display: 'grid', placeItems: 'center', fontSize: 18 }}>
+                    🛡️
+                  </span>
+                  <div>
+                    <h3 style={{ margin: 0, fontSize: 17, fontWeight: 800, color: '#0F2942' }}>প্রাইভেসি ও ডেটা নিরাপত্তা পলিসি</h3>
+                    <div style={{ fontSize: 12, color: '#0D7C73', fontWeight: 700 }}>আল-আফিয়াহ হসপিটাল এন্ড ডায়াগনস্টিক সেন্টার লিমিটেড</div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowPrivacyModal(false)}
+                  aria-label="বন্ধ করুন"
+                  style={{ border: 'none', background: '#F1F5F9', width: 32, height: 32, borderRadius: 10, display: 'grid', placeItems: 'center', cursor: 'pointer', color: '#334155' }}
+                >
+                  <X size={17} />
+                </button>
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10, fontSize: 13.5, lineHeight: 1.55, color: '#334155' }}>
+                <div style={{ padding: '10px 12px', borderRadius: 12, background: '#F0FDFA', border: '1px solid #CCFBF1' }}>
+                  <strong style={{ color: '#0F2942' }}>১. আপনার তথ্য শতভাগ নিরাপদ ও গোপন:</strong><br />
+                  আপনার নাম, মোবাইল নম্বর, গর্ভকালের তারিখ, ওষুধের রিমাইন্ডার, বেবি কিক ও রিপোর্ট সুরক্ষিতভাবে সংরক্ষিত থাকে।
+                </div>
+                <div style={{ padding: '10px 12px', borderRadius: 12, background: '#F8FAFC', border: '1px solid #E2E8F0' }}>
+                  <strong style={{ color: '#0F2942' }}>২. কোনো তৃতীয় পক্ষের সাথে শেয়ার নয়:</strong><br />
+                  আমরা কখনোই আপনার ব্যক্তিগত বা স্বাস্থ্যতথ্য কোনো বিজ্ঞাপনদাতা বা বাইরের কারো কাছে বিক্রি বা শেয়ার করি না।
+                </div>
+                <div style={{ padding: '10px 12px', borderRadius: 12, background: '#F8FAFC', border: '1px solid #E2E8F0' }}>
+                  <strong style={{ color: '#0F2942' }}>৩. শুধুমাত্র আপনার মাতৃসেবার জন্য:</strong><br />
+                  আপনার দেওয়া তথ্য কেবল সঠিক সপ্তাহ গাইড, সময়মতো ওষুধ অ্যালার্ম, টিকা সূচি ও জরুরি চিকিৎসাসেবা নিশ্চিত করতেই ব্যবহৃত হয়।
+                </div>
+                <div style={{ padding: '10px 12px', borderRadius: 12, background: '#F8FAFC', border: '1px solid #E2E8F0' }}>
+                  <strong style={{ color: '#0F2942' }}>৪. সম্পূর্ণ নিয়ন্ত্রণ আপনার হাতে:</strong><br />
+                  আপনি চাইলে যেকোনো সময় আপনার প্রোফাইল তথ্য আপডেট বা মুছে ফেলতে পারবেন। আমাদের লক্ষ্য পর্দা ও সম্মানের সাথে নিরাপদ মাতৃসেবা।
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setPrivacyAccepted(true);
+                  setRegError('');
+                  setShowPrivacyModal(false);
+                }}
+                style={{
+                  marginTop: 15,
+                  width: '100%',
+                  padding: '12px 16px',
+                  borderRadius: 12,
+                  border: 'none',
+                  background: 'linear-gradient(135deg, #0D7C73 0%, #0D9488 100%)',
+                  color: '#FFFFFF',
+                  fontSize: 15,
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                  fontFamily: 'inherit',
+                }}
+              >
+                আমি পড়েছি ও সম্মত আছি ✓
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     );
   }
