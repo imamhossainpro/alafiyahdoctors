@@ -6,6 +6,7 @@ import { auth, db } from '../firebase';
 import {
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
+  sendPasswordResetEmail,
   signInWithPopup,
   signInWithCustomToken,
   linkWithPopup,
@@ -49,9 +50,13 @@ export const googleSignIn = async () => {
 };
 
 // ==================================================
-// ✅ Automas SMS OTP Send & Verify (Mobile Login)
+// ✅ Automas SMS OTP Send, Verify (Set/Reset Password) & Mobile Password Login
 // ==================================================
-export const sendMobileOtp = async (mobile, hospitalId = 'alafiyah_main') => {
+export const sendMobileOtp = async (
+  mobile,
+  hospitalId = 'alafiyah_main',
+  purpose = 'register'
+) => {
   const res = await fetch('/api/notify-booking', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -59,6 +64,7 @@ export const sendMobileOtp = async (mobile, hospitalId = 'alafiyah_main') => {
       action: 'otp_send',
       hospitalId,
       mobile,
+      purpose,
     }),
   });
   const data = await res.json().catch(() => ({}));
@@ -75,6 +81,8 @@ export const verifyMobileOtpAndSignIn = async (
   mobile,
   otp,
   name = '',
+  newPassword = '',
+  purpose = 'register',
   hospitalId = 'alafiyah_main'
 ) => {
   const res = await fetch('/api/notify-booking', {
@@ -86,11 +94,15 @@ export const verifyMobileOtpAndSignIn = async (
       mobile,
       otp,
       name,
+      newPassword,
+      purpose,
     }),
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok || !data.success || !data.customToken) {
-    throw new Error(data.error || 'OTP যাচাই ব্যর্থ হয়েছে।');
+    const err = new Error(data.error || 'OTP যাচাই ব্যর্থ হয়েছে।');
+    err.code = data.code || 'OTP_VERIFY_FAILED';
+    throw err;
   }
 
   const cred = await signInWithCustomToken(auth, data.customToken);
@@ -101,6 +113,64 @@ export const verifyMobileOtpAndSignIn = async (
     role: data.role || 'patient',
     syncedWithExisting: Boolean(data.syncedWithExisting),
     name: data.name,
+  };
+};
+
+export const mobilePasswordLogin = async (
+  mobile,
+  password,
+  hospitalId = 'alafiyah_main'
+) => {
+  const res = await fetch('/api/notify-booking', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      action: 'mobile_password_login',
+      hospitalId,
+      mobile,
+      password,
+    }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.success || !data.customToken) {
+    const err = new Error(data.error || 'মোবাইল নম্বর বা পাসওয়ার্ড সঠিক নয়।');
+    err.code = data.code || 'MOBILE_LOGIN_FAILED';
+    throw err;
+  }
+  const cred = await signInWithCustomToken(auth, data.customToken);
+  return {
+    user: cred.user,
+    mobile: data.mobile,
+    email: data.email || '',
+    role: data.role || 'patient',
+    name: data.name,
+  };
+};
+
+export const requestEmailPasswordReset = async (
+  email,
+  hospitalId = 'alafiyah_main'
+) => {
+  const cleanEmail = String(email || '').trim().toLowerCase();
+  const res = await fetch('/api/notify-booking', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      action: 'email_reset_check',
+      hospitalId,
+      email: cleanEmail,
+    }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.success) {
+    const err = new Error(data.error || 'পাসওয়ার্ড রিসেট করা যায়নি।');
+    err.code = data.code || 'EMAIL_RESET_BLOCKED';
+    throw err;
+  }
+  await sendPasswordResetEmail(auth, cleanEmail);
+  return {
+    success: true,
+    message: 'আপনার ইমেইলে পাসওয়ার্ড রিসেট লিংক পাঠানো হয়েছে। ইনবক্স (বা Spam ফোল্ডার) চেক করুন।',
   };
 };
 

@@ -14,6 +14,7 @@ import {
   Mail,
   Phone,
   KeyRound,
+  Lock,
   Clock,
   Loader2,
   AlertCircle,
@@ -31,6 +32,8 @@ import {
   ensureUserDoc,
   sendMobileOtp,
   verifyMobileOtpAndSignIn,
+  mobilePasswordLogin,
+  requestEmailPasswordReset,
   syncAccountWithServer,
 } from '../services/authService';
 
@@ -72,11 +75,20 @@ export default function AuthPage({ onClose, stayOnPage = false, subtitle = '' })
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
-  // ---------- Mobile OTP state (restored if mobile browser reloaded while checking SMS) ----------
+  // ---------- Mobile Auth state (login | register | forgot) ----------
   const initialPendingOtp = loadPendingOtpSession();
+  const [mobileMode, setMobileMode] = useState(
+    initialPendingOtp?.purpose === 'password_reset'
+      ? 'forgot'
+      : initialPendingOtp
+      ? 'register'
+      : 'login'
+  );
   const [mobileInput, setMobileInput] = useState(initialPendingOtp?.mobile || '');
+  const [mobilePassword, setMobilePassword] = useState('');
   const [otpName, setOtpName] = useState(initialPendingOtp?.name || '');
   const [otpCode, setOtpCode] = useState('');
+  const [newPassword, setNewPassword] = useState('');
   const [otpSent, setOtpSent] = useState(Boolean(initialPendingOtp));
   const [maskedMobile, setMaskedMobile] = useState(initialPendingOtp?.maskedMobile || '');
   const [cooldownSec, setCooldownSec] = useState(() => {
@@ -93,6 +105,7 @@ export default function AuthPage({ onClose, stayOnPage = false, subtitle = '' })
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isRegister, setIsRegister] = useState(false);
+  const [emailForgotMode, setEmailForgotMode] = useState(false);
   const [name, setName] = useState('');
 
   // Live countdown ticker for OTP cooldown / anti-abuse lockout timer
@@ -172,7 +185,7 @@ export default function AuthPage({ onClose, stayOnPage = false, subtitle = '' })
   // ==================================================
   // ✅ Automas SMS OTP — Send & Verify
   // ==================================================
-  const savePendingOtpSession = (mob, nm, masked) => {
+  const savePendingOtpSession = (mob, nm, masked, purpose = 'register') => {
     try {
       sessionStorage.setItem(
         OTP_PENDING_SESSION_KEY,
@@ -180,6 +193,7 @@ export default function AuthPage({ onClose, stayOnPage = false, subtitle = '' })
           mobile: mob,
           name: nm,
           maskedMobile: masked || mob,
+          purpose,
           expiresAt: Date.now() + 5 * 60 * 1000,
         })
       );
@@ -196,30 +210,53 @@ export default function AuthPage({ onClose, stayOnPage = false, subtitle = '' })
     }
   };
 
+  const handleMobilePasswordLogin = async (e) => {
+    e.preventDefault();
+    if (loading) return;
+    setError('');
+    setSuccess('');
+    setLoading(true);
+    try {
+      const res = await mobilePasswordLogin(mobileInput, mobilePassword, DEFAULT_HOSPITAL_ID);
+      setSuccess('লগইন সফল হয়েছে!');
+      await handlePostAuth(res.user, 'phone_otp', {
+        mobile: res.mobile,
+        name: res.name,
+      });
+    } catch (err) {
+      if (err.code === 'NO_PASSWORD_SET') {
+        setMobileMode('register');
+      }
+      setError(err.message || 'মোবাইল নম্বর বা পাসওয়ার্ড সঠিক নয়।');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleSendOtp = async (e) => {
     if (e && e.preventDefault) e.preventDefault();
     if (loading || cooldownSec > 0) return;
     setError('');
     setSuccess('');
     setLoading(true);
+    const purpose = mobileMode === 'forgot' ? 'password_reset' : 'register';
     try {
-      const res = await sendMobileOtp(mobileInput, DEFAULT_HOSPITAL_ID);
+      const res = await sendMobileOtp(mobileInput, DEFAULT_HOSPITAL_ID, purpose);
       const masked = res.maskedMobile || mobileInput;
       setOtpSent(true);
       setMaskedMobile(masked);
-      savePendingOtpSession(mobileInput, otpName, masked);
+      savePendingOtpSession(mobileInput, otpName, masked, purpose);
       setSuccess(res.message || 'আপনার মোবাইলে ৬ ডিজিটের OTP পাঠানো হয়েছে।');
       startTimer(res.cooldownSec || 60, false);
     } catch (err) {
-      if (err.retryAfterSec > 0) {
+      if (err.retryAfterSec > 0 && err.code !== 'PASSWORD_RESET_7D_LOCK') {
         startTimer(err.retryAfterSec, err.code === 'OTP_LOCKED' || err.code === 'OTP_DAILY_LIMIT');
       }
-      // If an OTP was already sent within the last 60s, take user straight to OTP input screen!
       if (err.code === 'OTP_COOLDOWN') {
         setOtpSent(true);
         setMaskedMobile(mobileInput);
-        savePendingOtpSession(mobileInput, otpName, mobileInput);
-        setSuccess('আপনার মোবাইলে ইতিমধ্যেই OTP পাঠানো হয়েছে — নিচে ৬ ডিজিটের কোডটি লিখুন।');
+        savePendingOtpSession(mobileInput, otpName, mobileInput, purpose);
+        setSuccess('আপনার মোবাইলে ইতিমধ্যেই OTP পাঠানো হয়েছে — নিচে কোড ও নতুন পাসওয়ার্ড লিখুন।');
         setError('');
       } else {
         setError(err.message || 'OTP পাঠাতে সমস্যা হয়েছে।');
@@ -232,24 +269,51 @@ export default function AuthPage({ onClose, stayOnPage = false, subtitle = '' })
   const handleVerifyOtp = async (e) => {
     e.preventDefault();
     if (loading) return;
+    if (newPassword.length < 6) {
+      setError('অনুগ্রহ করে কমপক্ষে ৬ অক্ষরের নতুন পাসওয়ার্ড দিন।');
+      return;
+    }
     setError('');
     setSuccess('');
     setLoading(true);
+    const purpose = mobileMode === 'forgot' ? 'password_reset' : 'register';
     try {
       const res = await verifyMobileOtpAndSignIn(
         mobileInput,
         otpCode,
         otpName,
+        newPassword,
+        purpose,
         DEFAULT_HOSPITAL_ID
       );
       clearPendingOtpSession();
-      setSuccess('ভেরিফিকেশন সফল হয়েছে! লগইন হচ্ছে...');
+      setSuccess(
+        purpose === 'password_reset'
+          ? 'নতুন পাসওয়ার্ড সেট হয়েছে! লগইন হচ্ছে...'
+          : 'ভেরিফিকেশন ও পাসওয়ার্ড সেট সফল হয়েছে! লগইন হচ্ছে...'
+      );
       await handlePostAuth(res.user, 'phone_otp', {
         mobile: res.mobile,
         name: res.name,
       });
     } catch (err) {
       setError(err.message || 'OTP যাচাই ব্যর্থ হয়েছে।');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleEmailForgotSubmit = async (e) => {
+    e.preventDefault();
+    if (loading) return;
+    setError('');
+    setSuccess('');
+    setLoading(true);
+    try {
+      const res = await requestEmailPasswordReset(email, DEFAULT_HOSPITAL_ID);
+      setSuccess(res.message);
+    } catch (err) {
+      setError(err.message || 'ইমেইলে পাসওয়ার্ড রিসেট লিংক পাঠানো যায়নি।');
     } finally {
       setLoading(false);
     }
@@ -634,28 +698,187 @@ export default function AuthPage({ onClose, stayOnPage = false, subtitle = '' })
             </div>
           )}
 
-          {/* MOBILE OTP TAB (Automas SMS) */}
+          {/* MOBILE TAB (Password Login + OTP New Password + 7-Day Forgot Password Reset) */}
           {tab === 'mobile' && (
             <div>
-              {!otpSent ? (
-                <form onSubmit={handleSendOtp}>
+              {/* Mode Switcher: Login vs New Account */}
+              {!otpSent && mobileMode !== 'forgot' && (
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: '1fr 1fr',
+                    gap: '6px',
+                    background: '#f1f5f9',
+                    padding: '4px',
+                    borderRadius: '11px',
+                    marginBottom: '15px',
+                  }}
+                >
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileMode('login');
+                      setError('');
+                      setSuccess('');
+                    }}
+                    style={{
+                      padding: '8px 10px',
+                      borderRadius: '8px',
+                      border: 'none',
+                      background: mobileMode === 'login' ? '#ffffff' : 'transparent',
+                      color: mobileMode === 'login' ? '#0f2942' : '#64748b',
+                      fontWeight: '700',
+                      fontSize: '13px',
+                      cursor: 'pointer',
+                      fontFamily: 'inherit',
+                      boxShadow: mobileMode === 'login' ? '0 2px 6px rgba(15,23,42,0.08)' : 'none',
+                    }}
+                  >
+                    পাসওয়ার্ড দিয়ে লগইন
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileMode('register');
+                      setError('');
+                      setSuccess('');
+                    }}
+                    style={{
+                      padding: '8px 10px',
+                      borderRadius: '8px',
+                      border: 'none',
+                      background: mobileMode === 'register' ? '#ffffff' : 'transparent',
+                      color: mobileMode === 'register' ? '#0d7c73' : '#64748b',
+                      fontWeight: '700',
+                      fontSize: '13px',
+                      cursor: 'pointer',
+                      fontFamily: 'inherit',
+                      boxShadow: mobileMode === 'register' ? '0 2px 6px rgba(15,23,42,0.08)' : 'none',
+                    }}
+                  >
+                    নতুন অ্যাকাউন্ট (OTP)
+                  </button>
+                </div>
+              )}
+
+              {/* MODE 1: MOBILE + PASSWORD LOGIN */}
+              {mobileMode === 'login' && !otpSent && (
+                <form onSubmit={handleMobilePasswordLogin}>
                   <div style={{ marginBottom: '13px' }}>
-                    <label style={labelStyle}>আপনার নাম (ঐচ্ছিক)</label>
+                    <label style={labelStyle}>মোবাইল নম্বর *</label>
                     <div style={{ position: 'relative' }}>
-                      <UserIcon
+                      <Phone
                         size={16}
                         color="#94a3b8"
                         style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)' }}
                       />
                       <input
-                        type="text"
-                        value={otpName}
-                        onChange={(e) => setOtpName(e.target.value)}
-                        placeholder="যেমন: মোঃ রফিকুল ইসলাম"
+                        type="tel"
+                        required
+                        value={mobileInput}
+                        onChange={(e) => setMobileInput(e.target.value)}
+                        placeholder="018XXXXXXXX"
                         style={{ ...inputStyle, paddingLeft: '38px' }}
                       />
                     </div>
                   </div>
+
+                  <div style={{ marginBottom: '10px' }}>
+                    <label style={labelStyle}>পাসওয়ার্ড *</label>
+                    <div style={{ position: 'relative' }}>
+                      <Lock
+                        size={16}
+                        color="#94a3b8"
+                        style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)' }}
+                      />
+                      <input
+                        type="password"
+                        required
+                        minLength={6}
+                        value={mobilePassword}
+                        onChange={(e) => setMobilePassword(e.target.value)}
+                        placeholder="আপনার পাসওয়ার্ড লিখুন"
+                        style={{ ...inputStyle, paddingLeft: '38px' }}
+                      />
+                    </div>
+                  </div>
+
+                  <div style={{ textAlign: 'right', marginBottom: '14px' }}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMobileMode('forgot');
+                        setOtpSent(false);
+                        setError('');
+                        setSuccess('');
+                      }}
+                      style={{
+                        border: 'none',
+                        background: 'transparent',
+                        color: '#1c5fa8',
+                        fontSize: '12.5px',
+                        fontWeight: '700',
+                        cursor: 'pointer',
+                        fontFamily: 'inherit',
+                        textDecoration: 'underline',
+                      }}
+                    >
+                      পাসওয়ার্ড ভুলে গেছেন? (OTP দিয়ে রিসেট)
+                    </button>
+                  </div>
+
+                  <button type="submit" disabled={loading} style={btnPrimary}>
+                    {loading ? (
+                      <>
+                        <Loader2 size={17} className="spin" /> লগইন হচ্ছে...
+                      </>
+                    ) : (
+                      <>লগইন করুন</>
+                    )}
+                  </button>
+                </form>
+              )}
+
+              {/* MODE 2 & 3: NEW ACCOUNT OR FORGOT PASSWORD (STEP 1: SEND OTP) */}
+              {(mobileMode === 'register' || mobileMode === 'forgot') && !otpSent && (
+                <form onSubmit={handleSendOtp}>
+                  {mobileMode === 'forgot' && (
+                    <div
+                      style={{
+                        marginBottom: '13px',
+                        padding: '10px 12px',
+                        borderRadius: '10px',
+                        background: '#eff6ff',
+                        border: '1px solid #bfdbfe',
+                        fontSize: '12.5px',
+                        color: '#1e3a8a',
+                        lineHeight: 1.5,
+                      }}
+                    >
+                      <strong>পাসওয়ার্ড রিসেট (OTP ভেরিফিকেশন):</strong> একবার পাসওয়ার্ড সেট করার পর নিরাপত্তার জন্য ৭ দিন পর পুনরায় রিসেট করা যাবে।
+                    </div>
+                  )}
+
+                  {mobileMode === 'register' && (
+                    <div style={{ marginBottom: '13px' }}>
+                      <label style={labelStyle}>আপনার নাম *</label>
+                      <div style={{ position: 'relative' }}>
+                        <UserIcon
+                          size={16}
+                          color="#94a3b8"
+                          style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)' }}
+                        />
+                        <input
+                          type="text"
+                          required
+                          value={otpName}
+                          onChange={(e) => setOtpName(e.target.value)}
+                          placeholder="যেমন: মোঃ রফিকুল ইসলাম"
+                          style={{ ...inputStyle, paddingLeft: '38px' }}
+                        />
+                      </div>
+                    </div>
+                  )}
 
                   <div style={{ marginBottom: '14px' }}>
                     <label style={labelStyle}>মোবাইল নম্বর *</label>
@@ -734,10 +957,15 @@ export default function AuthPage({ onClose, stayOnPage = false, subtitle = '' })
                       setError('');
                       setOtpSent(true);
                       setMaskedMobile(mobileInput);
-                      savePendingOtpSession(mobileInput, otpName, mobileInput);
+                      savePendingOtpSession(
+                        mobileInput,
+                        otpName,
+                        mobileInput,
+                        mobileMode === 'forgot' ? 'password_reset' : 'register'
+                      );
                     }}
                     style={{
-                      marginTop: '11px',
+                      marginTop: '10px',
                       width: '100%',
                       padding: '9px 12px',
                       borderRadius: '10px',
@@ -750,14 +978,37 @@ export default function AuthPage({ onClose, stayOnPage = false, subtitle = '' })
                       fontFamily: 'inherit',
                     }}
                   >
-                    ইতিমধ্যেই OTP পেয়েছেন? এখানে কোড লিখুন →
+                    ইতিমধ্যেই OTP পেয়েছেন? কোড ও পাসওয়ার্ড দিন →
                   </button>
 
-                  <p style={{ margin: '10px 0 0', fontSize: '12px', color: '#64748b', textAlign: 'center', lineHeight: 1.5 }}>
-                    আপনার মোবাইলে ৬ ডিজিটের ভেরিফিকেশন কোড পাঠানো হবে। নিরাপত্তার জন্য বারবার OTP রিকোয়েস্টে স্বয়ংক্রিয় টাইমার চালু হয়।
-                  </p>
+                  {mobileMode === 'forgot' && (
+                    <div style={{ marginTop: '12px', textAlign: 'center' }}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMobileMode('login');
+                          setError('');
+                          setSuccess('');
+                        }}
+                        style={{
+                          border: 'none',
+                          background: 'transparent',
+                          color: '#475569',
+                          fontSize: '13px',
+                          fontWeight: '700',
+                          cursor: 'pointer',
+                          fontFamily: 'inherit',
+                        }}
+                      >
+                        ← পাসওয়ার্ড লগইনে ফিরে যান
+                      </button>
+                    </div>
+                  )}
                 </form>
-              ) : (
+              )}
+
+              {/* STEP 2: ENTER 6-DIGIT OTP + NEW PASSWORD */}
+              {otpSent && (
                 <form onSubmit={handleVerifyOtp}>
                   <div
                     style={{
@@ -783,6 +1034,7 @@ export default function AuthPage({ onClose, stayOnPage = false, subtitle = '' })
                         clearPendingOtpSession();
                         setOtpSent(false);
                         setOtpCode('');
+                        setNewPassword('');
                         setError('');
                         setSuccess('');
                       }}
@@ -801,7 +1053,7 @@ export default function AuthPage({ onClose, stayOnPage = false, subtitle = '' })
                     </button>
                   </div>
 
-                  <div style={{ marginBottom: '14px' }}>
+                  <div style={{ marginBottom: '13px' }}>
                     <label style={labelStyle}>৬ ডিজিটের OTP কোড লিখুন *</label>
                     <div style={{ position: 'relative' }}>
                       <KeyRound
@@ -828,13 +1080,38 @@ export default function AuthPage({ onClose, stayOnPage = false, subtitle = '' })
                     </div>
                   </div>
 
+                  <div style={{ marginBottom: '14px' }}>
+                    <label style={labelStyle}>নতুন পাসওয়ার্ড সেট করুন (কমপক্ষে ৬ অক্ষর) *</label>
+                    <div style={{ position: 'relative' }}>
+                      <Lock
+                        size={16}
+                        color="#94a3b8"
+                        style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)' }}
+                      />
+                      <input
+                        type="password"
+                        required
+                        minLength={6}
+                        value={newPassword}
+                        onChange={(e) => setNewPassword(e.target.value)}
+                        placeholder="নতুন পাসওয়ার্ড লিখুন"
+                        style={{ ...inputStyle, paddingLeft: '38px' }}
+                      />
+                    </div>
+                    <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '4px' }}>
+                      পরবর্তীতে এই পাসওয়ার্ড দিয়েই সরাসরি লগইন করতে পারবেন। (৭ দিন পর পুনরায় রিসেট করা যাবে)
+                    </div>
+                  </div>
+
                   <button type="submit" disabled={loading} style={btnPrimary}>
                     {loading ? (
                       <>
                         <Loader2 size={17} className="spin" /> যাচাই হচ্ছে...
                       </>
+                    ) : mobileMode === 'forgot' ? (
+                      <>নতুন পাসওয়ার্ড সেট করে লগইন করুন</>
                     ) : (
-                      <>OTP যাচাই করে লগইন করুন</>
+                      <>OTP যাচাই ও পাসওয়ার্ড সেট করুন</>
                     )}
                   </button>
 
@@ -929,8 +1206,73 @@ export default function AuthPage({ onClose, stayOnPage = false, subtitle = '' })
             </div>
           )}
 
-          {/* EMAIL TAB */}
-          {tab === 'email' && (
+          {/* EMAIL TAB (Login + Register + 7-Day Email Password Reset) */}
+          {tab === 'email' && emailForgotMode && (
+            <form onSubmit={handleEmailForgotSubmit}>
+              <div
+                style={{
+                  marginBottom: '14px',
+                  padding: '10px 12px',
+                  borderRadius: '10px',
+                  background: '#eff6ff',
+                  border: '1px solid #bfdbfe',
+                  fontSize: '12.5px',
+                  color: '#1e3a8a',
+                  lineHeight: 1.5,
+                }}
+              >
+                <strong>ইমেইলে পাসওয়ার্ড রিসেট:</strong> আপনার রেজিস্টার্ড ইমেইলে রিসেট লিংক পাঠানো হবে। (নিরাপত্তার জন্য একবার রিসেট করার ৭ দিন পর পুনরায় রিসেট করা যাবে)
+              </div>
+
+              <div style={{ marginBottom: '14px' }}>
+                <label style={labelStyle}>আপনার ইমেইল *</label>
+                <div style={{ position: 'relative' }}>
+                  <Mail
+                    size={16}
+                    color="#94a3b8"
+                    style={{ position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }}
+                  />
+                  <input
+                    type="email"
+                    placeholder="your@email.com"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
+                    style={{ ...inputStyle, paddingLeft: '40px' }}
+                  />
+                </div>
+              </div>
+
+              <button type="submit" disabled={loading} style={btnPrimary}>
+                {loading && <Loader2 size={18} className="spin" />}
+                {loading ? 'পাঠানো হচ্ছে...' : 'ইমেইলে রিসেট লিংক পাঠান'}
+              </button>
+
+              <div style={{ marginTop: '14px', textAlign: 'center' }}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEmailForgotMode(false);
+                    setError('');
+                    setSuccess('');
+                  }}
+                  style={{
+                    border: 'none',
+                    background: 'transparent',
+                    color: '#475569',
+                    fontSize: '13px',
+                    fontWeight: '700',
+                    cursor: 'pointer',
+                    fontFamily: 'inherit',
+                  }}
+                >
+                  ← ইমেইল লগইনে ফিরে যান
+                </button>
+              </div>
+            </form>
+          )}
+
+          {tab === 'email' && !emailForgotMode && (
             <form onSubmit={handleEmailSubmit}>
               {isRegister && (
                 <div style={{ marginBottom: '14px' }}>
@@ -1009,6 +1351,30 @@ export default function AuthPage({ onClose, stayOnPage = false, subtitle = '' })
                   onFocus={(e) => (e.target.style.borderColor = '#1c5fa8')}
                   onBlur={(e) => (e.target.style.borderColor = '#e2e8f0')}
                 />
+                {!isRegister && (
+                  <div style={{ textAlign: 'right', marginTop: '7px' }}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEmailForgotMode(true);
+                        setError('');
+                        setSuccess('');
+                      }}
+                      style={{
+                        border: 'none',
+                        background: 'transparent',
+                        color: '#1c5fa8',
+                        fontSize: '12.5px',
+                        fontWeight: '700',
+                        cursor: 'pointer',
+                        fontFamily: 'inherit',
+                        textDecoration: 'underline',
+                      }}
+                    >
+                      পাসওয়ার্ড ভুলে গেছেন? (ইমেইলে রিসেট)
+                    </button>
+                  </div>
+                )}
               </div>
 
               <button type="submit" disabled={loading} style={btnPrimary}>

@@ -30,6 +30,33 @@ function hashOtpCode(phone, otp) {
   return crypto.createHash('sha256').update(`${phone}:${otp}:${secret.slice(0, 32)}`).digest('hex');
 }
 
+const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+
+function hashPasswordScrypt(password, saltHex = '') {
+  const salt = saltHex || crypto.randomBytes(16).toString('hex');
+  const derived = crypto.scryptSync(String(password), salt, 32).toString('hex');
+  return { salt, hash: derived };
+}
+
+function verifyPasswordScrypt(password, salt, expectedHash) {
+  if (!salt || !expectedHash) return false;
+  const { hash } = hashPasswordScrypt(password, salt);
+  const a = Buffer.from(hash, 'hex');
+  const b = Buffer.from(expectedHash, 'hex');
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
+function formatDaysHoursBn(ms) {
+  const bn = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+  const toBn = (n) => String(n).replace(/\d/g, (d) => bn[Number(d)]);
+  const totalHours = Math.max(1, Math.ceil(ms / (60 * 60 * 1000)));
+  const days = Math.floor(totalHours / 24);
+  const hrs = totalHours % 24;
+  if (days > 0 && hrs > 0) return `${toBn(days)} দিন ${toBn(hrs)} ঘণ্টা`;
+  if (days > 0) return `${toBn(days)} দিন`;
+  return `${toBn(hrs)} ঘণ্টা`;
+}
+
 function formatSecBn(sec) {
   const bn = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
   const toBn = (n) => String(n).replace(/\d/g, (d) => bn[Number(d)]);
@@ -71,6 +98,7 @@ export default async function handler(req, res) {
     // 🔐 1. SEND MOBILE OTP VIA AUTOMAS SMS (Anti-Abuse Rate Limit + Timer)
     // ==================================================
     if (action === 'otp_send') {
+      const { purpose = 'register' } = req.body || {};
       const cleanPhone = normalizeBdMobileServer(mobile);
       if (!/^01[3-9]\d{8}$/.test(cleanPhone)) {
         return res.status(400).json({
@@ -80,13 +108,36 @@ export default async function handler(req, res) {
       }
 
       const { db } = ensureFirebaseAdmin();
+      const now = Date.now();
+
+      // If purpose is password_reset, enforce 7-day cooldown BEFORE sending SMS!
+      if (purpose === 'password_reset') {
+        const credSnap = await db
+          .collection('hospitals')
+          .doc(hospitalId)
+          .collection('mobileCredentials')
+          .doc(cleanPhone)
+          .get();
+        if (credSnap.exists) {
+          const credData = credSnap.data() || {};
+          if (credData.passwordResetLockUntil && credData.passwordResetLockUntil > now) {
+            const remMs = credData.passwordResetLockUntil - now;
+            return res.status(429).json({
+              success: false,
+              code: 'PASSWORD_RESET_7D_LOCK',
+              retryAfterSec: Math.ceil(remMs / 1000),
+              error: `একবার পাসওয়ার্ড সেট/রিসেট করার পর ৭ দিনের মধ্যে পুনরায় রিসেট করা যাবে না। আপনি আরও ${formatDaysHoursBn(remMs)} পর রিসেট করতে পারবেন।`,
+            });
+          }
+        }
+      }
+
       const otpRef = db
         .collection('hospitals')
         .doc(hospitalId)
         .collection('otpSessions')
         .doc(cleanPhone);
 
-      const now = Date.now();
       const snap = await otpRef.get();
       const prev = snap.exists ? snap.data() : {};
 
@@ -194,9 +245,10 @@ export default async function handler(req, res) {
     // ✅ 2. VERIFY MOBILE OTP & ISSUE FIREBASE CUSTOM TOKEN
     // ==================================================
     if (action === 'otp_verify') {
-      const { otp, name = '' } = req.body || {};
+      const { otp, name = '', newPassword = '', purpose = 'register' } = req.body || {};
       const cleanPhone = normalizeBdMobileServer(mobile);
       const cleanOtp = String(otp || '').replace(/[০-৯]/g, (ch) => String('০১২৩৪৫৬৭৮৯'.indexOf(ch))).replace(/\D/g, '');
+      const cleanPassword = String(newPassword || '');
 
       if (!/^01[3-9]\d{8}$/.test(cleanPhone)) {
         return res.status(400).json({ success: false, error: 'সঠিক ১১ সংখ্যার মোবাইল নম্বর দিন।' });
@@ -204,8 +256,29 @@ export default async function handler(req, res) {
       if (!/^\d{6}$/.test(cleanOtp)) {
         return res.status(400).json({ success: false, error: 'অনুগ্রহ করে ৬ ডিজিটের সঠিক OTP কোড লিখুন।' });
       }
+      if (cleanPassword.length < 6) {
+        return res.status(400).json({ success: false, error: 'অনুগ্রহ করে কমপক্ষে ৬ অক্ষরের নতুন পাসওয়ার্ড দিন।' });
+      }
 
       const { db, auth } = ensureFirebaseAdmin();
+      const credRef = db
+        .collection('hospitals')
+        .doc(hospitalId)
+        .collection('mobileCredentials')
+        .doc(cleanPhone);
+      const existingCredSnap = await credRef.get();
+      const existingCred = existingCredSnap.exists ? existingCredSnap.data() : null;
+      const nowCheck = Date.now();
+
+      if (purpose === 'password_reset' && existingCred?.passwordResetLockUntil && existingCred.passwordResetLockUntil > nowCheck) {
+        const remMs = existingCred.passwordResetLockUntil - nowCheck;
+        return res.status(429).json({
+          success: false,
+          code: 'PASSWORD_RESET_7D_LOCK',
+          error: `একবার পাসওয়ার্ড সেট/রিসেট করার পর ৭ দিনের মধ্যে পুনরায় রিসেট করা যাবে না। আপনি আরও ${formatDaysHoursBn(remMs)} পর রিসেট করতে পারবেন।`,
+        });
+      }
+
       const otpRef = db
         .collection('hospitals')
         .doc(hospitalId)
@@ -304,17 +377,36 @@ export default async function handler(req, res) {
       const finalName = cleanName || baseUser?.name || authUser?.displayName || `রোগী (${cleanPhone.slice(-4)})`;
       const nowIso = new Date(now).toISOString();
 
+      // Store salted scrypt password hash + 7-day password reset lock
+      const { salt, hash } = hashPasswordScrypt(cleanPassword);
+      await credRef.set(
+        {
+          mobile: cleanPhone,
+          uid,
+          passwordSalt: salt,
+          passwordHash: hash,
+          passwordSetAt: nowIso,
+          passwordResetLockUntil: now + SEVEN_DAYS_MS,
+          updatedAt: nowIso,
+        },
+        { merge: true }
+      );
+
+      // Preserve existing admin/staff roles ONLY; all normal users get 'patient' role
+      const resolvedRole = baseUser?.role && baseUser.role !== 'viewer' ? baseUser.role : 'patient';
+
       await userRef.set(
         {
           uid,
           mobile: cleanPhone,
           name: finalName,
-          role: baseUser?.role || 'patient',
-          approved: baseUser?.approved ?? false,
+          role: resolvedRole,
+          approved: resolvedRole === 'patient' ? true : (baseUser?.approved ?? false),
           isActive: baseUser?.isActive !== false,
           authProvider: baseUser?.authProvider || 'phone_otp',
           hospitalId,
           phoneVerified: true,
+          hasPassword: true,
           lastLoginAt: nowIso,
           ...(baseUser ? {} : { createdAt: nowIso }),
         },
@@ -332,9 +424,132 @@ export default async function handler(req, res) {
         uid,
         mobile: cleanPhone,
         email: baseUser?.email || authUser?.email || '',
-        role: baseUser?.role || 'patient',
+        role: resolvedRole,
         syncedWithExisting: Boolean(matchedExistingDoc && matchedExistingDoc.id !== `phone_${cleanPhone}`),
         name: finalName,
+      });
+    }
+
+    // ==================================================
+    // 🔑 2a. MOBILE + PASSWORD LOGIN (0 SMS Cost, Instant Login)
+    // ==================================================
+    if (action === 'mobile_password_login') {
+      const { password = '' } = req.body || {};
+      const cleanPhone = normalizeBdMobileServer(mobile);
+      if (!/^01[3-9]\d{8}$/.test(cleanPhone)) {
+        return res.status(400).json({ success: false, error: 'সঠিক ১১ সংখ্যার মোবাইল নম্বর দিন।' });
+      }
+      if (!password || String(password).length < 6) {
+        return res.status(400).json({ success: false, error: 'অনুগ্রহ করে আপনার পাসওয়ার্ড লিখুন (কমপক্ষে ৬ অক্ষর)।' });
+      }
+
+      const { db, auth } = ensureFirebaseAdmin();
+      const credRef = db
+        .collection('hospitals')
+        .doc(hospitalId)
+        .collection('mobileCredentials')
+        .doc(cleanPhone);
+      const credSnap = await credRef.get();
+
+      if (!credSnap.exists || !credSnap.data()?.passwordHash) {
+        return res.status(404).json({
+          success: false,
+          code: 'NO_PASSWORD_SET',
+          error: 'এই মোবাইল নম্বরে এখনো কোনো পাসওয়ার্ড সেট করা নেই। অনুগ্রহ করে "নতুন অ্যাকাউন্ট / পাসওয়ার্ড সেট করুন" অপশন দিয়ে OTP যাচাই করে নতুন পাসওয়ার্ড দিন।',
+        });
+      }
+
+      const credData = credSnap.data();
+      const valid = verifyPasswordScrypt(password, credData.passwordSalt, credData.passwordHash);
+      if (!valid) {
+        return res.status(401).json({
+          success: false,
+          error: 'পাসওয়ার্ড সঠিক নয়। ভুলে গেলে নিচে "পাসওয়ার্ড ভুলে গেছেন?" থেকে OTP দিয়ে রিসেট করুন।',
+        });
+      }
+
+      const uid = credData.uid || `phone_${cleanPhone}`;
+      const userRef = db.collection('hospitals').doc(hospitalId).collection('users').doc(uid);
+      const uSnap = await userRef.get();
+      const uData = uSnap.exists ? uSnap.data() : {};
+
+      if (uData.isActive === false) {
+        return res.status(403).json({ success: false, error: 'আপনার অ্যাকাউন্টটি নিষ্ক্রিয় করা হয়েছে।' });
+      }
+
+      const nowIso = new Date().toISOString();
+      const resolvedRole = uData.role && uData.role !== 'viewer' ? uData.role : 'patient';
+      await userRef.set(
+        {
+          uid,
+          mobile: cleanPhone,
+          role: resolvedRole,
+          approved: resolvedRole === 'patient' ? true : (uData.approved ?? false),
+          lastLoginAt: nowIso,
+        },
+        { merge: true }
+      );
+
+      const customToken = await auth.createCustomToken(uid, {
+        mobile: cleanPhone,
+        authProvider: uData.email ? 'google_and_phone' : 'phone_otp',
+      });
+
+      return res.status(200).json({
+        success: true,
+        customToken,
+        uid,
+        mobile: cleanPhone,
+        email: uData.email || '',
+        role: resolvedRole,
+        name: uData.name || `রোগী (${cleanPhone.slice(-4)})`,
+      });
+    }
+
+    // ==================================================
+    // 📧 2c. EMAIL PASSWORD RESET 7-DAY COOLDOWN CHECK
+    // ==================================================
+    if (action === 'email_reset_check') {
+      const { email = '' } = req.body || {};
+      const cleanEmail = String(email || '').trim().toLowerCase();
+      if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+        return res.status(400).json({ success: false, error: 'অনুগ্রহ করে সঠিক ইমেইল ঠিকানা লিখুন।' });
+      }
+
+      const { db } = ensureFirebaseAdmin();
+      const emailKey = crypto.createHash('sha256').update(cleanEmail).digest('hex').slice(0, 32);
+      const lockRef = db
+        .collection('hospitals')
+        .doc(hospitalId)
+        .collection('emailResetLocks')
+        .doc(emailKey);
+
+      const now = Date.now();
+      const snap = await lockRef.get();
+      if (snap.exists) {
+        const d = snap.data() || {};
+        if (d.lockedUntil && d.lockedUntil > now) {
+          const remMs = d.lockedUntil - now;
+          return res.status(429).json({
+            success: false,
+            code: 'PASSWORD_RESET_7D_LOCK',
+            error: `একবার পাসওয়ার্ড রিসেট করার পর ৭ দিনের মধ্যে পুনরায় রিসেট করা যাবে না। আপনি আরও ${formatDaysHoursBn(remMs)} পর রিসেট করতে পারবেন।`,
+          });
+        }
+      }
+
+      await lockRef.set(
+        {
+          emailHash: emailKey,
+          lastResetAt: new Date(now).toISOString(),
+          lockedUntil: now + SEVEN_DAYS_MS,
+        },
+        { merge: true }
+      );
+
+      return res.status(200).json({
+        success: true,
+        message: 'ইমেইল পাসওয়ার্ড রিসেট অনুমোদিত হয়েছে।',
       });
     }
 

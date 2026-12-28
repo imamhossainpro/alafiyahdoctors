@@ -77,8 +77,8 @@ export function AuthProvider({ children }) {
               id: firebaseUser.uid,
               uid: firebaseUser.uid,
               email: firebaseUser.email,
-              role: 'viewer',
-              approved: false,
+              role: 'patient',
+              approved: true,
               hospitalId: DEFAULT_HOSPITAL_ID,
             });
           }
@@ -90,7 +90,8 @@ export function AuthProvider({ children }) {
             id: firebaseUser.uid,
             uid: firebaseUser.uid,
             email: firebaseUser.email,
-            role: 'viewer',
+            role: 'patient',
+            approved: true,
             hospitalId: DEFAULT_HOSPITAL_ID,
           });
           setLoading(false);
