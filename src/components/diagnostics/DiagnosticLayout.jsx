@@ -738,7 +738,15 @@ export function SiteFooter({ services = DIAGNOSTIC_SERVICES }) {
           }}
         >
           <span>© AlafiyahHospital. All rights reserved.</span>
-          <span>রুটিন পরীক্ষার রিপোর্ট একই দিনে রাত ৮টায় প্রদান করা হয়</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
+            <Link to="/privacy-policy" style={{ color: '#94a3b8', textDecoration: 'none' }}>
+              Privacy Policy
+            </Link>
+            <Link to="/data-deletion" style={{ color: '#94a3b8', textDecoration: 'none' }}>
+              Data Deletion
+            </Link>
+            <span>রুটিন পরীক্ষার রিপোর্ট একই দিনে রাত ৮টায় প্রদান করা হয়</span>
+          </div>
         </div>
         </div>
       </div>

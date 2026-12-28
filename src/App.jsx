@@ -37,6 +37,8 @@ const LocalAreaPage = lazy(() => import('./components/diagnostics/LocalAreaPage'
 const SymptomGuidePage = lazy(() => import('./components/diagnostics/SymptomGuidePage'));
 const HomeSamplePage = lazy(() => import('./components/diagnostics/HomeSamplePage'));
 const PublicCampaignForm = lazy(() => import('./components/PublicCampaignForm'));
+const PrivacyPolicyPage = lazy(() => import('./components/legal/PrivacyPolicyPage'));
+const DataDeletionPage = lazy(() => import('./components/legal/DataDeletionPage'));
 
 const Loader = () => <AppShellSkeleton />;
 
@@ -111,6 +113,10 @@ function App() {
           <Route path="/pharmacy" element={<PharmacyPage />} />
           <Route path="/reviews" element={<PatientReviewsPage />} />
           <Route path="/pregnancy-care" element={<PregnancyCareApp />} />
+          <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
+          <Route path="/pregnancy-care/privacy-policy" element={<PrivacyPolicyPage />} />
+          <Route path="/data-deletion" element={<DataDeletionPage />} />
+          <Route path="/pregnancy-care/data-deletion" element={<DataDeletionPage />} />
           <Route path="/health-tools" element={<HealthCalculatorsPage />} />
           <Route path="/camp/:campaignId" element={<PublicCampaignForm mode="general" />} />
           <Route path="/blood-camp/:campaignId" element={<PublicCampaignForm mode="blood" />} />

@@ -1118,6 +1118,52 @@ export default async function handler(req, res) {
       return res.status(200).json({ success: true, id: docId, profile: payload });
     }
 
+    // ✅ Google Play Compliant Data Deletion Request (logged securely for admin verification & permanent deletion)
+    if (action === 'pregnancy_data_deletion_request') {
+      const { name = '', reason = '' } = req.body || {};
+      const bn = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+      const en = String(mobile || '').replace(/[০-৯]/g, (ch) => String(bn.indexOf(ch)));
+      const digits = en.replace(/\D/g, '');
+      const cleanPhone =
+        digits.length === 13 && digits.startsWith('8801') ? digits.slice(2) : digits;
+      const cleanName = String(name || '').trim();
+
+      if (cleanName.length < 2) {
+        return res.status(400).json({ success: false, error: 'অনুগ্রহ করে আপনার নাম লিখুন।' });
+      }
+      if (!/^01\d{9}$/.test(cleanPhone)) {
+        return res.status(400).json({
+          success: false,
+          error: 'অনুগ্রহ করে সঠিক ১১ সংখ্যার মোবাইল নম্বর দিন।',
+        });
+      }
+
+      const { db } = ensureFirebaseAdmin();
+      const nowIso = new Date().toISOString();
+      const requestId = `DEL-${cleanPhone.slice(-4)}-${Date.now().toString(36).toUpperCase()}`;
+
+      await db
+        .collection('hospitals')
+        .doc(hospitalId)
+        .collection('dataDeletionRequests')
+        .doc(requestId)
+        .set({
+          requestId,
+          app: 'alafiyah_pregnancy_care',
+          name: cleanName.slice(0, 80),
+          mobile: cleanPhone,
+          reason: String(reason || '').trim().slice(0, 400),
+          status: 'pending',
+          createdAt: nowIso,
+        });
+
+      return res.status(200).json({
+        success: true,
+        requestId,
+        message: 'আপনার ডেটা মুছে ফেলার অনুরোধ সফলভাবে গৃহীত হয়েছে।',
+      });
+    }
+
     // ✅ Passwordless Pregnancy Care Profile Recovery by Exact 11-Digit Mobile Number
     if (action === 'pregnancy_recover') {
       const bn = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
