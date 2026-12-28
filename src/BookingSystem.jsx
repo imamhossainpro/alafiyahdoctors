@@ -1587,9 +1587,6 @@ export default function BookingSystem({
               <h2 className="booking-title" style={{ textAlign: 'left', margin: 0, fontSize: '21px' }}>
                 অনলাইন সিরিয়াল নিন
               </h2>
-              <div style={{ fontSize: 13, color: '#64748b', marginTop: 2, fontWeight: 500 }}>
-                এক পেইজেই ডাক্তার, তারিখ ও রোগীর তথ্য দিন
-              </div>
             </div>
             <span
               style={{
