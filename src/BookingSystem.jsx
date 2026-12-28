@@ -1818,16 +1818,21 @@ export default function BookingSystem({
             </div>
           )}
 
-          {/* ✅ 2. Clean 7-Day Date Picker */}
+          {/* ✅ 2. Classic Monthly Calendar Date Picker */}
           <div className="form-section" id="bk-step-date" style={{ marginBottom: 14 }}>
             <div className="section-title" style={{ marginBottom: 10, fontSize: 14.5 }}>
               <CalendarDays size={17} /> ২. তারিখ নির্বাচন করুন <span className="required-asterisk">*</span>
             </div>
-            <QuickSevenDayPicker
+            <CustomCalendar
               selectedDate={selectedDate}
               onDateChange={setSelectedDate}
               allowedDays={effectiveAllowedDays}
             />
+            {selectedDayName && (
+              <span className="day-badge" style={{ marginTop: 10 }}>
+                নির্বাচিত তারিখ: {toBanglaDigits(selectedDate)} ({selectedDayName})
+              </span>
+            )}
           </div>
 
           {/* ✅ 3. Patient Info (Name + Age + Mobile + Gender + Referral Dropdown) */}
