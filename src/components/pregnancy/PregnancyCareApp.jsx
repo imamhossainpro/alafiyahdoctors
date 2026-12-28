@@ -61,7 +61,11 @@ import {
   getPregnancyNotifications,
   recoverPregnancyProfileByMobile,
 } from '../../services/pregnancyCareService';
-import { captureCompleteLocation, formatAreaThanaDistrict } from '../../utils/locationTracker';
+import {
+  captureCompleteLocation,
+  captureApproximateIpLocation,
+  formatAreaThanaDistrict,
+} from '../../utils/locationTracker';
 import { HOSPITAL_MAPS_DIRECTIONS_URL, HOSPITAL_WHATSAPP_SERVICE } from '../../data/hospitalServicesData';
 import { applyPageSEO } from '../../utils/seoMeta';
 
@@ -190,6 +194,7 @@ export default function PregnancyCareApp() {
   const [syncingProfile, setSyncingProfile] = useState(false);
   const [syncMessage, setSyncMessage] = useState('');
   const [locLoading, setLocLoading] = useState(false);
+  const [locFeedback, setLocFeedback] = useState(null); // { type: 'ok' | 'warn', text: string }
   const [dateInputMode, setDateInputMode] = useState('lmp'); // 'lmp' | 'edd'
   const [lmpDate, setLmpDate] = useState(saved?.lmpDate || '');
   const [editingProfile, setEditingProfile] = useState(false);
@@ -460,6 +465,7 @@ export default function PregnancyCareApp() {
 
   const handleAutoLocation = async () => {
     setLocLoading(true);
+    setLocFeedback(null);
     try {
       const loc = await captureCompleteLocation();
       const formatted = formatAreaThanaDistrict({
@@ -467,7 +473,40 @@ export default function PregnancyCareApp() {
         thana: loc?.geo?.thana || '',
         district: loc?.geo?.district || '',
       });
-      if (formatted) setAddress(formatted);
+      const validSummary =
+        loc?.summary &&
+        loc.summary !== 'Unknown Location' &&
+        loc.summary !== 'Location not captured'
+          ? loc.summary
+          : '';
+      const gpsAddress = formatted || validSummary || loc?.geo?.fullAddress || '';
+
+      if (gpsAddress) {
+        setAddress(gpsAddress);
+        setLocFeedback({ type: 'ok', text: '✓ আপনার বর্তমান লোকেশন পাওয়া গেছে।' });
+        return;
+      }
+
+      // Graceful fallback when GPS is blocked/unavailable (e.g. inside older WebView or indoor GPS timeout)
+      const ipLoc = await captureApproximateIpLocation();
+      if (ipLoc?.summary) {
+        setAddress(ipLoc.summary);
+        setLocFeedback({
+          type: 'ok',
+          text: '✓ প্রাথমিক লোকেশন পাওয়া গেছে — চাইলে সঠিক এলাকা ও থানা যোগ করে নিন।',
+        });
+        return;
+      }
+
+      setLocFeedback({
+        type: 'warn',
+        text: 'লোকেশন পাওয়া যায়নি। ফোনের GPS/Location চালু করে আবার চেষ্টা করুন অথবা হাতে লিখে দিন।',
+      });
+    } catch {
+      setLocFeedback({
+        type: 'warn',
+        text: 'লোকেশন শনাক্ত করা যায়নি। অনুগ্রহ করে এলাকা ও থানা লিখে দিন।',
+      });
     } finally {
       setLocLoading(false);
     }
@@ -1113,10 +1152,18 @@ export default function PregnancyCareApp() {
               <input
                 type="text"
                 value={address}
-                onChange={(e) => setAddress(e.target.value)}
+                onChange={(e) => {
+                  setAddress(e.target.value);
+                  if (locFeedback) setLocFeedback(null);
+                }}
                 placeholder="যেমন: বাকলিয়া, বাকলিয়া থানা, চট্টগ্রাম"
                 style={{ width: '100%', padding: '10px 13px', borderRadius: 12, border: '1.5px solid #CBD5E1', fontSize: 14.5, fontFamily: 'inherit', boxSizing: 'border-box' }}
               />
+              {locFeedback?.text && (
+                <div style={{ marginTop: 5, fontSize: 12, fontWeight: 600, color: locFeedback.type === 'ok' ? '#0D7C73' : '#B45309' }}>
+                  {locFeedback.text}
+                </div>
+              )}
             </div>
 
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
@@ -1804,9 +1851,17 @@ export default function PregnancyCareApp() {
                     type="text"
                     className="pc-input"
                     value={address}
-                    onChange={(e) => setAddress(e.target.value)}
+                    onChange={(e) => {
+                      setAddress(e.target.value);
+                      if (locFeedback) setLocFeedback(null);
+                    }}
                     placeholder="যেমন: বাকলিয়া, বাকলিয়া থানা, চট্টগ্রাম"
                   />
+                  {locFeedback?.text && (
+                    <div style={{ marginTop: 5, fontSize: 12, fontWeight: 600, color: locFeedback.type === 'ok' ? '#0D7C73' : '#B45309' }}>
+                      {locFeedback.text}
+                    </div>
+                  )}
                 </div>
               </div>
 

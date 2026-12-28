@@ -26,33 +26,123 @@ export const captureGPS = () => {
       return;
     }
 
-    const timeout = setTimeout(() => {
-      console.warn('⚠️ GPS capture timeout');
-      resolve(null);
-    }, 12000);
+    const requestPos = (highAccuracy, timeoutMs) =>
+      new Promise((res) => {
+        let settled = false;
+        const timer = setTimeout(() => {
+          if (!settled) {
+            settled = true;
+            res({ ok: false, code: 3 });
+          }
+        }, timeoutMs + 1500);
 
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        clearTimeout(timeout);
-        resolve({
-          latitude: position.coords.latitude,
-          longitude: position.coords.longitude,
-          accuracy: Math.round(position.coords.accuracy),
-          capturedAt: new Date().toISOString(),
-        });
-      },
-      (error) => {
-        clearTimeout(timeout);
-        console.warn('⚠️ GPS error:', error.message);
-        resolve(null);
-      },
-      {
-        enableHighAccuracy: true,
-        timeout: 10000,
-        maximumAge: 300000,
+        navigator.geolocation.getCurrentPosition(
+          (position) => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            res({
+              ok: true,
+              data: {
+                latitude: position.coords.latitude,
+                longitude: position.coords.longitude,
+                accuracy: Math.round(position.coords.accuracy),
+                capturedAt: new Date().toISOString(),
+              },
+            });
+          },
+          (error) => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            res({ ok: false, code: error?.code || 0, message: error?.message || '' });
+          },
+          {
+            enableHighAccuracy: highAccuracy,
+            timeout: timeoutMs,
+            maximumAge: 300000,
+          }
+        );
+      });
+
+    // 1) Try high-accuracy GPS first (7s), then fall back to fast network/Wi-Fi location (6s)
+    requestPos(true, 7000).then((first) => {
+      if (first.ok) {
+        resolve(first.data);
+        return;
       }
-    );
+      // If user explicitly denied permission (code === 1), don't re-prompt
+      if (first.code === 1) {
+        console.warn('⚠️ GPS permission denied:', first.message);
+        resolve(null);
+        return;
+      }
+      requestPos(false, 6000).then((second) => {
+        if (second.ok) {
+          resolve(second.data);
+        } else {
+          console.warn('⚠️ GPS fallback failed:', second.message || 'timeout');
+          resolve(null);
+        }
+      });
+    });
   });
+};
+
+// ==================================================
+// ✅ Lightweight IP-Based Fallback (when GPS is unavailable/blocked)
+// ==================================================
+const BD_CITY_BN_MAP = {
+  chittagong: 'চট্টগ্রাম',
+  chattogram: 'চট্টগ্রাম',
+  dhaka: 'ঢাকা',
+  sylhet: 'সিলেট',
+  rajshahi: 'রাজশাহী',
+  khulna: 'খুলনা',
+  barisal: 'বরিশাল',
+  barishal: 'বরিশাল',
+  rangpur: 'রংপুর',
+  mymensingh: 'ময়মনসিংহ',
+  comilla: 'কুমিল্লা',
+  cumilla: 'কুমিল্লা',
+  "cox's bazar": 'কক্সবাজার',
+  coxsbazar: 'কক্সবাজার',
+  feni: 'ফেনী',
+  noakhali: 'নোয়াখালী',
+  narayanganj: 'নারায়ণগঞ্জ',
+  gazipur: 'গাজীপুর',
+};
+
+export const captureApproximateIpLocation = async () => {
+  try {
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), 4500) : null;
+    const res = await fetch('https://ipwho.is/', {
+      signal: controller?.signal,
+    });
+    if (timer) clearTimeout(timer);
+    if (!res.ok) return null;
+    const data = await res.json();
+    if (!data || data.success === false) return null;
+
+    const rawCity = String(data.city || '').trim();
+    const rawRegion = String(data.region || '').trim();
+    const cityBn = BD_CITY_BN_MAP[rawCity.toLowerCase()] || rawCity;
+    const regionBn = BD_CITY_BN_MAP[rawRegion.toLowerCase()] || rawRegion;
+    const parts = [cityBn, regionBn && regionBn !== cityBn ? regionBn : ''].filter(Boolean);
+    if (parts.length === 0) return null;
+
+    return {
+      summary: parts.join(', '),
+      city: cityBn,
+      region: regionBn,
+      latitude: data.latitude ?? null,
+      longitude: data.longitude ?? null,
+      source: 'ip',
+    };
+  } catch {
+    return null;
+  }
 };
 
 // ==================================================
