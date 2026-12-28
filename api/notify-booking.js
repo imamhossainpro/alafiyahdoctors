@@ -10,6 +10,7 @@ import crypto from 'crypto';
 import {
   DEFAULT_HOSPITAL_ID,
   ensureFirebaseAdmin,
+  getGoogleAccessToken,
   sendAdminNewBookingPush,
   sendSMS,
   sendToDevice,
@@ -1116,6 +1117,138 @@ export default async function handler(req, res) {
 
       await docRef.set(payload, { merge: true });
       return res.status(200).json({ success: true, id: docId, profile: payload });
+    }
+
+    // ✅ Google Search Console Live SEO Analytics (Staff authenticated)
+    if (action === 'gsc_analytics') {
+      const authCheck = await verifyStaffRequest(req, { hospitalId });
+      if (!authCheck.ok) {
+        return res.status(authCheck.status).json({ success: false, error: authCheck.error });
+      }
+
+      const days = Math.min(90, Math.max(7, Number(req.body?.days) || 28));
+      const endDt = new Date();
+      // GSC data usually lags ~2 days behind current UTC date
+      endDt.setDate(endDt.getDate() - 1);
+      const startDt = new Date(endDt);
+      startDt.setDate(startDt.getDate() - (days - 1));
+      const fmtYmd = (d) => d.toISOString().slice(0, 10);
+      const startDate = fmtYmd(startDt);
+      const endDate = fmtYmd(endDt);
+
+      let tokenInfo;
+      try {
+        tokenInfo = await getGoogleAccessToken(
+          'https://www.googleapis.com/auth/webmasters.readonly'
+        );
+      } catch (err) {
+        return res.status(503).json({
+          success: false,
+          error: `Google OAuth টোকেন তৈরি করা যায়নি: ${err?.message || 'Service Account error'}`,
+        });
+      }
+
+      const candidateSites = [
+        process.env.GSC_SITE_URL || 'https://doctors.alafiyahhospital.com/',
+        'https://doctors.alafiyahhospital.com',
+        'sc-domain:alafiyahhospital.com',
+      ];
+
+      const queryGsc = async (siteUrl, body) => {
+        const endpoint = `https://searchconsole.googleapis.com/webmasters/v3/sites/${encodeURIComponent(
+          siteUrl
+        )}/searchAnalytics/query`;
+        const resp = await fetch(endpoint, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${tokenInfo.accessToken}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ startDate, endDate, ...body }),
+        });
+        const data = await resp.json().catch(() => ({}));
+        return { ok: resp.ok, status: resp.status, data };
+      };
+
+      // Probe candidate site URLs so both URL-prefix & Domain properties work seamlessly
+      let activeSite = null;
+      let dailyRes = null;
+      let lastErrMsg = '';
+      for (const candidate of candidateSites) {
+        const probe = await queryGsc(candidate, { dimensions: ['date'], rowLimit: 95 });
+        if (probe.ok) {
+          activeSite = candidate;
+          dailyRes = probe.data;
+          break;
+        }
+        lastErrMsg = probe.data?.error?.message || `HTTP ${probe.status}`;
+      }
+
+      if (!activeSite) {
+        return res.status(403).json({
+          success: false,
+          code: 'GSC_ACCESS_DENIED',
+          serviceAccountEmail: tokenInfo.clientEmail,
+          error:
+            lastErrMsg ||
+            'Google Search Console অ্যাক্সেস পাওয়া যায়নি। Service Account ইমেইলটি Search Console-এ User হিসেবে অ্যাড করুন।',
+        });
+      }
+
+      const [queriesRes, pagesRes, devicesRes] = await Promise.all([
+        queryGsc(activeSite, { dimensions: ['query'], rowLimit: 25 }),
+        queryGsc(activeSite, { dimensions: ['page'], rowLimit: 20 }),
+        queryGsc(activeSite, { dimensions: ['device'], rowLimit: 5 }),
+      ]);
+
+      const daily = (dailyRes?.rows || []).map((r) => ({
+        date: r.keys?.[0] || '',
+        clicks: Number(r.clicks || 0),
+        impressions: Number(r.impressions || 0),
+        ctr: Number(((r.ctr || 0) * 100).toFixed(2)),
+        position: Number((r.position || 0).toFixed(1)),
+      }));
+
+      const totalClicks = daily.reduce((s, d) => s + d.clicks, 0);
+      const totalImpressions = daily.reduce((s, d) => s + d.impressions, 0);
+      const avgCtr = totalImpressions > 0 ? Number(((totalClicks / totalImpressions) * 100).toFixed(2)) : 0;
+      const weightedPos = daily.reduce((s, d) => s + d.position * Math.max(1, d.impressions), 0);
+      const totalWeight = daily.reduce((s, d) => s + Math.max(1, d.impressions), 0);
+      const avgPosition = totalWeight > 0 ? Number((weightedPos / totalWeight).toFixed(1)) : 0;
+
+      const queries = (queriesRes.ok ? queriesRes.data?.rows || [] : []).map((r) => ({
+        query: r.keys?.[0] || '',
+        clicks: Number(r.clicks || 0),
+        impressions: Number(r.impressions || 0),
+        ctr: Number(((r.ctr || 0) * 100).toFixed(1)),
+        position: Number((r.position || 0).toFixed(1)),
+      }));
+
+      const pages = (pagesRes.ok ? pagesRes.data?.rows || [] : []).map((r) => ({
+        page: r.keys?.[0] || '',
+        clicks: Number(r.clicks || 0),
+        impressions: Number(r.impressions || 0),
+        ctr: Number(((r.ctr || 0) * 100).toFixed(1)),
+        position: Number((r.position || 0).toFixed(1)),
+      }));
+
+      const devices = (devicesRes.ok ? devicesRes.data?.rows || [] : []).map((r) => ({
+        device: r.keys?.[0] || '',
+        clicks: Number(r.clicks || 0),
+        impressions: Number(r.impressions || 0),
+        ctr: Number(((r.ctr || 0) * 100).toFixed(1)),
+      }));
+
+      return res.status(200).json({
+        success: true,
+        siteUrl: activeSite,
+        range: { startDate, endDate, days },
+        summary: { totalClicks, totalImpressions, avgCtr, avgPosition },
+        daily,
+        queries,
+        pages,
+        devices,
+      });
     }
 
     // ✅ Google Play Compliant Data Deletion Request (logged securely for admin verification & permanent deletion)

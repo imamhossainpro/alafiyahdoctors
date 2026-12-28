@@ -7,6 +7,7 @@
 // ✅ High-priority FCM Push (Web PWA + Android + iOS) with stale token cleanup
 // ✅ Automas SMS Gateway integration
 // ==================================================
+import crypto from 'crypto';
 import { initializeApp, cert, getApps } from 'firebase-admin/app';
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 import { getMessaging } from 'firebase-admin/messaging';
@@ -44,6 +45,65 @@ export function ensureFirebaseAdmin() {
     messaging: getMessaging(),
     auth: getAuth(),
   };
+}
+
+// ==================================================
+// 🔑 Google OAuth2 Access Token via Service Account JWT (for Search Console API)
+// ==================================================
+const tokenCache = new Map();
+
+export async function getGoogleAccessToken(
+  scope = 'https://www.googleapis.com/auth/webmasters.readonly'
+) {
+  const sa = parseServiceAccount();
+  if (!sa?.client_email || !sa?.private_key) {
+    throw new Error('Service Account JSON missing client_email or private_key');
+  }
+
+  const cached = tokenCache.get(scope);
+  if (cached && Date.now() < cached.expiresAt - 120000) {
+    return { accessToken: cached.accessToken, clientEmail: sa.client_email };
+  }
+
+  const now = Math.floor(Date.now() / 1000);
+  const header = Buffer.from(JSON.stringify({ alg: 'RS256', typ: 'JWT' })).toString('base64url');
+  const claimSet = Buffer.from(
+    JSON.stringify({
+      iss: sa.client_email,
+      scope,
+      aud: 'https://oauth2.googleapis.com/token',
+      iat: now,
+      exp: now + 3600,
+    })
+  ).toString('base64url');
+
+  const signInput = `${header}.${claimSet}`;
+  const signer = crypto.createSign('RSA-SHA256');
+  signer.update(signInput);
+  signer.end();
+  const signature = signer.sign(sa.private_key).toString('base64url');
+  const assertion = `${signInput}.${signature}`;
+
+  const tokenResp = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+      assertion,
+    }),
+  });
+
+  const tokenData = await tokenResp.json().catch(() => ({}));
+  if (!tokenResp.ok || !tokenData.access_token) {
+    throw new Error(tokenData.error_description || tokenData.error || 'Google OAuth token exchange failed');
+  }
+
+  tokenCache.set(scope, {
+    accessToken: tokenData.access_token,
+    expiresAt: Date.now() + (Number(tokenData.expires_in) || 3600) * 1000,
+  });
+
+  return { accessToken: tokenData.access_token, clientEmail: sa.client_email };
 }
 
 export function formatDateDDMMYYYY(dateStr) {
