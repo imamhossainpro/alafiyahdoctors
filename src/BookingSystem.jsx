@@ -985,6 +985,10 @@ export default function BookingSystem({
 
       console.log('✅ Final Filtered Doctors:', filteredDocs.length);
       setAvailableDoctors(filteredDocs);
+      // Clear previously selected doctor if they are not scheduled on the newly picked date
+      setSelectedDoctor((prev) =>
+        prev && filteredDocs.some((d) => d.id === prev.id) ? prev : null
+      );
     };
 
     loadDoctors();
@@ -1404,27 +1408,23 @@ export default function BookingSystem({
 
   const effectiveAllowedDays = useMemo(() => {
     if (isDirectBooking && doctorAllowedDays.length > 0) return doctorAllowedDays;
-    if (!selectedDoctor) return [];
-    if (selectedDoctor.isOneTime) return [selectedDayName];
-    const fromPanels = [];
-    (panels || []).forEach((p) => {
-      if ((p.activeDoctorIds || []).includes(selectedDoctor.id)) {
-        const matchedDay = BANGLA_DAYS.find(
-          (bd) =>
-            (p.name || '').trim().toLowerCase() === bd.toLowerCase() ||
-            (p.id || '').trim().toLowerCase() === bd.toLowerCase()
-        );
-        if (matchedDay && !fromPanels.includes(matchedDay)) {
-          fromPanels.push(matchedDay);
-        }
-      }
-    });
-    return fromPanels;
-  }, [isDirectBooking, doctorAllowedDays, selectedDoctor, panels, selectedDayName]);
+    return [];
+  }, [isDirectBooking, doctorAllowedDays]);
+
+  // Only show doctors who are scheduled on the selected date (excluding OFF doctors)
+  const dateDoctorsWithDays = useMemo(() => {
+    const dayIds = new Set((availableDoctors || []).map((d) => d.id));
+    return allHospitalDoctors.filter((doc) => dayIds.has(doc.id) && !offDoctorIds.has(doc.id));
+  }, [allHospitalDoctors, availableDoctors, offDoctorIds]);
+
+  const activeDateDepartments = useMemo(() => {
+    const deptIds = new Set(dateDoctorsWithDays.map((d) => d.deptId).filter(Boolean));
+    return departments.filter((dept) => deptIds.has(dept.id));
+  }, [departments, dateDoctorsWithDays]);
 
   const filteredDoctors = useMemo(() => {
     const q = doctorSearch.trim().toLowerCase();
-    return allHospitalDoctors.filter((doc) => {
+    return dateDoctorsWithDays.filter((doc) => {
       if (formData.departmentId && doc.deptId !== formData.departmentId) return false;
       if (q) {
         const hay = `${doc.name || ''} ${doc.deptName || ''} ${doc.specialty || ''} ${doc.quals || ''}`.toLowerCase();
@@ -1432,7 +1432,7 @@ export default function BookingSystem({
       }
       return true;
     });
-  }, [allHospitalDoctors, formData.departmentId, doctorSearch]);
+  }, [dateDoctorsWithDays, formData.departmentId, doctorSearch]);
 
   const allowedDaysText = effectiveAllowedDays.join(', ');
 
@@ -1747,7 +1747,7 @@ export default function BookingSystem({
                 >
                   সব বিভাগ
                 </button>
-                {departments.map((dept) => {
+                {activeDateDepartments.map((dept) => {
                   const active = formData.departmentId === dept.id;
                   return (
                     <button
@@ -1787,7 +1787,11 @@ export default function BookingSystem({
                   }}
                   required
                 >
-                  <option value="">-- ডাক্তার বাছাই করুন ({filteredDoctors.length} জন) --</option>
+                  <option value="">
+                    {filteredDoctors.length > 0
+                      ? `-- ${selectedDayName || 'এই দিনের'} ডাক্তার বাছাই করুন (${filteredDoctors.length} জন) --`
+                      : `-- ${selectedDayName || 'এই তারিখে'} কোনো ডাক্তার উপলব্ধ নেই --`}
+                  </option>
                   {filteredDoctors.map((doc) => {
                     const timeTxt =
                       doc.timeSlots && doc.timeSlots.length > 0
