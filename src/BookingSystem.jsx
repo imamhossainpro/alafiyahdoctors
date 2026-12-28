@@ -1957,79 +1957,46 @@ export default function BookingSystem({
               </div>
             )}
 
-            {/* Collapsible Optional Address */}
-            <div style={{ marginTop: 2 }}>
-              <button
-                type="button"
-                onClick={() => setShowExtraInfo((prev) => !prev)}
-                style={{
-                  width: '100%',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: 8,
-                  padding: '8px 12px',
-                  borderRadius: 10,
-                  border: '1px dashed #cbd5e1',
-                  background: showExtraInfo ? '#f8fafc' : '#ffffff',
-                  color: '#475569',
-                  fontSize: 12.5,
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                  fontFamily: 'inherit',
-                }}
-              >
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                  <MapPin size={14} color="#0D7C73" />
-                  বর্তমান ঠিকানা যোগ করুন (ঐচ্ছিক)
-                </span>
-                <span style={{ fontSize: 11.5, color: '#0D7C73' }}>
-                  {showExtraInfo ? 'লুকান ▲' : 'খুলুন ▼'}
-                </span>
-              </button>
+            {/* Optional Address (Always visible, single clean line + auto-fill) */}
+            <div style={{ marginTop: 4 }}>
+              {locationStatus === 'loading' && (
+                <div className="loc-loading-card" role="status" aria-live="polite" style={{ marginBottom: 10 }}>
+                  <Loader2 size={18} className="spin" color="#0D7C73" style={{ flexShrink: 0 }} />
+                  <span>আপনার এলাকা ও আসল থানা শনাক্ত করা হচ্ছে...</span>
+                </div>
+              )}
 
-              {showExtraInfo && (
-                <div style={{ marginTop: 10 }}>
-                  {locationStatus === 'loading' && (
-                    <div className="loc-loading-card" role="status" aria-live="polite" style={{ marginBottom: 10 }}>
-                      <Loader2 size={18} className="spin" color="#0D7C73" style={{ flexShrink: 0 }} />
-                      <span>আপনার এলাকা ও আসল থানা শনাক্ত করা হচ্ছে...</span>
-                    </div>
-                  )}
-
-                  {locationStatus === 'captured' ? (
-                    <div className="form-group" style={{ marginBottom: 0 }}>
-                      <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                        <span>বর্তমান ঠিকানা — এলাকা, থানা ও জেলা</span>
-                        <button type="button" className="loc-inline-btn" onClick={handleEditAddressManual}>
-                          পরিবর্তন করুন
-                        </button>
-                      </label>
-                      <div className="loc-fields-grid">
-                        <input ref={addressInputRef} type="text" className="input" name="area" value={formData.area} onChange={handleChange} placeholder="এলাকা / গ্রাম" />
-                        <input type="text" className="input" name="thana" value={formData.thana} onChange={handleChange} placeholder="থানা / উপজেলা" />
-                        <input type="text" className="input" name="district" value={formData.district} onChange={handleChange} placeholder="জেলা" />
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="form-group" style={{ marginBottom: 0 }}>
-                      <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                        <span>বর্তমান ঠিকানা</span>
-                        <button type="button" className="loc-inline-btn" onClick={handleRequestLocation}>
-                          <MapPin size={13} /> আমার এলাকা অটো-ফিল
-                        </button>
-                      </label>
-                      <input
-                        ref={addressInputRef}
-                        type="text"
-                        className="input"
-                        name="address"
-                        value={formData.address}
-                        onChange={handleChange}
-                        placeholder="যেমন: চকবাজার, চট্টগ্রাম"
-                      />
-                    </div>
-                  )}
+              {locationStatus === 'captured' ? (
+                <div className="form-group" style={{ marginBottom: 0 }}>
+                  <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                    <span>বর্তমান ঠিকানা — এলাকা, থানা ও জেলা (ঐচ্ছিক)</span>
+                    <button type="button" className="loc-inline-btn" onClick={handleEditAddressManual}>
+                      পরিবর্তন করুন
+                    </button>
+                  </label>
+                  <div className="loc-fields-grid">
+                    <input ref={addressInputRef} type="text" className="input" name="area" value={formData.area} onChange={handleChange} placeholder="এলাকা / গ্রাম" />
+                    <input type="text" className="input" name="thana" value={formData.thana} onChange={handleChange} placeholder="থানা / উপজেলা" />
+                    <input type="text" className="input" name="district" value={formData.district} onChange={handleChange} placeholder="জেলা" />
+                  </div>
+                </div>
+              ) : (
+                <div className="form-group" style={{ marginBottom: 0 }}>
+                  <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                    <span>বর্তমান ঠিকানা (ঐচ্ছিক)</span>
+                    <button type="button" className="loc-inline-btn" onClick={handleRequestLocation}>
+                      <MapPin size={13} /> আমার এলাকা অটো-ফিল
+                    </button>
+                  </label>
+                  <input
+                    ref={addressInputRef}
+                    type="text"
+                    className="input"
+                    name="address"
+                    value={formData.address}
+                    onChange={handleChange}
+                    placeholder="যেমন: চকবাজার, চট্টগ্রাম"
+                  />
                 </div>
               )}
             </div>
