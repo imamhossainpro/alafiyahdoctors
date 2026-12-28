@@ -18,8 +18,40 @@ import {
   Copy,
   Check,
   Save,
+  ExternalLink,
+  Filter,
 } from 'lucide-react';
 import { getAuthHeaders } from '../../../utils/authHeader';
+
+const INTERNAL_PATH_RE = /^\/(dashboard|admin|edit|doctor|checkin|login)(\/|$)/i;
+
+function isInternalAdminPath(path = '') {
+  return INTERNAL_PATH_RE.test(String(path || ''));
+}
+
+function getPageLabelBn(path = '/') {
+  const p = String(path || '/').split('?')[0].replace(/\/+$/, '') || '/';
+  if (p === '/') return 'হোম পেজ';
+  if (p === '/all-doctors') return 'সকল ডাক্তার তালিকা';
+  if (p === '/pregnancy-care' || p.startsWith('/pregnancy-care/')) return 'প্রেগন্যান্সি কেয়ার অ্যাপ';
+  if (p === '/booking' || p.startsWith('/booking/')) return 'অনলাইন সিরিয়াল ফর্ম';
+  if (p === '/booking-success') return 'সিরিয়াল কনফার্মেশন';
+  if (p === '/diagnostics' || p === '/tests') return 'ডায়াগনস্টিক ও টেস্ট তালিকা';
+  if (p.startsWith('/test/')) return 'টেস্ট ডিটেইলস পেজ';
+  if (p === '/packages') return 'হেলথ চেকআপ প্যাকেজ';
+  if (p === '/reviews') return 'রোগীর রিভিউ ও মতামত';
+  if (p.startsWith('/dr/')) return 'ডাক্তার প্রোফাইল';
+  if (p.startsWith('/department/')) return 'বিভাগীয় ডাক্তার পেজ';
+  if (p === '/home-sample') return 'হোম স্যাম্পল কালেকশন';
+  if (p === '/pharmacy') return '২৪/৭ ফার্মেসি';
+  if (p === '/surgery') return 'সার্জারি ও ওটি সেবা';
+  if (p === '/privacy-policy') return 'প্রাইভেসি পলিসি';
+  if (p === '/data-deletion') return 'ডেটা ডিলিশন পেজ';
+  if (p === '/dashboard') return 'অ্যাডমিন ড্যাশবোর্ড (অভ্যন্তরীণ)';
+  if (p === '/admin') return 'ইউজার ম্যানেজমেন্ট (অভ্যন্তরীণ)';
+  if (p === '/login') return 'লগইন পেজ';
+  return 'অন্যান্য পেজ';
+}
 
 // ==================================================
 // ✅ Format duration (seconds → "Xm Ys")
@@ -107,6 +139,7 @@ export default function UserActivity({ data, loading, error, hospitalId = 'alafi
   const [savingProp, setSavingProp] = useState(false);
   const [saveMsg, setSaveMsg] = useState('');
   const [copied, setCopied] = useState(false);
+  const [excludeInternal, setExcludeInternal] = useState(true);
 
   const errMsg = typeof error === 'string' ? error : error?.message || '';
   const serviceEmail = typeof error === 'object' ? error?.serviceAccountEmail || '' : '';
@@ -238,11 +271,23 @@ export default function UserActivity({ data, loading, error, hospitalId = 'alafi
     avgSessionDuration = 0,
     engagementRate = 0,
     topPages = [],
+    funnelSteps = [],
     devices = [],
     daily = [],
     channels = [],
     cities = [],
+    propertyId: activePropertyId = '551709872',
   } = data;
+
+  const filteredPages = excludeInternal
+    ? topPages.filter((p) => !isInternalAdminPath(p.path))
+    : topPages;
+  const maxPageViews = Math.max(1, ...filteredPages.map((p) => p.views || 0));
+  const funnelColors = ['#1c5fa8', '#0d9488', '#d97706', '#16a34a'];
+  const overallConversion =
+    funnelSteps.length >= 2 && funnelSteps[0]?.users > 0
+      ? Number(((funnelSteps[funnelSteps.length - 1].users / funnelSteps[0].users) * 100).toFixed(1))
+      : 0;
 
   const maxDailyViews = Math.max(1, ...daily.map((d) => d.views || 0));
   const maxDailyUsers = Math.max(1, ...daily.map((d) => d.users || 0));
@@ -367,83 +412,310 @@ export default function UserActivity({ data, loading, error, hospitalId = 'alafi
         </div>
       )}
 
-      {/* Two column: Top Pages + Devices */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))',
-          alignItems: 'stretch',
-          gap: '16px',
-        }}
-      >
-        {/* Top Pages */}
+      {/* Patient Conversion Funnel (Explore Funnel) */}
+      {funnelSteps.length > 0 && (
         <div
           style={{
-            background: '#f8fafc',
+            background: 'linear-gradient(180deg, #f8fafc 0%, #ffffff 100%)',
             border: '1px solid #e2e8f0',
-            borderRadius: '10px',
-            padding: '14px 16px',
+            borderRadius: '12px',
+            padding: '16px 18px',
+            marginBottom: '16px',
           }}
         >
           <div
             style={{
-              fontSize: '13px',
-              fontWeight: '700',
-              color: '#1e293b',
-              marginBottom: '10px',
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: 10,
+              marginBottom: 14,
             }}
           >
-            📄 Top Pages
-          </div>
-          {topPages.length === 0 ? (
-            <div style={{ fontSize: '12px', color: '#94a3b8', padding: '10px 0' }}>
-              কোনো page data নেই
-            </div>
-          ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-              {topPages.slice(0, 6).map((page, idx) => (
-                <div
-                  key={idx}
+            <div>
+              <div style={{ fontSize: 14, fontWeight: 800, color: '#0f172a', display: 'flex', alignItems: 'center', gap: 8 }}>
+                <span>🎯 রোগী কনভার্সন ফানেল (Explore Funnel)</span>
+                <span
                   style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    fontSize: '12.5px',
-                    padding: '5px 8px',
-                    background: '#fff',
-                    borderRadius: '6px',
-                    border: '1px solid #f1f5f9',
+                    fontSize: 11,
+                    fontWeight: 700,
+                    background: '#dcfce7',
+                    color: '#15803d',
+                    padding: '2px 9px',
+                    borderRadius: 999,
                   }}
                 >
-                  <span
-                    style={{
-                      fontFamily: 'monospace',
-                      color: '#334155',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap',
-                      flex: 1,
-                      marginRight: '10px',
-                    }}
-                    title={page.path}
-                  >
-                    {page.path}
-                  </span>
-                  <span
-                    style={{
-                      fontWeight: '700',
-                      color: '#1c5fa8',
-                      flexShrink: 0,
-                    }}
-                  >
-                    {formatNumber(page.views)}
-                  </span>
-                </div>
-              ))}
+                  মোট কনভার্সন: {overallConversion}%
+                </span>
+              </div>
+              <div style={{ fontSize: 11.5, color: '#64748b', marginTop: 2 }}>
+                অ্যাডমিন/ড্যাশবোর্ড ট্রাফিক বাদ দিয়ে প্রকৃত রোগীদের ধাপে ধাপে যাত্রা
+              </div>
             </div>
-          )}
+            <a
+              href={`https://analytics.google.com/analytics/web/#/p${activePropertyId}/explore`}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 5,
+                fontSize: 12,
+                fontWeight: 700,
+                color: '#0D7C73',
+                background: '#f0fdfa',
+                border: '1px solid #99f6e4',
+                padding: '6px 11px',
+                borderRadius: 8,
+                textDecoration: 'none',
+              }}
+            >
+              GA4 Explore খুলুন <ExternalLink size={13} />
+            </a>
+          </div>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            {funnelSteps.map((step, idx) => {
+              const barColor = funnelColors[idx % funnelColors.length];
+              const barWidth = step.users > 0 ? Math.max(6, Math.min(100, step.rateFromStart || 0)) : 2;
+              const dropOff =
+                idx > 0 ? Math.max(0, Number((100 - (step.rateFromPrev || 0)).toFixed(1))) : 0;
+              return (
+                <div
+                  key={step.id || idx}
+                  style={{
+                    background: '#fff',
+                    border: '1px solid #e2e8f0',
+                    borderRadius: 10,
+                    padding: '10px 14px',
+                  }}
+                >
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      flexWrap: 'wrap',
+                      gap: 8,
+                      marginBottom: 6,
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+                      <span
+                        style={{
+                          fontSize: 11,
+                          fontWeight: 800,
+                          color: '#fff',
+                          background: barColor,
+                          padding: '2px 8px',
+                          borderRadius: 6,
+                          flexShrink: 0,
+                        }}
+                      >
+                        {step.step}
+                      </span>
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ fontSize: 13, fontWeight: 700, color: '#0f172a' }}>
+                          {step.label}
+                        </div>
+                        <div style={{ fontSize: 11, color: '#64748b' }}>{step.sub}</div>
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                      {idx > 0 && (
+                        <span
+                          style={{
+                            fontSize: 11,
+                            fontWeight: 700,
+                            padding: '2px 8px',
+                            borderRadius: 999,
+                            background: dropOff > 70 ? '#fef2f2' : '#f1f5f9',
+                            color: dropOff > 70 ? '#b91c1c' : '#475569',
+                          }}
+                        >
+                          ড্রপ-অফ: {dropOff}%
+                        </span>
+                      )}
+                      <span
+                        style={{
+                          fontSize: 11.5,
+                          fontWeight: 700,
+                          color: barColor,
+                          background: `${barColor}15`,
+                          padding: '2px 8px',
+                          borderRadius: 999,
+                        }}
+                      >
+                        {step.rateFromStart}%
+                      </span>
+                      <span style={{ fontSize: 14, fontWeight: 800, color: '#0f172a', minWidth: 54, textAlign: 'right' }}>
+                        {formatNumber(step.users)} জন
+                      </span>
+                    </div>
+                  </div>
+                  <div
+                    style={{
+                      height: 8,
+                      background: '#f1f5f9',
+                      borderRadius: 999,
+                      overflow: 'hidden',
+                    }}
+                  >
+                    <div
+                      style={{
+                        width: `${barWidth}%`,
+                        height: '100%',
+                        background: barColor,
+                        borderRadius: 999,
+                        transition: 'width 0.35s ease',
+                      }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Per-Page Performance Explorer */}
+      <div
+        style={{
+          background: '#f8fafc',
+          border: '1px solid #e2e8f0',
+          borderRadius: '12px',
+          padding: '14px 16px',
+          marginBottom: '16px',
+        }}
+      >
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: 8,
+            marginBottom: 12,
+          }}
+        >
+          <div>
+            <div style={{ fontSize: '13.5px', fontWeight: '800', color: '#0f172a' }}>
+              📄 কোন পেজে কেমন ভিজিটর আসছে (Page Performance Explorer)
+            </div>
+            <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: 2 }}>
+              প্রতিটি পেজের ইউজার, পেজভিউ, গড় সময় ও এনগেজমেন্ট রেট
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setExcludeInternal((prev) => !prev)}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 5,
+              fontSize: 11.5,
+              fontWeight: 700,
+              padding: '5px 10px',
+              borderRadius: 8,
+              border: `1px solid ${excludeInternal ? '#0D7C73' : '#cbd5e1'}`,
+              background: excludeInternal ? '#f0fdfa' : '#fff',
+              color: excludeInternal ? '#0D7C73' : '#475569',
+              cursor: 'pointer',
+              fontFamily: 'inherit',
+            }}
+          >
+            <Filter size={12} />
+            {excludeInternal ? 'অ্যাডমিন পেজ বাদ আছে' : 'সব পেজ দেখাচ্ছে'}
+          </button>
         </div>
 
+        {filteredPages.length === 0 ? (
+          <div style={{ fontSize: '12px', color: '#94a3b8', padding: '12px 0' }}>
+            কোনো page data নেই
+          </div>
+        ) : (
+          <div style={{ overflowX: 'auto' }}>
+            <table style={{ width: '100%', borderCollapse: 'separate', borderSpacing: '0 6px', fontSize: 12.5 }}>
+              <thead>
+                <tr style={{ color: '#64748b', fontSize: 11, textTransform: 'uppercase', textAlign: 'left' }}>
+                  <th style={{ padding: '4px 10px' }}>পেজ ও লিংক</th>
+                  <th style={{ padding: '4px 10px', textAlign: 'right' }}>ভিজিটর</th>
+                  <th style={{ padding: '4px 10px', textAlign: 'right' }}>পেজভিউ</th>
+                  <th style={{ padding: '4px 10px', textAlign: 'right' }}>গড় সময়</th>
+                  <th style={{ padding: '4px 10px', textAlign: 'right' }}>এনগেজমেন্ট</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredPages.slice(0, 12).map((page, idx) => {
+                  const pct = Math.max(4, Math.round(((page.views || 0) / maxPageViews) * 100));
+                  const eng = Number(page.engagementRate || 0);
+                  return (
+                    <tr key={`${page.path}-${idx}`} style={{ background: '#fff' }}>
+                      <td style={{ padding: '8px 10px', borderRadius: '8px 0 0 8px', borderTop: '1px solid #f1f5f9', borderBottom: '1px solid #f1f5f9', borderLeft: '1px solid #f1f5f9', maxWidth: 320 }}>
+                        <div style={{ fontWeight: 700, color: '#0f172a', fontSize: 12.5 }}>
+                          {getPageLabelBn(page.path)}
+                        </div>
+                        <div
+                          style={{
+                            fontFamily: 'monospace',
+                            fontSize: 11,
+                            color: '#64748b',
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            whiteSpace: 'nowrap',
+                          }}
+                          title={page.path}
+                        >
+                          {page.path}
+                        </div>
+                      </td>
+                      <td style={{ padding: '8px 10px', textAlign: 'right', fontWeight: 700, color: '#0D7C73', borderTop: '1px solid #f1f5f9', borderBottom: '1px solid #f1f5f9', whiteSpace: 'nowrap' }}>
+                        {formatNumber(page.users || 0)}
+                      </td>
+                      <td style={{ padding: '8px 10px', textAlign: 'right', borderTop: '1px solid #f1f5f9', borderBottom: '1px solid #f1f5f9', minWidth: 110 }}>
+                        <div style={{ fontWeight: 800, color: '#1c5fa8' }}>{formatNumber(page.views)}</div>
+                        <div style={{ height: 4, background: '#e2e8f0', borderRadius: 999, marginTop: 3, overflow: 'hidden' }}>
+                          <div style={{ width: `${pct}%`, height: '100%', background: '#1c5fa8', borderRadius: 999 }} />
+                        </div>
+                      </td>
+                      <td style={{ padding: '8px 10px', textAlign: 'right', fontWeight: 600, color: '#334155', borderTop: '1px solid #f1f5f9', borderBottom: '1px solid #f1f5f9', whiteSpace: 'nowrap' }}>
+                        {formatDuration(page.avgDuration || 0)}
+                      </td>
+                      <td style={{ padding: '8px 10px', textAlign: 'right', borderRadius: '0 8px 8px 0', borderTop: '1px solid #f1f5f9', borderBottom: '1px solid #f1f5f9', borderRight: '1px solid #f1f5f9', whiteSpace: 'nowrap' }}>
+                        <span
+                          style={{
+                            display: 'inline-block',
+                            padding: '2px 8px',
+                            borderRadius: 999,
+                            fontSize: 11,
+                            fontWeight: 700,
+                            background: eng >= 60 ? '#dcfce7' : eng >= 35 ? '#fef3c7' : '#f1f5f9',
+                            color: eng >= 60 ? '#15803d' : eng >= 35 ? '#b45309' : '#475569',
+                          }}
+                        >
+                          {eng}%
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {/* Three column: Devices + Traffic Channels + Top Cities */}
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(260px, 100%), 1fr))',
+          alignItems: 'stretch',
+          gap: '16px',
+        }}
+      >
         {/* Devices */}
         <div
           style={{
@@ -461,25 +733,28 @@ export default function UserActivity({ data, loading, error, hospitalId = 'alafi
               marginBottom: '10px',
             }}
           >
-            📱 Device Breakdown
+            📱 ডিভাইস ব্রেকডাউন (Devices)
           </div>
           {devices.length === 0 ? (
             <div style={{ fontSize: '12px', color: '#94a3b8', padding: '10px 0' }}>
               কোনো device data নেই
             </div>
           ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
               {devices.map((device, idx) => {
-                const total = devices.reduce((sum, d) => sum + d.users, 0);
-                const pct = total > 0 ? ((device.users / total) * 100).toFixed(0) : 0;
-                const icons = {
-                  mobile: '📱',
-                  desktop: '💻',
-                  tablet: '📟',
-                };
-                const icon = icons[device.category] || '🔵';
+                const total = devices.reduce((sum, d) => sum + (d.users || 0), 0);
+                const pct = total > 0 ? Math.round(((device.users || 0) / total) * 100) : 0;
+                const cat = String(device.device || device.category || 'desktop').toLowerCase();
+                const meta =
+                  cat === 'mobile'
+                    ? { icon: '📱', label: 'মোবাইল (Mobile)', color: '#1c5fa8' }
+                    : cat === 'desktop'
+                    ? { icon: '💻', label: 'ডেস্কটপ (Desktop)', color: '#0d9488' }
+                    : cat === 'tablet'
+                    ? { icon: '📟', label: 'ট্যাবলেট (Tablet)', color: '#8b5cf6' }
+                    : { icon: '🔵', label: cat, color: '#64748b' };
                 return (
-                  <div key={idx} style={{ fontSize: '13px' }}>
+                  <div key={idx} style={{ fontSize: '12.5px' }}>
                     <div
                       style={{
                         display: 'flex',
@@ -487,18 +762,18 @@ export default function UserActivity({ data, loading, error, hospitalId = 'alafi
                         marginBottom: '4px',
                       }}
                     >
-                      <span style={{ color: '#334155', textTransform: 'capitalize' }}>
-                        {icon} {device.category}
+                      <span style={{ color: '#334155', fontWeight: 600 }}>
+                        {meta.icon} {meta.label}
                       </span>
-                      <span style={{ fontWeight: '700', color: '#1c5fa8' }}>
+                      <span style={{ fontWeight: '800', color: meta.color }}>
                         {formatNumber(device.users)} ({pct}%)
                       </span>
                     </div>
                     <div
                       style={{
-                        height: '6px',
+                        height: '7px',
                         background: '#e2e8f0',
-                        borderRadius: '3px',
+                        borderRadius: '999px',
                         overflow: 'hidden',
                       }}
                     >
@@ -506,12 +781,8 @@ export default function UserActivity({ data, loading, error, hospitalId = 'alafi
                         style={{
                           width: `${pct}%`,
                           height: '100%',
-                          background:
-                            device.category === 'mobile'
-                              ? '#1c5fa8'
-                              : device.category === 'desktop'
-                              ? '#0d9488'
-                              : '#8b5cf6',
+                          background: meta.color,
+                          borderRadius: '999px',
                           transition: 'width 0.3s',
                         }}
                       />
@@ -519,6 +790,44 @@ export default function UserActivity({ data, loading, error, hospitalId = 'alafi
                   </div>
                 );
               })}
+            </div>
+          )}
+        </div>
+
+        {/* Traffic Channels */}
+        <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '14px 16px' }}>
+          <div style={{ fontSize: '13px', fontWeight: '700', color: '#1e293b', marginBottom: '10px' }}>
+            🌐 ট্রাফিক সোর্স (Channels)
+          </div>
+          {channels.length === 0 ? (
+            <div style={{ fontSize: '12px', color: '#94a3b8' }}>কোনো channel data নেই</div>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              {channels.map((ch, i) => (
+                <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12.5, padding: '6px 9px', background: '#fff', borderRadius: 7, border: '1px solid #f1f5f9' }}>
+                  <span style={{ fontWeight: 700, color: '#334155' }}>{ch.channel}</span>
+                  <span style={{ fontWeight: 800, color: '#0D7C73' }}>{formatNumber(ch.sessions)} সেশন</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Top Cities */}
+        <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '14px 16px' }}>
+          <div style={{ fontSize: '13px', fontWeight: '700', color: '#1e293b', marginBottom: '10px' }}>
+            📍 টপ শহর / লোকেশন (Top Cities)
+          </div>
+          {cities.length === 0 ? (
+            <div style={{ fontSize: '12px', color: '#94a3b8' }}>কোনো city data নেই</div>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              {cities.map((ct, i) => (
+                <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12.5, padding: '6px 9px', background: '#fff', borderRadius: 7, border: '1px solid #f1f5f9' }}>
+                  <span style={{ fontWeight: 700, color: '#334155' }}>{ct.city}</span>
+                  <span style={{ fontWeight: 800, color: '#1c5fa8' }}>{formatNumber(ct.users)} ইউজার</span>
+                </div>
+              ))}
             </div>
           )}
         </div>
@@ -536,56 +845,8 @@ export default function UserActivity({ data, loading, error, hospitalId = 'alafi
           color: '#0369a1',
         }}
       >
-        💡 এই data Google Analytics 4 থেকে আসছে — behavioral metrics (anonymous)
+        💡 এই data Google Analytics 4 থেকে লাইভ আসছে — behavioral metrics (anonymous)
       </div>
-      {/* Traffic Channels + Top Cities */}
-      {(channels.length > 0 || cities.length > 0) && (
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))',
-            alignItems: 'stretch',
-            gap: '16px',
-            marginTop: '16px',
-          }}
-        >
-          <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '14px 16px' }}>
-            <div style={{ fontSize: '13px', fontWeight: '700', color: '#1e293b', marginBottom: '10px' }}>
-              🌐 ট্রাফিক সোর্স (Channels)
-            </div>
-            {channels.length === 0 ? (
-              <div style={{ fontSize: '12px', color: '#94a3b8' }}>কোনো channel data নেই</div>
-            ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                {channels.map((ch, i) => (
-                  <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12.5, padding: '6px 9px', background: '#fff', borderRadius: 7, border: '1px solid #f1f5f9' }}>
-                    <span style={{ fontWeight: 700, color: '#334155' }}>{ch.channel}</span>
-                    <span style={{ fontWeight: 800, color: '#0D7C73' }}>{formatNumber(ch.sessions)} সেশন</span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '14px 16px' }}>
-            <div style={{ fontSize: '13px', fontWeight: '700', color: '#1e293b', marginBottom: '10px' }}>
-              📍 টপ শহর / লোকেশন (Top Cities)
-            </div>
-            {cities.length === 0 ? (
-              <div style={{ fontSize: '12px', color: '#94a3b8' }}>কোনো city data নেই</div>
-            ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                {cities.map((ct, i) => (
-                  <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12.5, padding: '6px 9px', background: '#fff', borderRadius: 7, border: '1px solid #f1f5f9' }}>
-                    <span style={{ fontWeight: 700, color: '#334155' }}>{ct.city}</span>
-                    <span style={{ fontWeight: 800, color: '#1c5fa8' }}>{formatNumber(ct.users)} ইউজার</span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-      )}
     </div>
   );
 }

@@ -1255,9 +1255,14 @@ export default async function handler(req, res) {
         }),
         runReport({
           dimensions: [{ name: 'pagePath' }],
-          metrics: [{ name: 'screenPageViews' }],
+          metrics: [
+            { name: 'screenPageViews' },
+            { name: 'activeUsers' },
+            { name: 'averageSessionDuration' },
+            { name: 'engagementRate' },
+          ],
           orderBys: [{ metric: { metricName: 'screenPageViews' }, desc: true }],
-          limit: 10,
+          limit: 30,
         }),
         runReport({
           dimensions: [{ name: 'deviceCategory' }],
@@ -1307,7 +1312,72 @@ export default async function handler(req, res) {
       const topPages = (pagesRes.ok ? pagesRes.data?.rows || [] : []).map((r) => ({
         path: r.dimensionValues?.[0]?.value || '/',
         views: Number(r.metricValues?.[0]?.value || 0),
+        users: Number(r.metricValues?.[1]?.value || 0),
+        avgDuration: Number(r.metricValues?.[2]?.value || 0),
+        engagementRate: Number(((Number(r.metricValues?.[3]?.value || 0)) * 100).toFixed(1)),
       }));
+
+      // Build accurate Patient Conversion Funnel from GA4 page-level active users
+      const isInternalPath = (p = '') =>
+        /^\/(dashboard|admin|edit|doctor|checkin|login)/i.test(String(p || ''));
+      const publicPages = topPages.filter((p) => !isInternalPath(p.path));
+      const serviceUsers = publicPages
+        .filter((p) =>
+          /^\/(all-doctors|dr\/|department\/|diagnostics|tests|test\/|packages|pregnancy-care|services|surgery|pharmacy|home-sample)/i.test(
+            p.path
+          )
+        )
+        .reduce((maxU, p) => maxU + p.users, 0);
+      const bookingPageUsers = publicPages
+        .filter((p) => /^\/booking(\/|$)/i.test(p.path))
+        .reduce((sum, p) => sum + p.users, 0);
+      const bookingSuccessUsers = publicPages
+        .filter((p) => /^\/booking-success(\/|$)/i.test(p.path))
+        .reduce((sum, p) => sum + p.users, 0);
+
+      const step1Users = Math.max(activeUsers, serviceUsers, bookingPageUsers, bookingSuccessUsers);
+      const step2Users = Math.min(step1Users, Math.max(serviceUsers, bookingPageUsers));
+      const step3Users = Math.min(step2Users || step1Users, Math.max(bookingPageUsers, bookingSuccessUsers));
+      const step4Users = Math.min(step3Users || step1Users, bookingSuccessUsers);
+
+      const funnelSteps = [
+        {
+          id: 'visit',
+          step: 'ধাপ ১',
+          label: 'ওয়েবসাইট ভিজিটর',
+          sub: 'মোট অ্যাক্টিভ ভিজিটর',
+          users: step1Users,
+          rateFromStart: 100,
+          rateFromPrev: 100,
+        },
+        {
+          id: 'explore',
+          step: 'ধাপ ২',
+          label: 'ডাক্তার / সার্ভিস পেজ দেখেছে',
+          sub: 'ডাক্তার তালিকা, প্রোফাইল, ডায়াগনস্টিক ও প্রেগন্যান্সি কেয়ার',
+          users: step2Users,
+          rateFromStart: step1Users > 0 ? Number(((step2Users / step1Users) * 100).toFixed(1)) : 0,
+          rateFromPrev: step1Users > 0 ? Number(((step2Users / step1Users) * 100).toFixed(1)) : 0,
+        },
+        {
+          id: 'booking',
+          step: 'ধাপ ৩',
+          label: 'অনলাইন সিরিয়াল পেজে গেছে',
+          sub: '/booking ফর্ম ওপেন করেছে',
+          users: step3Users,
+          rateFromStart: step1Users > 0 ? Number(((step3Users / step1Users) * 100).toFixed(1)) : 0,
+          rateFromPrev: step2Users > 0 ? Number(((step3Users / step2Users) * 100).toFixed(1)) : 0,
+        },
+        {
+          id: 'confirmed',
+          step: 'ধাপ ৪',
+          label: 'সিরিয়াল কনফার্ম সম্পন্ন',
+          sub: '/booking-success কনফার্মেশন',
+          users: step4Users,
+          rateFromStart: step1Users > 0 ? Number(((step4Users / step1Users) * 100).toFixed(1)) : 0,
+          rateFromPrev: step3Users > 0 ? Number(((step4Users / step3Users) * 100).toFixed(1)) : 0,
+        },
+      ];
 
       const devices = (devicesRes.ok ? devicesRes.data?.rows || [] : []).map((r) => ({
         device: String(r.dimensionValues?.[0]?.value || 'desktop').toLowerCase(),
@@ -1348,6 +1418,7 @@ export default async function handler(req, res) {
           avgSessionDuration,
           engagementRate,
           topPages,
+          funnelSteps,
           devices,
           daily,
           channels,
