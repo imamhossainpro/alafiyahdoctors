@@ -267,21 +267,46 @@ export const captureApproximateIpLocation = async () => {
 
     const rawCity = String(data.city || '').trim();
     const rawRegion = String(data.region || '').trim();
-    const district = normalizeDistrictBn(rawCity || rawRegion);
-    const division = normalizeDivisionBn(rawRegion) || inferDivisionFromDistrict(district);
-    const summary = formatExactAddressSerial({ district, division });
+    const lat = typeof data.latitude === 'number' ? data.latitude : Number(data.latitude);
+    const lng = typeof data.longitude === 'number' ? data.longitude : Number(data.longitude);
+    const hasCoords = Number.isFinite(lat) && Number.isFinite(lng);
+
+    let area = '';
+    let thana = '';
+    let district = normalizeDistrictBn(rawCity || rawRegion);
+    let division = normalizeDivisionBn(rawRegion) || inferDivisionFromDistrict(district);
+
+    // Enrich IP coordinates with reverseGeocode / nearest CMP thana so Thana is also filled in one line!
+    if (hasCoords) {
+      const geo = await reverseGeocode(lat, lng).catch(() => null);
+      if (geo) {
+        area = geo.area || '';
+        thana = geo.thana || '';
+        if (geo.district) district = normalizeDistrictBn(geo.district);
+        if (geo.division) division = normalizeDivisionBn(geo.division);
+      }
+      if (!thana) {
+        thana = matchNearestCmpThana(lat, lng) || '';
+      }
+    }
+
+    if (!division && district) {
+      division = inferDivisionFromDistrict(district);
+    }
+
+    const summary = formatExactAddressSerial({ area, thana, district, division });
     if (!summary) return null;
 
     return {
       summary,
-      area: '',
-      thana: '',
+      area,
+      thana,
       district,
       division,
       city: district,
       region: division,
-      latitude: data.latitude ?? null,
-      longitude: data.longitude ?? null,
+      latitude: hasCoords ? lat : null,
+      longitude: hasCoords ? lng : null,
       source: 'ip',
     };
   } catch {

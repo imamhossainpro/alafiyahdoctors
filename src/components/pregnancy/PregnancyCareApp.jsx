@@ -66,7 +66,6 @@ import {
   captureApproximateIpLocation,
   formatExactAddressSerial,
   parseStructuredBangladeshAddress,
-  BD_DIVISIONS_BN,
   inferDivisionFromDistrict,
 } from '../../utils/locationTracker';
 import { HOSPITAL_MAPS_DIRECTIONS_URL, HOSPITAL_WHATSAPP_SERVICE } from '../../data/hospitalServicesData';
@@ -481,30 +480,6 @@ export default function PregnancyCareApp() {
     );
   };
 
-  const updateStructuredAddressPart = (field, value) => {
-    const nextArea = field === 'area' ? value : addressArea;
-    const nextThana = field === 'thana' ? value : addressThana;
-    const nextDistrict = field === 'district' ? value : addressDistrict;
-    let nextDivision = field === 'division' ? value : addressDivision;
-    if (field === 'district' && !nextDivision) {
-      nextDivision = inferDivisionFromDistrict(value);
-    }
-
-    setAddressArea(nextArea);
-    setAddressThana(nextThana);
-    setAddressDistrict(nextDistrict);
-    setAddressDivision(nextDivision);
-
-    const serial = formatExactAddressSerial({
-      area: nextArea,
-      thana: nextThana,
-      district: nextDistrict,
-      division: nextDivision,
-    });
-    setAddress(serial);
-    if (locFeedback) setLocFeedback(null);
-  };
-
   const handleManualAddressInput = (rawVal) => {
     setAddress(rawVal);
     const parsed = parseStructuredBangladeshAddress(rawVal);
@@ -559,7 +534,9 @@ export default function PregnancyCareApp() {
         setAddress(ipLoc.summary);
         setLocFeedback({
           type: 'ok',
-          text: '✓ জেলা ও বিভাগ পাওয়া গেছে — নিচে আপনার এক্সাক্ট এলাকা ও থানা যোগ করে নিন।',
+          text: ipLoc.thana
+            ? '✓ আপনার এলাকা, থানা, জেলা ও বিভাগ অটো-ফিল হয়েছে।'
+            : '✓ প্রাথমিক লোকেশন পাওয়া গেছে — চাইলে সামনে আপনার সঠিক এলাকা ও থানা যোগ করে নিন।',
         });
         return;
       }
@@ -1315,39 +1292,6 @@ export default function PregnancyCareApp() {
                 placeholder="যেমন: বাকলিয়া, বাকলিয়া থানা, চট্টগ্রাম, চট্টগ্রাম বিভাগ"
                 style={{ width: '100%', padding: '10px 13px', borderRadius: 12, border: '1.5px solid #CBD5E1', fontSize: 14.5, fontFamily: 'inherit', boxSizing: 'border-box' }}
               />
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 7, marginTop: 7 }}>
-                <input
-                  type="text"
-                  value={addressArea}
-                  onChange={(e) => updateStructuredAddressPart('area', e.target.value)}
-                  placeholder="এক্সাক্ট ঠিকানা / এলাকা"
-                  style={{ width: '100%', padding: '8px 10px', borderRadius: 10, border: '1px solid #CBD5E1', fontSize: 13, fontFamily: 'inherit', boxSizing: 'border-box', background: '#F8FAFC' }}
-                />
-                <input
-                  type="text"
-                  value={addressThana}
-                  onChange={(e) => updateStructuredAddressPart('thana', e.target.value)}
-                  placeholder="থানা / উপজেলা"
-                  style={{ width: '100%', padding: '8px 10px', borderRadius: 10, border: '1px solid #CBD5E1', fontSize: 13, fontFamily: 'inherit', boxSizing: 'border-box', background: '#F8FAFC' }}
-                />
-                <input
-                  type="text"
-                  value={addressDistrict}
-                  onChange={(e) => updateStructuredAddressPart('district', e.target.value)}
-                  placeholder="জেলা (যেমন: চট্টগ্রাম)"
-                  style={{ width: '100%', padding: '8px 10px', borderRadius: 10, border: '1px solid #CBD5E1', fontSize: 13, fontFamily: 'inherit', boxSizing: 'border-box', background: '#F8FAFC' }}
-                />
-                <select
-                  value={addressDivision}
-                  onChange={(e) => updateStructuredAddressPart('division', e.target.value)}
-                  style={{ width: '100%', padding: '8px 10px', borderRadius: 10, border: '1px solid #CBD5E1', fontSize: 13, fontFamily: 'inherit', boxSizing: 'border-box', background: '#F8FAFC', color: addressDivision ? '#0F172A' : '#64748B' }}
-                >
-                  <option value="">বিভাগ নির্বাচন করুন</option>
-                  {BD_DIVISIONS_BN.map((div) => (
-                    <option key={div} value={div}>{div}</option>
-                  ))}
-                </select>
-              </div>
               {locFeedback?.text && (
                 <div style={{ marginTop: 5, fontSize: 12, fontWeight: 600, color: locFeedback.type === 'ok' ? '#0D7C73' : '#B45309' }}>
                   {locFeedback.text}
@@ -2191,43 +2135,6 @@ export default function PregnancyCareApp() {
                     onChange={(e) => handleManualAddressInput(e.target.value)}
                     placeholder="যেমন: বাকলিয়া, বাকলিয়া থানা, চট্টগ্রাম, চট্টগ্রাম বিভাগ"
                   />
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 7, marginTop: 7 }}>
-                    <input
-                      type="text"
-                      className="pc-input"
-                      style={{ padding: '8px 10px', fontSize: 13, background: '#F8FAFC' }}
-                      value={addressArea}
-                      onChange={(e) => updateStructuredAddressPart('area', e.target.value)}
-                      placeholder="এক্সাক্ট ঠিকানা / এলাকা"
-                    />
-                    <input
-                      type="text"
-                      className="pc-input"
-                      style={{ padding: '8px 10px', fontSize: 13, background: '#F8FAFC' }}
-                      value={addressThana}
-                      onChange={(e) => updateStructuredAddressPart('thana', e.target.value)}
-                      placeholder="থানা / উপজেলা"
-                    />
-                    <input
-                      type="text"
-                      className="pc-input"
-                      style={{ padding: '8px 10px', fontSize: 13, background: '#F8FAFC' }}
-                      value={addressDistrict}
-                      onChange={(e) => updateStructuredAddressPart('district', e.target.value)}
-                      placeholder="জেলা (যেমন: চট্টগ্রাম)"
-                    />
-                    <select
-                      className="pc-input"
-                      style={{ padding: '8px 10px', fontSize: 13, background: '#F8FAFC', color: addressDivision ? '#0F172A' : '#64748B' }}
-                      value={addressDivision}
-                      onChange={(e) => updateStructuredAddressPart('division', e.target.value)}
-                    >
-                      <option value="">বিভাগ নির্বাচন করুন</option>
-                      {BD_DIVISIONS_BN.map((div) => (
-                        <option key={div} value={div}>{div}</option>
-                      ))}
-                    </select>
-                  </div>
                   {locFeedback?.text && (
                     <div style={{ marginTop: 5, fontSize: 12, fontWeight: 600, color: locFeedback.type === 'ok' ? '#0D7C73' : '#B45309' }}>
                       {locFeedback.text}
