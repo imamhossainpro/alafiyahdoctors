@@ -1708,22 +1708,28 @@ export default function BookingSystem({
             )}
           </div>
 
-          {/* ✅ 2. Compact Doctor Selection (Department Chips + Clean Dropdown — No Scrollbox!) */}
+          {/* ✅ 2. Zero-Scrollbar Department Pills + 1-Tap Doctor Cards */}
           {!isDirectBooking && (
             <div className="form-section" id="bk-step-doctor" style={{ marginBottom: 14 }}>
-              <div className="section-title" style={{ marginBottom: 10, fontSize: 14.5 }}>
-                <Stethoscope size={17} /> ২. ডাক্তার নির্বাচন করুন <span className="required-asterisk">*</span>
+              <div
+                className="section-title"
+                style={{ marginBottom: 10, fontSize: 14.5, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}
+              >
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}>
+                  <Stethoscope size={17} /> ২. ডাক্তার নির্বাচন করুন <span className="required-asterisk">*</span>
+                </span>
+                <span style={{ fontSize: 11.5, fontWeight: 700, color: '#0D7C73', background: '#f0fdfa', border: '1px solid #99f6e4', padding: '2px 9px', borderRadius: 999 }}>
+                  {selectedDayName}: {toBanglaDigits(dateDoctorsWithDays.length)} জন ডাক্তার
+                </span>
               </div>
 
-              {/* Horizontal Department Filter Chips */}
+              {/* Clean Wrapped Department Filter Pills (No Scrollbar!) */}
               <div
                 style={{
                   display: 'flex',
+                  flexWrap: 'wrap',
                   gap: 6,
-                  overflowX: 'auto',
-                  paddingBottom: 6,
-                  marginBottom: 10,
-                  WebkitOverflowScrolling: 'touch',
+                  marginBottom: 12,
                 }}
               >
                 <button
@@ -1733,107 +1739,180 @@ export default function BookingSystem({
                     setSelectedDoctor(null);
                   }}
                   style={{
-                    padding: '5px 12px',
+                    padding: '5px 11px',
                     borderRadius: 999,
                     border: `1.5px solid ${!formData.departmentId ? '#0f2942' : '#e2e8f0'}`,
-                    background: !formData.departmentId ? '#0f2942' : '#fff',
-                    color: !formData.departmentId ? '#fff' : '#475569',
+                    background: !formData.departmentId ? '#0f2942' : '#f8fafc',
+                    color: !formData.departmentId ? '#fff' : '#334155',
                     fontSize: 12,
                     fontWeight: 700,
-                    whiteSpace: 'nowrap',
                     cursor: 'pointer',
                     fontFamily: 'inherit',
+                    transition: 'all 0.15s',
                   }}
                 >
-                  সব বিভাগ
+                  সব বিভাগ ({toBanglaDigits(dateDoctorsWithDays.length)})
                 </button>
                 {activeDateDepartments.map((dept) => {
                   const active = formData.departmentId === dept.id;
+                  const deptDocs = dateDoctorsWithDays.filter((d) => d.deptId === dept.id);
+                  const shortName = String(dept.name || '').replace(/\s*বিভাগ\s*$/i, '').trim();
                   return (
                     <button
                       key={dept.id}
                       type="button"
                       onClick={() => {
                         setFormData((prev) => ({ ...prev, departmentId: dept.id }));
-                        setSelectedDoctor(null);
+                        // Auto-select if only 1 doctor is available in this department today
+                        if (deptDocs.length === 1) {
+                          handleDoctorSelect(deptDocs[0]);
+                        } else {
+                          setSelectedDoctor(null);
+                        }
                       }}
                       style={{
-                        padding: '5px 12px',
+                        padding: '5px 11px',
                         borderRadius: 999,
                         border: `1.5px solid ${active ? '#0D7C73' : '#e2e8f0'}`,
-                        background: active ? '#0D7C73' : '#fff',
-                        color: active ? '#fff' : '#475569',
+                        background: active ? '#0D7C73' : '#f8fafc',
+                        color: active ? '#fff' : '#334155',
                         fontSize: 12,
                         fontWeight: 700,
-                        whiteSpace: 'nowrap',
                         cursor: 'pointer',
                         fontFamily: 'inherit',
+                        transition: 'all 0.15s',
                       }}
                     >
-                      {dept.name}
+                      {shortName} ({toBanglaDigits(deptDocs.length)})
                     </button>
                   );
                 })}
               </div>
 
-              <div className="form-group" style={{ marginBottom: 0 }}>
-                <select
-                  className="select"
-                  value={selectedDoctor?.id || ''}
-                  onChange={(e) => {
-                    const doc = filteredDoctors.find((d) => d.id === e.target.value);
-                    if (doc) handleDoctorSelect(doc);
-                    else setSelectedDoctor(null);
+              {/* 1-Tap Clickable Doctor Mini-Cards */}
+              {filteredDoctors.length === 0 ? (
+                <div
+                  style={{
+                    padding: '16px 12px',
+                    textAlign: 'center',
+                    background: '#f8fafc',
+                    borderRadius: 12,
+                    border: '1px dashed #cbd5e1',
+                    color: '#64748b',
+                    fontSize: 13.5,
                   }}
-                  required
                 >
-                  <option value="">
-                    {filteredDoctors.length > 0
-                      ? `-- ${selectedDayName || 'এই দিনের'} ডাক্তার বাছাই করুন (${filteredDoctors.length} জন) --`
-                      : `-- ${selectedDayName || 'এই তারিখে'} কোনো ডাক্তার উপলব্ধ নেই --`}
-                  </option>
+                  ⚠️ {selectedDayName || 'এই তারিখে'} কোনো ডাক্তার উপলব্ধ নেই। অনুগ্রহ করে অন্য তারিখ বাছাই করুন।
+                </div>
+              ) : (
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: filteredDoctors.length === 1 ? '1fr' : 'repeat(auto-fill, minmax(220px, 1fr))',
+                    gap: 8,
+                  }}
+                >
                   {filteredDoctors.map((doc) => {
+                    const isSelected = selectedDoctor?.id === doc.id;
                     const timeTxt =
                       doc.timeSlots && doc.timeSlots.length > 0
                         ? formatDayTimeTextBn(doc.timeSlots, selectedDayName) || formatSlotLabelBn(doc.timeSlots[0])
                         : '';
                     return (
-                      <option key={doc.id} value={doc.id}>
-                        {doc.name} — {doc.deptName}{timeTxt ? ` (${timeTxt})` : ''}
-                      </option>
+                      <button
+                        key={doc.id}
+                        type="button"
+                        onClick={() => handleDoctorSelect(doc)}
+                        style={{
+                          textAlign: 'left',
+                          padding: '10px 12px',
+                          borderRadius: 12,
+                          border: isSelected ? '2px solid #0D7C73' : '1.5px solid #e2e8f0',
+                          background: isSelected ? '#f0fdfa' : '#ffffff',
+                          boxShadow: isSelected ? '0 4px 14px rgba(13, 124, 115, 0.14)' : 'none',
+                          cursor: 'pointer',
+                          fontFamily: 'inherit',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 10,
+                          transition: 'all 0.15s ease',
+                        }}
+                      >
+                        <div
+                          style={{
+                            width: 38,
+                            height: 38,
+                            borderRadius: '50%',
+                            background: isSelected ? '#0D7C73' : '#e2e8f0',
+                            color: isSelected ? '#fff' : '#0f2942',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            flexShrink: 0,
+                            overflow: 'hidden',
+                            fontWeight: 800,
+                            fontSize: 14,
+                          }}
+                        >
+                          {doc.imageUrl ? (
+                            <img
+                              src={doc.imageUrl}
+                              alt={doc.name}
+                              style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                            />
+                          ) : (
+                            <Stethoscope size={17} />
+                          )}
+                        </div>
+                        <div style={{ minWidth: 0, flex: 1 }}>
+                          <div
+                            style={{
+                              fontSize: 13.5,
+                              fontWeight: 800,
+                              color: '#0f2942',
+                              lineHeight: 1.25,
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                              whiteSpace: 'nowrap',
+                            }}
+                          >
+                            {doc.name}
+                          </div>
+                          <div
+                            style={{
+                              fontSize: 11.5,
+                              color: '#64748b',
+                              marginTop: 2,
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                              whiteSpace: 'nowrap',
+                            }}
+                          >
+                            {doc.deptName}
+                          </div>
+                          {timeTxt && (
+                            <div
+                              style={{
+                                display: 'inline-block',
+                                marginTop: 4,
+                                fontSize: 10.5,
+                                fontWeight: 700,
+                                color: '#0D7C73',
+                                background: isSelected ? '#ccfbf1' : '#f0fdfa',
+                                padding: '1px 7px',
+                                borderRadius: 999,
+                              }}
+                            >
+                              ⏱ {timeTxt}
+                            </div>
+                          )}
+                        </div>
+                        {isSelected && (
+                          <CheckCircle2 size={18} color="#0D7C73" style={{ flexShrink: 0 }} />
+                        )}
+                      </button>
                     );
                   })}
-                </select>
-              </div>
-
-              {selectedDoctor && (
-                <div
-                  style={{
-                    marginTop: 8,
-                    padding: '8px 12px',
-                    borderRadius: 10,
-                    background: '#f0fdfa',
-                    border: '1px solid #99f6e4',
-                    fontSize: 12.5,
-                    color: '#0f2942',
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    flexWrap: 'wrap',
-                    gap: 6,
-                  }}
-                >
-                  <span>
-                    <strong>{selectedDoctor.name}</strong>
-                    {selectedDoctor.chamberDays?.length > 0
-                      ? ` • 📅 ${selectedDoctor.chamberDays.join(', ')}`
-                      : ''}
-                  </span>
-                  {selectedDoctor.timeSlots && selectedDoctor.timeSlots.length > 0 && (
-                    <span style={{ color: '#0D7C73', fontWeight: 700 }}>
-                      ⏱ {formatDayTimeTextBn(selectedDoctor.timeSlots, selectedDayName) || formatSlotLabelBn(selectedDoctor.timeSlots[0])}
-                    </span>
-                  )}
                 </div>
               )}
             </div>
