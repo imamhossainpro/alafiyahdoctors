@@ -12,6 +12,27 @@ import { AuthProvider } from './context/AuthContext';
 import { HospitalProvider } from './context/HospitalContext';
 import { PermissionProvider } from './context/PermissionContext';
 
+// ✅ Auto-recover from stale lazy-loaded JS chunks after a fresh Vercel deployment
+if (typeof window !== 'undefined') {
+  const triggerSafeChunkReload = () => {
+    try {
+      const key = 'alafiyah_chunk_reload_ts';
+      const last = Number(window.sessionStorage.getItem(key) || 0);
+      if (Date.now() - last > 15000) {
+        window.sessionStorage.setItem(key, String(Date.now()));
+        window.location.reload();
+      }
+    } catch {
+      window.location.reload();
+    }
+  };
+
+  window.addEventListener('vite:preloadError', (event) => {
+    event?.preventDefault?.();
+    triggerSafeChunkReload();
+  });
+}
+
 ReactDOM.createRoot(document.getElementById('root')).render(
   <BrowserRouter>
     <AuthProvider>

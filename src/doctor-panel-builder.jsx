@@ -57,10 +57,30 @@ import {
   formatSlotLabel,
   formatTimeRangeBn,
 } from './utils/timeSlots';
-// ✅ Lazy load — heavy views & modals (reduces homepage bundle dramatically)
-const BookingSystem = lazy(() => import('./BookingSystem'));
-const AdminDashboard = lazy(() => import('./components/AdminDashboard'));
-const AuthPage = lazy(() => import('./components/AuthPage'));
+// ✅ Lazy load with stale-chunk auto-recovery (prevents 404 crash right after a Vercel deploy)
+const lazyWithRetry = (importer) =>
+  lazy(() =>
+    importer().catch((err) => {
+      if (typeof window !== 'undefined') {
+        try {
+          const key = 'alafiyah_chunk_reload_ts';
+          const last = Number(window.sessionStorage.getItem(key) || 0);
+          if (Date.now() - last > 15000) {
+            window.sessionStorage.setItem(key, String(Date.now()));
+            window.location.reload();
+            return new Promise(() => {});
+          }
+        } catch {
+          // fall through
+        }
+      }
+      throw err;
+    })
+  );
+
+const BookingSystem = lazyWithRetry(() => import('./BookingSystem'));
+const AdminDashboard = lazyWithRetry(() => import('./components/AdminDashboard'));
+const AuthPage = lazyWithRetry(() => import('./components/AuthPage'));
 const DoctorOverrideModal = lazy(() => import('./components/admin/DoctorOverrideModal'));
 const NotFoundPage = lazy(() => import('./components/NotFoundPage'));
 const MoUClientManager = lazy(() => import('./components/admin/MoUClientManager'));
