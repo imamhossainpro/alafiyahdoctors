@@ -23,6 +23,9 @@ import {
   BriefcaseMedical,
   ChevronLeft,
   ChevronRight,
+  BellRing,
+  Syringe,
+  FileImage,
 } from 'lucide-react';
 
 const MOCKUP_SCREENS = [
@@ -666,7 +669,7 @@ export default function PregnancyCareLanding() {
               </h1>
 
               <p className="pcl-sub">
-                ১ম থেকে ৪০তম সপ্তাহের শিশুর বৃদ্ধি, বেবি কিক কাউন্টার, প্রসব বেদনা টাইমার, ত্রৈমাসিক টেস্ট রিমাইন্ডার, মাসনুন দুআ এবং সরাসরি আল-আফিয়াহ-র মহিলা গাইনী ডাক্তারের সিরিয়াল—সব এক অ্যাপে।
+                ১–৪০ সপ্তাহের আদর্শ ওজন-দৈর্ঘ্য গাইড, অ্যাপ বন্ধ থাকলেও ওষুধ রিমাইন্ডার রিং, ৩৪৪+ দেশি খাবার গাইড, বাংলাদেশ EPI নবজাতকের টিকা ক্যালেন্ডার, ১,৫৬০+ ইসলামিক নাম, বেবি কিক ও ২৪/৭ জরুরি মাতৃসেবা—সব এক ফ্রি অ্যাপে।
               </p>
 
               <div className="pcl-cta-row">
@@ -697,9 +700,9 @@ export default function PregnancyCareLanding() {
               )}
 
               <div className="pcl-trust-list">
-                <span><CheckCircle2 size={15} color="#0D7C73" /> ১০০% ফ্রি ও বিজ্ঞাপনমুক্ত</span>
+                <span><CheckCircle2 size={15} color="#0D7C73" /> ১০০% ফ্রি, অফলাইন ও বিজ্ঞাপনমুক্ত</span>
                 <span><CheckCircle2 size={15} color="#0D7C73" /> পর্দাশীল মাতৃসেবা ও ২৪/৭ NICU</span>
-                <span><CheckCircle2 size={15} color="#0D7C73" /> বাংলায় সহজ ব্যবহার</span>
+                <span><CheckCircle2 size={15} color="#0D7C73" /> সম্পূর্ণ গোপন ও নিরাপদ ডেটা</span>
               </div>
             </div>
 
@@ -826,16 +829,16 @@ export default function PregnancyCareLanding() {
             </div>
             <div className="pcl-step-card">
               <div className="pcl-step-num">২</div>
-              <h3 style={{ fontSize: 19, color: '#0F2942', margin: '0 0 6px' }}>হোম স্ক্রিন থেকে অ্যাপ ওপেন করে তথ্য দিন</h3>
+              <h3 style={{ fontSize: 19, color: '#0F2942', margin: '0 0 6px' }}>অ্যাপ ওপেন করে ৩০ সেকেন্ডে প্রোফাইল সেট করুন</h3>
               <p style={{ fontSize: 15, color: '#475569', margin: 0, lineHeight: 1.65 }}>
-                ফোনের হোম স্ক্রিন থেকে অ্যাপ আইকনে ক্লিক করে মায়ের নাম, মোবাইল নম্বর ও শেষ মাসিকের প্রথম তারিখ দিলেই সব হিসাব অটোমেটিক তৈরি হবে।
+                মায়ের নাম, মোবাইল নম্বর, ১-ট্যাপ অটো-ফিল ঠিকানা এবং শেষ মাসিক (LMP) বা ডেলিভারির তারিখ (EDD) দিন — পাসওয়ার্ড ছাড়াই পরে মোবাইল নম্বরে সব ডেটা ফিরে পাবেন।
               </p>
             </div>
             <div className="pcl-step-card">
               <div className="pcl-step-num">৩</div>
-              <h3 style={{ fontSize: 19, color: '#0F2942', margin: '0 0 6px' }}>সাপ্তাহিক গাইড ও ফ্রি রিমাইন্ডার পান</h3>
+              <h3 style={{ fontSize: 19, color: '#0F2942', margin: '0 0 6px' }}>অফলাইন গাইড, ওষুধ রিং ও টিকা রিমাইন্ডার পান</h3>
               <p style={{ fontSize: 15, color: '#475569', margin: 0, lineHeight: 1.65 }}>
-                প্রতি সপ্তাহে শিশুর বৃদ্ধি, চেকআপ রিমাইন্ডার, বেবি কিক কাউন্টার ও প্রয়োজনে ১ ক্লিকেই আল-আফিয়াহ-র মহিলা গাইনী ডাক্তারের সিরিয়াল নিন।
+                প্রতিদিন ওষুধের অ্যালার্ট, সপ্তাহভিত্তিক আবেগপূর্ণ বার্তা, ৩৪৪+ খাবার সার্চ, EPI টিকা সূচি ও প্রয়োজনে ১ ক্লিকেই আল-আফিয়াহ-র মহিলা গাইনী ডাক্তারের সিরিয়াল নিন।
               </p>
             </div>
           </div>
@@ -846,18 +849,22 @@ export default function PregnancyCareLanding() {
       <section className="pcl-section" style={{ background: '#FFFFFF', borderTop: '1px solid #E2E8F0', borderBottom: '1px solid #E2E8F0' }}>
         <div className="pcl-wrap">
           <div className="pcl-sec-head">
-            <span className="pcl-sec-tag">অ্যাপের সেরা ফিচারসমূহ</span>
-            <h2 className="pcl-sec-title">এক অ্যাপেই মা ও শিশুর পূর্ণাঙ্গ যত্ন</h2>
+            <span className="pcl-sec-tag">অ্যাপের সেরা ৯টি ফিচার</span>
+            <h2 className="pcl-sec-title">এক অ্যাপেই গর্ভধারণ থেকে নবজাতকের পূর্ণাঙ্গ যত্ন</h2>
+            <p className="pcl-sec-sub">বাংলাদেশের মায়েদের জন্য বিশেষভাবে তৈরি — ইন্টারনেট ছাড়াও (অফলাইনে) চলে</p>
           </div>
 
           <div className="pcl-feat-grid">
             {[
-              { Icon: Baby, color: '#0D7C73', bg: '#ECFDF8', title: '১–৪০ সপ্তাহের বাংলা গাইড', desc: 'প্রতি সপ্তাহে শিশুর আকার, ওজন, দৈর্ঘ্য এবং মায়ের করণীয় সহজ বাংলায়।' },
-              { Icon: Timer, color: '#B8256E', bg: '#FFF5F8', title: 'বেবি কিক ও প্রসব বেদনা টাইমার', desc: 'বাচ্চার নড়াচড়া গণনা ও প্রসব ব্যথার ব্যবধান মাপার স্মার্ট ট্র্যাকার।' },
-              { Icon: Utensils, color: '#12366A', bg: '#EFF6FF', title: 'চেকআপ শিডিউল ও ডায়েট চার্ট', desc: 'কোন সপ্তাহে কোন আল্ট্রাসনো/টেস্ট লাগবে এবং বাংলাদেশি পুষ্টিকর খাদ্যতালিকা।' },
-              { Icon: BookOpen, color: '#0D7C73', bg: '#ECFDF8', title: 'ইসলামী মাতৃসেবা ও শিশুর নাম', desc: 'গর্ভকালীন ও নিরাপদ প্রসবের মাসনুন দুআ এবং অর্থসহ ছেলে-মেয়ের ইসলামিক নাম।' },
-              { Icon: AlertTriangle, color: '#DC2626', bg: '#FEF2F2', title: 'ওজন, প্রেশার ও বিপদসংকেত অ্যালার্ট', desc: 'উচ্চ রক্তচাপ বা বিপদসংকেত দেখা দিলে সাথে সাথে ২৪/৭ জরুরি সহায়তা।' },
-              { Icon: BriefcaseMedical, color: '#12366A', bg: '#EFF6FF', title: 'ডেলিভারি ব্যাগ ও ১-ক্লিক সিরিয়াল', desc: 'ডেলিভারির প্রস্তুতি চেকলিস্ট, হোম স্যাম্পল ও মহিলা গাইনী ডাক্তার বুকিং।' },
+              { Icon: Baby, color: '#0D7C73', bg: '#ECFDF8', title: '১–৪০ সপ্তাহের বাংলা গাইড', desc: 'প্রতি সপ্তাহে শিশুর আদর্শ ওজন, আদর্শ দৈর্ঘ্য, ফলের আকার এবং মায়ের জন্য আবেগপূর্ণ সাপ্তাহিক বার্তা ও যত্ন।' },
+              { Icon: BellRing, color: '#B8256E', bg: '#FFF5F8', title: 'ওষুধ রিমাইন্ডার রিং (অফলাইন)', desc: 'ডাক্তারের দেওয়া ওষুধের ডোজ, সময় ও মেয়াদ সেট করুন — অ্যাপ বন্ধ থাকলেও ঠিক সময়ে অ্যালার্ট ও রিং বাজবে।' },
+              { Icon: Utensils, color: '#047857', bg: '#ECFDF5', title: '৩৪৪+ দেশি খাবার গাইড', desc: 'চট্টগ্রাম ও বাংলাদেশের ৩৪৪+ খাবার অফলাইনে সার্চ করে জানুন কোনটি নিরাপদ, কোনটিতে সতর্কতা ও কোনটি নিষেধ।' },
+              { Icon: Syringe, color: '#1D4ED8', bg: '#EFF6FF', title: 'বাংলাদেশ EPI টিকা ক্যালেন্ডার', desc: 'শিশুর জন্মতারিখ দিলে জন্ম থেকে ১৫ মাস পর্যন্ত সরকারি সব EPI টিকার নির্ভুল তারিখ ও ডোজ ট্র্যাকার।' },
+              { Icon: Timer, color: '#B8256E', bg: '#FFF5F8', title: 'বেবি কিক, প্রসব টাইমার ও মুড ডায়েরি', desc: 'দৈনিক বাচ্চার নড়াচড়া গণনা, ৫-১-১ প্রসব ব্যথার টাইমার, BP/ওজন লগ এবং প্রতিদিনের মুড ও উপসর্গ ডায়েরি।' },
+              { Icon: BookOpen, color: '#B45309', bg: '#FFFBEB', title: '১,৫৬০+ ইসলামী নাম ও মাসনুন দুআ', desc: 'গর্ভকালীন ও নিরাপদ প্রসবের মাসনুন দুআ এবং অক্ষরভিত্তিক সার্চসহ ছেলে-মেয়ে শিশুর ১,৫৬০+ অর্থবহ নাম।' },
+              { Icon: FileImage, color: '#0F2942', bg: '#F1F5F9', title: 'প্রেসক্রিপশন ও রিপোর্ট ভল্ট', desc: 'ডাক্তারের প্রেসক্রিপশন ও আল্ট্রাসোনো রিপোর্ট ছবি আকারে শুধু আপনার ফোনেই ১০০% গোপন ও নিরাপদে গুছিয়ে রাখুন।' },
+              { Icon: AlertTriangle, color: '#DC2626', bg: '#FEF2F2', title: '২৪/৭ বিপদসংকেত ও জরুরি কল', desc: 'উচ্চ রক্তচাপ বা জরুরি বিপদসংকেত দেখা দিলে ১ ক্লিকেই আল-আফিয়াহ-র ২৪/৭ পর্দাশীল ডেলিভারি ও NICU সহায়তা।' },
+              { Icon: BriefcaseMedical, color: '#0D7C73', bg: '#ECFDF8', title: 'চেকআপ, ডেলিভারি ব্যাগ ও প্রাইভেসি', desc: 'ত্রৈমাসিক চেকআপ রিমাইন্ডার, হসপিটাল ব্যাগ চেকলিস্ট, পাসওয়ার্ডহীন মোবাইল রিকভারি ও শতভাগ ডেটা নিরাপত্তা।' },
             ].map(({ Icon, color, bg, title, desc }) => (
               <div key={title} className="pcl-feat-card">
                 <div className="pcl-feat-ico" style={{ background: bg, color }}>
