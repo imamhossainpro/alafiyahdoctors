@@ -36,8 +36,22 @@ import {
 
 const DEFAULT_HOSPITAL_ID = 'alafiyah_main';
 const OTP_TIMER_STORAGE_KEY = 'alafiyah_otp_cooldown_until';
+const OTP_PENDING_SESSION_KEY = 'alafiyah_pending_otp_session';
 const BN_DIGITS = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
 const toBn = (v) => String(v ?? '').replace(/\d/g, (d) => BN_DIGITS[Number(d)]);
+
+function loadPendingOtpSession() {
+  try {
+    const raw = sessionStorage.getItem(OTP_PENDING_SESSION_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed?.mobile && parsed?.expiresAt > Date.now()) return parsed;
+    sessionStorage.removeItem(OTP_PENDING_SESSION_KEY);
+    return null;
+  } catch {
+    return null;
+  }
+}
 
 function formatTimerMMSS(sec) {
   const s = Math.max(0, Math.floor(sec));
@@ -58,12 +72,13 @@ export default function AuthPage({ onClose, stayOnPage = false, subtitle = '' })
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
-  // ---------- Mobile OTP state ----------
-  const [mobileInput, setMobileInput] = useState('');
-  const [otpName, setOtpName] = useState('');
+  // ---------- Mobile OTP state (restored if mobile browser reloaded while checking SMS) ----------
+  const initialPendingOtp = loadPendingOtpSession();
+  const [mobileInput, setMobileInput] = useState(initialPendingOtp?.mobile || '');
+  const [otpName, setOtpName] = useState(initialPendingOtp?.name || '');
   const [otpCode, setOtpCode] = useState('');
-  const [otpSent, setOtpSent] = useState(false);
-  const [maskedMobile, setMaskedMobile] = useState('');
+  const [otpSent, setOtpSent] = useState(Boolean(initialPendingOtp));
+  const [maskedMobile, setMaskedMobile] = useState(initialPendingOtp?.maskedMobile || '');
   const [cooldownSec, setCooldownSec] = useState(() => {
     try {
       const until = Number(localStorage.getItem(OTP_TIMER_STORAGE_KEY) || 0);
@@ -86,7 +101,7 @@ export default function AuthPage({ onClose, stayOnPage = false, subtitle = '' })
       setIsLockedTimer(false);
       return undefined;
     }
-    const id = window.setInterval(() => {
+    const id = window.setTimeout(() => {
       setCooldownSec((prev) => {
         if (prev <= 1) {
           try {
@@ -100,7 +115,7 @@ export default function AuthPage({ onClose, stayOnPage = false, subtitle = '' })
         return prev - 1;
       });
     }, 1000);
-    return () => window.clearInterval(id);
+    return () => window.clearTimeout(id);
   }, [cooldownSec]);
 
   const startTimer = (seconds, locked = false) => {
@@ -157,6 +172,30 @@ export default function AuthPage({ onClose, stayOnPage = false, subtitle = '' })
   // ==================================================
   // ✅ Automas SMS OTP — Send & Verify
   // ==================================================
+  const savePendingOtpSession = (mob, nm, masked) => {
+    try {
+      sessionStorage.setItem(
+        OTP_PENDING_SESSION_KEY,
+        JSON.stringify({
+          mobile: mob,
+          name: nm,
+          maskedMobile: masked || mob,
+          expiresAt: Date.now() + 5 * 60 * 1000,
+        })
+      );
+    } catch {
+      // ignore
+    }
+  };
+
+  const clearPendingOtpSession = () => {
+    try {
+      sessionStorage.removeItem(OTP_PENDING_SESSION_KEY);
+    } catch {
+      // ignore
+    }
+  };
+
   const handleSendOtp = async (e) => {
     if (e && e.preventDefault) e.preventDefault();
     if (loading || cooldownSec > 0) return;
@@ -165,15 +204,26 @@ export default function AuthPage({ onClose, stayOnPage = false, subtitle = '' })
     setLoading(true);
     try {
       const res = await sendMobileOtp(mobileInput, DEFAULT_HOSPITAL_ID);
+      const masked = res.maskedMobile || mobileInput;
       setOtpSent(true);
-      setMaskedMobile(res.maskedMobile || mobileInput);
+      setMaskedMobile(masked);
+      savePendingOtpSession(mobileInput, otpName, masked);
       setSuccess(res.message || 'আপনার মোবাইলে ৬ ডিজিটের OTP পাঠানো হয়েছে।');
       startTimer(res.cooldownSec || 60, false);
     } catch (err) {
       if (err.retryAfterSec > 0) {
         startTimer(err.retryAfterSec, err.code === 'OTP_LOCKED' || err.code === 'OTP_DAILY_LIMIT');
       }
-      setError(err.message || 'OTP পাঠাতে সমস্যা হয়েছে।');
+      // If an OTP was already sent within the last 60s, take user straight to OTP input screen!
+      if (err.code === 'OTP_COOLDOWN') {
+        setOtpSent(true);
+        setMaskedMobile(mobileInput);
+        savePendingOtpSession(mobileInput, otpName, mobileInput);
+        setSuccess('আপনার মোবাইলে ইতিমধ্যেই OTP পাঠানো হয়েছে — নিচে ৬ ডিজিটের কোডটি লিখুন।');
+        setError('');
+      } else {
+        setError(err.message || 'OTP পাঠাতে সমস্যা হয়েছে।');
+      }
     } finally {
       setLoading(false);
     }
@@ -192,6 +242,7 @@ export default function AuthPage({ onClose, stayOnPage = false, subtitle = '' })
         otpName,
         DEFAULT_HOSPITAL_ID
       );
+      clearPendingOtpSession();
       setSuccess('ভেরিফিকেশন সফল হয়েছে! লগইন হচ্ছে...');
       await handlePostAuth(res.user, 'phone_otp', {
         mobile: res.mobile,
@@ -673,7 +724,36 @@ export default function AuthPage({ onClose, stayOnPage = false, subtitle = '' })
                     )}
                   </button>
 
-                  <p style={{ margin: '12px 0 0', fontSize: '12px', color: '#64748b', textAlign: 'center', lineHeight: 1.5 }}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!mobileInput.trim()) {
+                        setError('প্রথমে আপনার ১১ সংখ্যার মোবাইল নম্বরটি লিখুন।');
+                        return;
+                      }
+                      setError('');
+                      setOtpSent(true);
+                      setMaskedMobile(mobileInput);
+                      savePendingOtpSession(mobileInput, otpName, mobileInput);
+                    }}
+                    style={{
+                      marginTop: '11px',
+                      width: '100%',
+                      padding: '9px 12px',
+                      borderRadius: '10px',
+                      border: '1px solid #cbd5e1',
+                      background: '#f8fafc',
+                      color: '#0f766e',
+                      fontSize: '13px',
+                      fontWeight: '700',
+                      cursor: 'pointer',
+                      fontFamily: 'inherit',
+                    }}
+                  >
+                    ইতিমধ্যেই OTP পেয়েছেন? এখানে কোড লিখুন →
+                  </button>
+
+                  <p style={{ margin: '10px 0 0', fontSize: '12px', color: '#64748b', textAlign: 'center', lineHeight: 1.5 }}>
                     আপনার মোবাইলে ৬ ডিজিটের ভেরিফিকেশন কোড পাঠানো হবে। নিরাপত্তার জন্য বারবার OTP রিকোয়েস্টে স্বয়ংক্রিয় টাইমার চালু হয়।
                   </p>
                 </form>
@@ -700,6 +780,7 @@ export default function AuthPage({ onClose, stayOnPage = false, subtitle = '' })
                     <button
                       type="button"
                       onClick={() => {
+                        clearPendingOtpSession();
                         setOtpSent(false);
                         setOtpCode('');
                         setError('');
