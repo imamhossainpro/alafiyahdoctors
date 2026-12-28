@@ -31,7 +31,7 @@ const MOCKUP_SCREENS = [
     label: 'হোম',
     title: 'সাপ্তাহিক শিশুর বৃদ্ধি ও মেডিসিন রিমাইন্ডার',
     caption: '১–৪০ সপ্তাহের আদর্শ দৈর্ঘ্য-ওজন, ফলের আকার ও অ্যাপ বন্ধ থাকলেও ওষুধের রিং',
-    src: '/pregnancy-mockups/promo-1-home.png',
+    src: '/pregnancy-mockups/promo-1-home.webp',
     alt: 'প্রেগন্যান্সি কেয়ার অ্যাপ — হোম ও সপ্তাহ গাইড প্রোমো স্ক্রিন',
   },
   {
@@ -39,7 +39,7 @@ const MOCKUP_SCREENS = [
     label: 'ট্র্যাকার',
     title: 'বেবি কিক কাউন্টার, প্রসব টাইমার ও ওজন লগ',
     caption: 'দৈনিক বাচ্চার নড়াচড়া, ৫-১-১ প্রসব ব্যথার টাইমার, ওজন, প্রেশার ও মুড ডায়েরি',
-    src: '/pregnancy-mockups/promo-2-tracker.png',
+    src: '/pregnancy-mockups/promo-2-tracker.webp',
     alt: 'প্রেগন্যান্সি কেয়ার অ্যাপ — ট্র্যাকার ও বেবি কিক কাউন্টার প্রোমো স্ক্রিন',
   },
   {
@@ -47,7 +47,7 @@ const MOCKUP_SCREENS = [
     label: 'খাবার ও টিকা',
     title: '৩৪৪+ দেশি খাবার ও নবজাতকের EPI টিকা',
     caption: 'অফলাইন খাবার সার্চ গাইড, জরুরি আল্ট্রাসনোগ্রাফি শিডিউল ও ডেলিভারি হসপিটাল ব্যাগ',
-    src: '/pregnancy-mockups/promo-3-checkup.png',
+    src: '/pregnancy-mockups/promo-3-checkup.webp',
     alt: 'প্রেগন্যান্সি কেয়ার অ্যাপ — খাবার গাইড ও EPI টিকা প্রোমো স্ক্রিন',
   },
   {
@@ -55,7 +55,7 @@ const MOCKUP_SCREENS = [
     label: 'ইসলামী',
     title: 'গর্ভকালীন মাসনুন দুআ ও ১,৫৬০+ ইসলামিক নাম',
     caption: 'প্রতিদিনের মাসনুন দুআ এবং অর্থসহ ছেলে ও মেয়ে শিশুর ১,৫৬০+ সুন্দর ইসলামিক নাম',
-    src: '/pregnancy-mockups/promo-4-islamic.png',
+    src: '/pregnancy-mockups/promo-4-islamic.webp',
     alt: 'প্রেগন্যান্সি কেয়ার অ্যাপ — ইসলামী দুআ ও ১,৫৬০+ শিশুর নাম প্রোমো স্ক্রিন',
   },
   {
@@ -63,7 +63,7 @@ const MOCKUP_SCREENS = [
     label: 'জরুরি',
     title: 'গর্ভাবস্থার বিপদসংকেত চেকার ও ২৪/৭ জরুরি কল',
     caption: 'বিপদসংকেত শনাক্ত হলে ১ ক্লিকেই আল-আফিয়াহ-র ২৪/৭ জরুরি ডেলিভারি ও NICU-তে যোগাযোগ',
-    src: '/pregnancy-mockups/promo-5-emergency.png',
+    src: '/pregnancy-mockups/promo-5-emergency.webp',
     alt: 'প্রেগন্যান্সি কেয়ার অ্যাপ — ২৪/৭ জরুরি সতর্কতা প্রোমো স্ক্রিন',
   },
 ];
@@ -272,6 +272,18 @@ export default function PregnancyCareLanding() {
           box-shadow:
             0 28px 60px -24px rgba(15, 41, 66, 0.3),
             0 0 0 4px rgba(255, 255, 255, 0.9);
+          animation: pclCardFloat 5.5s ease-in-out infinite;
+          transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
+        }
+        .pcl-mockup-frame:hover {
+          animation-play-state: paused;
+          box-shadow:
+            0 34px 68px -22px rgba(13, 124, 115, 0.36),
+            0 0 0 4px rgba(255, 255, 255, 0.96);
+        }
+        @keyframes pclCardFloat {
+          0%, 100% { transform: translateY(0px); }
+          50% { transform: translateY(-6px); }
         }
         .pcl-mockup-img-wrap {
           position: relative;
@@ -284,13 +296,20 @@ export default function PregnancyCareLanding() {
           display: flex;
           width: 100%;
           height: 100%;
-          transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+          transition: transform 0.56s cubic-bezier(0.22, 1, 0.36, 1);
           will-change: transform;
         }
         .pcl-slide {
           flex: 0 0 100%;
           width: 100%;
           height: 100%;
+          transform: scale(0.93);
+          opacity: 0.45;
+          transition: transform 0.56s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
+        }
+        .pcl-slide.is-active {
+          transform: scale(1);
+          opacity: 1;
         }
         .pcl-mockup-img {
           width: 100%;
@@ -310,18 +329,38 @@ export default function PregnancyCareLanding() {
           border-top: 1px solid #EEF2F6;
         }
         .pcl-dot {
-          width: 8px;
+          position: relative;
+          width: 9px;
           height: 8px;
           border-radius: 999px;
           border: none;
           background: #CBD5E1;
           padding: 0;
           cursor: pointer;
-          transition: all 0.25s ease;
+          overflow: hidden;
+          transition: width 0.32s cubic-bezier(0.22, 1, 0.36, 1), background 0.25s ease;
         }
         .pcl-dot.active {
-          width: 24px;
-          background: #0D7C73;
+          width: 32px;
+          background: #CCFBF1;
+        }
+        .pcl-dot-progress {
+          position: absolute;
+          inset: 0;
+          background: linear-gradient(90deg, #0D7C73, #14B8A6);
+          border-radius: 999px;
+          transform-origin: left center;
+          animation: pclProgressFill 4.2s linear forwards;
+        }
+        .pcl-dot-progress.paused {
+          animation-play-state: paused;
+        }
+        @keyframes pclProgressFill {
+          from { transform: scaleX(0); }
+          to { transform: scaleX(1); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .pcl-mockup-frame, .pcl-dot-progress { animation: none; }
         }
         .pcl-nav-arrow {
           position: absolute;
@@ -645,13 +684,14 @@ export default function PregnancyCareLanding() {
                     style={{ transform: `translateX(-${activeIndex * 100}%)` }}
                   >
                     {MOCKUP_SCREENS.map((screen, idx) => (
-                      <div key={screen.id} className="pcl-slide">
+                      <div key={screen.id} className={`pcl-slide ${activeIndex === idx ? 'is-active' : ''}`}>
                         <img
                           src={screen.src}
                           alt={screen.alt}
                           className="pcl-mockup-img"
-                          width={1080}
-                          height={1920}
+                          width={720}
+                          height={1280}
+                          decoding="async"
                           loading={idx === 0 ? 'eager' : 'lazy'}
                         />
                       </div>
@@ -675,7 +715,7 @@ export default function PregnancyCareLanding() {
                   </button>
                 </div>
 
-                {/* Pagination Dots */}
+                {/* Animated Progress Pagination Dots */}
                 <div className="pcl-slider-dots" aria-label="স্লাইড নির্দেশক">
                   {MOCKUP_SCREENS.map((screen, idx) => (
                     <button
@@ -684,7 +724,14 @@ export default function PregnancyCareLanding() {
                       className={`pcl-dot ${activeIndex === idx ? 'active' : ''}`}
                       onClick={() => setActiveIndex(idx)}
                       aria-label={screen.label}
-                    />
+                    >
+                      {activeIndex === idx && (
+                        <span
+                          key={`prog-${activeIndex}`}
+                          className={`pcl-dot-progress ${sliderPaused ? 'paused' : ''}`}
+                        />
+                      )}
+                    </button>
                   ))}
                 </div>
               </div>
