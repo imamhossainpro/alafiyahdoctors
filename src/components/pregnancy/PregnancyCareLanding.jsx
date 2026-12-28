@@ -7,7 +7,7 @@
 // ✅ 1-Click PWA Install (Android/Chrome) + 2-Step iOS/Browser Install Guide
 // ✅ Step-by-Step Guide + 6 Core Features + Al-Afiyah Parda Delivery & 24/7 NICU Band
 // ==================================================
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Download,
@@ -28,43 +28,43 @@ import {
 const MOCKUP_SCREENS = [
   {
     id: 'week',
-    label: 'হোম ও সপ্তাহ',
+    label: 'হোম',
     title: 'সাপ্তাহিক শিশুর বৃদ্ধি ও মেডিসিন রিমাইন্ডার',
     caption: '১–৪০ সপ্তাহের আদর্শ দৈর্ঘ্য-ওজন, ফলের আকার ও অ্যাপ বন্ধ থাকলেও ওষুধের রিং',
-    src: '/pregnancy-mockups/week-guide.jpg?v=2',
-    alt: 'প্রেগন্যান্সি কেয়ার অ্যাপ — হোম ও সপ্তাহ গাইড স্ক্রিন',
+    src: '/pregnancy-mockups/promo-1-home.png',
+    alt: 'প্রেগন্যান্সি কেয়ার অ্যাপ — হোম ও সপ্তাহ গাইড প্রোমো স্ক্রিন',
   },
   {
     id: 'kick',
     label: 'ট্র্যাকার',
     title: 'বেবি কিক কাউন্টার, প্রসব টাইমার ও ওজন লগ',
     caption: 'দৈনিক বাচ্চার নড়াচড়া, ৫-১-১ প্রসব ব্যথার টাইমার, ওজন, প্রেশার ও মুড ডায়েরি',
-    src: '/pregnancy-mockups/kick-timer.jpg?v=2',
-    alt: 'প্রেগন্যান্সি কেয়ার অ্যাপ — ট্র্যাকার ও বেবি কিক কাউন্টার স্ক্রিন',
+    src: '/pregnancy-mockups/promo-2-tracker.png',
+    alt: 'প্রেগন্যান্সি কেয়ার অ্যাপ — ট্র্যাকার ও বেবি কিক কাউন্টার প্রোমো স্ক্রিন',
   },
   {
     id: 'checkup',
-    label: 'চেকআপ ও খাবার',
-    title: 'কী খাবেন / কী খাবেন না ও ত্রৈমাসিক চেকআপ',
+    label: 'খাবার ও টিকা',
+    title: '৩৪৪+ দেশি খাবার ও নবজাতকের EPI টিকা',
     caption: 'অফলাইন খাবার সার্চ গাইড, জরুরি আল্ট্রাসনোগ্রাফি শিডিউল ও ডেলিভারি হসপিটাল ব্যাগ',
-    src: '/pregnancy-mockups/checkup-diet.jpg?v=2',
-    alt: 'প্রেগন্যান্সি কেয়ার অ্যাপ — চেকআপ ও খাবার গাইড স্ক্রিন',
+    src: '/pregnancy-mockups/promo-3-checkup.png',
+    alt: 'প্রেগন্যান্সি কেয়ার অ্যাপ — খাবার গাইড ও EPI টিকা প্রোমো স্ক্রিন',
   },
   {
     id: 'islamic',
-    label: 'ইসলামী ও নাম',
+    label: 'ইসলামী',
     title: 'গর্ভকালীন মাসনুন দুআ ও ১,৫৬০+ ইসলামিক নাম',
     caption: 'প্রতিদিনের মাসনুন দুআ এবং অর্থসহ ছেলে ও মেয়ে শিশুর ১,৫৬০+ সুন্দর ইসলামিক নাম',
-    src: '/pregnancy-mockups/islamic-care.jpg?v=2',
-    alt: 'প্রেগন্যান্সি কেয়ার অ্যাপ — ইসলামী দুআ ও ১,৫৬০+ শিশুর নাম স্ক্রিন',
+    src: '/pregnancy-mockups/promo-4-islamic.png',
+    alt: 'প্রেগন্যান্সি কেয়ার অ্যাপ — ইসলামী দুআ ও ১,৫৬০+ শিশুর নাম প্রোমো স্ক্রিন',
   },
   {
     id: 'emergency',
-    label: '২৪/৭ জরুরি',
+    label: 'জরুরি',
     title: 'গর্ভাবস্থার বিপদসংকেত চেকার ও ২৪/৭ জরুরি কল',
     caption: 'বিপদসংকেত শনাক্ত হলে ১ ক্লিকেই আল-আফিয়াহ-র ২৪/৭ জরুরি ডেলিভারি ও NICU-তে যোগাযোগ',
-    src: '/pregnancy-mockups/emergency-care.jpg?v=2',
-    alt: 'প্রেগন্যান্সি কেয়ার অ্যাপ — ২৪/৭ জরুরি সতর্কতা স্ক্রিন',
+    src: '/pregnancy-mockups/promo-5-emergency.png',
+    alt: 'প্রেগন্যান্সি কেয়ার অ্যাপ — ২৪/৭ জরুরি সতর্কতা প্রোমো স্ক্রিন',
   },
 ];
 
@@ -72,6 +72,8 @@ const APK_DOWNLOAD_URL = '/downloads/al-afiyah-pregnancy-care.apk';
 
 export default function PregnancyCareLanding() {
   const [activeIndex, setActiveIndex] = useState(0);
+  const [sliderPaused, setSliderPaused] = useState(false);
+  const touchStartX = useRef(null);
   const [showInstallHelp, setShowInstallHelp] = useState(false);
   const [downloadStarted, setDownloadStarted] = useState(false);
   const isIOSDevice =
@@ -82,11 +84,35 @@ export default function PregnancyCareLanding() {
     typeof navigator !== 'undefined' &&
     /FBAN|FBAV|Instagram|Messenger|Line/i.test(navigator.userAgent);
 
-  const activeScreen = MOCKUP_SCREENS[activeIndex];
   const handlePrevScreen = () =>
     setActiveIndex((prev) => (prev === 0 ? MOCKUP_SCREENS.length - 1 : prev - 1));
   const handleNextScreen = () =>
     setActiveIndex((prev) => (prev === MOCKUP_SCREENS.length - 1 ? 0 : prev + 1));
+
+  // Auto-play smooth slider every 4.2s (pauses on hover/touch)
+  useEffect(() => {
+    if (sliderPaused) return undefined;
+    const timer = window.setInterval(() => {
+      setActiveIndex((prev) => (prev === MOCKUP_SCREENS.length - 1 ? 0 : prev + 1));
+    }, 4200);
+    return () => window.clearInterval(timer);
+  }, [sliderPaused]);
+
+  const handleTouchStart = (e) => {
+    setSliderPaused(true);
+    touchStartX.current = e.touches?.[0]?.clientX ?? null;
+  };
+  const handleTouchEnd = (e) => {
+    const startX = touchStartX.current;
+    const endX = e.changedTouches?.[0]?.clientX ?? null;
+    if (startX !== null && endX !== null) {
+      const delta = startX - endX;
+      if (delta > 38) handleNextScreen();
+      else if (delta < -38) handlePrevScreen();
+    }
+    touchStartX.current = null;
+    setSliderPaused(false);
+  };
 
   const handleInstallClick = () => {
     if (isIOSDevice) {
@@ -238,31 +264,64 @@ export default function PregnancyCareLanding() {
         .pcl-mockup-frame {
           position: relative;
           width: 100%;
-          max-width: 360px;
+          max-width: 340px;
           border-radius: 28px;
           overflow: hidden;
-          background: #EFF9F8;
-          border: 1px solid rgba(13, 124, 115, 0.16);
+          background: #FFFFFF;
+          border: 1.5px solid rgba(13, 124, 115, 0.18);
           box-shadow:
-            0 28px 60px -24px rgba(15, 41, 66, 0.28),
-            0 0 0 4px rgba(255, 255, 255, 0.85);
+            0 28px 60px -24px rgba(15, 41, 66, 0.3),
+            0 0 0 4px rgba(255, 255, 255, 0.9);
         }
         .pcl-mockup-img-wrap {
           position: relative;
           width: 100%;
-          aspect-ratio: 3 / 4;
-          background: #EFF9F8;
+          aspect-ratio: 9 / 16;
+          background: #F4F9F8;
+          overflow: hidden;
+        }
+        .pcl-slider-track {
+          display: flex;
+          width: 100%;
+          height: 100%;
+          transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+          will-change: transform;
+        }
+        .pcl-slide {
+          flex: 0 0 100%;
+          width: 100%;
+          height: 100%;
         }
         .pcl-mockup-img {
           width: 100%;
           height: 100%;
           object-fit: cover;
           display: block;
-          animation: pclFadeIn 0.26s ease-out;
+          user-select: none;
+          -webkit-user-drag: none;
         }
-        @keyframes pclFadeIn {
-          from { opacity: 0.45; transform: scale(0.985); }
-          to { opacity: 1; transform: scale(1); }
+        .pcl-slider-dots {
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          gap: 7px;
+          padding: 10px 12px 12px;
+          background: #FFFFFF;
+          border-top: 1px solid #EEF2F6;
+        }
+        .pcl-dot {
+          width: 8px;
+          height: 8px;
+          border-radius: 999px;
+          border: none;
+          background: #CBD5E1;
+          padding: 0;
+          cursor: pointer;
+          transition: all 0.25s ease;
+        }
+        .pcl-dot.active {
+          width: 24px;
+          background: #0D7C73;
         }
         .pcl-nav-arrow {
           position: absolute;
@@ -568,19 +627,36 @@ export default function PregnancyCareLanding() {
               </div>
             </div>
 
-            {/* Interactive Real Studio Smartphone Mockup Showcase */}
-            <div className="pcl-phone-stage">
-              <div className="pcl-mockup-frame" aria-label="অ্যাপ প্রিভিউ">
+            {/* Interactive Smooth Promo Image Slider */}
+            <div
+              className="pcl-phone-stage"
+              onMouseEnter={() => setSliderPaused(true)}
+              onMouseLeave={() => setSliderPaused(false)}
+            >
+              <div
+                className="pcl-mockup-frame"
+                aria-label="অ্যাপ প্রিভিউ স্লাইডার"
+                onTouchStart={handleTouchStart}
+                onTouchEnd={handleTouchEnd}
+              >
                 <div className="pcl-mockup-img-wrap">
-                  <img
-                    key={activeScreen.id}
-                    src={activeScreen.src}
-                    alt={activeScreen.alt}
-                    className="pcl-mockup-img"
-                    width={720}
-                    height={960}
-                    loading="eager"
-                  />
+                  <div
+                    className="pcl-slider-track"
+                    style={{ transform: `translateX(-${activeIndex * 100}%)` }}
+                  >
+                    {MOCKUP_SCREENS.map((screen, idx) => (
+                      <div key={screen.id} className="pcl-slide">
+                        <img
+                          src={screen.src}
+                          alt={screen.alt}
+                          className="pcl-mockup-img"
+                          width={1080}
+                          height={1920}
+                          loading={idx === 0 ? 'eager' : 'lazy'}
+                        />
+                      </div>
+                    ))}
+                  </div>
                   <button
                     type="button"
                     className="pcl-nav-arrow prev"
@@ -598,13 +674,22 @@ export default function PregnancyCareLanding() {
                     <ChevronRight size={18} />
                   </button>
                 </div>
-                <div className="pcl-mockup-caption">
-                  <div className="pcl-mockup-caption-title">{activeScreen.title}</div>
-                  <p className="pcl-mockup-caption-sub">{activeScreen.caption}</p>
+
+                {/* Pagination Dots */}
+                <div className="pcl-slider-dots" aria-label="স্লাইড নির্দেশক">
+                  {MOCKUP_SCREENS.map((screen, idx) => (
+                    <button
+                      key={screen.id}
+                      type="button"
+                      className={`pcl-dot ${activeIndex === idx ? 'active' : ''}`}
+                      onClick={() => setActiveIndex(idx)}
+                      aria-label={screen.label}
+                    />
+                  ))}
                 </div>
               </div>
 
-              {/* 4-Screen Tab Switcher */}
+              {/* 5-Screen Compact Tab Switcher */}
               <div className="pcl-phone-switcher" role="tablist" aria-label="অ্যাপ স্ক্রিন প্রিভিউ">
                 {MOCKUP_SCREENS.map((screen, idx) => (
                   <button
