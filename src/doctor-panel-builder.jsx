@@ -88,6 +88,7 @@ const MoUClientManager = lazy(() => import('./components/admin/MoUClientManager'
 // ✅ DPB modules
 import { DPB_CSS } from './dpb/dpb.css.js';
 import Header from './dpb/Header';
+import { getDepartmentIcon } from './dpb/DepartmentIcons';
 import DoctorEntry from './dpb/DoctorEntry';
 import { EmergencyQuickStrip } from './components/HospitalServicesShowcase';
 import {
@@ -1435,19 +1436,54 @@ function getAccessibleRibbonColor(hex) {
 }
 
 // ==================================================
-// ✅ DeptHeader
+// ✅ DeptHeader (Design 12 Pro Group Card Header + Custom Faceless SVG Icons)
 // ==================================================
-function DeptHeader({ dept }) {
-  const Icon = ICONS[dept.icon] || ICONS.Stethoscope;
+function toBengaliCount(n) {
+  return String(n ?? 0).replace(/[0-9]/g, (d) => '০১২৩৪৫৬৭৮৯'[Number(d)]);
+}
+
+function getProDeptGradient(baseColor = '#0D7C73') {
+  const c = String(baseColor || '#0D7C73').toLowerCase();
+  const map = {
+    '#9c3a9c': 'linear-gradient(95deg, #6B1D5C 0%, #9D174D 100%)',
+    '#7a2d5c': 'linear-gradient(95deg, #6B1D4A 0%, #9D174D 100%)',
+    '#1c5fa8': 'linear-gradient(95deg, #102F5C 0%, #1C5FA8 100%)',
+    '#2b3f8f': 'linear-gradient(95deg, #172554 0%, #2B3F8F 100%)',
+    '#4438ab': 'linear-gradient(95deg, #27206B 0%, #4438AB 100%)',
+    '#2f9e52': 'linear-gradient(95deg, #064E3B 0%, #0D7C73 100%)',
+    '#159a72': 'linear-gradient(95deg, #064E3B 0%, #0F766E 100%)',
+    '#0e8ca3': 'linear-gradient(95deg, #0C3B4E 0%, #0E7C90 100%)',
+    '#d1392f': 'linear-gradient(95deg, #7F1D1D 0%, #B91C1C 100%)',
+    '#e0653a': 'linear-gradient(95deg, #7C2D12 0%, #C2410C 100%)',
+    '#8a6a2e': 'linear-gradient(95deg, #451A03 0%, #854D0E 100%)',
+    '#475569': 'linear-gradient(95deg, #0F2942 0%, #334155 100%)',
+  };
+  return map[c] || `linear-gradient(95deg, #0F2942 0%, ${baseColor} 100%)`;
+}
+
+function DeptHeader({ dept, doctorCount }) {
+  const Icon = getDepartmentIcon(dept);
   const ribbonColor = getAccessibleRibbonColor(dept.color);
+  const proGradient = getProDeptGradient(ribbonColor);
+  const count = doctorCount ?? (dept.doctors?.length || 0);
   return (
-    <div className="dept-header-wrap">
-      <span className="dept-icon-box" style={{ borderColor: ribbonColor }} aria-hidden="true">
-        <Icon size={19} color={ribbonColor} />
-      </span>
-      <h2 className="dept-ribbon" style={{ background: ribbonColor }}>
-        <span>{dept.name}</span>
-      </h2>
+    <div
+      className="dept-header-wrap"
+      style={{ '--dept-bg': proGradient, '--dept-solid': ribbonColor }}
+    >
+      <div className="dept-header-left">
+        <span className="dept-icon-box" style={{ borderColor: ribbonColor }} aria-hidden="true">
+          <Icon size={18} color="currentColor" />
+        </span>
+        <h2 className="dept-ribbon" style={{ background: ribbonColor }}>
+          <span>{dept.name}</span>
+        </h2>
+      </div>
+      {count > 0 && (
+        <span className="dept-count-badge no-print" data-html2canvas-ignore="true">
+          {toBengaliCount(count)} জন
+        </span>
+      )}
     </div>
   );
 }
@@ -1581,27 +1617,44 @@ function PreviewPanel({ panel, panels = [], departments, checkedIds, footer, onB
     }
   };
 
+  const [selectedDeptId, setSelectedDeptId] = useState('all');
+  const [isExportingPoster, setIsExportingPoster] = useState(false);
+
+  useEffect(() => {
+    setSelectedDeptId('all');
+  }, [panel?.id]);
+
   useEffect(() => {
     const onBeforePrint = () => {
-      if (canExportPoster) calibrateA4PrintScale();
+      if (canExportPoster) {
+        setIsExportingPoster(true);
+        calibrateA4PrintScale();
+      }
     };
+    const onAfterPrint = () => setIsExportingPoster(false);
     window.addEventListener('beforeprint', onBeforePrint);
-    return () => window.removeEventListener('beforeprint', onBeforePrint);
+    window.addEventListener('afterprint', onAfterPrint);
+    return () => {
+      window.removeEventListener('beforeprint', onBeforePrint);
+      window.removeEventListener('afterprint', onAfterPrint);
+    };
   }, [canExportPoster]);
-
-  const handlePrint = () => {
-    if (!canExportPoster) {
-      alert('❌ শুধুমাত্র অ্যাডমিন/স্টাফ প্রিন্ট করতে পারবেন।');
-      return;
-    }
-    calibrateA4PrintScale();
-    window.print();
-  };
 
   const waitForPosterLayout = () =>
     new Promise((resolve) =>
       requestAnimationFrame(() => requestAnimationFrame(resolve))
     );
+
+  const handlePrint = async () => {
+    if (!canExportPoster) {
+      alert('❌ শুধুমাত্র অ্যাডমিন/স্টাফ প্রিন্ট করতে পারবেন।');
+      return;
+    }
+    setIsExportingPoster(true);
+    await waitForPosterLayout();
+    calibrateA4PrintScale();
+    window.print();
+  };
 
   const downloadPNG = async () => {
     if (!canExportPoster) {
@@ -1611,6 +1664,8 @@ function PreviewPanel({ panel, panels = [], departments, checkedIds, footer, onB
     const element = printRef.current;
     if (!element) return;
     try {
+      setIsExportingPoster(true);
+      await waitForPosterLayout();
       calibrateA4PrintScale();
       document.body.classList.add('generating-poster');
       await waitForPosterLayout();
@@ -1632,6 +1687,7 @@ function PreviewPanel({ panel, panels = [], departments, checkedIds, footer, onB
       alert('PNG ডাউনলোড করতে সমস্যা হয়েছে।');
     } finally {
       document.body.classList.remove('generating-poster');
+      setIsExportingPoster(false);
     }
   };
 
@@ -1643,6 +1699,8 @@ function PreviewPanel({ panel, panels = [], departments, checkedIds, footer, onB
     const element = printRef.current;
     if (!element) return;
     try {
+      setIsExportingPoster(true);
+      await waitForPosterLayout();
       calibrateA4PrintScale();
       document.body.classList.add('generating-poster');
       await waitForPosterLayout();
@@ -1694,6 +1752,7 @@ function PreviewPanel({ panel, panels = [], departments, checkedIds, footer, onB
       alert('PDF ডাউনলোড করতে সমস্যা হয়েছে।');
     } finally {
       document.body.classList.remove('generating-poster');
+      setIsExportingPoster(false);
     }
   };
 
@@ -1746,6 +1805,26 @@ function PreviewPanel({ panel, panels = [], departments, checkedIds, footer, onB
 
     return merged;
   })();
+
+  const totalVisibleDoctors = visibleDepartments.reduce(
+    (sum, d) => sum + (d.doctors?.length || 0),
+    0
+  );
+
+  const activeDeptId =
+    !isExportingPoster &&
+    selectedDeptId !== 'all' &&
+    visibleDepartments.some((d) => d.id === selectedDeptId)
+      ? selectedDeptId
+      : 'all';
+
+  const displayedDepartments =
+    activeDeptId === 'all'
+      ? visibleDepartments
+      : visibleDepartments.filter((d) => d.id === activeDeptId);
+
+  const isSingleDeptFiltered =
+    !isExportingPoster && activeDeptId !== 'all' && displayedDepartments.length === 1;
 
   return (
     <main className="preview-wrap">
@@ -1801,20 +1880,85 @@ function PreviewPanel({ panel, panels = [], departments, checkedIds, footer, onB
         ref={printRef}
       >
         <div className="poster-header">
-          <h1>{panel?.title || panel?.name || 'ডক্টরস প্যানেল'}</h1>
+          <div className="poster-header-copy">
+            <h1>{panel?.title || panel?.name || 'ডক্টরস প্যানেল'}</h1>
+            <p className="poster-header-sub no-print" data-html2canvas-ignore="true">
+              আজকের উপস্থিত বিশেষজ্ঞ ডাক্তারদের তালিকা
+            </p>
+          </div>
+          {totalVisibleDoctors > 0 && (
+            <div className="poster-header-badge no-print" data-html2canvas-ignore="true">
+              <span className="poster-live-dot" aria-hidden="true" />
+              <span>{toBengaliCount(totalVisibleDoctors)} জন উপস্থিত</span>
+            </div>
+          )}
         </div>
 
-        {visibleDepartments.length === 0 ? (
+        {/* ✅ Design 12: 1-Tap Department Filter Bar (Hidden in Print/PNG/PDF) */}
+        {visibleDepartments.length > 1 && (
+          <div
+            className="dept-filter-bar no-print"
+            data-html2canvas-ignore="true"
+            role="tablist"
+            aria-label="বিভাগ অনুযায়ী ফিল্টার"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeDeptId === 'all'}
+              className={`dept-filter-pill ${activeDeptId === 'all' ? 'active' : ''}`}
+              onClick={() => setSelectedDeptId('all')}
+            >
+              সব বিভাগ ({toBengaliCount(totalVisibleDoctors)})
+            </button>
+            {visibleDepartments.map((dept) => {
+              const FilterIcon = getDepartmentIcon(dept);
+              const isSelected = activeDeptId === dept.id;
+              return (
+                <button
+                  key={dept.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isSelected}
+                  className={`dept-filter-pill ${isSelected ? 'active' : ''}`}
+                  onClick={() => setSelectedDeptId(dept.id)}
+                >
+                  <FilterIcon size={14} color="currentColor" />
+                  <span>{dept.name}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {displayedDepartments.length === 0 ? (
           <div className="poster-empty-note" style={{ padding: '30px', textAlign: 'center', color: '#6b7280' }}>
             {panel?.name || 'এই প্যানেলে'} এর জন্য কোনো ডাক্তার নির্বাচন করা হয়নি।
           </div>
+        ) : isSingleDeptFiltered ? (
+          <div className="poster-body is-single-dept">
+            <div className="dept-block is-single-dept-card">
+              <DeptHeader dept={displayedDepartments[0]} doctorCount={displayedDepartments[0].doctors.length} />
+              <div className="dept-single-grid">
+                {displayedDepartments[0].doctors.map((doc) => (
+                  <DoctorEntry
+                    key={doc.id}
+                    doc={doc}
+                    accentColor={displayedDepartments[0].color}
+                    isOffToday={offDoctorIds.has(doc.id)}
+                    dayName={panel?.name}
+                  />
+                ))}
+              </div>
+            </div>
+          </div>
         ) : (
           <div className="poster-body">
-            {distributeDepartmentsIntoColumns(visibleDepartments, 3).map((colDepts, colIdx) => (
+            {distributeDepartmentsIntoColumns(displayedDepartments, 3).map((colDepts, colIdx) => (
               <div className="poster-column" key={colIdx}>
                 {colDepts.map((dept) => (
                   <div className="dept-block" key={dept.id}>
-                    <DeptHeader dept={dept} />
+                    <DeptHeader dept={dept} doctorCount={dept.doctors.length} />
                     {dept.doctors.map((doc) => (
                       <DoctorEntry
                         key={doc.id}

@@ -8,7 +8,7 @@
 // ==================================================
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { CalendarPlus, ChevronRight, Ban, CalendarDays, Loader2, UserRound } from 'lucide-react';
+import { CalendarPlus, ChevronRight, Ban, CalendarDays, Loader2, FileText } from 'lucide-react';
 import { buildBookingUrl } from './utils';
 import { trackEvent } from '../firebase';
 import { trackMetaEvent } from '../utils/metaPixel';
@@ -174,7 +174,7 @@ export default function DoctorEntry({ doc, accentColor, isOffToday = false, dayN
             data-html2canvas-ignore="true"
             aria-label={`${doc.name} এর প্রোফাইল ও রিভিউ দেখুন`}
           >
-            <UserRound size={14} aria-hidden="true" />
+            <FileText size={14} aria-hidden="true" />
             <span>প্রোফাইল</span>
           </Link>
         </div>

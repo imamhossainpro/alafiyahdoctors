@@ -1,8 +1,5 @@
 // src/dpb/constants.js
-import {
-  Stethoscope, Scissors, Heart, Baby, Bone, Syringe, Pill, Activity, Brain,
-  Eye, Utensils, Smile, Sparkles, User, Droplet, Thermometer, Ear,
-} from 'lucide-react';
+import { CUSTOM_DEPT_ICONS } from './DepartmentIcons';
 
 export const DAY_NAMES = [
   'শনিবার', 'রবিবার', 'সোমবার', 'মঙ্গলবার',
@@ -15,10 +12,8 @@ export function titleForName(name) {
     : name;
 }
 
-export const ICONS = {
-  Stethoscope, Scissors, Heart, Baby, Bone, Syringe, Pill, Activity, Brain,
-  Eye, Utensils, Smile, Sparkles, User, Droplet, Thermometer, Ear,
-};
+// ✅ 100% Custom Faceless Medical SVG Icons (ZERO eyes, ZERO faces, ZERO human silhouettes)
+export const ICONS = CUSTOM_DEPT_ICONS;
 
 export const ICON_KEYS = Object.keys(ICONS);
 
