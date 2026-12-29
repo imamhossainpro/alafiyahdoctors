@@ -15,7 +15,6 @@ const HOSPITAL_LAT = 22.3508119;
 const HOSPITAL_LON = 91.8475064;
 const GOOGLE_MAPS_PLACE_URL = 'https://maps.google.com/?cid=15020624792634552990';
 const TILE_SIZE = 256;
-const SUBDOMAINS = ['a', 'b', 'c', 'd'];
 
 function latLonToTile(lat, lon, zoom) {
   const n = Math.pow(2, zoom);
@@ -77,16 +76,23 @@ export default function LazyHospitalMap({ variant = 'default' }) {
           colRange.map((dx) => {
             const tx = centerX + dx;
             const ty = centerY + dy;
-            const sub = SUBDOMAINS[Math.abs(tx + ty) % SUBDOMAINS.length];
-            const src = `https://${sub}.basemaps.cartocdn.com/rastertiles/voyager/${zoom}/${tx}/${ty}@2x.png`;
+            const osmSrc = `https://tile.openstreetmap.org/${zoom}/${tx}/${ty}.png`;
+            const arcgisFallback = `https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/${zoom}/${ty}/${tx}`;
             return (
               <img
                 key={`${zoom}-${tx}-${ty}`}
-                src={src}
+                src={osmSrc}
                 alt=""
                 loading="lazy"
                 decoding="async"
+                referrerPolicy="no-referrer"
                 draggable={false}
+                onError={(e) => {
+                  const img = e.currentTarget;
+                  if (img.dataset.fallbackApplied) return;
+                  img.dataset.fallbackApplied = '1';
+                  img.src = arcgisFallback;
+                }}
                 style={{
                   position: 'absolute',
                   left: Math.round(dx * TILE_SIZE - fracX),
@@ -153,7 +159,7 @@ export default function LazyHospitalMap({ variant = 'default' }) {
         </a>
       </div>
 
-      <div className="af-map-attrib">© OpenStreetMap · CARTO</div>
+      <div className="af-map-attrib">© OpenStreetMap contributors</div>
     </div>
   );
 }

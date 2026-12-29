@@ -2068,6 +2068,13 @@
     height: 240px;
     min-height: 240px;
   }
+  .af-map-controls {
+    top: 10px;
+    right: 10px;
+  }
+  .af-map-open-pill {
+    display: none;
+  }
   .af-map-card-container {
     position: static;
     padding: 14px 16px 18px;
