@@ -282,14 +282,14 @@ export const DPB_CSS = `
 .dpb .dept-block{margin-bottom:0;display:block;width:100%;background:#ffffff;border-radius:16px;border:1px solid #DCEAEA;overflow:hidden;box-shadow:0 6px 18px rgba(15,41,66,0.045);}
 .dpb .dept-header-wrap{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;background:var(--dept-bg,linear-gradient(95deg,#0F2942,#0D7C73));color:#ffffff;margin-bottom:0;}
 .dpb .dept-header-left{display:flex;align-items:center;gap:9px;min-width:0;flex:1;}
-.dpb .dept-icon-box{width:32px;height:32px;background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.32) !important;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;color:#ffffff;box-shadow:none;}
-.dpb .dept-ribbon{flex:1;margin:0;padding:0;background:transparent !important;color:#ffffff;font-family:inherit;font-weight:700;font-size:15.5px;line-height:1.3;letter-spacing:normal;clip-path:none;min-height:auto;display:flex;align-items:center;}
+.dpb .dept-icon-box{width:32px;height:32px;background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.32);border-radius:9px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;color:#ffffff;box-shadow:none;}
+.dpb .dept-ribbon{flex:1;margin:0;padding:0;background:transparent;color:#ffffff;font-family:inherit;font-weight:700;font-size:15.5px;line-height:1.3;letter-spacing:normal;clip-path:none;min-height:auto;display:flex;align-items:center;}
 .dpb .dept-count-badge{font-size:11.5px;font-weight:700;color:#ffffff;background:rgba(255,255,255,0.16);border:1px solid rgba(255,255,255,0.24);padding:2px 9px;border-radius:9999px;white-space:nowrap;flex-shrink:0;}
 
 /* ==================================================
    ✅ DOCTOR ENTRY (Design 12 Clean Row Inside Group Card)
    ================================================== */
-.dpb .doctor-entry{margin-bottom:0;padding:14px 15px;border-left:none !important;border-bottom:1px solid #EEF3F6;background:#ffffff;text-align:left;transition:background-color 0.16s ease;}
+.dpb .doctor-entry{margin-bottom:0;padding:14px 15px;border-left-width:0;border-left-style:solid;border-bottom:1px solid #EEF3F6;background:#ffffff;text-align:left;transition:background-color 0.16s ease;}
 .dpb .doctor-entry:hover{background:#FAFDFD;}
 .dpb .dept-block .doctor-entry:last-child{border-bottom:none;margin-bottom:0;}
 .dpb .doctor-name{color:#0F2942;font-family:inherit;font-weight:700;font-size:18.5px;line-height:1.32;margin:0 0 3px;}
@@ -527,14 +527,14 @@ export const DPB_CSS = `
   }
 
   .dpb .poster-header {
-    background: linear-gradient(120deg, #1e6bb8, #154a82) !important;
+    background: #1B5A99 !important;
     display: block !important;
     text-align: center !important;
     padding: calc(10px * var(--ps, 1)) calc(14px * var(--ps, 1)) !important;
     flex-shrink: 0 !important;
   }
   .dpb .poster-header h1 {
-    font-size: calc(20px * var(--ps, 1)) !important;
+    font-size: calc(21px * var(--ps, 1)) !important;
     line-height: 1.2 !important;
   }
 
@@ -577,33 +577,37 @@ export const DPB_CSS = `
   }
   .dpb .dept-icon-box {
     background: #ffffff !important;
-    color: var(--dept-solid, #1c5fa8) !important;
-    border: 2px solid var(--dept-solid, #1c5fa8) !important;
-    width: calc(24px * var(--ps, 1)) !important;
-    height: calc(24px * var(--ps, 1)) !important;
+    color: var(--dept-solid, #1B5A99) !important;
+    border: 2px solid var(--dept-solid, #1B5A99) !important;
+    width: calc(25px * var(--ps, 1)) !important;
+    height: calc(25px * var(--ps, 1)) !important;
     border-radius: calc(6px * var(--ps, 1)) !important;
     position: relative !important;
     z-index: 2 !important;
   }
   .dpb .dept-icon-box svg {
-    width: calc(14px * var(--ps, 1)) !important;
-    height: calc(14px * var(--ps, 1)) !important;
+    width: calc(14.5px * var(--ps, 1)) !important;
+    height: calc(14.5px * var(--ps, 1)) !important;
   }
   .dpb .dept-ribbon {
-    background: var(--dept-solid, #1c5fa8) !important;
+    background: var(--dept-solid, #1B5A99) !important;
     margin: 0 0 0 -10px !important;
     clip-path: polygon(0 0,94% 0,100% 50%,94% 100%,0 100%) !important;
-    font-size: calc(12.8px * var(--ps, 1)) !important;
-    padding: calc(3px * var(--ps, 1)) calc(10px * var(--ps, 1)) calc(3px * var(--ps, 1)) calc(15px * var(--ps, 1)) !important;
-    min-height: calc(24px * var(--ps, 1)) !important;
+    font-size: calc(13.4px * var(--ps, 1)) !important;
+    padding: calc(3.5px * var(--ps, 1)) calc(10px * var(--ps, 1)) calc(3.5px * var(--ps, 1)) calc(16px * var(--ps, 1)) !important;
+    min-height: calc(25px * var(--ps, 1)) !important;
   }
 
   .dpb .doctor-entry {
     margin-bottom: calc(6px * var(--ps, 1)) !important;
-    padding: 0 0 0 calc(7px * var(--ps, 1)) !important;
+    padding: 0 0 0 calc(7.5px * var(--ps, 1)) !important;
     background: transparent !important;
-    border: none !important;
-    border-left: calc(2.5px * var(--ps, 1)) solid var(--dept-solid, #1c5fa8) !important;
+    border-top: none !important;
+    border-right: none !important;
+    border-bottom: none !important;
+    border-left-style: solid !important;
+    border-left-width: calc(2.8px * var(--ps, 1)) !important;
+    border-left-color: var(--dept-solid, #1B5A99) !important;
     border-radius: 0 !important;
     break-inside: avoid !important;
     page-break-inside: avoid !important;
@@ -612,35 +616,43 @@ export const DPB_CSS = `
     margin-bottom: 0 !important;
   }
   .dpb .doctor-name {
-    font-size: calc(14.2px * var(--ps, 1)) !important;
+    color: #1B5A99 !important;
+    font-size: calc(15.2px * var(--ps, 1)) !important;
     line-height: 1.2 !important;
-    margin-bottom: calc(1px * var(--ps, 1)) !important;
+    margin-bottom: calc(1.2px * var(--ps, 1)) !important;
   }
   .dpb .doctor-quals {
-    font-size: calc(9.5px * var(--ps, 1)) !important;
+    color: #1A1A1A !important;
+    font-size: calc(10.2px * var(--ps, 1)) !important;
     line-height: 1.28 !important;
   }
   .dpb .doctor-specialty {
-    font-size: calc(10.8px * var(--ps, 1)) !important;
+    color: #8B2878 !important;
+    font-size: calc(11.4px * var(--ps, 1)) !important;
     line-height: 1.22 !important;
-    margin-top: calc(1.2px * var(--ps, 1)) !important;
+    margin-top: calc(1.4px * var(--ps, 1)) !important;
   }
   .dpb .doctor-workplace {
-    font-size: calc(9.4px * var(--ps, 1)) !important;
+    color: #262626 !important;
+    font-size: calc(10px * var(--ps, 1)) !important;
     line-height: 1.24 !important;
     margin-top: calc(1px * var(--ps, 1)) !important;
   }
   .dpb .doctor-time-slots {
-    margin-top: calc(3px * var(--ps, 1)) !important;
+    margin-top: calc(3.5px * var(--ps, 1)) !important;
     gap: calc(2px * var(--ps, 1)) !important;
   }
   .dpb .doctor-time-slot-item {
-    font-size: calc(9.6px * var(--ps, 1)) !important;
-    padding: calc(2px * var(--ps, 1)) calc(9px * var(--ps, 1)) !important;
+    background: #FDF2C8 !important;
+    border: none !important;
+    color: #6B3F06 !important;
+    font-size: calc(10.4px * var(--ps, 1)) !important;
+    padding: calc(2.2px * var(--ps, 1)) calc(9.5px * var(--ps, 1)) !important;
     border-radius: 999px !important;
   }
   .dpb .doctor-time-label {
-    font-size: calc(9.6px * var(--ps, 1)) !important;
+    color: #6B3F06 !important;
+    font-size: calc(10.4px * var(--ps, 1)) !important;
   }
 
   .dpb .poster-end-line {
@@ -648,7 +660,7 @@ export const DPB_CSS = `
     width: 100% !important;
     height: 0 !important;
     margin-top: auto !important;
-    border-bottom: 3.5px solid #1c5fa8 !important;
+    border-bottom: 3.5px solid #1B5A99 !important;
     flex-shrink: 0 !important;
   }
 
@@ -686,6 +698,7 @@ export const DPB_CSS = `
   width: 756px !important;
   height: auto !important;
   min-height: 0 !important;
+  background: #ffffff !important;
   box-shadow: none !important;
   border: none !important;
   border-radius: 0 !important;
@@ -694,11 +707,13 @@ export const DPB_CSS = `
   overflow: visible !important;
 }
 .dpb-print-measure-host .poster-header {
+  display: block !important;
+  text-align: center !important;
   padding: calc(10px * var(--ps, 1)) calc(14px * var(--ps, 1)) !important;
   flex-shrink: 0 !important;
 }
 .dpb-print-measure-host .poster-header h1 {
-  font-size: calc(20px * var(--ps, 1)) !important;
+  font-size: calc(21px * var(--ps, 1)) !important;
   line-height: 1.2 !important;
 }
 .dpb-print-measure-host .poster-body {
@@ -715,69 +730,85 @@ export const DPB_CSS = `
   min-width: 0 !important;
 }
 .dpb-print-measure-host .dept-block {
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  overflow: visible !important;
   margin-bottom: 0 !important;
 }
 .dpb-print-measure-host .dept-header-wrap {
+  background: transparent !important;
+  padding: 0 !important;
   margin-bottom: calc(5px * var(--ps, 1)) !important;
 }
+.dpb-print-measure-host .dept-header-left {
+  gap: 0 !important;
+}
 .dpb-print-measure-host .dept-icon-box {
-  width: calc(24px * var(--ps, 1)) !important;
-  height: calc(24px * var(--ps, 1)) !important;
+  width: calc(25px * var(--ps, 1)) !important;
+  height: calc(25px * var(--ps, 1)) !important;
   border-radius: calc(6px * var(--ps, 1)) !important;
 }
 .dpb-print-measure-host .dept-icon-box svg {
-  width: calc(14px * var(--ps, 1)) !important;
-  height: calc(14px * var(--ps, 1)) !important;
+  width: calc(14.5px * var(--ps, 1)) !important;
+  height: calc(14.5px * var(--ps, 1)) !important;
 }
 .dpb-print-measure-host .dept-ribbon {
-  font-size: calc(12.8px * var(--ps, 1)) !important;
-  padding: calc(3px * var(--ps, 1)) calc(10px * var(--ps, 1)) calc(3px * var(--ps, 1)) calc(15px * var(--ps, 1)) !important;
-  min-height: calc(24px * var(--ps, 1)) !important;
+  font-size: calc(13.4px * var(--ps, 1)) !important;
+  padding: calc(3.5px * var(--ps, 1)) calc(10px * var(--ps, 1)) calc(3.5px * var(--ps, 1)) calc(16px * var(--ps, 1)) !important;
+  min-height: calc(25px * var(--ps, 1)) !important;
 }
 .dpb-print-measure-host .doctor-entry {
   margin-bottom: calc(6px * var(--ps, 1)) !important;
-  padding: 0 0 0 calc(7px * var(--ps, 1)) !important;
-  border-left-width: calc(2.5px * var(--ps, 1)) !important;
+  padding: 0 0 0 calc(7.5px * var(--ps, 1)) !important;
+  background: transparent !important;
+  border-top: none !important;
+  border-right: none !important;
+  border-bottom: none !important;
+  border-left-style: solid !important;
+  border-left-width: calc(2.8px * var(--ps, 1)) !important;
+  border-radius: 0 !important;
 }
 .dpb-print-measure-host .dept-block .doctor-entry:last-child {
   margin-bottom: 0 !important;
 }
 .dpb-print-measure-host .doctor-name {
-  font-size: calc(14.2px * var(--ps, 1)) !important;
+  font-size: calc(15.2px * var(--ps, 1)) !important;
   line-height: 1.2 !important;
-  margin-bottom: calc(1px * var(--ps, 1)) !important;
+  margin-bottom: calc(1.2px * var(--ps, 1)) !important;
 }
 .dpb-print-measure-host .doctor-quals {
-  font-size: calc(9.5px * var(--ps, 1)) !important;
+  font-size: calc(10.2px * var(--ps, 1)) !important;
   line-height: 1.28 !important;
 }
 .dpb-print-measure-host .doctor-specialty {
-  font-size: calc(10.8px * var(--ps, 1)) !important;
+  font-size: calc(11.4px * var(--ps, 1)) !important;
   line-height: 1.22 !important;
-  margin-top: calc(1.2px * var(--ps, 1)) !important;
+  margin-top: calc(1.4px * var(--ps, 1)) !important;
 }
 .dpb-print-measure-host .doctor-workplace {
-  font-size: calc(9.4px * var(--ps, 1)) !important;
+  font-size: calc(10px * var(--ps, 1)) !important;
   line-height: 1.24 !important;
   margin-top: calc(1px * var(--ps, 1)) !important;
 }
 .dpb-print-measure-host .doctor-time-slots {
-  margin-top: calc(3px * var(--ps, 1)) !important;
+  margin-top: calc(3.5px * var(--ps, 1)) !important;
   gap: calc(2px * var(--ps, 1)) !important;
 }
 .dpb-print-measure-host .doctor-time-slot-item {
-  font-size: calc(9.6px * var(--ps, 1)) !important;
-  padding: calc(2px * var(--ps, 1)) calc(9px * var(--ps, 1)) !important;
+  font-size: calc(10.4px * var(--ps, 1)) !important;
+  padding: calc(2.2px * var(--ps, 1)) calc(9.5px * var(--ps, 1)) !important;
   border-radius: 999px !important;
 }
 .dpb-print-measure-host .doctor-time-label {
-  font-size: calc(9.6px * var(--ps, 1)) !important;
+  font-size: calc(10.4px * var(--ps, 1)) !important;
 }
 .dpb-print-measure-host .poster-end-line {
   display: block !important;
   width: 100% !important;
   height: 0 !important;
-  border-bottom: 3.5px solid #1c5fa8 !important;
+  border-bottom: 3.5px solid #1B5A99 !important;
   flex-shrink: 0 !important;
 }
 
@@ -814,14 +845,14 @@ body.generating-poster .dpb .poster-page {
 }
 
 body.generating-poster .dpb .poster-header {
-  background: linear-gradient(120deg, #1e6bb8, #154a82) !important;
+  background: #1B5A99 !important;
   display: block !important;
   text-align: center !important;
   padding: calc(12.7px * var(--ps, 1)) calc(17.8px * var(--ps, 1)) !important;
   flex-shrink: 0 !important;
 }
 body.generating-poster .dpb .poster-header h1 {
-  font-size: calc(25.4px * var(--ps, 1)) !important;
+  font-size: calc(26.7px * var(--ps, 1)) !important;
   line-height: 1.2 !important;
 }
 
@@ -858,64 +889,73 @@ body.generating-poster .dpb .dept-header-left {
   gap: 0 !important;
 }
 body.generating-poster .dpb .dept-ribbon {
-  background: var(--dept-solid, #1c5fa8) !important;
   margin: 0 0 0 -12px !important;
   clip-path: polygon(0 0,94% 0,100% 50%,94% 100%,0 100%) !important;
-  font-size: calc(16.2px * var(--ps, 1)) !important;
-  padding: calc(3.8px * var(--ps, 1)) calc(12.7px * var(--ps, 1)) calc(3.8px * var(--ps, 1)) calc(19px * var(--ps, 1)) !important;
-  min-height: calc(30.5px * var(--ps, 1)) !important;
+  font-size: calc(17px * var(--ps, 1)) !important;
+  padding: calc(4.4px * var(--ps, 1)) calc(12.7px * var(--ps, 1)) calc(4.4px * var(--ps, 1)) calc(20px * var(--ps, 1)) !important;
+  min-height: calc(31.8px * var(--ps, 1)) !important;
 }
 body.generating-poster .dpb .dept-icon-box {
   background: #ffffff !important;
-  color: var(--dept-solid, #1c5fa8) !important;
-  border: 2px solid var(--dept-solid, #1c5fa8) !important;
+  border-width: 2px !important;
+  border-style: solid !important;
   position: relative !important;
   z-index: 2 !important;
-  width: calc(30.5px * var(--ps, 1)) !important;
-  height: calc(30.5px * var(--ps, 1)) !important;
+  width: calc(31.8px * var(--ps, 1)) !important;
+  height: calc(31.8px * var(--ps, 1)) !important;
   border-radius: calc(7.6px * var(--ps, 1)) !important;
 }
 body.generating-poster .dpb .dept-icon-box svg {
-  width: calc(17.8px * var(--ps, 1)) !important;
-  height: calc(17.8px * var(--ps, 1)) !important;
+  width: calc(18.4px * var(--ps, 1)) !important;
+  height: calc(18.4px * var(--ps, 1)) !important;
 }
 body.generating-poster .dpb .doctor-entry {
   margin-bottom: calc(7.6px * var(--ps, 1)) !important;
-  padding: 0 0 0 calc(8.9px * var(--ps, 1)) !important;
+  padding: 0 0 0 calc(9.5px * var(--ps, 1)) !important;
   background: transparent !important;
-  border: none !important;
-  border-left: calc(3.2px * var(--ps, 1)) solid !important;
+  border-top: none !important;
+  border-right: none !important;
+  border-bottom: none !important;
+  border-left-style: solid !important;
+  border-left-width: calc(3.5px * var(--ps, 1)) !important;
   border-radius: 0 !important;
 }
 body.generating-poster .dpb .dept-block .doctor-entry:last-child {
   margin-bottom: 0 !important;
 }
 body.generating-poster .dpb .doctor-name {
-  color: #1c5fa8 !important;
-  font-size: calc(18px * var(--ps, 1)) !important;
+  color: #1B5A99 !important;
+  font-size: calc(19.3px * var(--ps, 1)) !important;
   line-height: 1.2 !important;
 }
 body.generating-poster .dpb .doctor-quals {
-  font-size: calc(12.1px * var(--ps, 1)) !important;
+  color: #1A1A1A !important;
+  font-size: calc(13px * var(--ps, 1)) !important;
   line-height: 1.28 !important;
 }
 body.generating-poster .dpb .doctor-specialty {
-  font-size: calc(13.7px * var(--ps, 1)) !important;
+  color: #8B2878 !important;
+  font-size: calc(14.5px * var(--ps, 1)) !important;
   line-height: 1.22 !important;
 }
 body.generating-poster .dpb .doctor-workplace {
-  font-size: calc(11.9px * var(--ps, 1)) !important;
+  color: #262626 !important;
+  font-size: calc(12.7px * var(--ps, 1)) !important;
   line-height: 1.24 !important;
 }
 body.generating-poster .dpb .doctor-time-slots {
-  margin-top: calc(3.8px * var(--ps, 1)) !important;
+  margin-top: calc(4.4px * var(--ps, 1)) !important;
 }
 body.generating-poster .dpb .doctor-time-slot-item {
-  font-size: calc(12.2px * var(--ps, 1)) !important;
-  padding: calc(2.5px * var(--ps, 1)) calc(11.4px * var(--ps, 1)) !important;
+  background: #FDF2C8 !important;
+  border: none !important;
+  color: #6B3F06 !important;
+  font-size: calc(13.2px * var(--ps, 1)) !important;
+  padding: calc(2.8px * var(--ps, 1)) calc(12px * var(--ps, 1)) !important;
 }
 body.generating-poster .dpb .doctor-time-label {
-  font-size: calc(12.2px * var(--ps, 1)) !important;
+  color: #6B3F06 !important;
+  font-size: calc(13.2px * var(--ps, 1)) !important;
 }
 
 body.generating-poster .dpb .poster-end-line {
@@ -923,7 +963,7 @@ body.generating-poster .dpb .poster-end-line {
   width: 100% !important;
   height: 5px !important;
   margin-top: auto !important;
-  background: linear-gradient(120deg, #4fa3d1, #1c5fa8) !important;
+  background: #1B5A99 !important;
   flex-shrink: 0 !important;
 }
 `;

@@ -1461,21 +1461,56 @@ function getProDeptGradient(baseColor = '#0D7C73') {
   return map[c] || `linear-gradient(95deg, #0F2942 0%, ${baseColor} 100%)`;
 }
 
-function DeptHeader({ dept, doctorCount }) {
+// ✅ CMYK-Safe Print Gamut Mapper (prevents dull/muddy color shift on CMYK laser/offset presses)
+function toCmykSafePrintColor(hex = '#1c5fa8') {
+  const c = String(hex || '#1c5fa8').trim().toLowerCase();
+  const cmykMap = {
+    '#1c5fa8': '#1B5A99', // C:86 M:48 Y:0  K:10
+    '#2f9e52': '#1E7D46', // C:82 M:15 Y:86 K:10
+    '#9c3a9c': '#8B2878', // C:38 M:92 Y:10 K:12
+    '#d1392f': '#B92B27', // C:12 M:92 Y:88 K:8
+    '#0e8ca3': '#0D7488', // C:88 M:24 Y:26 K:8
+    '#e0653a': '#C84E28', // C:10 M:74 Y:88 K:6
+    '#2b3f8f': '#263A82', // C:92 M:76 Y:8  K:12
+    '#159a72': '#137D5E', // C:86 M:16 Y:66 K:8
+    '#8a6a2e': '#7D5E24', // C:28 M:48 Y:92 K:24
+    '#7a2d5c': '#732656', // C:38 M:90 Y:28 K:24
+    '#4438ab': '#3D3496', // C:82 M:84 Y:0  K:6
+    '#475569': '#3F4D5E', // C:48 M:32 Y:22 K:38
+  };
+  return cmykMap[c] || hex;
+}
+
+function DeptHeader({ dept, doctorCount, isPosterExport = false }) {
   const Icon = getDepartmentIcon(dept);
   const ribbonColor = getAccessibleRibbonColor(dept.color);
+  const printColor = toCmykSafePrintColor(ribbonColor);
   const proGradient = getProDeptGradient(ribbonColor);
   const count = doctorCount ?? (dept.doctors?.length || 0);
+
+  if (isPosterExport) {
+    return (
+      <div className="dept-header-wrap">
+        <span className="dept-icon-box" style={{ borderColor: printColor, color: printColor }} aria-hidden="true">
+          <Icon size={19} color={printColor} />
+        </span>
+        <h2 className="dept-ribbon" style={{ background: printColor }}>
+          <span>{dept.name}</span>
+        </h2>
+      </div>
+    );
+  }
+
   return (
     <div
       className="dept-header-wrap"
-      style={{ '--dept-bg': proGradient, '--dept-solid': ribbonColor }}
+      style={{ '--dept-bg': proGradient, '--dept-solid': printColor }}
     >
       <div className="dept-header-left">
-        <span className="dept-icon-box" style={{ borderColor: ribbonColor }} aria-hidden="true">
+        <span className="dept-icon-box" aria-hidden="true">
           <Icon size={18} color="currentColor" />
         </span>
-        <h2 className="dept-ribbon" style={{ background: ribbonColor }}>
+        <h2 className="dept-ribbon">
           <span>{dept.name}</span>
         </h2>
       </div>
@@ -1670,7 +1705,7 @@ function PreviewPanel({ panel, panels = [], departments, checkedIds, footer, onB
       document.body.classList.add('generating-poster');
       await waitForPosterLayout();
       const { default: html2canvas } = await import('html2canvas');
-      const canvas = await html2canvas(element, {
+      const rawCanvas = await html2canvas(element, {
         scale: 3,
         useCORS: true,
         logging: false,
@@ -1678,9 +1713,31 @@ function PreviewPanel({ panel, panels = [], departments, checkedIds, footer, onB
         windowWidth: 1200,
         ignoreElements: html2canvasIgnoreElements,
       });
+
+      // ✅ Exact A4 300 DPI Print Canvas (2480 × 3508 px, 210mm × 297mm with clean 5mm safe margin)
+      const A4_W = 2480;
+      const A4_H = 3508;
+      const SAFE_MARGIN = 60; // ~5mm print margin at 300 DPI
+      const outCanvas = document.createElement('canvas');
+      outCanvas.width = A4_W;
+      outCanvas.height = A4_H;
+      const ctx = outCanvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, A4_W, A4_H);
+      const maxW = A4_W - SAFE_MARGIN * 2;
+      const maxH = A4_H - SAFE_MARGIN * 2;
+      const fitScale = Math.min(maxW / rawCanvas.width, maxH / rawCanvas.height);
+      const drawW = Math.round(rawCanvas.width * fitScale);
+      const drawH = Math.round(rawCanvas.height * fitScale);
+      const drawX = Math.round((A4_W - drawW) / 2);
+      const drawY = SAFE_MARGIN;
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(rawCanvas, drawX, drawY, drawW, drawH);
+
       const link = document.createElement('a');
-      link.download = `${panel?.title || 'poster'}.png`;
-      link.href = canvas.toDataURL('image/png');
+      link.download = `${panel?.title || 'poster'}-A4-300DPI.png`;
+      link.href = outCanvas.toDataURL('image/png');
       link.click();
     } catch (error) {
       console.error('PNG download error:', error);
@@ -1956,20 +2013,31 @@ function PreviewPanel({ panel, panels = [], departments, checkedIds, footer, onB
           <div className="poster-body">
             {distributeDepartmentsIntoColumns(displayedDepartments, 3).map((colDepts, colIdx) => (
               <div className="poster-column" key={colIdx}>
-                {colDepts.map((dept) => (
-                  <div className="dept-block" key={dept.id}>
-                    <DeptHeader dept={dept} doctorCount={dept.doctors.length} />
-                    {dept.doctors.map((doc) => (
-                      <DoctorEntry
-                        key={doc.id}
-                        doc={doc}
-                        accentColor={dept.color}
-                        isOffToday={offDoctorIds.has(doc.id)}
-                        dayName={panel?.name}
+                {colDepts.map((dept) => {
+                  const deptPrintColor = toCmykSafePrintColor(getAccessibleRibbonColor(dept.color));
+                  return (
+                    <div
+                      className="dept-block"
+                      key={dept.id}
+                      style={{ '--dept-solid': deptPrintColor }}
+                    >
+                      <DeptHeader
+                        dept={dept}
+                        doctorCount={dept.doctors.length}
+                        isPosterExport={isExportingPoster}
                       />
-                    ))}
-                  </div>
-                ))}
+                      {dept.doctors.map((doc) => (
+                        <DoctorEntry
+                          key={doc.id}
+                          doc={doc}
+                          accentColor={deptPrintColor}
+                          isOffToday={offDoctorIds.has(doc.id)}
+                          dayName={panel?.name}
+                        />
+                      ))}
+                    </div>
+                  );
+                })}
               </div>
             ))}
           </div>
