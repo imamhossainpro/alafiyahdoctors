@@ -432,18 +432,28 @@ export default function PrescriptionQuoteManager({
     setStatusBanner(null);
     try {
       const headers = await getAuthHeaders({ 'Content-Type': 'application/json' });
-      const resp = await fetch('/api/chatbot', {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({
-          action: 'prescription_ocr',
-          hospitalId,
-          imageBase64: imagePayload.base64,
-          mimeType: imagePayload.mimeType,
-          rateChart: rateChart.map((r) => ({ id: r.id, name: r.name, category: r.category })),
-        }),
+      const requestBody = JSON.stringify({
+        action: 'prescription_ocr',
+        hospitalId,
+        imageBase64: imagePayload.base64,
+        mimeType: imagePayload.mimeType,
+        rateChart: rateChart.map((r) => ({ id: r.id, name: r.name, category: r.category })),
       });
-      const json = await resp.json().catch(() => ({}));
+
+      let resp = await fetch('/api/chatbot', { method: 'POST', headers, body: requestBody });
+      let json = await resp.json().catch(() => ({}));
+
+      // Auto-retry once after 2.5s if Google Gemini returned temporary 503 high-demand
+      if ((!resp.ok || !json?.success) && (resp.status === 503 || json?.retryable)) {
+        setStatusBanner({
+          type: 'success',
+          text: '⏳ AI সার্ভার সাময়িকভাবে ব্যস্ত — ৩ সেকেন্ড পর স্বয়ংক্রিয়ভাবে আবার চেষ্টা করা হচ্ছে...',
+        });
+        await new Promise((r) => setTimeout(r, 2500));
+        resp = await fetch('/api/chatbot', { method: 'POST', headers, body: requestBody });
+        json = await resp.json().catch(() => ({}));
+      }
+
       if (!resp.ok || !json?.success) {
         setStatusBanner({ type: 'error', text: json?.error || 'প্রেসক্রিপশন পড়া যায়নি।' });
         return;

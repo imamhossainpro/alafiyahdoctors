@@ -861,10 +861,14 @@ async function handleGetAnalytics(req, res) {
 // ==================================================
 const VISION_MODELS = [
   'gemini-2.5-flash',
-  'gemini-flash-latest',
+  'gemini-2.0-flash',
   'gemini-2.5-flash-lite',
-  'gemini-flash-lite-latest',
+  'gemini-2.0-flash-lite',
+  'gemini-2.5-pro',
+  'gemini-flash-latest',
 ];
+
+const sleepMs = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function handlePrescriptionOcr({ req, res, parsedBody, apiKey }) {
   const hospitalId = String(parsedBody.hospitalId || DEFAULT_HOSPITAL_ID).trim() || DEFAULT_HOSPITAL_ID;
@@ -948,20 +952,27 @@ Return ONLY valid JSON with this exact schema:
   ];
 
   let lastErr = null;
-  for (const model of VISION_MODELS) {
+  let sawHighDemand = false;
+
+  const tryVisionModel = async (model, timeoutMs = 14000) => {
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const generationConfig = {
+      temperature: 0.15,
+      maxOutputTokens: 1800,
+      responseMimeType: 'application/json',
+    };
+    // Keep Gemini 2.5 Flash / Lite fast & avoid thinking tokens consuming output budget
+    if (model.startsWith('gemini-2.5-flash')) {
+      generationConfig.thinkingConfig = { thinkingBudget: 0 };
+    }
     const body = {
       systemInstruction: { parts: [{ text: systemInstruction }] },
       contents,
-      generationConfig: {
-        temperature: 0.15,
-        maxOutputTokens: 1800,
-        responseMimeType: 'application/json',
-      },
+      generationConfig,
     };
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 22000);
       const response = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -972,8 +983,10 @@ Return ONLY valid JSON with this exact schema:
 
       if (!response.ok) {
         const errText = await response.text().catch(() => '');
-        lastErr = new Error(`${model} HTTP ${response.status}: ${errText.slice(0, 140)}`);
-        continue;
+        if (response.status === 503 || response.status === 429) {
+          sawHighDemand = true;
+        }
+        throw new Error(`${model} HTTP ${response.status}: ${errText.slice(0, 140)}`);
       }
 
       const data = await response.json();
@@ -984,16 +997,23 @@ Return ONLY valid JSON with this exact schema:
         .trim();
 
       if (!rawText) {
-        lastErr = new Error(`Empty response from ${model}`);
-        continue;
+        throw new Error(`Empty response from ${model}`);
       }
 
-      const cleaned = rawText
-        .replace(/^```json\s*/i, '')
-        .replace(/^```\s*/i, '')
-        .replace(/```$/i, '')
-        .trim();
-      const parsed = JSON.parse(cleaned);
+      const parsed = safeParseJsonResponse(rawText);
+      if (!parsed || typeof parsed !== 'object') {
+        throw new Error(`Invalid JSON from ${model}`);
+      }
+      return { parsed, model };
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+
+  // Pass 1: Try all independent model families
+  for (const model of VISION_MODELS) {
+    try {
+      const { parsed } = await tryVisionModel(model, 14000);
       return res.status(200).json({
         success: true,
         model,
@@ -1005,12 +1025,39 @@ Return ONLY valid JSON with this exact schema:
       });
     } catch (err) {
       lastErr = err;
+      console.warn(`⚠️ Prescription OCR failed on ${model}:`, err.message);
     }
   }
 
-  return res.status(502).json({
+  // Pass 2: If temporary Google 503/429 spike occurred, wait briefly and retry primary pools once
+  if (sawHighDemand) {
+    await sleepMs(1200);
+    for (const retryModel of ['gemini-2.0-flash', 'gemini-2.5-flash']) {
+      try {
+        const { parsed } = await tryVisionModel(retryModel, 14000);
+        return res.status(200).json({
+          success: true,
+          model: retryModel,
+          patientName: String(parsed.patientName || '').trim().slice(0, 80),
+          patientAge: String(parsed.patientAge || '').trim().slice(0, 24),
+          doctorName: String(parsed.doctorName || '').trim().slice(0, 100),
+          tests: Array.isArray(parsed.tests) ? parsed.tests.slice(0, 40) : [],
+          prepNoteBn: String(parsed.prepNoteBn || '').trim().slice(0, 400),
+        });
+      } catch (err) {
+        lastErr = err;
+      }
+    }
+  }
+
+  const friendlyError = sawHighDemand
+    ? 'Google AI সার্ভার এই মুহূর্তে অতিরিক্ত ব্যস্ত (সাময়িক 503)। ৫–১০ সেকেন্ড পর আবার "AI দিয়ে পড়ুন" চাপুন অথবা নিচে থেকে ম্যানুয়ালি টেস্ট যোগ করুন।'
+    : `প্রেসক্রিপশন পড়া যায়নি (${lastErr?.message || 'AI সার্ভিস ব্যস্ত'})। ছবিটি আরও পরিষ্কার করে আবার চেষ্টা করুন অথবা ম্যানুয়ালি টেস্ট যোগ করুন।`;
+
+  return res.status(sawHighDemand ? 503 : 502).json({
     success: false,
-    error: `প্রেসক্রিপশন পড়া যায়নি (${lastErr?.message || 'AI সার্ভিস ব্যস্ত'})। ছবিটি আরও পরিষ্কার করে আবার চেষ্টা করুন অথবা ম্যানুয়ালি টেস্ট যোগ করুন।`,
+    retryable: sawHighDemand,
+    error: friendlyError,
   });
 }
 
