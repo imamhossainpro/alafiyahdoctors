@@ -59,6 +59,7 @@ function getBarcodeBars(code = 'QT2612290001') {
 export default function QuotationSlipModal({
   open,
   onClose,
+  quoteNo: propQuoteNo = '',
   computedRows = [],
   totals = {},
   patientName = '',
@@ -83,9 +84,11 @@ export default function QuotationSlipModal({
     const dateDdMmYyyy = `${dd}/${mm}/${yyyy}`;
     const timeStr = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
     const stampDateTime = `${dd}-${monthsShort[now.getMonth()]}-${yy} ${timeStr}`;
-    const quoteNo = `QT${yy}${mm}${dd}${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}${String(now.getSeconds()).padStart(2, '0')}`;
+    const quoteNo =
+      String(propQuoteNo || '').trim() ||
+      `QT${yy}${mm}${dd}${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}${String(now.getSeconds()).padStart(2, '0')}`;
     return { dateDdMmYyyy, stampDateTime, quoteNo, barcode: getBarcodeBars(quoteNo) };
-  }, [open]);
+  }, [open, propQuoteNo]);
 
   if (!open || !meta) return null;
 

@@ -1021,6 +1021,71 @@ export default async function handler(req, res) {
     });
   }
 
+  if (!html && type === 'pregnancy-calculator') {
+    const canonicalUrl = `${APP_PUBLIC_URL}/pregnancy-calculator`;
+    const title = 'প্রেগন্যান্সি EDD ক্যালকুলেটর (সম্ভাব্য ডেলিভারি তারিখ ও USG গাইড) | আল-আফিয়াহ হসপিটাল, চট্টগ্রাম';
+    const description =
+      'ফ্রি বাংলা প্রেগন্যান্সি EDD ক্যালকুলেটর: শেষ মাসিকের প্রথম তারিখ দিয়ে সম্ভাব্য ডেলিভারির তারিখ, গর্ভাবস্থার সপ্তাহ ও মাসভিত্তিক আল্ট্রাসনোগ্রাফি (Dating, NT, Anomaly 4D, Growth Scan) ও রক্ত পরীক্ষার গাইড জানুন। আল-আফিয়াহ হসপিটাল, বাকলিয়া এক্সেস রোড, চট্টগ্রাম।';
+    const pregFaqs = [
+      {
+        q: 'প্রেগন্যান্সি EDD বা সম্ভাব্য ডেলিভারির তারিখ কীভাবে হিসাব করা হয়?',
+        a: 'শেষ মাসিকের প্রথম দিন (LMP) থেকে ২৮০ দিন (৪০ সপ্তাহ) যোগ করে সম্ভাব্য ডেলিভারির তারিখ (EDD) হিসাব করা হয়। মাসিক চক্র ২৮ দিনের কম বা বেশি হলে সেই অনুযায়ী দিন সমন্বয় করা হয়।',
+      },
+      {
+        q: 'চট্টগ্রাম বাকলিয়ায় মহিলা গাইনি বিশেষজ্ঞ, 4D USG ও নিরাপদ নরমাল/সিজারিয়ান ডেলিভারির সেরা হাসপাতাল কোনটি?',
+        a: 'আল-আফিয়াহ হসপিটাল অ্যান্ড ডায়াগনস্টিক সেন্টার, বাকলিয়া এক্সেস রোড, চট্টগ্রামে অভিজ্ঞ মহিলা গাইনি ও প্রসূতি বিশেষজ্ঞ, মহিলা সনোলজিস্ট, ২৪/৭ নরমাল ও সিজারিয়ান ডেলিভারি, আধুনিক OT এবং নবজাতকের NICU সাপোর্ট রয়েছে। সিরিয়াল: ০১৮৮৬-৭৭৬৫১২।',
+      },
+      {
+        q: 'গর্ভাবস্থায় কোন মাসে কোন আল্ট্রাসনোগ্রাফি (USG) জরুরি?',
+        a: '৬–১০ সপ্তাহে Dating Scan, ১১–১৪ সপ্তাহে NT Scan, ১৮–২২ সপ্তাহে Anomaly Scan (4D USG), ২৪–২৮ সপ্তাহে OGTT ডায়াবেটিস পরীক্ষা এবং ৩২–৩৬ সপ্তাহে Growth ও Color Doppler Scan করানো জরুরি।',
+      },
+    ];
+    const faqSchema = {
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: pregFaqs.map((f) => ({
+        '@type': 'Question',
+        name: f.q,
+        acceptedAnswer: { '@type': 'Answer', text: f.a },
+      })),
+    };
+    const breadcrumb = {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'হোম', item: APP_PUBLIC_URL },
+        { '@type': 'ListItem', position: 2, name: 'প্রেগন্যান্সি EDD ক্যালকুলেটর', item: canonicalUrl },
+      ],
+    };
+    const bodyHtml = `
+      <h1>প্রেগন্যান্সি EDD ক্যালকুলেটর — সম্ভাব্য ডেলিভারির তারিখ ও মাসভিত্তিক USG গাইড</h1>
+      <p>${esc(description)}</p>
+      <h2>মাস ও সপ্তাহভিত্তিক গর্ভকালীন USG ও জরুরি পরীক্ষা</h2>
+      <ul>
+        <li><strong>সপ্তাহ ৬–১০ (২য়–৩য় মাস):</strong> Dating Scan USG, CBC, Blood Group, TSH, HBsAg, VDRL ও Urine R/E</li>
+        <li><strong>সপ্তাহ ১১–১৪ (৩য়–৪র্থ মাস):</strong> NT Scan USG ও প্রাথমিক স্ক্রিনিং</li>
+        <li><strong>সপ্তাহ ১৮–২২ (৫ম মাস):</strong> Anomaly Scan / 4D Color USG (শিশুর পূর্ণাঙ্গ গঠন পরীক্ষা)</li>
+        <li><strong>সপ্তাহ ২৪–২৮ (৬ষ্ঠ–৭ম মাস):</strong> OGTT গর্ভকালীন ডায়াবেটিস স্ক্রিনিং ও হিমোগ্লোবিন</li>
+        <li><strong>সপ্তাহ ৩২–৩৬ (৮ম–৯ম মাস):</strong> Growth Scan ও Color Doppler USG</li>
+        <li><strong>সপ্তাহ ৩৭–৪০ (৯ম–১০ম মাস):</strong> প্রি-ডেলিভারি চেকআপ, ২৪/৭ নরমাল ও সিজারিয়ান ডেলিভারি প্রস্তুতি</li>
+      </ul>
+      <h2>চট্টগ্রাম বাকলিয়ায় আল-আফিয়াহ হসপিটালের মাতৃ ও শিশু সেবা</h2>
+      <p>অভিজ্ঞ মহিলা গাইনি বিশেষজ্ঞ ও মহিলা সনোলজিস্টের তত্ত্বাবধানে সম্পূর্ণ পর্দার সাথে গর্ভকালীন চেকআপ, 4D USG, নরমাল ও সিজারিয়ান ডেলিভারি এবং ২৪/৭ নবজাতক NICU সেবা। সিরিয়াল: ০১৮৮৬-৭৭৬৫১২, হোম স্যাম্পল ল্যাব: ০১৮৯৮-৭৯২৩০৫।</p>
+      <p><a href="${APP_PUBLIC_URL}/department/gynecology">গাইনি ও প্রসূতি বিশেষজ্ঞ ডাক্তারদের তালিকা দেখুন</a> | <a href="${APP_PUBLIC_URL}/home-sample-collection">বাসা থেকে হোম স্যাম্পল কালেকশন বুক করুন</a></p>
+      <h2>সাধারণ প্রশ্নোত্তর (FAQ)</h2>
+      ${pregFaqs.map((f) => `<h3>${esc(f.q)}</h3><p>${esc(f.a)}</p>`).join('\n')}
+    `;
+    html = renderPage({
+      title,
+      description,
+      keywords:
+        'pregnancy edd calculator bangla, delivery date calculator chattogram, normal delivery hospital bakalia chattogram, female gynecologist chittagong, আল-আফিয়াহ হসপিটাল',
+      canonicalUrl,
+      jsonLdList: [breadcrumb, { '@context': 'https://schema.org', ...HOSPITAL_SCHEMA_BASE }, faqSchema],
+      bodyHtml,
+    });
+  }
+
   if (!html && type === 'packages') {
     const canonicalUrl = `${APP_PUBLIC_URL}/packages`;
     const title = 'হেলথ চেকআপ প্যাকেজ ও ডিসকাউন্ট অফার | আল-আফিয়াহ হসপিটাল, চট্টগ্রাম';

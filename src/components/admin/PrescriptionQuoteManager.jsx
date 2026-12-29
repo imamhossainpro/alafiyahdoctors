@@ -27,11 +27,17 @@ import {
   AlertCircle,
   CheckCircle2,
   ClipboardPaste,
+  History,
 } from 'lucide-react';
 import { db, doc, getDoc, setDoc } from '../../firebase';
 import { getAuthHeaders } from '../../utils/authHeader';
 import { DIAGNOSTIC_TESTS } from '../../data/diagnosticsData';
 import QuotationSlipModal from './QuotationSlipModal';
+import QuotationHistoryPanel from './QuotationHistoryPanel';
+import {
+  generateQuoteNo,
+  saveLabQuotation,
+} from '../../services/labQuotationService';
 
 const DEFAULT_DISCOUNT_PERCENT = 15;
 const QUICK_DISCOUNTS = [0, 5, 10, 15, 20, 25, 30];
@@ -289,6 +295,8 @@ export default function PrescriptionQuoteManager({
   const [prepNote, setPrepNote] = useState('');
   const [copied, setCopied] = useState(false);
   const [slipModalOpen, setSlipModalOpen] = useState(false);
+  const [activeQuoteNo, setActiveQuoteNo] = useState('');
+  const [savingQuote, setSavingQuote] = useState(false);
 
   // Manual search / add test
   const [testSearch, setTestSearch] = useState('');
@@ -549,6 +557,7 @@ export default function PrescriptionQuoteManager({
     setPrepNote('');
     setExtraFlatDiscount('');
     setDiscountPercent(clampPct(defaultDiscount));
+    setActiveQuoteNo('');
     setStatusBanner(null);
   };
 
@@ -645,12 +654,78 @@ export default function PrescriptionQuoteManager({
     return lines.filter((l, idx, arr) => l !== '' || (idx > 0 && arr[idx - 1] !== '')).join('\n');
   }, [computedRows, patientName, doctorName, totals, autoPrepText]);
 
+  const persistCurrentQuotation = async (channel = 'manual', showSuccess = false) => {
+    if (!computedRows.length) return null;
+    const qNo = activeQuoteNo || generateQuoteNo();
+    if (!activeQuoteNo) setActiveQuoteNo(qNo);
+    setSavingQuote(true);
+    try {
+      const saved = await saveLabQuotation(hospitalId, {
+        quoteNo: qNo,
+        patientName,
+        patientPhone,
+        doctorName,
+        computedRows,
+        totals,
+        prepNote: autoPrepText,
+        deliveryChannel: channel,
+        user,
+      });
+      if (showSuccess) {
+        setStatusBanner({
+          type: 'success',
+          text: `✅ কোটেশন #${qNo} হিস্ট্রিতে সেভ হয়েছে! (কোটেশন হিস্ট্রি ট্যাবে কনভার্সন ট্র্যাক করতে পারবেন)`,
+        });
+      }
+      return saved;
+    } catch (err) {
+      if (showSuccess) {
+        setStatusBanner({ type: 'error', text: err?.message || 'কোটেশন হিস্ট্রিতে সেভ করা যায়নি।' });
+      } else {
+        console.warn('⚠️ Auto-save quotation failed:', err?.message);
+      }
+      return null;
+    } finally {
+      setSavingQuote(false);
+    }
+  };
+
+  const handleLoadQuoteFromHistory = (rec) => {
+    if (!rec) return;
+    setActiveQuoteNo(rec.quoteNo || rec.id || '');
+    setPatientName(rec.patientName === 'অজানা রোগী' ? '' : rec.patientName || '');
+    setPatientPhone(rec.patientPhone || '');
+    setDoctorName(rec.doctorName || '');
+    setPrepNote(rec.prepNote || '');
+    setExtraFlatDiscount('');
+    setQuoteItems(
+      (rec.items || []).map((it, idx) => ({
+        uid: `hist_${Date.now()}_${idx}`,
+        rateId: '',
+        name: it.name || '',
+        writtenText: '',
+        rate: Number(it.rate) || 0,
+        discountPercent: Number(it.rowPct) || 0,
+        govtFixed: Boolean(it.govtFixed),
+        fasting: Boolean(it.fasting),
+        confidence: 'high',
+        unmatched: false,
+      }))
+    );
+    setSubTab('quote');
+    setStatusBanner({
+      type: 'success',
+      text: `🧾 কোটেশন #${rec.quoteNo || rec.id} এডিটরে লোড করা হয়েছে — চাইলে স্লিপ/WhatsApp পুনরায় পাঠান।`,
+    });
+  };
+
   const handleCopyQuote = async () => {
     if (!computedRows.length) return;
     try {
       await navigator.clipboard.writeText(whatsappMessage);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
+      persistCurrentQuotation('copy', false);
     } catch {
       setStatusBanner({ type: 'error', text: 'কপি করা যায়নি।' });
     }
@@ -658,6 +733,7 @@ export default function PrescriptionQuoteManager({
 
   const handleSendWhatsApp = () => {
     if (!computedRows.length) return;
+    persistCurrentQuotation('whatsapp', false);
     const waNum = normalizeWhatsAppBD(patientPhone);
     const url = waNum
       ? `https://wa.me/${waNum}?text=${encodeURIComponent(whatsappMessage)}`
@@ -667,6 +743,9 @@ export default function PrescriptionQuoteManager({
 
   const handlePrintSlip = () => {
     if (!computedRows.length) return;
+    const qNo = activeQuoteNo || generateQuoteNo();
+    if (!activeQuoteNo) setActiveQuoteNo(qNo);
+    persistCurrentQuotation('slip', false);
     setSlipModalOpen(true);
   };
 
@@ -773,14 +852,18 @@ export default function PrescriptionQuoteManager({
       >
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 19, fontWeight: 800 }}>
-            {subTab === 'rates' ? <Tags size={22} /> : <FileScan size={22} />}
+            {subTab === 'rates' ? <Tags size={22} /> : subTab === 'history' ? <History size={22} /> : <FileScan size={22} />}
             {subTab === 'rates'
               ? 'টেস্ট প্রাইস তালিকা ও প্রাইভেট রেট চার্ট'
+              : subTab === 'history'
+              ? 'ল্যাব কোটেশন হিস্ট্রি ও কনভার্সন ট্র্যাকার'
               : '১-ক্লিক প্রেসক্রিপশন রিডার ও ল্যাব কোটেশন'}
           </div>
           <div style={{ fontSize: 13, color: '#ccfbf1', marginTop: 4 }}>
             {subTab === 'rates'
               ? 'হাসপাতালের সব ডায়াগনস্টিক টেস্টের প্রাইস এখান থেকে সেট ও আপডেট করুন — কোটেশনে স্বয়ংক্রিয়ভাবে হিসাব হবে (পাবলিক ওয়েবসাইটে দেখাবে না)'
+              : subTab === 'history'
+              ? 'প্রতিটি কোটেশন অটো সেভ হয় — কে বানালো, কত টাকা, রোগী টেস্ট করালো কিনা (Pending → Done) এবং মাসিক রিপোর্ট দেখুন'
               : 'প্রেসক্রিপশনের ছবি আপলোড বা Ctrl+V পেস্ট করুন → AI টেস্ট পড়ে ডিফল্ট ১৫% বা প্রতিটি টেস্টের আলাদা ছাড়সহ বিল ও WhatsApp মেসেজ রেডি করে দেবে'}
           </div>
         </div>
@@ -794,6 +877,16 @@ export default function PrescriptionQuoteManager({
             style={tabBtnStyle(subTab === 'quote')}
           >
             <Sparkles size={14} /> প্রেসক্রিপশন ও কোটেশন
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setSubTab('history');
+              setStatusBanner(null);
+            }}
+            style={tabBtnStyle(subTab === 'history')}
+          >
+            <History size={14} /> কোটেশন হিস্ট্রি ও রিপোর্ট
           </button>
           {canEditPrices && (
             <button
@@ -1360,9 +1453,38 @@ export default function PrescriptionQuoteManager({
               >
                 <Printer size={15} /> স্লিপ / PNG / PDF
               </button>
+              <button
+                type="button"
+                disabled={computedRows.length === 0 || savingQuote}
+                onClick={() => persistCurrentQuotation('manual', true)}
+                style={{
+                  ...secBtnStyle,
+                  justifyContent: 'center',
+                  background: '#f0fdfa',
+                  color: '#0D7C73',
+                  borderColor: '#0D7C73',
+                  opacity: computedRows.length ? 1 : 0.5,
+                }}
+              >
+                <Save size={15} /> {savingQuote ? 'সেভ হচ্ছে...' : 'হিস্ট্রিতে সেভ'}
+              </button>
             </div>
+            {activeQuoteNo && (
+              <div style={{ marginTop: 8, fontSize: 11.5, color: '#0D7C73', fontWeight: 700 }}>
+                ✅ অটো-সেভ কোটেশন নং: #{activeQuoteNo}
+              </div>
+            )}
           </div>
         </div>
+      )}
+
+      {/* TAB 1.5: LAB QUOTATION HISTORY & CONVERSION TRACKER */}
+      {subTab === 'history' && (
+        <QuotationHistoryPanel
+          hospitalId={hospitalId}
+          user={user}
+          onLoadQuoteToEditor={handleLoadQuoteFromHistory}
+        />
       )}
 
       {/* TAB 2: DEDICATED PRIVATE TEST PRICE MANAGER */}
@@ -1601,6 +1723,7 @@ export default function PrescriptionQuoteManager({
       <QuotationSlipModal
         open={slipModalOpen}
         onClose={() => setSlipModalOpen(false)}
+        quoteNo={activeQuoteNo}
         computedRows={computedRows}
         totals={totals}
         patientName={patientName}

@@ -35,6 +35,7 @@ import {
   Filter,
   MapPin,
   Ban,
+  Star,
 } from 'lucide-react';
 import { db, doc, getDoc, updateDoc } from '../../firebase';
 import {
@@ -59,6 +60,7 @@ import ConfirmMessageModal from './ConfirmMessageModal';
 import EditBookingModal from '../EditBookingModal';
 import { buildBestMapLink } from '../../utils/mapsLink';
 import { subscribeToOffDoctors } from '../../services/doctorOverrideService';
+import { openReviewRequestWhatsApp } from '../../services/reviewBoosterService';
 
 // ==================================================
 // ✅ Status Badge
@@ -1257,6 +1259,25 @@ const handleConfirmSuccess = async () => {
           title="QR কোড দেখুন"
           bg="#8b5cf6"
           icon={<QrCode size={13} />}
+        />
+      );
+    }
+
+    if (currentStatus !== 'cancelled' && currentStatus !== 'no-show') {
+      actions.push(
+        <ActionButton
+          key="reviewBooster"
+          onClick={() =>
+            openReviewRequestWhatsApp({
+              mobile: appt.mobile || '',
+              patientName: appt.name || appt.nameEn || '',
+              doctorName: appt.doctorName || '',
+              appointmentId: appt.id,
+            })
+          }
+          title="⭐ ১-ক্লিক Google Review / ফিডব্যাক লিংক পাঠান (WhatsApp)"
+          bg="#f59e0b"
+          icon={<Star size={13} />}
         />
       );
     }

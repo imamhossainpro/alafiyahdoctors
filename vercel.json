@@ -306,6 +306,17 @@
       "destination": "/api/seo-page?type=home-sample"
     },
     {
+      "source": "/pregnancy-calculator",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(?i).*(facebookexternalhit|facebot|meta-externalagent|whatsapp|twitterbot|telegrambot|linkedinbot|slackbot|discordbot|googlebot|google-extended|bingbot|applebot|oai-searchbot|chatgpt-user|gptbot|perplexitybot|perplexity-user|claudebot|claude-web|anthropic-ai|duckduckbot|yandexbot|pinterest|skypeuripreview|viber).*"
+        }
+      ],
+      "destination": "/api/seo-page?type=pregnancy-calculator"
+    },
+    {
       "source": "/blog/:slug",
       "has": [
         {

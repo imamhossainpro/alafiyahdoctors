@@ -53,6 +53,8 @@ const PhysiotherapyHijamaPage = lazy(() => import('./components/diagnostics/Phys
 const PharmacyPage = lazy(() => import('./components/diagnostics/PharmacyPage'));
 const PatientReviewsPage = lazy(() => import('./components/diagnostics/PatientReviewsPage'));
 const PregnancyCareApp = lazy(() => import('./components/pregnancy/PregnancyCareApp'));
+const PregnancyCalculatorPage = lazy(() => import('./components/diagnostics/PregnancyCalculatorPage'));
+const FeedbackBoosterPage = lazy(() => import('./components/FeedbackBoosterPage'));
 const HealthCalculatorsPage = lazy(() => import('./components/diagnostics/HealthCalculatorsPage'));
 const TestDetailPage = lazy(() => import('./components/diagnostics/TestDetailPage'));
 const LocalAreaPage = lazy(() => import('./components/diagnostics/LocalAreaPage'));
@@ -136,7 +138,10 @@ function App() {
           <Route path="/physiotherapy-hijama" element={<PhysiotherapyHijamaPage />} />
           <Route path="/pharmacy" element={<PharmacyPage />} />
           <Route path="/reviews" element={<PatientReviewsPage />} />
+          <Route path="/feedback" element={<FeedbackBoosterPage />} />
+          <Route path="/feedback/:appointmentId" element={<FeedbackBoosterPage />} />
           <Route path="/pregnancy-care" element={<PregnancyCareApp />} />
+          <Route path="/pregnancy-calculator" element={<PregnancyCalculatorPage />} />
           <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
           <Route path="/pregnancy-care/privacy-policy" element={<PrivacyPolicyPage />} />
           <Route path="/data-deletion" element={<DataDeletionPage />} />

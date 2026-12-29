@@ -597,6 +597,7 @@ export function SiteFooter({ services = DIAGNOSTIC_SERVICES }) {
               <li><Link to="/physiotherapy-hijama">ফিজিওথেরাপি ও হিজামা</Link></li>
               <li><Link to="/pharmacy">২৪/৭ সার্বক্ষণিক ফার্মেসি</Link></li>
               <li><Link to="/reviews">রোগীদের আসল রিভিউ</Link></li>
+              <li><Link to="/pregnancy-calculator">প্রেগন্যান্সি EDD ক্যালকুলেটর ও USG গাইড</Link></li>
               <li><Link to="/pregnancy-care">আল-আফিয়াহ প্রেগন্যান্সি কেয়ার</Link></li>
               <li><Link to="/tests">পরীক্ষার তালিকা ও সার্চ</Link></li>
               <li><Link to="/home-sample-collection">বাসা থেকে হোম স্যাম্পল</Link></li>

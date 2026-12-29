@@ -3,16 +3,17 @@
 // ⭐ Admin Verified Patient Review Moderation Panel
 // ==================================================
 import { useState, useEffect, useCallback } from 'react';
-import { Star, CheckCircle2, EyeOff, Trash2, RefreshCw, ExternalLink, Image as ImageIcon } from 'lucide-react';
+import { Star, CheckCircle2, EyeOff, Trash2, RefreshCw, ExternalLink, Image as ImageIcon, Sparkles } from 'lucide-react';
 import {
   getAllReviewsForAdmin,
   updateReviewStatus,
   deleteReviewById,
 } from '../../services/reviewService';
 import ReviewGalleryManager from './ReviewGalleryManager';
+import ReviewBoosterPanel from './ReviewBoosterPanel';
 
 export default function ReviewManager({ hospitalId = 'alafiyah_main', user, onPendingCountChange }) {
-  const [sectionTab, setSectionTab] = useState('gallery'); // 'gallery' | 'doctor_reviews'
+  const [sectionTab, setSectionTab] = useState('booster'); // 'booster' | 'gallery' | 'doctor_reviews'
   const [reviews, setReviews] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('pending');
@@ -89,18 +90,27 @@ export default function ReviewManager({ hospitalId = 'alafiyah_main', user, onPe
     }
   };
 
+  // Never expose 1-3★ private shield complaints inside public doctor approval queue
+  const publicEligibleReviews = reviews.filter((r) => !r.privateOnly);
+  const unresolvedPrivateCount = reviews.filter(
+    (r) => (r.privateOnly || (r.funnelSource === 'review_booster' && Number(r.rating) <= 3)) && !r.resolved
+  ).length;
+
   const counts = {
-    all: reviews.length,
-    pending: reviews.filter((r) => r.status === 'pending').length,
-    approved: reviews.filter((r) => r.status === 'approved').length,
-    hidden: reviews.filter((r) => r.status === 'hidden').length,
+    all: publicEligibleReviews.length,
+    pending: publicEligibleReviews.filter((r) => r.status === 'pending').length,
+    approved: publicEligibleReviews.filter((r) => r.status === 'approved').length,
+    hidden: publicEligibleReviews.filter((r) => r.status === 'hidden').length,
   };
 
-  const filtered = filter === 'all' ? reviews : reviews.filter((r) => r.status === filter);
+  const filtered =
+    filter === 'all'
+      ? publicEligibleReviews
+      : publicEligibleReviews.filter((r) => r.status === filter);
 
   return (
     <div style={{ background: '#fff', borderRadius: 12, padding: 20, boxShadow: '0 2px 10px rgba(15,23,42,0.05)' }}>
-      {/* Section Switcher: Image Review Gallery Uploader vs Doctor Profile Text Reviews */}
+      {/* Section Switcher: Google Review Booster vs Image Review Gallery vs Doctor Profile Reviews */}
       <div
         style={{
           display: 'flex',
@@ -111,6 +121,40 @@ export default function ReviewManager({ hospitalId = 'alafiyah_main', user, onPe
           borderBottom: '1px solid #e2e8f0',
         }}
       >
+        <button
+          type="button"
+          onClick={() => setSectionTab('booster')}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 7,
+            padding: '9px 16px',
+            borderRadius: 10,
+            border: sectionTab === 'booster' ? '1.5px solid #059669' : '1px solid #cbd5e1',
+            background: sectionTab === 'booster' ? '#059669' : '#f8fafc',
+            color: sectionTab === 'booster' ? '#ffffff' : '#334155',
+            fontWeight: 700,
+            fontSize: 13.5,
+            cursor: 'pointer',
+            fontFamily: 'inherit',
+          }}
+        >
+          <Sparkles size={15} /> ৫-স্টার রিভিউ বুস্টার ও প্রাইভেট ফিডব্যাক
+          {unresolvedPrivateCount > 0 && (
+            <span
+              style={{
+                background: '#dc2626',
+                color: '#fff',
+                fontSize: 11,
+                fontWeight: 800,
+                padding: '1px 7px',
+                borderRadius: 999,
+              }}
+            >
+              {unresolvedPrivateCount}
+            </span>
+          )}
+        </button>
         <button
           type="button"
           onClick={() => setSectionTab('gallery')}
@@ -153,7 +197,9 @@ export default function ReviewManager({ hospitalId = 'alafiyah_main', user, onPe
         </button>
       </div>
 
-      {sectionTab === 'gallery' ? (
+      {sectionTab === 'booster' ? (
+        <ReviewBoosterPanel hospitalId={hospitalId} user={user} />
+      ) : sectionTab === 'gallery' ? (
         <ReviewGalleryManager hospitalId={hospitalId} user={user} />
       ) : (
         <>
