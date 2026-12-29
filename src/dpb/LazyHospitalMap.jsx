@@ -94,17 +94,18 @@ export default function LazyHospitalMap({ variant = 'default' }) {
         <iframe
           title="আল-আফিয়াহ হসপিটাল লোকেশন ম্যাপ"
           src={HOSPITAL_MAP_EMBED_URL}
+          width="100%"
+          height="100%"
           referrerPolicy="strict-origin-when-cross-origin"
           allowFullScreen
           onLoad={() => setIframeLoaded(true)}
           style={{
-            position: 'absolute',
-            inset: 0,
+            position: 'relative',
+            zIndex: 2,
             width: '100%',
             height: '100%',
             border: 0,
             display: 'block',
-            zIndex: 2,
           }}
         />
       )}

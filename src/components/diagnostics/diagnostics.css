@@ -1335,16 +1335,18 @@
 
 .af-footer {
   margin-top: auto;
-  background: #0f172a;
+  background: transparent;
   color: #cbd5e1;
   padding: 0;
-  border-top: 1px solid #1e293b;
+  border-top: none;
   font-family: 'Hind Siliguri', 'Noto Sans Bengali', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   text-align: left;
 }
 
 .af-footer-map-band {
   position: relative;
+  isolation: isolate;
+  z-index: 1;
   width: 100%;
   background: #EBF1F5;
   border-top: 1px solid #E2E8F0;
@@ -1353,6 +1355,7 @@
 
 .af-footer-map-stage {
   position: relative;
+  z-index: 1;
   width: 100%;
   height: 360px;
   min-height: 360px;
@@ -1368,19 +1371,21 @@
 }
 
 .af-footer-map-embed iframe {
-  position: absolute;
-  inset: 0;
+  position: relative;
+  z-index: 2;
   width: 100% !important;
   height: 100% !important;
   min-width: 100%;
   min-height: 100%;
   border: 0;
   display: block;
+  background: #EBF1F5;
 }
 
 .af-footer-map-placeholder {
   position: absolute;
   inset: 0;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1400,20 +1405,18 @@
   display: flex;
   align-items: center;
   pointer-events: none;
-  z-index: 4;
+  z-index: 10;
 }
 
 .af-map-info-card {
   pointer-events: auto;
   width: 100%;
   max-width: 360px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(248, 252, 252, 0.95) 100%);
-  backdrop-filter: blur(18px) saturate(160%);
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
-  border: 1px solid rgba(203, 213, 225, 0.9);
+  background: #ffffff;
+  border: 1px solid rgba(203, 213, 225, 0.95);
   border-radius: 20px;
   padding: 22px 24px;
-  box-shadow: 0 22px 50px -12px rgba(15, 23, 42, 0.24), inset 0 1px 0 #FFFFFF;
+  box-shadow: 0 20px 44px -12px rgba(15, 23, 42, 0.24);
   color: #0F172A;
 }
 
@@ -1494,6 +1497,7 @@
 }
 
 .af-footer-body {
+  background: #0f172a;
   padding: 52px 0 28px;
 }
 
