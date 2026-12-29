@@ -69,18 +69,46 @@ export default function HealthBlogDetailPage() {
       keywords: post.keywords || 'bangla health tips chattogram, al-afiyah hospital bakalia',
       jsonLd: {
         '@context': 'https://schema.org',
-        '@type': post.type === 'camp' ? 'Event' : 'Article',
-        headline: post.title,
-        name: post.title,
-        description: post.excerpt,
-        ...(post.imageUrl ? { image: post.imageUrl } : {}),
-        datePublished: post.publishedAt,
-        inLanguage: 'bn-BD',
-        author: {
-          '@type': 'Organization',
-          name: post.authorName || 'আল-আফিয়াহ হসপিটাল',
-        },
-        mainEntityOfPage: url,
+        '@graph': [
+          {
+            '@type': post.type === 'camp' ? 'Event' : 'Article',
+            headline: post.title,
+            name: post.title,
+            description: post.excerpt,
+            image: [post.imageUrl, post.realPhotoUrl]
+              .filter(Boolean)
+              .map((img) =>
+                /^https?:\/\//i.test(img)
+                  ? img
+                  : `https://doctors.alafiyahhospital.com${img.startsWith('/') ? img : `/${img}`}`
+              ),
+            datePublished: post.publishedAt,
+            inLanguage: 'bn-BD',
+            author: {
+              '@type': 'Organization',
+              name: post.authorName || 'আল-আফিয়াহ হসপিটাল অ্যান্ড ডায়াগনস্টিক সেন্টার লিঃ',
+            },
+            publisher: {
+              '@type': 'Organization',
+              name: 'আল-আফিয়াহ হসপিটাল অ্যান্ড ডায়াগনস্টিক সেন্টার লিঃ',
+              url: 'https://doctors.alafiyahhospital.com',
+              logo: { '@type': 'ImageObject', url: 'https://doctors.alafiyahhospital.com/pwa-512x512.png' },
+            },
+            mainEntityOfPage: url,
+          },
+          ...(Array.isArray(post.faqs) && post.faqs.length > 0
+            ? [
+                {
+                  '@type': 'FAQPage',
+                  mainEntity: post.faqs.map((f) => ({
+                    '@type': 'Question',
+                    name: f.q,
+                    acceptedAnswer: { '@type': 'Answer', text: f.a },
+                  })),
+                },
+              ]
+            : []),
+        ],
       },
     });
   }, [post]);
@@ -298,6 +326,70 @@ export default function HealthBlogDetailPage() {
                 );
               })}
             </div>
+
+            {post.realPhotoUrl && (
+              <figure
+                style={{
+                  margin: '26px 0 0',
+                  borderRadius: 16,
+                  overflow: 'hidden',
+                  border: '1px solid #cbd5e1',
+                  background: '#f8fafc',
+                }}
+              >
+                <img
+                  src={post.realPhotoUrl}
+                  alt={post.realPhotoCaption || post.title}
+                  loading="lazy"
+                  style={{ width: '100%', height: 'auto', display: 'block', objectFit: 'cover' }}
+                />
+                {post.realPhotoCaption && (
+                  <figcaption
+                    style={{
+                      padding: '10px 14px',
+                      fontSize: 13,
+                      color: '#334155',
+                      fontWeight: 600,
+                      borderTop: '1px solid #e2e8f0',
+                    }}
+                  >
+                    🏥 {post.realPhotoCaption}
+                  </figcaption>
+                )}
+              </figure>
+            )}
+
+            {Array.isArray(post.faqs) && post.faqs.length > 0 && (
+              <section
+                style={{
+                  marginTop: 28,
+                  padding: '18px 20px',
+                  borderRadius: 16,
+                  background: '#f0fdfa',
+                  border: '1px solid #99f6e4',
+                }}
+              >
+                <h2 style={{ fontSize: 19, color: '#0F2942', margin: '0 0 14px' }}>
+                  ❓ সাধারণ প্রশ্নোত্তর (FAQ)
+                </h2>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                  {post.faqs.map((f, i) => (
+                    <div
+                      key={i}
+                      style={{
+                        background: '#ffffff',
+                        borderRadius: 12,
+                        padding: '13px 15px',
+                        border: '1px solid #ccfbf1',
+                      }}
+                    >
+                      <h3 style={{ margin: '0 0 6px', fontSize: 15.5, color: '#0D7C73' }}>{f.q}</h3>
+                      <p style={{ margin: 0, fontSize: 14.5, color: '#334155', lineHeight: 1.7 }}>{f.a}</p>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
 
             <div
               style={{

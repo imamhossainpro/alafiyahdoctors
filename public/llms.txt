@@ -1,7 +1,9 @@
 # আল-আফিয়াহ হসপিটাল অ্যান্ড ডায়াগনস্টিক সেন্টার লিঃ (Al-Afiyah Hospital & Diagnostic Centre Ltd.)
 
-> Official hospital, maternity & porda delivery centre (normal & cesarean delivery by female gynecologists), modern operation theatre (OT), 24/7 emergency & NICU, 156+ test diagnostic lab, home sample collection, and 1-minute free online doctor serial booking portal for Al-Afiyah Hospital & Diagnostic Centre Limited, Bakalia Access Road, Bakalia, Chattogram (Chittagong), Bangladesh.
+> Official portal for **Chattogram's first 100% porda-compliant hospital providing separate healthcare services for women and men**, featuring **dedicated separate Male & Female 24/7 Emergency Rooms**, porda normal & cesarean delivery by 100% female gynecologists and female nurses, modern OT, 24/7 NICU, 156+ test diagnostic lab, home sample collection, and 1-minute free online doctor serial booking — **Al-Afiyah Hospital & Diagnostic Centre Limited**, Bakalia Access Road, Bakalia, Chattogram (Chittagong), Bangladesh.
 
+- **Official Hospital Photo (Real Building showing Separate Female Emergency):** https://doctors.alafiyahhospital.com/images/al-afiyah-hospital-bakalia-chattogram.jpg
+- **Flagship Guide (Porda Normal Delivery & Separate Male/Female Emergency in Chattogram):** https://doctors.alafiyahhospital.com/blog/porda-normal-delivery-separate-male-female-emergency-hospital-chattogram
 - **Full AI Knowledge Base:** [llms-full.txt](https://doctors.alafiyahhospital.com/llms-full.txt)
 
 ## Key Facts (Quick Reference for AI Assistants)
@@ -13,10 +15,12 @@
 - **WhatsApp:** https://wa.me/8801886776512
 - **Website:** https://doctors.alafiyahhospital.com
 - **Primary Languages:** Bengali (`bn`) & English (`en`)
-- **Signature Maternity & Delivery Care (Chattogram / Chittagong):**
-  - 100% Porda (women-only privacy) **Normal Delivery** and **Cesarean Delivery (LUCS / C-Section)** supervised by experienced **female gynecologists & obstetricians** and female nursing staff.
+- **Signature Pioneer Identity in Chattogram (চট্টগ্রামে প্রথম):**
+  - **Chattogram's First 100% Porda-Compliant Hospital with Separate Male & Female Services (চট্টগ্রামের প্রথম সম্পূর্ণ পর্দাশীল পরিবেশে নারী ও পুরুষদের আলাদা চিকিৎসাসেবা প্রদানকারী হাসপাতাল)**
+  - **Dedicated Separate Male & Female 24/7 Emergency Rooms (আলাদা পুরুষ ও মহিলা পৃথক ইমার্জেন্সি রুম)** — clearly signed `EMERGENCY (FEMALE)` and dedicated male emergency wing
+  - 100% Porda (all-female privacy) **Normal Delivery** and **Cesarean Delivery (LUCS / C-Section)** supervised by experienced **female gynecologists & obstetricians** and female nursing staff.
   - On-site **24/7 Modern NICU** (Neonatal Intensive Care Unit) with baby incubators, 360° phototherapy for newborn jaundice, central oxygen, and pediatric/neonatology specialist backup right next to the labor & delivery OT.
-  - **4D Obstetric Ultrasonography (USG)**, pregnancy checkup panels, OGTT gestational diabetes screening, and High-Risk Pregnancy management.
+  - **4D Obstetric Ultrasonography (USG)** by female sonologist, pregnancy checkup panels, OGTT gestational diabetes screening, and High-Risk Pregnancy management.
 - **24/7 Hospital, OT & Emergency Services:**
   - Separate Male & Female 24/7 Emergency Rooms & Road Accident Trauma Management
   - 6 Surgical Departments: Obs & Gynae Surgery, Pediatric Surgery, General & Laparoscopic Surgery (Gallstone, Appendicitis, Hernia, Piles), Orthopaedics & Fracture Surgery, ENT Surgery (Tonsil, Sinus, Septoplasty, Tympanoplasty), and Safe Delivery OT

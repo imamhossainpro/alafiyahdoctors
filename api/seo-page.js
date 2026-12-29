@@ -139,7 +139,10 @@ const HOSPITAL_SCHEMA_BASE = {
   url: APP_PUBLIC_URL,
   telephone: '+8801886776512',
   openingHours: 'Mo-Su 00:00-23:59',
-  image: `${APP_PUBLIC_URL}/pwa-512x512.png`,
+  image: [
+    `${APP_PUBLIC_URL}/images/al-afiyah-hospital-bakalia-chattogram.jpg`,
+    `${APP_PUBLIC_URL}/pwa-512x512.png`,
+  ],
   hasMap: 'https://maps.google.com/?cid=15020624792634552990',
   geo: {
     '@type': 'GeoCoordinates',
@@ -187,7 +190,7 @@ function renderPage({ title, description, keywords, canonicalUrl, image, jsonLdL
     ? /^https?:\/\//i.test(image)
       ? image
       : `${APP_PUBLIC_URL}${image.startsWith('/') ? image : `/${image}`}`
-    : `${APP_PUBLIC_URL}/pwa-512x512.png`;
+    : `${APP_PUBLIC_URL}/images/al-afiyah-hospital-bakalia-chattogram.jpg`;
   const scripts = jsonLdList
     .filter(Boolean)
     .map((obj) => `<script type="application/ld+json">${safeJson(obj)}</script>`)
@@ -796,25 +799,44 @@ export default async function handler(req, res) {
           { '@type': 'ListItem', position: 3, name: post.title, item: canonicalUrl },
         ],
       };
+      const articleImages = [post.imageUrl, post.realPhotoUrl]
+        .filter(Boolean)
+        .map((img) =>
+          /^https?:\/\//i.test(img) ? img : `${APP_PUBLIC_URL}${img.startsWith('/') ? img : `/${img}`}`
+        );
       const articleSchema = {
         '@context': 'https://schema.org',
         '@type': post.type === 'camp' ? 'Event' : 'Article',
         headline: post.title,
         name: post.title,
         description: post.excerpt,
+        ...(articleImages.length ? { image: articleImages } : {}),
         inLanguage: 'bn-BD',
         datePublished: post.publishedAt || '2026-12-15',
         author: {
           '@type': 'Organization',
-          name: post.authorName || 'আল-আফিয়াহ হসপিটাল অ্যান্ড ডায়াগনস্টিক সেন্টার',
+          name: post.authorName || 'আল-আফিয়াহ হসপিটাল অ্যান্ড ডায়াগনস্টিক সেন্টার লিঃ',
         },
         publisher: {
           '@type': 'Organization',
-          name: 'আল-আফিয়াহ হসপিটাল অ্যান্ড ডায়াগনস্টিক সেন্টার',
+          name: 'আল-আফিয়াহ হসপিটাল অ্যান্ড ডায়াগনস্টিক সেন্টার লিঃ',
+          url: APP_PUBLIC_URL,
           logo: { '@type': 'ImageObject', url: `${APP_PUBLIC_URL}/pwa-512x512.png` },
         },
         mainEntityOfPage: canonicalUrl,
       };
+      const postFaqSchema =
+        Array.isArray(post.faqs) && post.faqs.length > 0
+          ? {
+              '@context': 'https://schema.org',
+              '@type': 'FAQPage',
+              mainEntity: post.faqs.map((f) => ({
+                '@type': 'Question',
+                name: f.q,
+                acceptedAnswer: { '@type': 'Answer', text: f.a },
+              })),
+            }
+          : null;
       const paragraphs = String(post.content || '')
         .split(/\n{2,}/)
         .map((blk) => `<p>${esc(blk).replace(/\n/g, '<br/>')}</p>`)
@@ -823,6 +845,21 @@ export default async function handler(req, res) {
         post.type === 'camp'
           ? `<p><strong>তারিখ:</strong> ${esc(post.campDate)} | <strong>সময়:</strong> ${esc(post.campTime)} | <strong>স্থান:</strong> ${esc(post.campVenue)}</p>`
           : '';
+      const realPhotoHtml = post.realPhotoUrl
+        ? `<figure><img src="${esc(
+            /^https?:\/\//i.test(post.realPhotoUrl)
+              ? post.realPhotoUrl
+              : `${APP_PUBLIC_URL}${post.realPhotoUrl.startsWith('/') ? post.realPhotoUrl : `/${post.realPhotoUrl}`}`
+          )}" alt="${esc(post.realPhotoCaption || post.title)}" style="max-width:100%;height:auto" /><figcaption>${esc(
+            post.realPhotoCaption || post.title
+          )}</figcaption></figure>`
+        : '';
+      const faqHtml =
+        Array.isArray(post.faqs) && post.faqs.length > 0
+          ? `<section><h2>সাধারণ প্রশ্নোত্তর (FAQ)</h2>${post.faqs
+              .map((f) => `<h3>${esc(f.q)}</h3><p>${esc(f.a)}</p>`)
+              .join('\n')}</section>`
+          : '';
       const bodyHtml = `
         <article>
           <p>${esc(post.category)} · ${esc(post.publishedAt)}</p>
@@ -830,6 +867,9 @@ export default async function handler(req, res) {
           <p><strong>${esc(post.excerpt)}</strong></p>
           ${campMeta}
           ${paragraphs}
+          ${realPhotoHtml}
+          ${faqHtml}
+          <p><strong>অফিশিয়াল পোর্টাল ও অনলাইন সিরিয়াল:</strong> <a href="${APP_PUBLIC_URL}/booking">https://doctors.alafiyahhospital.com/booking</a> | <a href="${APP_PUBLIC_URL}/department/gynecology">মহিলা গাইনি বিশেষজ্ঞ</a> | <a href="${APP_PUBLIC_URL}/pregnancy-calculator">প্রেগন্যান্সি EDD ক্যালকুলেটর</a> | কল: ০১৮৮৬-৭৭৬৫১২, ০১৮৯৮-৭৯২৩০৫</p>
         </article>
       `;
       html = renderPage({
@@ -837,8 +877,8 @@ export default async function handler(req, res) {
         description: post.excerpt,
         keywords: post.keywords || 'health tips bangla chattogram, al-afiyah hospital bakalia',
         canonicalUrl,
-        image: post.imageUrl || undefined,
-        jsonLdList: [breadcrumb, articleSchema],
+        image: post.realPhotoUrl || post.imageUrl || undefined,
+        jsonLdList: [breadcrumb, articleSchema, { '@context': 'https://schema.org', ...HOSPITAL_SCHEMA_BASE }, postFaqSchema],
         bodyHtml,
       });
     }
