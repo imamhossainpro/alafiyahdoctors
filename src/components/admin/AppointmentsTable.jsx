@@ -187,36 +187,66 @@ const REFERRAL_SOURCES = [
 const getDateRange = (preset) => getBDPresetRange(preset);
 
 // ==================================================
-// ✅ Patient Type Calculator
+// ✅ Patient Type Calculator (Instant + History-Aware — Never Stuck on 'লোড...')
 // ==================================================
-const calculatePatientType = (patient, appointment) => {
-  if (!appointment) return 'অজানা';
+const normalizeMobileKey = (mobile = '') => {
+  const bn = { '০': '0', '১': '1', '২': '2', '৩': '3', '৪': '4', '৫': '5', '৬': '6', '৭': '7', '৮': '8', '৯': '9' };
+  const digits = String(mobile || '')
+    .replace(/[০-৯]/g, (d) => bn[d] || d)
+    .replace(/\D/g, '');
+  return digits.length >= 10 ? digits.slice(-10) : digits;
+};
+
+const calculatePatientType = (patient, appointment, appointmentsByMobile = null) => {
+  if (!appointment) return 'নতুন';
 
   if (appointment.patientTypeOverride) {
     return appointment.patientTypeOverride;
   }
 
-  if (!patient) return 'অজানা';
+  const apptDate = normalizeBookingDate(appointment.bookingDate) || appointment.bookingDate || '';
+  const doctorName = String(appointment.doctorName || '').trim();
+  const doctorId = String(appointment.doctorId || '').trim();
 
-  const visits = patient.visits || [];
-  const doctorName = appointment.doctorName;
+  if (!apptDate || (!doctorName && !doctorId)) return 'নতুন';
 
-  if (!doctorName) return 'অজানা';
+  const priorDates = [];
 
-  const doctorVisits = visits.filter(
-    (v) => v.doctorName === doctorName && v.date < appointment.bookingDate
-  );
+  // 1) Check linked patient document visit history (if present)
+  if (patient && Array.isArray(patient.visits)) {
+    patient.visits.forEach((v) => {
+      const vDate = normalizeBookingDate(v?.date) || String(v?.date || '');
+      if (vDate && vDate < apptDate && v?.doctorName === doctorName) {
+        priorDates.push(vDate);
+      }
+    });
+  }
 
-  if (doctorVisits.length === 0) return 'নতুন';
+  // 2) Cross-check earlier bookings from the appointments list by mobile + doctor
+  if (appointmentsByMobile) {
+    const mobileKey = normalizeMobileKey(appointment.mobile);
+    const sameMobileAppts = mobileKey ? appointmentsByMobile.get(mobileKey) || [] : [];
+    sameMobileAppts.forEach((prev) => {
+      if (!prev || prev.id === appointment.id || prev.isArchived === true) return;
+      if (String(prev.status || '').toLowerCase() === 'cancelled') return;
+      const sameDoc =
+        (doctorId && prev.doctorId && String(prev.doctorId) === doctorId) ||
+        (doctorName && String(prev.doctorName || '').trim() === doctorName);
+      if (!sameDoc) return;
+      const pDate = normalizeBookingDate(prev.bookingDate) || String(prev.bookingDate || '');
+      if (pDate && pDate < apptDate) {
+        priorDates.push(pDate);
+      }
+    });
+  }
 
-  const sorted = [...doctorVisits].sort(
-    (a, b) => new Date(b.date) - new Date(a.date)
-  );
-  const last = sorted[0];
-  const diffDays = Math.ceil(
-    Math.abs(new Date(last.date) - new Date(appointment.bookingDate)) /
-      (1000 * 60 * 60 * 24)
-  );
+  if (priorDates.length === 0) return 'নতুন';
+
+  priorDates.sort((a, b) => b.localeCompare(a));
+  const lastDate = priorDates[0];
+  const diffMs = Math.abs(new Date(apptDate).getTime() - new Date(lastDate).getTime());
+  if (Number.isNaN(diffMs)) return 'ফলোআপ';
+  const diffDays = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
 
   return diffDays <= 7 ? 'রিপোর্ট' : 'ফলোআপ';
 };
@@ -725,6 +755,17 @@ export default function AppointmentsTable({
     };
   }, [hospitalId]);
 
+  const appointmentsByMobile = useMemo(() => {
+    const map = new Map();
+    (appointments || []).forEach((a) => {
+      const key = normalizeMobileKey(a?.mobile);
+      if (!key) return;
+      if (!map.has(key)) map.set(key, []);
+      map.get(key).push(a);
+    });
+    return map;
+  }, [appointments]);
+
   useEffect(() => {
     if (!filteredAppointments.length) return;
 
@@ -736,14 +777,12 @@ export default function AppointmentsTable({
       }
       if (userModifiedRef.current.has(appt.id)) continue;
 
-      if (appt.patientId && Object.keys(allPatients).length > 0) {
-        const patient = allPatients[appt.patientId];
-        types[appt.id] = calculatePatientType(patient, appt);
-      }
+      const patient = appt.patientId ? allPatients[appt.patientId] : null;
+      types[appt.id] = calculatePatientType(patient, appt, appointmentsByMobile);
     }
 
     setPatientTypes((prev) => ({ ...prev, ...types }));
-  }, [filteredAppointments, allPatients]);
+  }, [filteredAppointments, allPatients, appointmentsByMobile]);
 
   const handleRowClick = async (apptId) => {
     if (!hospitalId) return;
@@ -2004,7 +2043,7 @@ const handleConfirmSuccess = async () => {
             <tbody>
               {filteredAppointments.map((appt) => {
                 const isEditing = editingId === appt.id;
-                const patientType = patientTypes[appt.id] || 'লোড...';
+                const patientType = appt.patientTypeOverride || patientTypes[appt.id] || 'নতুন';
                 const isUpdating = updatingPatient === appt.id;
                 const isNew = appt.isNew === true && !isArchivedView;
                 const isOffToday = offDoctorIdsToday.has(appt.doctorId) && appt.bookingDate === todayStr;
@@ -2164,7 +2203,7 @@ const handleConfirmSuccess = async () => {
                     )}
 
                     <td style={{ padding: '8px 6px' }}>
-                      {canPatientTypeChange && appt.patientId && !isArchivedView ? (
+                      {canPatientTypeChange && !isArchivedView ? (
                         <select
                           value={patientType}
                           onChange={(e) =>
@@ -2485,7 +2524,7 @@ const handleConfirmSuccess = async () => {
                     </thead>
                     <tbody>
                       {info.patients.map((appt) => {
-                        const patientType = patientTypes[appt.id] || 'লোড...';
+                        const patientType = appt.patientTypeOverride || patientTypes[appt.id] || 'নতুন';
                         const isUpdating = updatingPatient === appt.id;
                         const isNew = appt.isNew === true;
 
@@ -2522,7 +2561,7 @@ const handleConfirmSuccess = async () => {
                               </td>
                             )}
                             <td style={{ padding: '6px 8px' }}>
-                              {canPatientTypeChange && appt.patientId ? (
+                              {canPatientTypeChange && !isArchivedView ? (
                                 <select
                                   value={patientType}
                                   onChange={(e) =>
