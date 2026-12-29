@@ -1304,7 +1304,7 @@ export default function BookingSystem({
         is_new_patient: isNewPatient,
       });
 
-      // 7) GA4 event (Legacy)
+      // 7) GA4 event (Legacy) + Push booking_complete to GTM dataLayer (triggers GTM Meta Pixel 'Lead' tag #10 with CAPI!)
       trackEvent('booking_complete', {
         doctor_id: selectedDoctor.id,
         doctor_name: selectedDoctor.name,
@@ -1313,38 +1313,62 @@ export default function BookingSystem({
         referral_source: finalReferralSource,
       });
 
-      // 8) Meta Pixel — Schedule
-      trackMetaEvent(
-        'Schedule',
-        {
-          value: 0,
-          currency: 'BDT',
-          content_name: 'Doctor Appointment',
-          content_category: 'Healthcare',
-          content_ids: [selectedDoctor.id],
-          status: 'confirmed',
-        },
-        {
-          name: formData.nameEn,
-          phone: formData.mobile,
-        }
-      );
+      if (Array.isArray(window.dataLayer)) {
+        window.dataLayer.push({
+          event: 'booking_complete',
+          doctor_id: selectedDoctor.id,
+          doctor_name: selectedDoctor.name,
+          hospital_id: hospitalId,
+          referral_source: finalReferralSource,
+          2: {
+            doctor_id: selectedDoctor.id,
+            doctor_name: selectedDoctor.name,
+            hospital_id: hospitalId,
+            referral_source: finalReferralSource,
+          },
+        });
+      }
 
-      // 9) Meta Pixel — CompleteRegistration (new patient)
-      if (isNewPatient) {
+      // 8) Meta Pixel — Schedule + CompleteRegistration (awaited briefly so SHA-256 Advanced Matching finishes before redirect)
+      const pixelTasks = [
         trackMetaEvent(
-          'CompleteRegistration',
+          'Schedule',
           {
             value: 0,
             currency: 'BDT',
-            status: 'completed',
+            content_name: selectedDoctor.name || 'Doctor Appointment',
+            content_category: 'Healthcare',
+            content_ids: [selectedDoctor.id],
+            status: 'confirmed',
           },
           {
             name: formData.nameEn,
             phone: formData.mobile,
           }
+        ),
+      ];
+
+      if (isNewPatient) {
+        pixelTasks.push(
+          trackMetaEvent(
+            'CompleteRegistration',
+            {
+              value: 0,
+              currency: 'BDT',
+              status: 'completed',
+            },
+            {
+              name: formData.nameEn,
+              phone: formData.mobile,
+            }
+          )
         );
       }
+
+      await Promise.race([
+        Promise.allSettled(pixelTasks),
+        new Promise((r) => setTimeout(r, 450)),
+      ]);
 
       // 10) Instant redirect to success page
       navigate(`/booking-success/${docRef.id}`, {

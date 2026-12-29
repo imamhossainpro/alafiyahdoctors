@@ -144,6 +144,34 @@ const buildAdvancedMatching = async (userData = {}) => {
   return am;
 };
 
+// Track last applied Advanced Matching hash to avoid duplicate fbq('init') warnings
+let lastAppliedAmSignature = '';
+
+const waitForFbq = (timeoutMs = 2500) =>
+  new Promise((resolve) => {
+    if (typeof window === 'undefined') return resolve(false);
+    if (typeof window.fbq === 'function') return resolve(true);
+    const start = Date.now();
+    const timer = setInterval(() => {
+      if (typeof window.fbq === 'function') {
+        clearInterval(timer);
+        resolve(true);
+      } else if (Date.now() - start >= timeoutMs) {
+        clearInterval(timer);
+        resolve(false);
+      }
+    }, 120);
+  });
+
+const applyAdvancedMatchingOnce = (advancedMatching) => {
+  if (!advancedMatching || Object.keys(advancedMatching).length === 0) return;
+  const sig = JSON.stringify(advancedMatching);
+  if (sig === lastAppliedAmSignature) return;
+  lastAppliedAmSignature = sig;
+  window.fbq('init', PIXEL_ID, advancedMatching);
+  log('[Meta] Advanced Matching applied:', advancedMatching);
+};
+
 // ==================================================
 // ✅ Track Standard Event with Advanced Matching
 // ==================================================
@@ -158,42 +186,29 @@ export const trackMetaEvent = async (
 ) => {
   // Guard: SSR / non-browser
   if (typeof window === 'undefined') {
-    warn(`[Meta] window undefined — skipping: ${eventName}`);
     return;
   }
 
-  // Guard: fbq not loaded
-  if (typeof window.fbq !== 'function') {
-    warn(`[Meta] fbq NOT loaded — cannot fire: ${eventName}`);
-    warn(`   → Check index.html Meta Pixel Base Code`);
+  const fbqReady = await waitForFbq(2500);
+  if (!fbqReady) {
+    warn(`[Meta] fbq not ready after wait — skipped: ${eventName}`);
     return;
   }
 
   log(`[Meta] Track called: ${eventName}`, { params, userData });
 
   try {
-    // ── Step 1: Build Advanced Matching
+    // ── Step 1: Build Advanced Matching (apply only when changed — zero Duplicate Pixel ID warning)
     const advancedMatching = await buildAdvancedMatching(userData);
+    applyAdvancedMatchingOnce(advancedMatching);
 
-    if (Object.keys(advancedMatching).length > 0) {
-      window.fbq('init', PIXEL_ID, advancedMatching);
-      log('[Meta] Advanced Matching:', advancedMatching);
-    }
+    // ── Step 2: Prepare event options (auto-generate eventID for CAPI dedup)
+    const eventOptions = {
+      eventID: options.eventID || generateEventId(eventName.toLowerCase()),
+    };
 
-    // ── Step 2: Prepare event options
-    const eventOptions = {};
-    if (options.eventID) {
-      eventOptions.eventID = options.eventID; // CAPI dedup
-    }
-
-    // ── Step 3: Fire the event ONCE
-    // ⚠️ DO NOT also fire trackCustom with the same name —
-    //    that causes Meta to count each conversion twice.
-    if (Object.keys(eventOptions).length > 0) {
-      window.fbq('track', eventName, params, eventOptions);
-    } else {
-      window.fbq('track', eventName, params);
-    }
+    // ── Step 3: Fire the event ONCE via trackSingle to avoid cross-pixel collisions
+    window.fbq('trackSingle', PIXEL_ID, eventName, params, eventOptions);
 
     log(`[Meta] ✅ Event fired: ${eventName}`, params);
   } catch (err) {
@@ -214,25 +229,18 @@ export const trackMetaCustomEvent = async (
   options = {}
 ) => {
   if (typeof window === 'undefined') return;
-  if (typeof window.fbq !== 'function') {
-    warn(`[Meta] fbq NOT loaded — cannot fire custom: ${eventName}`);
-    return;
-  }
+  const fbqReady = await waitForFbq(2500);
+  if (!fbqReady) return;
 
   try {
     const advancedMatching = await buildAdvancedMatching(userData);
-    if (Object.keys(advancedMatching).length > 0) {
-      window.fbq('init', PIXEL_ID, advancedMatching);
-    }
+    applyAdvancedMatchingOnce(advancedMatching);
 
-    const eventOptions = {};
-    if (options.eventID) eventOptions.eventID = options.eventID;
+    const eventOptions = {
+      eventID: options.eventID || generateEventId('custom'),
+    };
 
-    if (Object.keys(eventOptions).length > 0) {
-      window.fbq('trackCustom', eventName, params, eventOptions);
-    } else {
-      window.fbq('trackCustom', eventName, params);
-    }
+    window.fbq('trackSingleCustom', PIXEL_ID, eventName, params, eventOptions);
 
     log(`[Meta] ✅ Custom event fired: ${eventName}`, params);
   } catch (err) {
@@ -241,18 +249,15 @@ export const trackMetaCustomEvent = async (
 };
 
 // ==================================================
-// ✅ SPA PageView (route change-এ কল করুন)
+// ✅ SPA PageView (subsequent route change-এ কল করুন; initial PageView GTM Tag #5 ফায়ার করে)
 // ==================================================
-export const trackMetaPageView = () => {
+export const trackMetaPageView = async () => {
   if (typeof window === 'undefined') return;
+  const fbqReady = await waitForFbq(2500);
+  if (!fbqReady) return;
 
-  if (typeof window.fbq !== 'function') {
-    warn('[Meta] fbq not loaded — cannot fire PageView');
-    return;
-  }
-
-  window.fbq('track', 'PageView');
-  log('[Meta] ✅ PageView fired');
+  window.fbq('trackSingle', PIXEL_ID, 'PageView');
+  log('[Meta] ✅ SPA PageView fired');
 };
 
 // ==================================================

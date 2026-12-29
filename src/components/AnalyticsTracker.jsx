@@ -13,6 +13,7 @@ import { trackMetaPageView, trackMetaEvent } from '../utils/metaPixel';
 
 let lastTrackedPath = '';
 let lastTrackedTs = 0;
+let hasCompletedInitialPageView = false;
 let lastLeadEventKey = '';
 let lastLeadEventTs = 0;
 
@@ -107,8 +108,13 @@ export default function AnalyticsTracker() {
         });
       }
 
-      // ✅ Meta Pixel PageView
-      trackMetaPageView();
+      // ✅ Meta Pixel PageView: GTM Tag #5 fires initial PageView on gtm.js;
+      // fire SPA PageView only on subsequent route navigations to avoid double-counting!
+      if (hasCompletedInitialPageView) {
+        trackMetaPageView();
+      } else {
+        hasCompletedInitialPageView = true;
+      }
     }, 250);
 
     return () => window.clearTimeout(timer);

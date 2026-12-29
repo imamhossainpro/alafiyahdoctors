@@ -166,49 +166,38 @@
       })(window);
     </script>
 
-    <!-- Deferred GTM + Meta Pixel (queues events immediately, injects 3rd-party scripts on first interaction) -->
+    <!-- Deferred GTM (Single source for Meta Pixel 878410400741654 + CAPI — zero duplicate fbevents.js conflict!) -->
     <script>
       (function (w, d) {
         w.dataLayer = w.dataLayer || [];
-        if (!w.fbq) {
-          var n = (w.fbq = function () {
-            n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments);
-          });
-          if (!w._fbq) w._fbq = n;
-          n.push = n;
-          n.loaded = true;
-          n.version = '2.0';
-          n.queue = [];
-        }
-        // Pixel init ONLY (SPA PageView fired from AnalyticsTracker.jsx)
-        w.fbq('init', '878410400741654');
 
         var loaded = false;
+        var fallbackTimer = null;
         var events = ['pointerdown', 'keydown', 'scroll', 'touchstart', 'mousemove', 'click'];
         function loadTrackingScripts() {
           if (loaded) return;
           loaded = true;
+          if (fallbackTimer) {
+            clearTimeout(fallbackTimer);
+            fallbackTimer = null;
+          }
           events.forEach(function (ev) {
             w.removeEventListener(ev, loadTrackingScripts);
           });
 
-          // Google Tag Manager
+          // Google Tag Manager (loads Meta Pixel 878410400741654 once with CAPI dedup)
           w.dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
           var gtm = d.createElement('script');
           gtm.async = true;
           gtm.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-KP4WTWMR';
           d.head.appendChild(gtm);
-
-          // Meta Pixel
-          var fb = d.createElement('script');
-          fb.async = true;
-          fb.src = 'https://connect.facebook.net/en_US/fbevents.js';
-          d.head.appendChild(fb);
         }
 
         events.forEach(function (ev) {
           w.addEventListener(ev, loadTrackingScripts, { once: true, passive: true });
         });
+        // Ensure ad-click Landing Page Views are NEVER missed even if user doesn't scroll/click
+        fallbackTimer = setTimeout(loadTrackingScripts, 1500);
       })(window, document);
     </script>
 
