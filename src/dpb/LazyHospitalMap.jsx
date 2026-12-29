@@ -76,23 +76,15 @@ export default function LazyHospitalMap({ variant = 'default' }) {
           colRange.map((dx) => {
             const tx = centerX + dx;
             const ty = centerY + dy;
-            const osmSrc = `https://tile.openstreetmap.org/${zoom}/${tx}/${ty}.png`;
-            const arcgisFallback = `https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/${zoom}/${ty}/${tx}`;
+            const tileSrc = `https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/${zoom}/${ty}/${tx}`;
             return (
               <img
                 key={`${zoom}-${tx}-${ty}`}
-                src={osmSrc}
+                src={tileSrc}
                 alt=""
                 loading="lazy"
                 decoding="async"
-                referrerPolicy="no-referrer"
                 draggable={false}
-                onError={(e) => {
-                  const img = e.currentTarget;
-                  if (img.dataset.fallbackApplied) return;
-                  img.dataset.fallbackApplied = '1';
-                  img.src = arcgisFallback;
-                }}
                 style={{
                   position: 'absolute',
                   left: Math.round(dx * TILE_SIZE - fracX),
@@ -159,7 +151,7 @@ export default function LazyHospitalMap({ variant = 'default' }) {
         </a>
       </div>
 
-      <div className="af-map-attrib">© OpenStreetMap contributors</div>
+      <div className="af-map-attrib">Map data © Esri · Bakalia, Chattogram</div>
     </div>
   );
 }
