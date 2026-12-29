@@ -18,6 +18,8 @@ import {
   calculateEffectivePermissions,
   applyDependencies,
   getRoleLabel,
+  isSuperAdminRole,
+  isAdminRole,
 } from '../../utils/permissions';
 import {
   X,
@@ -39,7 +41,8 @@ export default function PermissionMatrix({
   const hospitalId = currentHospital?.id || 'alafiyah_main';
   const { can } = usePermission();
 
-  const isAdmin = currentUser?.role === 'admin';
+  const isSuperAdmin = isSuperAdminRole(currentUser?.role);
+  const isAdmin = isAdminRole(currentUser?.role);
 
   // Local state
   const [permissions, setPermissions] = useState({});
@@ -156,6 +159,10 @@ export default function PermissionMatrix({
   const handleSave = async () => {
     if (!isAdmin && !can('user.permission_manage')) {
       setMessage('❌ আপনার permission পরিবর্তন করার access নেই');
+      return;
+    }
+    if (!isSuperAdmin && (isSuperAdminRole(user?.role) || isSuperAdminRole(role))) {
+      setMessage('❌ সুপার অ্যাডমিন রোল পরিবর্তন করার অনুমতি নেই');
       return;
     }
 
@@ -375,11 +382,13 @@ export default function PermissionMatrix({
                 minWidth: '160px',
               }}
             >
-              {Object.entries(ROLE_TEMPLATES).map(([key, tpl]) => (
-                <option key={key} value={key}>
-                  {tpl.label}
-                </option>
-              ))}
+              {Object.entries(ROLE_TEMPLATES)
+                .filter(([key]) => isSuperAdmin || !isSuperAdminRole(key))
+                .map(([key, tpl]) => (
+                  <option key={key} value={key}>
+                    {tpl.label}
+                  </option>
+                ))}
             </select>
           </div>
           <div>

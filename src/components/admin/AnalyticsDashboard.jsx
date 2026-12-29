@@ -188,7 +188,7 @@ export default function AnalyticsDashboard({ user }) {
   const hasAccess =
     can('dashboard.view') ||
     can('statistics.view') ||
-    user?.role === 'admin';
+    ['admin', 'super-admin', 'super_admin'].includes(user?.role);
 
   if (!hasAccess) {
     return (

@@ -5,6 +5,7 @@ import { OverviewSkeleton } from './ui/SkeletonScreens';
 import { useHospital } from '../context/HospitalContext';
 import { useAuth } from '../context/AuthContext';
 import { usePermission } from '../context/PermissionContext';
+import { isSuperAdminRole } from '../utils/permissions';
 import { db, updateDoc, doc, collection, getDocs, getDoc, onSnapshot, query, where } from '../firebase';
 import {
   Shield,
@@ -112,13 +113,18 @@ class SafeArea extends React.Component {
 // ==================================================
 // ✅ AdminPanel — User Management (Email visible)
 // ==================================================
-function AdminPanel({ users = [], onApprove, onSetRole, onDeleteUser }) {
+function AdminPanel({ users = [], onApprove, onSetRole, onDeleteUser, viewerIsSuperAdmin = false }) {
   const [searchTerm, setSearchTerm] = useState('');
 
+  const visibleUsers = useMemo(
+    () => (viewerIsSuperAdmin ? users : users.filter((u) => !isSuperAdminRole(u.role))),
+    [users, viewerIsSuperAdmin]
+  );
+
   const filteredUsers = useMemo(() => {
-    if (!searchTerm.trim()) return users;
+    if (!searchTerm.trim()) return visibleUsers;
     const term = searchTerm.toLowerCase().trim();
-    return users.filter(
+    return visibleUsers.filter(
       (u) =>
         (u.name || '').toLowerCase().includes(term) ||
         (u.email || '').toLowerCase().includes(term) ||
@@ -126,7 +132,7 @@ function AdminPanel({ users = [], onApprove, onSetRole, onDeleteUser }) {
         (u.role || '').toLowerCase().includes(term) ||
         (u.id || '').toLowerCase().includes(term)
     );
-  }, [users, searchTerm]);
+  }, [visibleUsers, searchTerm]);
 
   return (
     <div style={{ background: '#fff', padding: '20px', borderRadius: '10px', border: '1px solid #e2e8f0', marginBottom: '20px' }}>
@@ -138,7 +144,7 @@ function AdminPanel({ users = [], onApprove, onSetRole, onDeleteUser }) {
           </p>
         </div>
         <span style={{ background: '#eff6ff', color: '#1c5fa8', padding: '4px 12px', borderRadius: '20px', fontSize: '12px', fontWeight: '700' }}>
-          মোট: {users.length} জন
+          মোট: {visibleUsers.length} জন
         </span>
       </div>
 
@@ -195,6 +201,9 @@ function AdminPanel({ users = [], onApprove, onSetRole, onDeleteUser }) {
                       style={{ padding: '6px 10px', borderRadius: '8px', border: '1px solid #e2e6ee', fontSize: '13px', background: '#fff', color: '#0f172a', fontFamily: 'inherit', cursor: 'pointer' }}
                     >
                       <option value="pending">পেন্ডিং</option>
+                      {viewerIsSuperAdmin && (
+                        <option value="super-admin">👑 সুপার অ্যাডমিন (Hidden)</option>
+                      )}
                       <option value="admin">অ্যাডমিন</option>
                       <option value="sub-admin">সাব-অ্যাডমিন</option>
                       <option value="editor">এডিটর</option>
@@ -509,7 +518,7 @@ export default function AdminDashboard({ user: propUser }) {
   // ✅ Only listen to PENDING profile edit requests (not all historical docs)
   useEffect(() => {
     if (!hospitalId) return;
-    if (!(user?.role === 'admin' || user?.role === 'sub-admin')) return;
+    if (!(isSuperAdminRole(user?.role) || user?.role === 'admin' || user?.role === 'sub-admin')) return;
 
     const reqQuery = query(
       collection(db, 'hospitals', hospitalId, 'profileEditRequests'),
@@ -797,6 +806,7 @@ export default function AdminDashboard({ user: propUser }) {
   const uniqueLogUsers = useMemo(() => {
     const map = new Map();
     (activityLogs || []).forEach((log) => {
+      if (isSuperAdminRole(log.userRole)) return;
       if (log.userId && !map.has(log.userId)) {
         map.set(log.userId, {
           id: log.userId,
@@ -810,6 +820,7 @@ export default function AdminDashboard({ user: propUser }) {
   const filteredAuditLogs = useMemo(() => {
     if (!activityLogs || !Array.isArray(activityLogs)) return [];
     return activityLogs.filter((item) => {
+      if (isSuperAdminRole(item.userRole) || item.isHiddenSuperAdmin) return false;
       if (item.timestamp) {
         let logDate;
         if (item.timestamp?.seconds) logDate = new Date(item.timestamp.seconds * 1000);
@@ -919,7 +930,7 @@ export default function AdminDashboard({ user: propUser }) {
             badge: pendingReviews > 0 ? pendingReviews : null,
             badgeTone: 'danger',
           },
-          (user?.role === 'admin' || user?.role === 'sub-admin') && {
+          (isSuperAdminRole(user?.role) || user?.role === 'admin' || user?.role === 'sub-admin') && {
             id: 'profile_requests',
             label: 'Profile Requests',
             icon: UserCheck,
@@ -1448,7 +1459,7 @@ export default function AdminDashboard({ user: propUser }) {
       )}
 
       {tab === 'profile_requests' &&
-        (user?.role === 'admin' || user?.role === 'sub-admin') && (
+        (isSuperAdminRole(user?.role) || user?.role === 'admin' || user?.role === 'sub-admin') && (
           <SafeArea>
             <Suspense fallback={<TabLoader />}>
               <ProfileEditRequests />
@@ -1512,6 +1523,7 @@ export default function AdminDashboard({ user: propUser }) {
             onApprove={handleApprove}
             onSetRole={handleSetRole}
             onDeleteUser={handleDeleteUser}
+            viewerIsSuperAdmin={isSuperAdminRole(user?.role)}
           />
           <Suspense fallback={<TabLoader />}>
             <UserAccessManager user={user} />

@@ -3,7 +3,7 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { auth, db, collection, onSnapshot } from '../../firebase';
 import { useHospital } from '../../context/HospitalContext';
 import { usePermission } from '../../context/PermissionContext';
-import { getRoleLabel } from '../../utils/permissions';
+import { getRoleLabel, isSuperAdminRole, isAdminRole } from '../../utils/permissions';
 import PermissionMatrix from './PermissionMatrix';
 import { Search, Users, Shield, Lock, Unlock, RefreshCw, AlertCircle, KeyRound } from 'lucide-react';
 
@@ -158,10 +158,18 @@ export default function UserAccessManager({ user: currentUser }) {
     return () => unsub();
   }, [hospitalId]);
 
+  const viewerIsSuperAdmin = isSuperAdminRole(currentUser?.role);
+  const viewerIsAdmin = isAdminRole(currentUser?.role);
+
+  const visibleUsers = useMemo(
+    () => (viewerIsSuperAdmin ? users : users.filter((u) => !isSuperAdminRole(u.role))),
+    [users, viewerIsSuperAdmin]
+  );
+
   const filteredUsers = useMemo(() => {
     const term = searchTerm.toLowerCase().trim();
-    if (!term) return users;
-    return users.filter(
+    if (!term) return visibleUsers;
+    return visibleUsers.filter(
       (u) =>
         (u.name || '').toLowerCase().includes(term) ||
         (u.email || '').toLowerCase().includes(term) ||
@@ -169,7 +177,7 @@ export default function UserAccessManager({ user: currentUser }) {
         (u.id || '').toLowerCase().includes(term) ||
         (u.designation || '').toLowerCase().includes(term)
     );
-  }, [users, searchTerm]);
+  }, [visibleUsers, searchTerm]);
 
   const filteredResetLogs = useMemo(() => {
     const term = searchTerm.toLowerCase().trim();
@@ -183,7 +191,7 @@ export default function UserAccessManager({ user: currentUser }) {
     );
   }, [resetLogs, searchTerm]);
 
-  if (!can('user.view') && currentUser?.role !== 'admin') {
+  if (!can('user.view') && !viewerIsAdmin) {
     return (
       <div style={{ background: '#fff', padding: '40px', borderRadius: '10px', border: '1px solid #e2e8f0', textAlign: 'center' }}>
         <AlertCircle size={48} color="#dc2626" />
@@ -238,7 +246,7 @@ export default function UserAccessManager({ user: currentUser }) {
               fontFamily: 'inherit',
             }}
           >
-            <Users size={15} /> ইউজার ও পারমিশন ({users.length})
+            <Users size={15} /> ইউজার ও পারমিশন ({visibleUsers.length})
           </button>
           <button
             type="button"
@@ -429,15 +437,27 @@ export default function UserAccessManager({ user: currentUser }) {
                     <td style={{ padding: '12px' }}>
                       <span
                         style={{
-                          background: u.role === 'admin' ? '#dbeafe' : u.role === 'sub-admin' ? '#ede9fe' : '#f1f5f9',
-                          color: u.role === 'admin' ? '#1e40af' : u.role === 'sub-admin' ? '#6d28d9' : '#475569',
+                          background: isSuperAdminRole(u.role)
+                            ? '#0f172a'
+                            : u.role === 'admin'
+                              ? '#dbeafe'
+                              : u.role === 'sub-admin'
+                                ? '#ede9fe'
+                                : '#f1f5f9',
+                          color: isSuperAdminRole(u.role)
+                            ? '#fde68a'
+                            : u.role === 'admin'
+                              ? '#1e40af'
+                              : u.role === 'sub-admin'
+                                ? '#6d28d9'
+                                : '#475569',
                           padding: '3px 12px',
                           borderRadius: '20px',
                           fontSize: '12px',
                           fontWeight: '600',
                         }}
                       >
-                        {getRoleLabel(u.role)}
+                        {isSuperAdminRole(u.role) ? '👑 Super Admin (Hidden)' : getRoleLabel(u.role)}
                       </span>
                     </td>
                     <td style={{ padding: '12px' }}>
@@ -458,14 +478,14 @@ export default function UserAccessManager({ user: currentUser }) {
                       <div style={{ display: 'inline-flex', gap: '6px', flexWrap: 'wrap', justifyContent: 'center' }}>
                         <button
                           onClick={() => setSelectedUser(u)}
-                          disabled={!can('user.permission_manage') && currentUser?.role !== 'admin'}
+                          disabled={!can('user.permission_manage') && !viewerIsAdmin}
                           style={{
-                            background: can('user.permission_manage') || currentUser?.role === 'admin' ? '#1c5fa8' : '#94a3b8',
+                            background: can('user.permission_manage') || viewerIsAdmin ? '#1c5fa8' : '#94a3b8',
                             color: '#fff',
                             border: 'none',
                             borderRadius: '6px',
                             padding: '6px 12px',
-                            cursor: can('user.permission_manage') || currentUser?.role === 'admin' ? 'pointer' : 'not-allowed',
+                            cursor: can('user.permission_manage') || viewerIsAdmin ? 'pointer' : 'not-allowed',
                             fontSize: '12.5px',
                             fontWeight: '600',
                           }}

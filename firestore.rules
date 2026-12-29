@@ -24,19 +24,24 @@ service cloud.firestore {
         && userDoc(hospitalId, request.auth.uid).isActive != false;
     }
 
+    function isSuperAdmin(hospitalId) {
+      return isUserApproved(hospitalId)
+        && userDoc(hospitalId, request.auth.uid).role in ['super-admin', 'super_admin'];
+    }
+
     function isAdmin(hospitalId) {
       return isUserApproved(hospitalId)
-        && userDoc(hospitalId, request.auth.uid).role == 'admin';
+        && userDoc(hospitalId, request.auth.uid).role in ['admin', 'super-admin', 'super_admin'];
     }
 
     function isAdminOrSub(hospitalId) {
       return isUserApproved(hospitalId)
-        && userDoc(hospitalId, request.auth.uid).role in ['admin', 'sub-admin'];
+        && userDoc(hospitalId, request.auth.uid).role in ['admin', 'sub-admin', 'super-admin', 'super_admin'];
     }
 
     function isStaff(hospitalId) {
       return isUserApproved(hospitalId)
-        && userDoc(hospitalId, request.auth.uid).role in ['admin', 'sub-admin', 'editor', 'moderator', 'receptionist'];
+        && userDoc(hospitalId, request.auth.uid).role in ['admin', 'sub-admin', 'editor', 'moderator', 'receptionist', 'super-admin', 'super_admin'];
     }
 
     function isDoctor(hospitalId) {
@@ -70,9 +75,14 @@ service cloud.firestore {
           && !('permissionOverrides' in request.resource.data)
           && !('doctorId' in request.resource.data)
           && !('designation' in request.resource.data);
-        allow create: if isAdmin(hospitalId);
+        allow create: if isSuperAdmin(hospitalId);
+        allow create: if isAdmin(hospitalId)
+          && !(request.resource.data.role in ['super-admin', 'super_admin']);
 
-        allow update: if isAdmin(hospitalId);
+        allow update: if isSuperAdmin(hospitalId);
+        allow update: if isAdmin(hospitalId)
+          && !(resource.data.role in ['super-admin', 'super_admin'])
+          && !(request.resource.data.role in ['super-admin', 'super_admin']);
 
         allow update: if isSignedIn()
           && request.auth.uid == userId
@@ -88,7 +98,9 @@ service cloud.firestore {
                 'doctorId'
               ]);
 
-        allow delete: if isAdmin(hospitalId);
+        allow delete: if isSuperAdmin(hospitalId);
+        allow delete: if isAdmin(hospitalId)
+          && !(resource.data.role in ['super-admin', 'super_admin']);
 
         match /notifications/{notifId} {
           allow read, write: if isSignedIn() && request.auth.uid == userId;

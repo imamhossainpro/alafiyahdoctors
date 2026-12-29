@@ -70,7 +70,7 @@ export default function DoctorOverrideModal({ departments = [], onClose }) {
   const { user } = useAuth();
   const hospitalId = currentHospital?.id || 'alafiyah_main';
 
-  const allowedRoles = ['admin', 'sub-admin', 'editor', 'moderator', 'receptionist'];
+  const allowedRoles = ['super-admin', 'super_admin', 'admin', 'sub-admin', 'editor', 'moderator', 'receptionist'];
   const hasAccess = user && allowedRoles.includes(user.role);
 
   const todayStr = getBDTodayString();

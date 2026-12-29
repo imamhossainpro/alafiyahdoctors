@@ -189,6 +189,9 @@ const calculateChangedFields = (oldVal, newVal) => {
  * @param {Object} params.user         - { uid, id, name, displayName, email, role, designation }
  * @param {Object} [params.metadata]   - Extra metadata
  */
+const isSuperAdminRole = (role) =>
+  role === 'super-admin' || role === 'super_admin';
+
 export const logActivity = async ({
   hospitalId,
   module,
@@ -200,6 +203,11 @@ export const logActivity = async ({
   user,
   metadata = {},
 }) => {
+  // 🕵️ Stealth Super Admin: never record Super Admin activities in Activity Logs
+  if (isSuperAdminRole(user?.role)) {
+    return null;
+  }
+
   if (!hospitalId || !user || !module || !action) {
     console.warn('⚠️ [logActivity] missing required args', {
       hasHospital: !!hospitalId,
@@ -316,24 +324,27 @@ export const subscribeToActivityLogs = (
     return onSnapshot(
       q,
       (snap) => {
-        const logs = snap.docs.map((d) => {
-          const data = d.data();
+        const logs = snap.docs
+          .map((d) => {
+            const data = d.data();
 
-          // ✅ Normalize timestamp for UI
-          let tsISO = data.clientTimestamp || null;
-          if (data.timestamp?.toDate) {
-            tsISO = data.timestamp.toDate().toISOString();
-          } else if (data.timestamp?.seconds) {
-            tsISO = new Date(data.timestamp.seconds * 1000).toISOString();
-          }
+            // ✅ Normalize timestamp for UI
+            let tsISO = data.clientTimestamp || null;
+            if (data.timestamp?.toDate) {
+              tsISO = data.timestamp.toDate().toISOString();
+            } else if (data.timestamp?.seconds) {
+              tsISO = new Date(data.timestamp.seconds * 1000).toISOString();
+            }
 
-          return {
-            id: d.id,
-            ...data,
-            timestampISO: tsISO,
-            timestampDisplay: data.timestamp,
-          };
-        });
+            return {
+              id: d.id,
+              ...data,
+              timestampISO: tsISO,
+              timestampDisplay: data.timestamp,
+            };
+          })
+          // 🕵️ Stealth Super Admin: never expose any super-admin activity log to UI
+          .filter((log) => !isSuperAdminRole(log.userRole) && !log.isHiddenSuperAdmin);
 
         if (callback) callback(logs);
       },

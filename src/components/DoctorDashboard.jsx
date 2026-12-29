@@ -448,7 +448,7 @@ export default function DoctorDashboard() {
   const hospitalId = currentHospital?.id || 'alafiyah_main';
 
   const isDoctor = user?.designation === 'Doctor' && !!user?.doctorId;
-  const isAdmin = user?.role === 'admin' || user?.role === 'sub-admin';
+  const isAdmin = ['admin', 'sub-admin', 'super-admin', 'super_admin'].includes(user?.role);
 
   const path = location.pathname;
   const activeTab = path.includes('/doctor/')

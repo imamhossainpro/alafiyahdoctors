@@ -693,10 +693,15 @@ async function handleGet(req, res) {
       hRef.collection('emailCampaignLogs').orderBy('createdAt', 'desc').limit(25).get().catch(() => null),
     ]);
 
+    const viewerIsSuper =
+      authCheck.user?.role === 'super-admin' || authCheck.user?.role === 'super_admin';
     const seenEmails = new Set();
     const subscribers = [];
     usersSnap.docs.forEach((docSnap) => {
       const u = docSnap.data() || {};
+      const roleLower = cleanStr(u.role || 'patient', 30).toLowerCase();
+      // 🕵️ Hide Super Admin accounts from regular Admin email audience lists
+      if (!viewerIsSuper && (roleLower === 'super-admin' || roleLower === 'super_admin')) return;
       const email = String(u.email || '').trim().toLowerCase();
       if (!email || !isValidEmail(email)) return;
       // Skip synthetic internal phone-only placeholders
@@ -708,7 +713,7 @@ async function handleGet(req, res) {
         name: cleanStr(u.name || u.displayName || '', 80) || 'সম্মানিত গ্রাহক',
         email,
         phone: cleanStr(u.mobile || u.phone || '', 24),
-        role: cleanStr(u.role || 'patient', 30).toLowerCase(),
+        role: roleLower,
         optedOut: Boolean(u.emailMarketingOptOut),
         createdAt: toIsoDateOrder(u.createdAt),
       });

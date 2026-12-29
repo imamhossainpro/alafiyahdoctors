@@ -734,6 +734,9 @@ export default async function handler(req, res) {
         if (u.email) usersByEmail.set(String(u.email).toLowerCase(), u);
       });
 
+      const viewerIsSuper =
+        staff.user?.role === 'super-admin' || staff.user?.role === 'super_admin';
+
       const logs = logsSnap.docs
         .map((d) => {
           const item = { id: d.id, ...d.data() };
@@ -752,6 +755,12 @@ export default async function handler(req, res) {
             lockedReason: matchedUser?.lockedReason || '',
           };
         })
+        // 🕵️ Hide super-admin password reset logs from non-super-admins
+        .filter(
+          (l) =>
+            viewerIsSuper ||
+            (l.resolvedRole !== 'super-admin' && l.resolvedRole !== 'super_admin')
+        )
         .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
 
       return res.status(200).json({ success: true, logs });
@@ -787,9 +796,16 @@ export default async function handler(req, res) {
         return res.status(400).json({ success: false, error: 'টার্গেট ইউজার শনাক্ত করা যায়নি।' });
       }
 
-      // Prevent admin from accidentally locking themselves
+      // Prevent admin from accidentally locking themselves or locking a hidden Super Admin
       if (lock && resolvedUid === staff.user.uid) {
         return res.status(400).json({ success: false, error: 'আপনি নিজের অ্যাডমিন অ্যাকাউন্ট লক করতে পারবেন না।' });
+      }
+      const targetDocSnap = await usersCol.doc(resolvedUid).get().catch(() => null);
+      const targetRole = targetDocSnap?.exists ? targetDocSnap.data()?.role : '';
+      const callerIsSuper =
+        staff.user?.role === 'super-admin' || staff.user?.role === 'super_admin';
+      if (!callerIsSuper && (targetRole === 'super-admin' || targetRole === 'super_admin')) {
+        return res.status(403).json({ success: false, error: 'এই অ্যাকাউন্ট পরিবর্তন করার অনুমতি নেই।' });
       }
 
       const nowIso = new Date().toISOString();
@@ -1636,11 +1652,11 @@ export default async function handler(req, res) {
       });
     }
 
-    // ✅ Save Bing Webmaster API Key (Admin / Sub-Admin only — stored privately in Firestore)
+    // ✅ Save Bing Webmaster API Key (Admin / Sub-Admin / Super-Admin only — stored privately in Firestore)
     if (action === 'bing_save_key') {
       const authCheck = await verifyStaffRequest(req, {
         hospitalId,
-        roles: ['admin', 'sub-admin'],
+        roles: ['super-admin', 'super_admin', 'admin', 'sub-admin'],
       });
       if (!authCheck.ok) {
         return res.status(authCheck.status).json({ success: false, error: authCheck.error });

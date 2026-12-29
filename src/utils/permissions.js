@@ -158,7 +158,17 @@ export const ALL_PERMISSIONS = PERMISSION_REGISTRY.flatMap((m) =>
 // ==================================================
 // ✅ Default Role Templates
 // ==================================================
+export const isSuperAdminRole = (role) =>
+  role === 'super-admin' || role === 'super_admin';
+
+export const isAdminRole = (role) =>
+  role === 'admin' || isSuperAdminRole(role);
+
 export const ROLE_TEMPLATES = {
+  'super-admin': {
+    label: 'Super Admin',
+    permissions: ALL_PERMISSIONS.reduce((acc, k) => ({ ...acc, [k]: true }), {}),
+  },
   admin: {
     label: 'Admin',
     permissions: ALL_PERMISSIONS.reduce((acc, k) => ({ ...acc, [k]: true }), {}),
@@ -265,8 +275,8 @@ export const calculateEffectivePermissions = (userData) => {
     return {};
   }
 
-  // ✅ ৩. অ্যাডমিন সবসময় সব পারমিশন পাবে
-  if (userData.role === 'admin') {
+  // ✅ ৩. সুপার-অ্যাডমিন ও অ্যাডমিন সবসময় সব পারমিশন পাবে
+  if (isAdminRole(userData.role)) {
     return ALL_PERMISSIONS.reduce((acc, k) => ({ ...acc, [k]: true }), {});
   }
 
@@ -382,5 +392,9 @@ export const isDoctorDesignation = (userData) => {
 };
 
 export const canAccessAdminFeatures = (userData) => {
-  return userData?.role === 'admin' || userData?.role === 'sub-admin';
+  return (
+    isSuperAdminRole(userData?.role) ||
+    userData?.role === 'admin' ||
+    userData?.role === 'sub-admin'
+  );
 };

@@ -158,13 +158,21 @@ function SaveIndicator({ status }) {
 // ==================================================
 // ✅ Admin Panel — Full User Management
 // ==================================================
-function AdminPanel({ users, onApprove, onSetRole, onDeleteUser }) {
+function AdminPanel({ users, onApprove, onSetRole, onDeleteUser, viewerIsSuperAdmin = false }) {
   const [searchTerm, setSearchTerm] = React.useState('');
 
+  const visibleUsers = React.useMemo(
+    () =>
+      viewerIsSuperAdmin
+        ? users
+        : (users || []).filter((u) => u.role !== 'super-admin' && u.role !== 'super_admin'),
+    [users, viewerIsSuperAdmin]
+  );
+
   const filteredUsers = React.useMemo(() => {
-    if (!searchTerm.trim()) return users;
+    if (!searchTerm.trim()) return visibleUsers;
     const term = searchTerm.toLowerCase().trim();
-    return users.filter(
+    return visibleUsers.filter(
       (u) =>
         (u.name || '').toLowerCase().includes(term) ||
         (u.email || '').toLowerCase().includes(term) ||
@@ -172,7 +180,7 @@ function AdminPanel({ users, onApprove, onSetRole, onDeleteUser }) {
         (u.role || '').toLowerCase().includes(term) ||
         (u.id || '').toLowerCase().includes(term)
     );
-  }, [users, searchTerm]);
+  }, [visibleUsers, searchTerm]);
 
   return (
     <div className="edit-panel content-fade-in" style={{ padding: '20px' }}>
@@ -186,7 +194,7 @@ function AdminPanel({ users, onApprove, onSetRole, onDeleteUser }) {
               fontSize: '12px', fontWeight: '700',
             }}
           >
-            মোট: {users.length} জন
+            মোট: {visibleUsers.length} জন
           </span>
         </div>
         <div className="section-hint">
@@ -263,6 +271,9 @@ function AdminPanel({ users, onApprove, onSetRole, onDeleteUser }) {
                         }}
                       >
                         <option value="pending">পেন্ডিং</option>
+                        {viewerIsSuperAdmin && (
+                          <option value="super-admin">👑 সুপার অ্যাডমিন (Hidden)</option>
+                        )}
                         <option value="admin">অ্যাডমিন</option>
                         <option value="sub-admin">সাব-অ্যাডমিন</option>
                         <option value="editor">এডিটর</option>
@@ -2216,7 +2227,8 @@ export default function DoctorPanelBuilder() {
 
   const { can } = usePermission(); 
 
-  const isAdmin = user?.role === 'admin';
+  const isSuperAdmin = user?.role === 'super-admin' || user?.role === 'super_admin';
+  const isAdmin = user?.role === 'admin' || isSuperAdmin;
   const isSubAdmin = user?.role === 'sub-admin';
   const isEditor = user?.role === 'editor';
   const isModerator = user?.role === 'moderator';
@@ -3086,6 +3098,7 @@ export default function DoctorPanelBuilder() {
           onApprove={handleApprove}
           onSetRole={handleSetRole}
           onDeleteUser={handleDeleteUser}
+          viewerIsSuperAdmin={isSuperAdmin}
         />
       )}
 

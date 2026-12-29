@@ -405,12 +405,13 @@ export default function MoUClientManager({ user: propUser }) {
   const { can } = usePermission();
 
   // ---------- Permissions ----------
-  const canView = can('mou.view') || user?.role === 'admin';
-  const canCreate = can('mou.create') || user?.role === 'admin';
-  const canEdit = can('mou.edit') || user?.role === 'admin';
-  const canDelete = can('mou.delete') || user?.role === 'admin';
-  const canPrint = can('mou.print') || user?.role === 'admin';
-  const canExportPDF = can('mou.export_pdf') || user?.role === 'admin';
+  const isAdminOrSuper = ['admin', 'super-admin', 'super_admin'].includes(user?.role);
+  const canView = can('mou.view') || isAdminOrSuper;
+  const canCreate = can('mou.create') || isAdminOrSuper;
+  const canEdit = can('mou.edit') || isAdminOrSuper;
+  const canDelete = can('mou.delete') || isAdminOrSuper;
+  const canPrint = can('mou.print') || isAdminOrSuper;
+  const canExportPDF = can('mou.export_pdf') || isAdminOrSuper;
 
   // ---------- State ----------
   const [clients, setClients] = useState([]);

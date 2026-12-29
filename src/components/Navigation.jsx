@@ -11,7 +11,7 @@ export default function Navigation() {
     navigate('/login');
   };
 
-  const isAdmin = user?.role === 'admin';
+  const isAdmin = ['admin', 'super-admin', 'super_admin'].includes(user?.role);
   const isSubAdmin = user?.role === 'sub-admin';
 
   return (

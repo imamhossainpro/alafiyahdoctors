@@ -765,7 +765,7 @@ export default function DiagnosticLayout({ children, hideMobileBottomNav = false
 
   const isGuest = !user;
   const role = user?.role || '';
-  const isStaff = !isGuest && ['admin', 'sub-admin', 'editor', 'moderator'].includes(role);
+  const isStaff = !isGuest && ['super-admin', 'super_admin', 'admin', 'sub-admin', 'editor', 'moderator', 'receptionist'].includes(role);
   const isDoctor = !isGuest && role === 'doctor';
 
   useEffect(() => {

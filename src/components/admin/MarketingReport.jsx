@@ -393,7 +393,7 @@ export default function MarketingReport({
   const startPickerRef = useRef(null);
   const endPickerRef = useRef(null);
 
-  const isAdmin = user?.role === 'admin';
+  const isAdmin = ['admin', 'super-admin', 'super_admin'].includes(user?.role);
 
   // Sync text input with state
   useEffect(() => {

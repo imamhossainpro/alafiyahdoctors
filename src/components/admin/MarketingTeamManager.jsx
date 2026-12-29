@@ -18,7 +18,7 @@ export default function MarketingTeamManager({ user, onTeamUpdate }) {
     joinDate: new Date().toISOString().split('T')[0]
   });
 
-  const isAdmin = user?.role === 'admin' || user?.role === 'sub-admin';
+  const isAdmin = ['admin', 'sub-admin', 'super-admin', 'super_admin'].includes(user?.role);
 
   // ✅ হাসপাতাল-নির্দিষ্ট পাথে ডেটা লোড করুন
   useEffect(() => {

@@ -39,7 +39,7 @@ export default function FullMenuSheet({ isOpen, onClose }) {
 
   const isGuest = !user;
   const role = user?.role || '';
-  const isAdmin = role === 'admin';
+  const isAdmin = role === 'admin' || role === 'super-admin' || role === 'super_admin';
   const isSubAdmin = role === 'sub-admin';
   const isEditor = role === 'editor';
   const isModerator = role === 'moderator';
