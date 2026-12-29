@@ -9,10 +9,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { MapPin } from 'lucide-react';
 
-// ✅ Modern Official Google Maps Embed endpoint (eliminates legacy output=embed 1/3 DPR mobile scaling bug)
-// Exact verified coordinates: 22.3508119°N, 91.8475064°E (Al-Afiyah Hospital, Bakalia Access Road, Chattogram)
+// ✅ Official Verified Google Business Profile Embed for Al Afiyah Hospital & Diagnostic Centre Limited
 const HOSPITAL_MAP_EMBED_URL =
-  'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d1845.087!2d91.8475064!3d22.3508119!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x0!2zMjLCsDIxJzAyLjkiTiA5McKwNTAnNTEuMCJF!5e0!3m2!1sbn!2sbd!4v1735460000000!5m2!1sbn!2sbd';
+  'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d17277.519083717074!2d91.8411744950498!3d22.360327023495525!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x30ad270041d19de9%3A0xd073f749ded5729e!2sAl%20Afiyah%20Hospital%20%26%20Diagnostic%20Centre%20Limited!5e0!3m2!1sbn!2sbd!4v1798539933276!5m2!1sbn!2sbd';
 
 export default function LazyHospitalMap({ variant = 'default' }) {
   const containerRef = useRef(null);
@@ -95,7 +94,7 @@ export default function LazyHospitalMap({ variant = 'default' }) {
         <iframe
           title="আল-আফিয়াহ হসপিটাল লোকেশন ম্যাপ"
           src={HOSPITAL_MAP_EMBED_URL}
-          referrerPolicy="no-referrer-when-downgrade"
+          referrerPolicy="strict-origin-when-cross-origin"
           allowFullScreen
           onLoad={() => setIframeLoaded(true)}
           style={{
