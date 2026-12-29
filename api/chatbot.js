@@ -130,7 +130,7 @@ const GEMINI_MODELS = [
 // ==================================================
 // 🧠 Warm Serverless Caches (minimizes Firestore reads & website fetches)
 // ==================================================
-const HOSPITAL_CACHE_TTL_MS = 10 * 60 * 1000; // 10 min
+const HOSPITAL_CACHE_TTL_MS = 3 * 60 * 1000; // 3 min
 const WEBSITE_CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours
 
 let hospitalDataCache = { data: null, expiresAt: 0 };
@@ -327,6 +327,8 @@ function buildDoctorDirectory(departments = [], panels = [], overrides = [], cus
         quals: doc.quals || '',
         spec: doc.specialty || doc.spec || '',
         inst: doc.workplace || doc.inst || '',
+        visitFee: String(doc.visitFee || '').trim(),
+        followUpFee: String(doc.followUpFee || '').trim(),
         timeSlots,
         timeText,
         imageUrl: doc.imageUrl && !String(doc.imageUrl).startsWith('data:') ? doc.imageUrl : '',
@@ -354,6 +356,8 @@ function buildDoctorDirectory(departments = [], panels = [], overrides = [], cus
         quals: snap.quals || '',
         spec: snap.specialty || snap.spec || '',
         inst: snap.workplace || snap.inst || '',
+        visitFee: String(snap.visitFee || '').trim(),
+        followUpFee: String(snap.followUpFee || '').trim(),
         timeSlots,
         timeText: formatTimeSlotsSummary(timeSlots),
         imageUrl: snap.imageUrl && !String(snap.imageUrl).startsWith('data:') ? snap.imageUrl : '',
@@ -396,6 +400,8 @@ function normalizeClientSnapshot(clientContext) {
       quals: String(d.quals || ''),
       spec: String(d.specialty || d.spec || ''),
       inst: String(d.workplace || d.inst || ''),
+      visitFee: String(d.visitFee || '').trim(),
+      followUpFee: String(d.followUpFee || '').trim(),
       timeSlots,
       timeText: d.timeText || formatTimeSlotsSummary(timeSlots),
       imageUrl: d.imageUrl && !String(d.imageUrl).startsWith('data:') ? String(d.imageUrl) : '',
@@ -435,6 +441,8 @@ function buildSystemInstruction(directory, websiteText, upcomingDays) {
       if (d.days.length) parts.push(`বার:${d.days.join(',')}`);
       if (d.oneTimeDates.length) parts.push(`বিশেষ-তারিখ:${d.oneTimeDates.join(',')}`);
       if (d.timeText) parts.push(`সময়:${d.timeText}`);
+      if (d.visitFee) parts.push(`ভিজিট-ফি:${d.visitFee}`);
+      if (d.followUpFee) parts.push(`ফলোআপ-ফি:${d.followUpFee}`);
       if (d.offDates.length) parts.push(`বন্ধ-তারিখ:${d.offDates.join(',')}`);
       return `- ${parts.join(' | ')}`;
     })
@@ -468,6 +476,10 @@ function buildSystemInstruction(directory, websiteText, upcomingDays) {
 ৬. নিরাপদ স্বাস্থ্য গাইডলাইন: কখনো নিজে ওষুধের নাম লিখবেন না বা নিশ্চিত রোগ নির্ণয় করবেন না। রোগীর সমস্যা/লক্ষণ শুনে সহানুভূতি দেখাবেন, আশ্বস্ত করবেন, এবং নিচের লাইভ তালিকা থেকে সঠিক বিশেষজ্ঞ ডাক্তার সাজেস্ট করবেন। খুব গুরুতর জরুরি অবস্থা (যেমন তীব্র বুকে ব্যথা, শ্বাসকষ্ট, অজ্ঞান হয়ে যাওয়া) হলে সাথে সাথে জরুরি বিভাগে যেতে বা কল করতে বলবেন।
 ৭. কখনোই কাল্পনিক ডাক্তারের নাম, ভুয়া ফি বা অসত্য সময় বানাবেন না। যেকোনো ডায়াগনস্টিক টেস্টের নির্ভুল মূল্য, ল্যাব এন্ট্রি বা ডিসকাউন্টের জন্য হাসিমুখে আমাদের ডায়াগনস্টিক ও ল্যাব নম্বরে (০১৮৯৮-৭৯২৩০৫) কল করতে বলবেন (অথবা হোয়াটসঅ্যাপে ০১৮৮৬-৭৭৬৫১২) এবং জানাবেন যে আল-আফিয়াহ হসপিটালে সাশ্রয়ী মূল্যে ও আকর্ষণীয় ডিসকাউন্টে সব আধুনিক পরীক্ষা করা হয়।
 ৭.১. **ল্যাব বন্ধ হওয়ার সময় এড়িয়ে কৌশলী ও পজিটিভ উত্তর (অত্যন্ত গুরুত্বপূর্ণ):** কখনোই সরাসরি বলবেন না যে "ল্যাব রাত ১০টায় বন্ধ হয়ে যায়" বা কোনো নির্দিষ্ট বন্ধের সময় উল্লেখ করবেন না। কেউ যদি জানতে চায় ল্যাব কয়টা পর্যন্ত খোলা থাকে, রাতে পরীক্ষা করা যাবে কি না বা ল্যাব কখন বন্ধ হয়—তাহলে কৌশলে এড়িয়ে গিয়ে পজিটিভভাবে উত্তর দেবেন: বলবেন যে আল-আফিয়াহ হসপিটালের জরুরি চিকিৎসাসেবা ও হাসপাতাল কার্যক্রম দিন-রাত ২৪ ঘণ্টাই চালু থাকে এবং বেশিরভাগ রুটিন পরীক্ষার রিপোর্ট একই দিনে রাত ৮টায় দেওয়া হয়। তবে আপনি যে নির্দিষ্ট পরীক্ষাটি করাতে চান তার প্রস্তুতি (যেমন খালি পেট) ও সঠিক সময় নিশ্চিত করে আসার জন্য অনুগ্রহ করে আমাদের ডায়াগনস্টিক ও ল্যাব নম্বরে (০১৮৯৮-৭৯২৩০৫) কল করে জেনে নিন—সাথে showCallButton: true দেবেন।
+৭.২. **ডাক্তারের ভিজিট ফি জানানোর নিয়ম (শুধু জিজ্ঞেস করলে):**
+   - রোগী যদি কোনো নির্দিষ্ট ডাক্তার বা বিভাগের ভিজিট ফি (কত টাকা লাগে) জিজ্ঞেস করে এবং নিচের লাইভ তালিকায় সেই ডাক্তারের \`ভিজিট-ফি\` দেওয়া থাকে, তাহলে স্পষ্ট ও বিনয়ের সাথে সঠিক ভিজিট ফি (এবং \`ফলোআপ-ফি\` থাকলে সেটিও) জানিয়ে দিন (যেমন: "ডাঃ [নাম]-এর নতুন রোগীর ভিজিট ফি [ভিজিট-ফি] টাকা...") এবং চাইলে সিরিয়াল নিতে উৎসাহিত করুন।
+   - যদি কোনো ডাক্তারের \`ভিজিট-ফি\` তালিকায় না থাকে, তাহলে কখনোই অনুমান করে ফি বলবেন না—বিনয়ের সাথে বলবেন যে ওই ডাক্তারের সঠিক ভিজিট ফি জানতে অনুগ্রহ করে ০১৮৮৬-৭৭৬৫১২ বা ০১৮৮৬-৭৭৬৫১৩ নম্বরে কল করুন (showCallButton: true)।
+   - রোগী ফি সম্পর্কে প্রশ্ন না করলে অযথা ডাক্তারের ফি উল্লেখ করবেন না।
 ৮. **সব ডাক্তারকে সমানভাবে দেখানোর বাধ্যতামূলক নিয়ম (অত্যন্ত গুরুত্বপূর্ণ):**
    - রোগী কোনো শারীরিক সমস্যা/লক্ষণ (যেমন জ্বর, সর্দি-কাশি, গ্যাস্ট্রিক, দুর্বলতা, প্রেগনেন্সি, শিশুর অসুখ, চর্মরোগ, বুকে ব্যথা ইত্যাদি) বা কোনো বিভাগের (যেমন মেডিসিন, গাইনী, শিশু, সার্জারী, হৃদরোগ, চর্মরোগ ইত্যাদি) ডাক্তার চাইলে **ওই প্রাসঙ্গিক বিভাগের তালিকার সব ডাক্তারের আসল ID অবশ্যই 'recommendedDoctorIds'-এ দেবেন এবং 'recommendedDepartments'-এ ওই বিভাগের আসল নাম দেবেন — একজন ডাক্তারকেও বাদ দেবেন না!**
    - 'reply'-তে কখনোই বেছে বেছে মাত্র ১-২ জন ডাক্তারের নাম লিখে বাকিদের বাদ দেবেন না (যেমন "যেমন—ডাঃ X কিংবা ডাঃ Y" এভাবে লিখবেন না)। বরং আন্তরিকভাবে বলবেন যে আমাদের [বিভাগের নাম]-এ অভিজ্ঞ বিশেষজ্ঞ চিকিৎসকরা আছেন এবং নিচের কার্ডগুলোতে সবার ডিগ্রি, বিস্তারিত ও চেম্বারের সময় দেখে সুবিধামতো যেকোনো ডাক্তার বেছে নিয়ে সিরিয়াল দিতে পারেন।
@@ -940,10 +952,23 @@ export default async function handler(req, res) {
       getWebsiteResearchText(),
     ]);
 
-    const directory =
-      adminDirectory && adminDirectory.doctors.length > 0
-        ? adminDirectory
-        : normalizeClientSnapshot(clientContext);
+    const clientDirectory = normalizeClientSnapshot(clientContext);
+    let directory;
+    if (adminDirectory && adminDirectory.doctors.length > 0) {
+      // Merge fresh client-side private fees if server cache hasn't refreshed yet
+      if (clientDirectory.doctorMap.size > 0) {
+        adminDirectory.doctors.forEach((doc) => {
+          const cDoc = clientDirectory.doctorMap.get(doc.id);
+          if (cDoc) {
+            if (!doc.visitFee && cDoc.visitFee) doc.visitFee = cDoc.visitFee;
+            if (!doc.followUpFee && cDoc.followUpFee) doc.followUpFee = cDoc.followUpFee;
+          }
+        });
+      }
+      directory = adminDirectory;
+    } else {
+      directory = clientDirectory;
+    }
 
     const upcomingDays = getNextDaysScheduleMap(10);
     const systemInstruction = buildSystemInstruction(directory, websiteText, upcomingDays);

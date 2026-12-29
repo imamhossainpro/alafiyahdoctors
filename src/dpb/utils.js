@@ -156,6 +156,8 @@ export function makeDoctor(overrides) {
     quals: '',
     specialty: '',
     workplace: '',
+    visitFee: '',
+    followUpFee: '',
     timeSlots: [],
     imageUrl: '',
     ...(overrides || {}),

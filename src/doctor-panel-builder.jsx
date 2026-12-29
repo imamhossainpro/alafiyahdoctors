@@ -749,6 +749,8 @@ function DoctorModal({ initial, onSave, onClose }) {
   const [quals, setQuals] = useState(initial ? initial.quals : '');
   const [specialty, setSpecialty] = useState(initial ? initial.specialty : '');
   const [workplace, setWorkplace] = useState(initial ? initial.workplace : '');
+  const [visitFee, setVisitFee] = useState(initial ? initial.visitFee || '' : '');
+  const [followUpFee, setFollowUpFee] = useState(initial ? initial.followUpFee || '' : '');
   const [timeSlots, setTimeSlots] = useState(
     initial?.timeSlots && initial.timeSlots.length > 0
       ? initial.timeSlots.map((s) => ({
@@ -885,6 +887,8 @@ function DoctorModal({ initial, onSave, onClose }) {
       quals,
       specialty,
       workplace,
+      visitFee: String(visitFee || '').trim(),
+      followUpFee: String(followUpFee || '').trim(),
       timeSlots: cleanedSlots,
       imageUrl: String(imageUrl || '').trim(),
     });
@@ -933,6 +937,50 @@ function DoctorModal({ initial, onSave, onClose }) {
 
           <label>কর্মস্থল / পদবী</label>
           <textarea className="textarea" rows={2} value={workplace} onChange={(e) => setWorkplace(e.target.value)} placeholder="যেমনঃ চট্টগ্রাম মেডিকেল কলেজ হাসপাতাল" />
+
+          {/* 🔒 Private Consultation Fee (Chatbot-only — NEVER shown on public UI) */}
+          <div
+            style={{
+              marginTop: '14px',
+              padding: '12px 14px',
+              borderRadius: '10px',
+              background: '#fffbeb',
+              border: '1px solid #fde68a',
+            }}
+          >
+            <div style={{ fontSize: '13px', fontWeight: '800', color: '#92400e', marginBottom: '4px' }}>
+              🔒 ডাক্তারের ভিজিট ফি (শুধু চ্যাটবটের জন্য)
+            </div>
+            <div style={{ fontSize: '11.5px', color: '#78350f', marginBottom: '10px', lineHeight: 1.45 }}>
+              এটি ওয়েবসাইটের কোনো পাবলিক পেজে দেখাবে না। কেউ চ্যাটবটে ডাক্তারের ফি জিজ্ঞেস করলে কেবল চ্যাটবট এই তথ্য জানাবে।
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '10px' }}>
+              <div>
+                <label style={{ fontSize: '12px', fontWeight: '700', color: '#78350f', display: 'block', marginBottom: '4px' }}>
+                  নতুন রোগী ভিজিট ফি (টাকা)
+                </label>
+                <input
+                  className="input"
+                  value={visitFee}
+                  onChange={(e) => setVisitFee(e.target.value)}
+                  placeholder="যেমনঃ ৮০০ বা 1000"
+                  style={{ background: '#fff' }}
+                />
+              </div>
+              <div>
+                <label style={{ fontSize: '12px', fontWeight: '700', color: '#78350f', display: 'block', marginBottom: '4px' }}>
+                  ফলো-আপ / পুরাতন রোগী ফি (ঐচ্ছিক)
+                </label>
+                <input
+                  className="input"
+                  value={followUpFee}
+                  onChange={(e) => setFollowUpFee(e.target.value)}
+                  placeholder="যেমনঃ ৫০০ বা 600"
+                  style={{ background: '#fff' }}
+                />
+              </div>
+            </div>
+          </div>
 
           <div style={{ marginTop: '16px', borderTop: '1px solid #e2e8f0', paddingTop: '16px' }}>
             <label style={{ fontWeight: '700', display: 'block', marginBottom: '4px' }}>
