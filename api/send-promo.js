@@ -374,8 +374,8 @@ function buildBrandedMarketingEmailHtml({
           <!-- Hero Brand Header -->
           <tr>
             <td style="background:${palette.headerBgSolid};background-image:${palette.headerBg};padding:28px 28px 26px;text-align:center;color:#ffffff;">
-              <div style="margin:0 auto 12px;width:54px;height:54px;border-radius:14px;background:#ffffff;padding:5px;box-shadow:0 6px 18px rgba(0,0,0,0.22);display:inline-block;">
-                <img src="https://doctors.alafiyahhospital.com/pwa-192x192.png" alt="আল-আফিয়াহ হসপিটাল" width="44" height="44" style="display:block;border-radius:9px;" />
+              <div style="margin:0 auto 14px;width:96px;height:96px;border-radius:22px;background:#ffffff;padding:8px;box-shadow:0 10px 26px rgba(0,0,0,0.26);display:inline-block;">
+                <img src="https://doctors.alafiyahhospital.com/pwa-192x192.png" alt="আল-আফিয়াহ হসপিটাল" width="80" height="80" style="display:block;width:80px;height:80px;border-radius:14px;" />
               </div>
               ${badgeHtml}
               ${heroTitleHtml}
@@ -1980,9 +1980,13 @@ export default async function handler(req, res) {
       }
 
       const sendResults = await runWithConcurrency(validRecipients, 5, async (rec) => {
-        const unsubUrl = `https://doctors.alafiyahhospital.com/api/send-promo?action=email_unsubscribe&uid=${encodeURIComponent(
-          rec.id
-        )}&email=${encodeURIComponent(rec.email)}`;
+        const unsubUrl = rec.id
+          ? `https://doctors.alafiyahhospital.com/api/send-promo?action=email_unsubscribe&uid=${encodeURIComponent(
+              rec.id
+            )}&email=${encodeURIComponent(rec.email)}`
+          : `https://doctors.alafiyahhospital.com/api/send-promo?action=email_unsubscribe&email=${encodeURIComponent(
+              rec.email
+            )}`;
         const personalizedSubject = subject.replace(/\{\{\s*name\s*\}\}/gi, rec.name || 'সুধী');
         const html = buildBrandedMarketingEmailHtml({
           recipientName: rec.name,

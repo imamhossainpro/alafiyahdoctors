@@ -259,7 +259,7 @@ const EMAIL_TEMPLATES = [
   },
 ];
 
-export default function EmailMarketingManager({ hospitalId = 'alafiyah_main', user }) {
+export default function EmailMarketingManager({ hospitalId = 'alafiyah_main' }) {
   const [subTab, setSubTab] = useState('compose'); // 'compose' | 'audience' | 'setup'
   const [loading, setLoading] = useState(true);
   const [subscribers, setSubscribers] = useState([]);
@@ -278,7 +278,11 @@ export default function EmailMarketingManager({ hospitalId = 'alafiyah_main', us
   // Compose state
   const [templateCat, setTemplateCat] = useState('all');
   const [activeTemplateId, setActiveTemplateId] = useState(EMAIL_TEMPLATES[0].id);
-  const [audienceFilter, setAudienceFilter] = useState('patients'); // 'patients' | 'all'
+  const [audienceFilter, setAudienceFilter] = useState('patients'); // 'patients' | 'all' | 'selected' | 'custom'
+  const [selectedUserIds, setSelectedUserIds] = useState([]);
+  const [userPickerSearch, setUserPickerSearch] = useState('');
+  const [customEmailsInput, setCustomEmailsInput] = useState('');
+  const [customRecipientName, setCustomRecipientName] = useState('');
   const [theme, setTheme] = useState(EMAIL_TEMPLATES[0].theme || 'emerald');
   const [badgeText, setBadgeText] = useState(EMAIL_TEMPLATES[0].badgeText || '');
   const [heroTitle, setHeroTitle] = useState(EMAIL_TEMPLATES[0].heroTitle || '');
@@ -287,9 +291,7 @@ export default function EmailMarketingManager({ hospitalId = 'alafiyah_main', us
   const [highlightText, setHighlightText] = useState(EMAIL_TEMPLATES[0].highlightText || '');
   const [ctaText, setCtaText] = useState(EMAIL_TEMPLATES[0].ctaText);
   const [ctaUrl, setCtaUrl] = useState(EMAIL_TEMPLATES[0].ctaUrl);
-  const [testEmail, setTestEmail] = useState(user?.email || '');
   const [sending, setSending] = useState(false);
-  const [testing, setTesting] = useState(false);
   const [statusBanner, setStatusBanner] = useState(null);
 
   // Audience search
@@ -343,12 +345,85 @@ export default function EmailMarketingManager({ hospitalId = 'alafiyah_main', us
     [subscribers]
   );
 
+  const selectedIdSet = useMemo(() => new Set(selectedUserIds), [selectedUserIds]);
+
+  const filteredPickerUsers = useMemo(() => {
+    const q = userPickerSearch.trim().toLowerCase();
+    if (!q) return activeSubscribers;
+    return activeSubscribers.filter(
+      (s) =>
+        s.name.toLowerCase().includes(q) ||
+        s.email.toLowerCase().includes(q) ||
+        (s.phone || '').includes(q)
+    );
+  }, [activeSubscribers, userPickerSearch]);
+
+  const parsedCustomEmails = useMemo(() => {
+    const tokens = customEmailsInput
+      .split(/[\s,;]+/)
+      .map((t) => t.trim().toLowerCase())
+      .filter(Boolean);
+    const valid = [];
+    const invalid = [];
+    const seen = new Set();
+    const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    tokens.forEach((tok) => {
+      if (emailRe.test(tok)) {
+        if (!seen.has(tok)) {
+          seen.add(tok);
+          valid.push(tok);
+        }
+      } else {
+        invalid.push(tok);
+      }
+    });
+    return { valid, invalid };
+  }, [customEmailsInput]);
+
   const targetRecipients = useMemo(() => {
     if (audienceFilter === 'patients') {
       return activeSubscribers.filter((s) => !['admin', 'sub-admin', 'editor', 'staff'].includes(s.role));
     }
+    if (audienceFilter === 'selected') {
+      return activeSubscribers.filter((s) => selectedIdSet.has(s.id));
+    }
+    if (audienceFilter === 'custom') {
+      const recName = customRecipientName.trim() || 'সুধী';
+      return parsedCustomEmails.valid.map((email) => ({
+        id: '',
+        name: recName,
+        email,
+      }));
+    }
     return activeSubscribers;
-  }, [activeSubscribers, audienceFilter]);
+  }, [activeSubscribers, audienceFilter, selectedIdSet, parsedCustomEmails.valid, customRecipientName]);
+
+  const previewRecipientName = useMemo(() => {
+    if (audienceFilter === 'custom' && customRecipientName.trim()) {
+      return customRecipientName.trim();
+    }
+    if (audienceFilter === 'selected' && targetRecipients.length === 1 && targetRecipients[0]?.name) {
+      return targetRecipients[0].name;
+    }
+    return 'আব্দুল্লাহ মামুন';
+  }, [audienceFilter, customRecipientName, targetRecipients]);
+
+  const toggleUserSelection = (id) => {
+    setSelectedUserIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
+  const handleComposeForSingleUser = (subscriber) => {
+    if (!subscriber || subscriber.optedOut) return;
+    setAudienceFilter('selected');
+    setSelectedUserIds([subscriber.id]);
+    setSubTab('compose');
+    setStatusBanner({
+      type: 'success',
+      text: `✉️ "${subscriber.name}" (${subscriber.email})-কে নির্বাচন করা হয়েছে। এখন মেসেজ লিখে পাঠিয়ে দিন।`,
+    });
+  };
 
   const filteredAudienceTable = useMemo(() => {
     const q = searchQ.trim().toLowerCase();
@@ -381,59 +456,38 @@ export default function EmailMarketingManager({ hospitalId = 'alafiyah_main', us
     setStatusBanner(null);
   };
 
-  const handleSendTest = async () => {
-    if (!testEmail.trim()) {
-      setStatusBanner({ type: 'error', text: 'টেস্ট ইমেইল ঠিকানা লিখুন।' });
-      return;
-    }
-    setTesting(true);
-    setStatusBanner(null);
-    try {
-      const headers = await getAuthHeaders({ 'Content-Type': 'application/json' });
-      const resp = await fetch('/api/send-promo', {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({
-          action: 'email_send_campaign',
-          hospitalId,
-          subject,
-          heroTitle,
-          body,
-          theme,
-          badgeText,
-          highlightText,
-          ctaText,
-          ctaUrl,
-          testEmail: testEmail.trim(),
-        }),
-      });
-      const json = await resp.json().catch(() => ({}));
-      if (!resp.ok || !json?.success) {
-        setStatusBanner({ type: 'error', text: json?.error || 'টেস্ট ইমেইল পাঠানো যায়নি।' });
-      } else {
-        setStatusBanner({ type: 'success', text: json.message || 'টেস্ট ইমেইল পাঠানো হয়েছে!' });
-      }
-    } catch {
-      setStatusBanner({ type: 'error', text: 'নেটওয়ার্ক সমস্যা হয়েছে।' });
-    } finally {
-      setTesting(false);
-    }
-  };
-
   const handleSendCampaign = async () => {
     if (targetRecipients.length === 0) {
-      setStatusBanner({ type: 'error', text: 'পাঠানোর মতো কোনো ইমেইল সাবস্ক্রাইবার নেই।' });
+      setStatusBanner({
+        type: 'error',
+        text:
+          audienceFilter === 'custom'
+            ? 'সঠিক কাস্টম ইমেইল ঠিকানা লিখুন (যেমন: patient@gmail.com)।'
+            : audienceFilter === 'selected'
+            ? 'তালিকা থেকে অন্তত ১ জন ইউজার সিলেক্ট করুন।'
+            : 'পাঠানোর মতো কোনো ইমেইল সাবস্ক্রাইবার নেই।',
+      });
       return;
     }
-    const ok = window.confirm(
-      `আপনি কি নিশ্চিতভাবে ${targetRecipients.length} জন ইমেইল সাবস্ক্রাইবারের কাছে এই ক্যাম্পেইনটি পাঠাতে চান?`
-    );
+    const audienceText =
+      audienceFilter === 'custom'
+        ? `${targetRecipients.length}টি কাস্টম ইমেইলে`
+        : audienceFilter === 'selected'
+        ? `বাছাইকৃত ${targetRecipients.length} জন ইউজারের কাছে`
+        : `${targetRecipients.length} জন ইমেইল সাবস্ক্রাইবারের কাছে`;
+    const ok = window.confirm(`আপনি কি নিশ্চিতভাবে ${audienceText} এই ইমেইলটি পাঠাতে চান?`);
     if (!ok) return;
 
     setSending(true);
     setStatusBanner(null);
     try {
       const headers = await getAuthHeaders({ 'Content-Type': 'application/json' });
+      const audienceLabelMap = {
+        patients: 'শুধু রোগী (ইমেইল)',
+        all: 'সকল ইমেইল ইউজার',
+        selected: `নির্দিষ্ট ইউজার (${targetRecipients.length} জন)`,
+        custom: `কাস্টম ইমেইল (${targetRecipients.length}টি)`,
+      };
       const resp = await fetch('/api/send-promo', {
         method: 'POST',
         headers,
@@ -448,13 +502,13 @@ export default function EmailMarketingManager({ hospitalId = 'alafiyah_main', us
           highlightText,
           ctaText,
           ctaUrl,
-          audienceLabel: audienceFilter === 'patients' ? 'শুধু রোগী (ইমেইল)' : 'সকল ইমেইল ইউজার',
+          audienceLabel: audienceLabelMap[audienceFilter] || 'ইমেইল ক্যাম্পেইন',
           recipients: targetRecipients,
         }),
       });
       const json = await resp.json().catch(() => ({}));
       if (!resp.ok || !json?.success) {
-        setStatusBanner({ type: 'error', text: json?.error || 'ক্যাম্পেইন পাঠানো যায়নি।' });
+        setStatusBanner({ type: 'error', text: json?.error || 'ইমেইল পাঠানো যায়নি।' });
       } else {
         setStatusBanner({
           type: json.sentCount > 0 ? 'success' : 'error',
@@ -498,7 +552,7 @@ export default function EmailMarketingManager({ hospitalId = 'alafiyah_main', us
       } else {
         setConfig(json.config);
         setCfgApiKey('');
-        setStatusBanner({ type: 'success', text: '✅ ইমেইল মার্কেটিং কনফিগারেশন সেভ হয়েছে! এখন টেস্ট ইমেইল পাঠিয়ে যাচাই করুন।' });
+        setStatusBanner({ type: 'success', text: '✅ ইমেইল মার্কেটিং কনফিগারেশন সেভ হয়েছে! এখন ক্যাম্পেইন বা কাস্টম ইমেইল পাঠাতে পারবেন।' });
       }
     } catch {
       setStatusBanner({ type: 'error', text: 'নেটওয়ার্ক সমস্যা হয়েছে।' });
@@ -751,7 +805,7 @@ export default function EmailMarketingManager({ hospitalId = 'alafiyah_main', us
 
             <div style={{ marginBottom: 12 }}>
               <label style={labelStyle}>কারা এই ইমেইল পাবেন?</label>
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', gap: 7, flexWrap: 'wrap' }}>
                 <button
                   type="button"
                   onClick={() => setAudienceFilter('patients')}
@@ -764,9 +818,177 @@ export default function EmailMarketingManager({ hospitalId = 'alafiyah_main', us
                   onClick={() => setAudienceFilter('all')}
                   style={pillStyle(audienceFilter === 'all')}
                 >
-                  সকল ইমেইল ইউজার ({activeSubscribers.length} জন)
+                  সকল ইউজার ({activeSubscribers.length} জন)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAudienceFilter('selected')}
+                  style={pillStyle(audienceFilter === 'selected')}
+                >
+                  ✅ ধরে ধরে বাছাই ({selectedUserIds.length} জন)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAudienceFilter('custom')}
+                  style={pillStyle(audienceFilter === 'custom')}
+                >
+                  ✍️ কাস্টম ইমেইল {parsedCustomEmails.valid.length > 0 ? `(${parsedCustomEmails.valid.length})` : ''}
                 </button>
               </div>
+
+              {/* Per-User Picker Box */}
+              {audienceFilter === 'selected' && (
+                <div
+                  style={{
+                    marginTop: 10,
+                    background: '#f8fafc',
+                    border: '1.5px solid #cbd5e1',
+                    borderRadius: 11,
+                    padding: 10,
+                  }}
+                >
+                  <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginBottom: 8 }}>
+                    <div style={{ position: 'relative', flex: '1 1 180px' }}>
+                      <Search size={14} style={{ position: 'absolute', left: 9, top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
+                      <input
+                        type="text"
+                        value={userPickerSearch}
+                        onChange={(e) => setUserPickerSearch(e.target.value)}
+                        placeholder="নাম, ইমেইল বা ফোন খুঁজুন..."
+                        style={{ ...inputStyle, padding: '6px 10px 6px 28px', fontSize: 12.5 }}
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedUserIds(filteredPickerUsers.map((u) => u.id))}
+                      style={{
+                        padding: '5px 9px',
+                        borderRadius: 7,
+                        border: '1px solid #0D7C73',
+                        background: '#f0fdfa',
+                        color: '#0f766e',
+                        fontSize: 11.5,
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        fontFamily: 'inherit',
+                      }}
+                    >
+                      সব সিলেক্ট
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedUserIds([])}
+                      style={{
+                        padding: '5px 9px',
+                        borderRadius: 7,
+                        border: '1px solid #cbd5e1',
+                        background: '#fff',
+                        color: '#475569',
+                        fontSize: 11.5,
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        fontFamily: 'inherit',
+                      }}
+                    >
+                      সব মুছুন
+                    </button>
+                  </div>
+
+                  <div style={{ maxHeight: 210, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 5 }}>
+                    {filteredPickerUsers.length === 0 ? (
+                      <div style={{ fontSize: 12, color: '#64748b', textAlign: 'center', padding: 14 }}>
+                        কোনো অ্যাক্টিভ ইউজার পাওয়া যায়নি।
+                      </div>
+                    ) : (
+                      filteredPickerUsers.map((u) => {
+                        const checked = selectedIdSet.has(u.id);
+                        return (
+                          <label
+                            key={u.id}
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: 9,
+                              padding: '7px 9px',
+                              borderRadius: 8,
+                              background: checked ? '#f0fdfa' : '#ffffff',
+                              border: `1px solid ${checked ? '#5eead4' : '#e2e8f0'}`,
+                              cursor: 'pointer',
+                            }}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() => toggleUserSelection(u.id)}
+                              style={{ width: 15, height: 15, accentColor: '#0D7C73', cursor: 'pointer', flexShrink: 0 }}
+                            />
+                            <div style={{ minWidth: 0, flex: 1 }}>
+                              <div style={{ fontSize: 12.5, fontWeight: 700, color: '#0F2942', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                {u.name}
+                              </div>
+                              <div style={{ fontSize: 11.5, color: '#1c5fa8', fontFamily: 'monospace', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                {u.email}
+                              </div>
+                            </div>
+                            <span style={{ fontSize: 10.5, fontWeight: 700, padding: '2px 7px', borderRadius: 999, background: '#f1f5f9', color: '#475569', textTransform: 'capitalize' }}>
+                              {u.role}
+                            </span>
+                          </label>
+                        );
+                      })
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Custom Email Input Box */}
+              {audienceFilter === 'custom' && (
+                <div
+                  style={{
+                    marginTop: 10,
+                    background: '#f8fafc',
+                    border: '1.5px solid #99f6e4',
+                    borderRadius: 11,
+                    padding: 11,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 8,
+                  }}
+                >
+                  <div>
+                    <label style={{ ...labelStyle, fontSize: 11.5 }}>প্রাপকের নাম (ঐচ্ছিক — ইমেইলের সম্ভাষণে বসবে)</label>
+                    <input
+                      type="text"
+                      value={customRecipientName}
+                      onChange={(e) => setCustomRecipientName(e.target.value)}
+                      style={inputStyle}
+                      placeholder="যেমন: আব্দুল্লাহ মামুন (খালি রাখলে 'সুধী' বসবে)"
+                    />
+                  </div>
+                  <div>
+                    <label style={{ ...labelStyle, fontSize: 11.5 }}>
+                      কাস্টম ইমেইল ঠিকানা * <span style={{ color: '#64748b', fontWeight: 500 }}>(একাধিক ইমেইল কমা বা নতুন লাইনে লিখুন)</span>
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={customEmailsInput}
+                      onChange={(e) => setCustomEmailsInput(e.target.value)}
+                      style={{ ...inputStyle, fontFamily: 'monospace', fontSize: 12.5, resize: 'vertical' }}
+                      placeholder="example@gmail.com, doctor@alafiyahhospital.com"
+                    />
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 11.5, flexWrap: 'wrap', gap: 6 }}>
+                    <span style={{ color: parsedCustomEmails.valid.length > 0 ? '#0f766e' : '#64748b', fontWeight: 700 }}>
+                      ✅ বৈধ ইমেইল: {parsedCustomEmails.valid.length}টি
+                    </span>
+                    {parsedCustomEmails.invalid.length > 0 && (
+                      <span style={{ color: '#b91c1c', fontWeight: 700 }}>
+                        ⚠️ ভুল ফরম্যাট ({parsedCustomEmails.invalid.length}): {parsedCustomEmails.invalid.slice(0, 2).join(', ')}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
 
             <div style={{ marginBottom: 12 }}>
@@ -839,38 +1061,9 @@ export default function EmailMarketingManager({ hospitalId = 'alafiyah_main', us
               </div>
             </div>
 
-            {/* Test Email Row */}
-            <div style={{ display: 'flex', gap: 8, marginBottom: 12, flexWrap: 'wrap' }}>
-              <input
-                type="email"
-                value={testEmail}
-                onChange={(e) => setTestEmail(e.target.value)}
-                style={{ ...inputStyle, flex: '1 1 180px' }}
-                placeholder="নিজের টেস্ট ইমেইল দিন..."
-              />
-              <button
-                type="button"
-                disabled={testing || !config.configured}
-                onClick={handleSendTest}
-                style={{
-                  padding: '9px 14px',
-                  borderRadius: 9,
-                  border: '1.5px solid #0D7C73',
-                  background: '#f0fdfa',
-                  color: '#0D7C73',
-                  fontWeight: 700,
-                  fontSize: 12.5,
-                  cursor: 'pointer',
-                  fontFamily: 'inherit',
-                }}
-              >
-                {testing ? 'পাঠানো হচ্ছে...' : 'টেস্ট ইমেইল পাঠান'}
-              </button>
-            </div>
-
             {!config.configured && (
               <div style={{ marginBottom: 10, fontSize: 12, color: '#b45309', background: '#fffbeb', padding: '8px 10px', borderRadius: 8, border: '1px solid #fde68a' }}>
-                ⚠️ ইমেইল পাঠাতে প্রথমে <strong>⚙️ সেটআপ ও হিস্ট্রি</strong> ট্যাবে গিয়ে ফ্রি Brevo বা Resend API Key সেভ করুন।
+                ⚠️ ইমেইল পাঠাতে প্রথমে <strong>⚙️ সেটআপ ও হিস্ট্রি</strong> ট্যাবে গিয়ে Resend বা SMTP API Key সেভ করুন।
               </div>
             )}
 
@@ -883,11 +1076,14 @@ export default function EmailMarketingManager({ hospitalId = 'alafiyah_main', us
                 padding: '12px 16px',
                 borderRadius: 11,
                 border: 'none',
-                background: config.configured ? 'linear-gradient(135deg,#0D7C73,#0F2942)' : '#94a3b8',
+                background:
+                  config.configured && targetRecipients.length > 0
+                    ? 'linear-gradient(135deg,#0D7C73,#0F2942)'
+                    : '#94a3b8',
                 color: '#fff',
                 fontWeight: 800,
                 fontSize: 14.5,
-                cursor: config.configured ? 'pointer' : 'not-allowed',
+                cursor: config.configured && targetRecipients.length > 0 ? 'pointer' : 'not-allowed',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -897,7 +1093,11 @@ export default function EmailMarketingManager({ hospitalId = 'alafiyah_main', us
             >
               <Send size={16} />
               {sending
-                ? 'ক্যাম্পেইন পাঠানো হচ্ছে...'
+                ? 'ইমেইল পাঠানো হচ্ছে...'
+                : audienceFilter === 'custom'
+                ? `${targetRecipients.length}টি কাস্টম ইমেইলে পাঠান`
+                : audienceFilter === 'selected'
+                ? `বাছাইকৃত ${targetRecipients.length} জনকে মেইল পাঠান`
                 : `${targetRecipients.length} জন সাবস্ক্রাইবারের কাছে পাঠান`}
             </button>
           </div>
@@ -931,9 +1131,9 @@ export default function EmailMarketingManager({ hospitalId = 'alafiyah_main', us
                 <div style={{ height: 5, background: previewTheme.topBar }} />
 
                 {/* Hero Brand Header */}
-                <div style={{ background: previewTheme.headerBg, padding: '24px 20px 22px', textAlign: 'center', color: '#fff' }}>
-                  <div style={{ margin: '0 auto 10px', width: 50, height: 50, borderRadius: 13, background: '#ffffff', padding: 4, boxShadow: '0 6px 16px rgba(0,0,0,0.22)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
-                    <img src="/pwa-192x192.png" alt="আল-আফিয়াহ হসপিটাল" style={{ width: 42, height: 42, borderRadius: 9, objectFit: 'cover', display: 'block' }} />
+                <div style={{ background: previewTheme.headerBg, padding: '26px 20px 24px', textAlign: 'center', color: '#fff' }}>
+                  <div style={{ margin: '0 auto 12px', width: 92, height: 92, borderRadius: 20, background: '#ffffff', padding: 7, boxShadow: '0 10px 24px rgba(0,0,0,0.26)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <img src="/pwa-192x192.png" alt="আল-আফিয়াহ হসপিটাল" style={{ width: 78, height: 78, borderRadius: 13, objectFit: 'cover', display: 'block' }} />
                   </div>
                   {badgeText.trim() && (
                     <div style={{ marginBottom: 9 }}>
@@ -969,11 +1169,11 @@ export default function EmailMarketingManager({ hospitalId = 'alafiyah_main', us
                 {/* Editorial Body */}
                 <div style={{ padding: '22px 22px 16px', fontSize: 13.8, color: '#334155', lineHeight: 1.72 }}>
                   <p style={{ fontSize: 15, fontWeight: 800, color: previewTheme.greetingColor, margin: '0 0 12px' }}>
-                    আসসালামু আলাইকুম, প্রিয় আব্দুল্লাহ মামুন,
+                    আসসালামু আলাইকুম, প্রিয় {previewRecipientName},
                   </p>
                   {body.split(/\n{2,}/).map((para, i) => (
                     <p key={i} style={{ margin: '0 0 12px', whiteSpace: 'pre-line' }}>
-                      {para.replace(/\{\{\s*name\s*\}\}/gi, 'আব্দুল্লাহ মামুন')}
+                      {para.replace(/\{\{\s*name\s*\}\}/gi, previewRecipientName)}
                     </p>
                   ))}
 
@@ -992,7 +1192,7 @@ export default function EmailMarketingManager({ hospitalId = 'alafiyah_main', us
                         {previewTheme.accentLabel}
                       </div>
                       <div style={{ fontSize: 12.8, lineHeight: 1.65, color: previewTheme.accentText, fontWeight: 600, whiteSpace: 'pre-line' }}>
-                        {highlightText.replace(/\{\{\s*name\s*\}\}/gi, 'আব্দুল্লাহ মামুন')}
+                        {highlightText.replace(/\{\{\s*name\s*\}\}/gi, previewRecipientName)}
                       </div>
                     </div>
                   )}
@@ -1122,6 +1322,7 @@ export default function EmailMarketingManager({ hospitalId = 'alafiyah_main', us
                     <th style={{ padding: '9px 10px' }}>ফোন</th>
                     <th style={{ padding: '9px 10px' }}>রোল</th>
                     <th style={{ padding: '9px 10px' }}>স্ট্যাটাস</th>
+                    <th style={{ padding: '9px 10px', textAlign: 'right' }}>অ্যাকশন</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1144,6 +1345,27 @@ export default function EmailMarketingManager({ hospitalId = 'alafiyah_main', us
                         >
                           {s.optedOut ? 'আনসাবস্ক্রাইবড' : 'অ্যাক্টিভ'}
                         </span>
+                      </td>
+                      <td style={{ padding: '9px 10px', textAlign: 'right' }}>
+                        {!s.optedOut && (
+                          <button
+                            type="button"
+                            onClick={() => handleComposeForSingleUser(s)}
+                            style={{
+                              padding: '5px 10px',
+                              borderRadius: 8,
+                              border: '1px solid #0D7C73',
+                              background: '#f0fdfa',
+                              color: '#0f766e',
+                              fontSize: 11.5,
+                              fontWeight: 700,
+                              cursor: 'pointer',
+                              fontFamily: 'inherit',
+                            }}
+                          >
+                            ✉️ মেইল পাঠান
+                          </button>
+                        )}
                       </td>
                     </tr>
                   ))}
