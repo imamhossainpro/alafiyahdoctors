@@ -155,7 +155,11 @@ const HOSPITAL_SCHEMA_BASE = {
 };
 
 function renderPage({ title, description, keywords, canonicalUrl, image, jsonLdList, bodyHtml }) {
-  const ogImage = image || `${APP_PUBLIC_URL}/pwa-512x512.png`;
+  const ogImage = image
+    ? /^https?:\/\//i.test(image)
+      ? image
+      : `${APP_PUBLIC_URL}${image.startsWith('/') ? image : `/${image}`}`
+    : `${APP_PUBLIC_URL}/pwa-512x512.png`;
   const scripts = jsonLdList
     .filter(Boolean)
     .map((obj) => `<script type="application/ld+json">${safeJson(obj)}</script>`)

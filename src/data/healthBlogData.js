@@ -177,6 +177,7 @@ export const DEFAULT_HEALTH_POSTS = [
   {
     id: 'seed-normal-delivery-chattogram',
     slug: 'normal-delivery-signs-preparation-chattogram-guide',
+    imageUrl: '/blog-covers/normal-delivery-signs-preparation-chattogram-guide.webp',
     type: 'article',
     category: 'মাতৃ ও শিশু স্বাস্থ্য',
     title: 'নরমাল ডেলিভারির লক্ষণ, প্রস্তুতি ও চট্টগ্রামে সম্পূর্ণ পর্দায় নিরাপদ প্রসব গাইড',
@@ -209,6 +210,7 @@ export const DEFAULT_HEALTH_POSTS = [
   {
     id: 'seed-newborn-jaundice-nicu',
     slug: 'newborn-jaundice-phototherapy-nicu-guide-bangla',
+    imageUrl: '/blog-covers/newborn-jaundice-phototherapy-nicu-guide-bangla.webp',
     type: 'article',
     category: 'মাতৃ ও শিশু স্বাস্থ্য',
     title: 'নবজাতকের জন্ডিস হলে করণীয় কী? কখন ফটোথেরাপি ও NICU প্রয়োজন?',
@@ -238,6 +240,7 @@ export const DEFAULT_HEALTH_POSTS = [
   {
     id: 'seed-pcos-irregular-period',
     slug: 'pcos-irregular-period-symptoms-treatment-chattogram',
+    imageUrl: '/blog-covers/pcos-irregular-period-symptoms-treatment-chattogram.webp',
     type: 'article',
     category: 'মাতৃ ও শিশু স্বাস্থ্য',
     title: 'PCOS ও অনিয়মিত পিরিয়ডের লক্ষণ, পরীক্ষা ও আধুনিক গাইনী চিকিৎসা',
@@ -269,6 +272,7 @@ PCOS-এর প্রধান লক্ষণসমূহ:
   {
     id: 'seed-gallstone-laparoscopic',
     slug: 'gallstone-laparoscopic-surgery-guide-chattogram',
+    imageUrl: '/blog-covers/gallstone-laparoscopic-surgery-guide-chattogram.webp',
     type: 'article',
     category: 'স্বাস্থ্য পরামর্শ',
     title: 'পিত্তথলির পাথর (Gallstone) হলে কী করবেন? ল্যাপারোস্কোপিক অপারেশন গাইড',
@@ -298,6 +302,7 @@ PCOS-এর প্রধান লক্ষণসমূহ:
   {
     id: 'seed-chest-pain-ecg-echo',
     slug: 'chest-pain-ecg-echocardiography-heart-test-chattogram',
+    imageUrl: '/blog-covers/chest-pain-ecg-echocardiography-heart-test-chattogram.webp',
     type: 'article',
     category: 'ডায়াবেটিস ও হার্ট',
     title: 'বুকে ব্যথা গ্যাস্ট্রিক নাকি হার্ট অ্যাটাক? কখন ECG ও ইকোকার্ডিওগ্রাফি (Echo) করাবেন?',
@@ -329,6 +334,7 @@ PCOS-এর প্রধান লক্ষণসমূহ:
   {
     id: 'seed-back-pain-stroke-physio',
     slug: 'back-pain-stroke-physiotherapy-guide-chattogram',
+    imageUrl: '/blog-covers/back-pain-stroke-physiotherapy-guide-chattogram.webp',
     type: 'article',
     category: 'স্বাস্থ্য পরামর্শ',
     title: 'কোমর-ঘাড় ব্যথা ও স্ট্রোক পরবর্তী ফিজিওথেরাপি: কখন শুরু করবেন ও উপকারিতা',
@@ -358,6 +364,7 @@ PCOS-এর প্রধান লক্ষণসমূহ:
   {
     id: 'seed-sunnah-hijama-chattogram',
     slug: 'sunnah-hijama-cupping-therapy-benefits-chattogram',
+    imageUrl: '/blog-covers/sunnah-hijama-cupping-therapy-benefits-chattogram.webp',
     type: 'article',
     category: 'স্বাস্থ্য পরামর্শ',
     title: 'সুন্নাহ হিজামা (Cupping Therapy) করার উপকারিতা, নিয়ম ও চট্টগ্রামে নারী-পুরুষ পৃথক ব্যবস্থা',
@@ -389,6 +396,7 @@ PCOS-এর প্রধান লক্ষণসমূহ:
   {
     id: 'seed-kidney-creatinine-symptoms',
     slug: 'kidney-disease-early-symptoms-creatinine-test-bangla',
+    imageUrl: '/blog-covers/kidney-disease-early-symptoms-creatinine-test-bangla.webp',
     type: 'article',
     category: 'ডায়াগনস্টিক গাইড',
     title: 'কিডনি রোগের ৭টি প্রাথমিক লক্ষণ ও কখন Serum Creatinine পরীক্ষা করাবেন?',
@@ -423,6 +431,7 @@ PCOS-এর প্রধান লক্ষণসমূহ:
   {
     id: 'seed-child-pneumonia-emergency',
     slug: 'child-pneumonia-fever-breathing-emergency-guide',
+    imageUrl: '/blog-covers/child-pneumonia-fever-breathing-emergency-guide.webp',
     type: 'article',
     category: 'মাতৃ ও শিশু স্বাস্থ্য',
     title: 'শিশুর নিউমোনিয়া ও শ্বাসকষ্ট চেনার উপায়: মা-বাবার জন্য জরুরি গাইড',
@@ -455,6 +464,7 @@ PCOS-এর প্রধান লক্ষণসমূহ:
   {
     id: 'seed-gestational-diabetes-ogtt',
     slug: 'gestational-diabetes-ogtt-test-pregnancy-bangla',
+    imageUrl: '/blog-covers/gestational-diabetes-ogtt-test-pregnancy-bangla.webp',
     type: 'article',
     category: 'মাতৃ ও শিশু স্বাস্থ্য',
     title: 'গর্ভকালীন ডায়াবেটিস (GDM) কেন হয়? OGTT পরীক্ষার নিয়ম ও নিরাপদ ডায়েট',
