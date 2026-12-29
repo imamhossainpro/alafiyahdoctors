@@ -553,7 +553,7 @@ export function SiteFooter({ services = DIAGNOSTIC_SERVICES }) {
               </div>
             </div>
             <a
-              href="https://maps.google.com/?q=22.3508119,91.8475064"
+              href="https://maps.google.com/?cid=15020624792634552990"
               target="_blank"
               rel="noopener noreferrer"
               className="af-map-dir-btn"

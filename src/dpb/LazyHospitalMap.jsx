@@ -9,15 +9,41 @@
 import { useEffect, useRef, useState } from 'react';
 import { MapPin } from 'lucide-react';
 
-// ✅ Official Verified Google Business Profile Embed for Al Afiyah Hospital & Diagnostic Centre Limited
+// ✅ Reliable 2D-Raster Google Maps Embed pinned at Al-Afiyah Hospital & Diagnostic Centre Limited
+// (Avoids WebGL blank dark-box failure in low-GPU mobile WebViews & Chromium, and hides cluttered bubble with iwloc=)
 const HOSPITAL_MAP_EMBED_URL =
-  'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d17277.519083717074!2d91.8411744950498!3d22.360327023495525!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x30ad270041d19de9%3A0xd073f749ded5729e!2sAl%20Afiyah%20Hospital%20%26%20Diagnostic%20Centre%20Limited!5e0!3m2!1sbn!2sbd!4v1798539933276!5m2!1sbn!2sbd';
+  'https://maps.google.com/maps?q=Al+Afiyah+Hospital+%26+Diagnostic+Centre+Limited,+Bakalia+Access+Road,+Chattogram&ll=22.3508119,91.8475064&t=m&z=16&hl=bn&ie=UTF8&iwloc=&output=embed';
 
 export default function LazyHospitalMap({ variant = 'default' }) {
   const containerRef = useRef(null);
   const [pageReady, setPageReady] = useState(false);
   const [inView, setInView] = useState(false);
   const [iframeLoaded, setIframeLoaded] = useState(false);
+  // Remount iframe cleanly if viewport width bucket or devicePixelRatio changes (fixes mobile 1/3 DPR corner bug)
+  const [viewportKey, setViewportKey] = useState(() => {
+    if (typeof window === 'undefined') return '0';
+    const dpr = Math.round((window.devicePixelRatio || 1) * 10);
+    const bucket = window.innerWidth <= 768 ? 'm' : 'd';
+    return `${bucket}-${dpr}`;
+  });
+
+  useEffect(() => {
+    let timer = null;
+    const handleResize = () => {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => {
+        const dpr = Math.round((window.devicePixelRatio || 1) * 10);
+        const bucket = window.innerWidth <= 768 ? 'm' : 'd';
+        const nextKey = `${bucket}-${dpr}`;
+        setViewportKey((prev) => (prev === nextKey ? prev : nextKey));
+      }, 250);
+    };
+    window.addEventListener('resize', handleResize, { passive: true });
+    return () => {
+      window.removeEventListener('resize', handleResize);
+      if (timer) clearTimeout(timer);
+    };
+  }, []);
 
   // ১. পেজ সম্পূর্ণ লোড হওয়ার পরই ম্যাপ লোডের অনুমতি দিন
   useEffect(() => {
@@ -92,6 +118,7 @@ export default function LazyHospitalMap({ variant = 'default' }) {
 
       {shouldRenderMap && (
         <iframe
+          key={viewportKey}
           title="আল-আফিয়াহ হসপিটাল লোকেশন ম্যাপ"
           src={HOSPITAL_MAP_EMBED_URL}
           width="100%"
