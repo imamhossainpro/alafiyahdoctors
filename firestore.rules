@@ -36,7 +36,7 @@ service cloud.firestore {
 
     function isStaff(hospitalId) {
       return isUserApproved(hospitalId)
-        && userDoc(hospitalId, request.auth.uid).role in ['admin', 'sub-admin', 'editor', 'moderator'];
+        && userDoc(hospitalId, request.auth.uid).role in ['admin', 'sub-admin', 'editor', 'moderator', 'receptionist'];
     }
 
     function isDoctor(hospitalId) {

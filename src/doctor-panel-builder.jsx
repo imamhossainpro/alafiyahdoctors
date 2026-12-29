@@ -115,9 +115,9 @@ import {
   DEFAULT_BRANDING,
 } from './dpb/constants';
 
-// ✅ Chamber OFF + one-time doctor services
+// ✅ Chamber OFF + Custom Time + one-time doctor services
 import {
-  subscribeToOffDoctors,
+  subscribeToDateOverrides,
   subscribeToOneTimeDoctors,
 } from './services/doctorOverrideService';
 
@@ -1538,11 +1538,12 @@ function PreviewPanel({ panel, panels = [], departments, checkedIds, footer, onB
 
   const [offDoctorIds, setOffDoctorIds] = useState(new Set());
   const [oneTimeDoctors, setOneTimeDoctors] = useState([]);
+  const [todayOverridesByDoctor, setTodayOverridesByDoctor] = useState({});
   const today = getBDTodayString();
 
-  // ✅ Fetch today's OFF & one-time doctors:
+  // ✅ Fetch today's OFF, Custom Time/Cap/Note & one-time doctors:
   //    - Guests: lightweight Firestore REST runQuery (ZERO WebChannel Listen/channel stream → zero ERR_TIMED_OUT console errors!)
-  //    - Logged-in staff: real-time Firestore SDK subscriptions
+  //    - Logged-in staff: real-time Firestore SDK subscription
   useEffect(() => {
     if (!canExportPoster) {
       let cancelled = false;
@@ -1573,14 +1574,17 @@ function PreviewPanel({ panel, panels = [], departments, checkedIds, footer, onB
           if (cancelled || !Array.isArray(rows)) return;
           const offIds = new Set();
           const addEntries = [];
+          const byDoc = {};
           for (const row of rows) {
             const parsed = parseFsRestDoc(row?.document);
-            if (!parsed) continue;
-            if (parsed.type === 'off' && parsed.doctorId) offIds.add(parsed.doctorId);
+            if (!parsed || !parsed.doctorId) continue;
+            byDoc[parsed.doctorId] = parsed;
+            if (parsed.type === 'off') offIds.add(parsed.doctorId);
             if (parsed.type === 'add') addEntries.push(parsed);
           }
           setOffDoctorIds(offIds);
           setOneTimeDoctors(addEntries);
+          setTodayOverridesByDoctor(byDoc);
         })
         .catch(() => {
           // silent fallback on transient guest network errors
@@ -1593,28 +1597,29 @@ function PreviewPanel({ panel, panels = [], departments, checkedIds, footer, onB
       };
     }
 
-    const unsubOff = subscribeToOffDoctors(
+    const unsubAll = subscribeToDateOverrides(
       hospitalId,
       today,
-      (ids) => setOffDoctorIds(ids),
-      () => {}
-    );
-    const unsubOneTime = subscribeToOneTimeDoctors(
-      hospitalId,
-      today,
-      (list) => setOneTimeDoctors(list),
+      (parsed) => {
+        setOffDoctorIds(parsed.offIds);
+        setOneTimeDoctors(parsed.addEntries);
+        setTodayOverridesByDoctor(parsed.byDoctorId);
+      },
       () => {}
     );
     return () => {
-      unsubOff();
-      unsubOneTime();
+      unsubAll();
     };
   }, [hospitalId, today, canExportPoster]);
 
-  // ✅ Subscribe for the panel's day (not today) — if user selects a different panel
-  const panelDay = panel?.name || '';
-  const isToday = panelDay === new Date().toLocaleDateString('en-US', { weekday: 'long' }) ||
-    panelDay === today; // fallback
+  // ✅ Match Bengali weekday accurately for today's panel
+  const panelDay = (panel?.name || '').trim();
+  const todayBanglaDay = (() => {
+    const now = new Date();
+    const bd = new Date(now.getTime() + now.getTimezoneOffset() * 60000 + 6 * 3600000);
+    return ['রবিবার', 'সোমবার', 'মঙ্গলবার', 'বুধবার', 'বৃহস্পতিবার', 'শুক্রবার', 'শনিবার'][bd.getDay()];
+  })();
+  const isToday = panelDay === todayBanglaDay || panelDay === today;
 
   // ✅ Exact A4 Auto-Fit Engine: binary-searches exact --ps scale so ANY doctor count fills 100% of 1 A4 page with zero bottom gap
   const calibrateA4PrintScale = () => {
@@ -2044,7 +2049,8 @@ function PreviewPanel({ panel, panels = [], departments, checkedIds, footer, onB
                               key={doc.id}
                               doc={doc}
                               accentColor={deptPrintColor}
-                              isOffToday={offDoctorIds.has(doc.id)}
+                              isOffToday={isToday && offDoctorIds.has(doc.id)}
+                              override={isToday ? todayOverridesByDoctor[doc.id] || null : null}
                               dayName={panel?.name}
                             />
                           ))}

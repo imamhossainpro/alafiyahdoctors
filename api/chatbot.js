@@ -296,15 +296,30 @@ function buildDoctorDirectory(departments = [], panels = [], overrides = [], cus
     });
   });
 
-  // Map doctorId -> upcoming OFF dates & one-time dates
+  // Map doctorId -> upcoming OFF dates, custom time/cap/note overrides & one-time dates
   const offDatesByDoc = new Map();
+  const customNotesByDoc = new Map();
   const oneTimeEntries = [];
   overrides.forEach((ov) => {
     if (!ov || !ov.doctorId || !ov.date) return;
     if (ov.type === 'off') {
       if (!offDatesByDoc.has(ov.doctorId)) offDatesByDoc.set(ov.doctorId, []);
-      if (!offDatesByDoc.get(ov.doctorId).includes(ov.date)) {
-        offDatesByDoc.get(ov.doctorId).push(ov.date);
+      const offLabel = ov.substituteDoctorName
+        ? `${ov.date} (বদলি: ${ov.substituteDoctorName})`
+        : ov.date;
+      if (!offDatesByDoc.get(ov.doctorId).includes(offLabel)) {
+        offDatesByDoc.get(ov.doctorId).push(offLabel);
+      }
+    } else if (ov.type === 'custom') {
+      if (!customNotesByDoc.has(ov.doctorId)) customNotesByDoc.set(ov.doctorId, []);
+      const bits = [];
+      if (Array.isArray(ov.timeSlots) && ov.timeSlots.length > 0) {
+        bits.push(`সময়: ${formatTimeSlotsSummary(ov.timeSlots)}`);
+      }
+      if (ov.maxPatients) bits.push(`সর্বোচ্চ ${ov.maxPatients} সিরিয়াল`);
+      if (ov.note) bits.push(ov.note);
+      if (bits.length > 0) {
+        customNotesByDoc.get(ov.doctorId).push(`${ov.date}: ${bits.join(', ')}`);
       }
     } else if (ov.type === 'add' && ov.doctorSnapshot) {
       oneTimeEntries.push(ov);
@@ -335,6 +350,7 @@ function buildDoctorDirectory(departments = [], panels = [], overrides = [], cus
         imageUrl: doc.imageUrl && !String(doc.imageUrl).startsWith('data:') ? doc.imageUrl : '',
         days: daysByDoctorId.get(doc.id) || [],
         offDates: (offDatesByDoc.get(doc.id) || []).sort(),
+        scheduleOverrides: (customNotesByDoc.get(doc.id) || []).sort(),
         oneTimeDates: [],
       });
     });
@@ -445,6 +461,9 @@ function buildSystemInstruction(directory, websiteText, upcomingDays) {
       if (d.visitFee) parts.push(`ভিজিট-ফি:${d.visitFee}`);
       if (d.followUpFee) parts.push(`ফলোআপ-ফি:${d.followUpFee}`);
       if (d.offDates.length) parts.push(`বন্ধ-তারিখ:${d.offDates.join(',')}`);
+      if (Array.isArray(d.scheduleOverrides) && d.scheduleOverrides.length) {
+        parts.push(`বিশেষ-পরিবর্তন:${d.scheduleOverrides.join(' ; ')}`);
+      }
       return `- ${parts.join(' | ')}`;
     })
     .join('\n');

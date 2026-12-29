@@ -12,9 +12,9 @@ import { CalendarPlus, ChevronRight, Ban, CalendarDays, Loader2, FileText } from
 import { buildBookingUrl } from './utils';
 import { trackEvent } from '../firebase';
 import { trackMetaEvent } from '../utils/metaPixel';
-import { formatDayTimeTextBn } from '../utils/timeSlots';
+import { formatDayTimeTextBn, formatSlotLabelBn } from '../utils/timeSlots';
 
-export default function DoctorEntry({ doc, accentColor, isOffToday = false, dayName = '' }) {
+export default function DoctorEntry({ doc, accentColor, isOffToday = false, override = null, dayName = '' }) {
   const navigate = useNavigate();
   const [navigating, setNavigating] = useState(false);
 
@@ -87,21 +87,77 @@ export default function DoctorEntry({ doc, accentColor, isOffToday = false, dayN
         <div className="doctor-workplace">{doc.workplace}</div>
       ) : null}
 
-      {/* Time Slots (single clean Bengali time for this panel day) */}
+      {/* Time Slots (prefers live today override time if changed!) */}
       {(() => {
-        const dayTimeBn = formatDayTimeTextBn(doc.timeSlots, dayName);
-        if (!dayTimeBn) return null;
+        const hasOverrideTime =
+          override &&
+          override.type !== 'off' &&
+          Array.isArray(override.timeSlots) &&
+          override.timeSlots.length > 0;
+        const effectiveTimeBn = hasOverrideTime
+          ? formatSlotLabelBn(override.timeSlots[0])
+          : formatDayTimeTextBn(doc.timeSlots, dayName);
+        if (!effectiveTimeBn && !override?.maxPatients) return null;
         return (
-          <div className="doctor-time-slots">
-            <span className="doctor-time-slot-item">
-              <span className="doctor-time-label">⏱ সাক্ষাতের সময়ঃ</span>{' '}
-              {dayTimeBn}
-            </span>
+          <div className="doctor-time-slots" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
+            {effectiveTimeBn && (
+              <span
+                className="doctor-time-slot-item"
+                style={
+                  hasOverrideTime
+                    ? { background: '#fef3c7', borderColor: '#f59e0b', color: '#92400e' }
+                    : undefined
+                }
+              >
+                <span className="doctor-time-label">
+                  {hasOverrideTime ? '⏰ আজকের পরিবর্তিত সময়ঃ' : '⏱ সাক্ষাতের সময়ঃ'}
+                </span>{' '}
+                {effectiveTimeBn}
+              </span>
+            )}
+            {override && override.type !== 'off' && override.maxPatients && (
+              <span
+                className="no-print"
+                data-html2canvas-ignore="true"
+                style={{
+                  fontSize: 11,
+                  fontWeight: 700,
+                  padding: '2px 8px',
+                  borderRadius: 999,
+                  background: '#e0f2fe',
+                  color: '#0369a1',
+                  border: '1px solid #bae6fd',
+                }}
+              >
+                সর্বোচ্চ {override.maxPatients} সিরিয়াল
+              </span>
+            )}
           </div>
         );
       })()}
 
-      {/* ✅ Chamber OFF Alert Box */}
+      {/* ✅ Custom Chamber Notice (Delay / Report-only / Special Note) */}
+      {!isOffToday && override?.note && (
+        <div
+          className="no-print"
+          data-html2canvas-ignore="true"
+          style={{
+            marginTop: 8,
+            padding: '7px 11px',
+            background: '#fffbeb',
+            border: '1px solid #fde68a',
+            borderRadius: 8,
+            color: '#92400e',
+            fontSize: 12,
+            fontWeight: 700,
+            lineHeight: 1.45,
+          }}
+        >
+          📢 {override.note}
+        </div>
+      )}
+
+      {/* ✅ Chamber OFF Alert Box (with optional Reason & Substitute Doctor link) */}
       {isOffToday && (
         <div
           style={{
@@ -121,9 +177,31 @@ export default function DoctorEntry({ doc, accentColor, isOffToday = false, dayN
             <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 2 }}>
               আজকের চেম্বার বন্ধ আছে
             </div>
-            <div style={{ fontSize: 12.5, opacity: 0.9 }}>
-              আপনি চাইলে পরবর্তী চেম্বারের দিন সিরিয়াল নিতে পারবেন।
+            <div style={{ fontSize: 12.5, opacity: 0.92 }}>
+              {override?.note || 'আপনি চাইলে পরবর্তী চেম্বারের দিন সিরিয়াল নিতে পারবেন।'}
             </div>
+            {override?.substituteDoctorId && override?.substituteDoctorName && (
+              <Link
+                to={`/booking/${override.substituteDoctorId}`}
+                className="no-print"
+                data-html2canvas-ignore="true"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 5,
+                  marginTop: 7,
+                  padding: '4px 10px',
+                  borderRadius: 7,
+                  background: '#166534',
+                  color: '#ffffff',
+                  fontSize: 12,
+                  fontWeight: 700,
+                  textDecoration: 'none',
+                }}
+              >
+                🔄 বিকল্প ডাক্তার: {override.substituteDoctorName} →
+              </Link>
+            )}
           </div>
         </div>
       )}

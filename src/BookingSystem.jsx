@@ -8,7 +8,7 @@
 // ==================================================
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { db, doc, addDoc, collection, runTransaction, trackEvent } from './firebase';
+import { db, doc, getDoc, addDoc, collection, runTransaction, trackEvent } from './firebase';
 import {
   findPatientByMobile,
   createPatient,
@@ -32,7 +32,7 @@ import {
 import {
   getOverridesForDate,
   getOneTimeDoctorsForDate,
-  subscribeToOffDoctors,
+  subscribeToDateOverrides,
 } from './services/doctorOverrideService';
 import {
   Send,
@@ -660,9 +660,11 @@ export default function BookingSystem({
   const [locationStatus, setLocationStatus] = useState('prompt');
   const addressInputRef = useRef(null);
 
-  // ✅ Chamber OFF + one-time doctors
+  // ✅ Chamber OFF + Custom Time/Cap/Note + Substitute doctors
   const [offDoctorIds, setOffDoctorIds] = useState(new Set());
+  const [dateOverridesByDoc, setDateOverridesByDoc] = useState({});
   const [chamberOffAlert, setChamberOffAlert] = useState(null);
+  const [bookedCountForSelected, setBookedCountForSelected] = useState(null);
 
   // ==================================================
   // ✅ Doctor's allowed days (from panels)
@@ -769,25 +771,60 @@ export default function BookingSystem({
   }, [showImageLightbox, showLocationDetails]);
 
   // ==================================================
-  // ✅ Subscribe to Chamber OFF doctors
+  // ✅ Subscribe to ALL Chamber Overrides (OFF + Time Change + Daily Cap + Note + Substitute)
   // ==================================================
   useEffect(() => {
     if (!hospitalId || !selectedDate) return;
 
-    const unsub = subscribeToOffDoctors(
+    const unsub = subscribeToDateOverrides(
       hospitalId,
       selectedDate,
-      (ids) => {
-        console.log('🔍 [BookingSystem] Off doctors for', selectedDate, ':', [...ids]);
-        setOffDoctorIds(ids);
+      (parsed) => {
+        setOffDoctorIds(parsed.offIds);
+        setDateOverridesByDoc(parsed.byDoctorId || {});
       },
       (err) => {
-        console.error('❌ [BookingSystem] Off doctors subscription error:', err);
+        console.error('❌ [BookingSystem] Overrides subscription error:', err);
       }
     );
 
     return () => unsub();
   }, [hospitalId, selectedDate]);
+
+  // Active override for selectedDoctor on selectedDate
+  const selectedDoctorOverride = selectedDoctor ? dateOverridesByDoc[selectedDoctor.id] || null : null;
+  const selectedDoctorMaxPatients =
+    selectedDoctorOverride &&
+    selectedDoctorOverride.type !== 'off' &&
+    Number(selectedDoctorOverride.maxPatients) > 0
+      ? Number(selectedDoctorOverride.maxPatients)
+      : null;
+
+  // Fetch live serial count whenever a Daily Patient Cap is active on selectedDoctor + selectedDate
+  useEffect(() => {
+    if (!hospitalId || !selectedDoctor?.id || !selectedDate || !selectedDoctorMaxPatients) {
+      setBookedCountForSelected(null);
+      return;
+    }
+    let active = true;
+    getDoc(doc(db, 'hospitals', hospitalId, 'counters', `${selectedDoctor.id}_${selectedDate}`))
+      .then((snap) => {
+        if (!active) return;
+        setBookedCountForSelected(snap.exists() ? Number(snap.data()?.count || 0) : 0);
+      })
+      .catch(() => {
+        if (active) setBookedCountForSelected(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [hospitalId, selectedDoctor?.id, selectedDate, selectedDoctorMaxPatients]);
+
+  const isSelectedDoctorCapFull = Boolean(
+    selectedDoctorMaxPatients &&
+      typeof bookedCountForSelected === 'number' &&
+      bookedCountForSelected >= selectedDoctorMaxPatients
+  );
 
   // ==================================================
   // ✅ Direct booking — auto-select doctor
@@ -1150,6 +1187,13 @@ export default function BookingSystem({
         );
       }
 
+      // ✅ Daily Serial Cap guard
+      if (isSelectedDoctorCapFull) {
+        throw new Error(
+          `দুঃখিত, ${formatDateDDMMYYYY(selectedDate)} তারিখে ${selectedDoctor.name}-এর সর্বোচ্চ ${selectedDoctorMaxPatients}টি সিরিয়াল পূর্ণ হয়ে গেছে। অন্য তারিখ নির্বাচন করুন।`
+        );
+      }
+
       // ✅ Direct booking — check allowed day
       if (isDirectBooking && doctorAllowedDays.length > 0) {
         const dateObj = new Date(selectedDate + 'T00:00:00');
@@ -1175,7 +1219,13 @@ export default function BookingSystem({
           const counterDoc = await tx.get(counterRef);
           const nowIso = new Date().toISOString();
           if (counterDoc.exists()) {
-            const nextSerial = (counterDoc.data().count || 0) + 1;
+            const currentCount = counterDoc.data().count || 0;
+            if (selectedDoctorMaxPatients && currentCount >= selectedDoctorMaxPatients) {
+              throw new Error(
+                `দুঃখিত, এই তারিখে ${selectedDoctor.name}-এর সর্বোচ্চ ${selectedDoctorMaxPatients}টি সিরিয়াল পূর্ণ হয়ে গেছে। অনুগ্রহ করে অন্য তারিখ বাছাই করুন।`
+              );
+            }
+            const nextSerial = currentCount + 1;
             tx.set(
               counterRef,
               {
@@ -1629,7 +1679,7 @@ export default function BookingSystem({
             </span>
           </div>
 
-          {/* ✅ Chamber OFF alert */}
+          {/* ✅ Chamber OFF alert (with optional reason + substitute doctor button) */}
           {selectedDoctor && offDoctorIds.has(selectedDoctor.id) && (
             <div
               style={{
@@ -1648,33 +1698,75 @@ export default function BookingSystem({
                     এই তারিখে {selectedDoctor.name} এর চেম্বার অফ আছে
                   </div>
                   <div style={{ fontSize: 13, lineHeight: 1.5, marginBottom: 10 }}>
-                    আপনি চাইলে পরবর্তী চেম্বারের দিনে সিরিয়াল নিতে পারবেন।
+                    {selectedDoctorOverride?.note || 'আপনি চাইলে পরবর্তী চেম্বারের দিনে সিরিয়াল নিতে পারবেন।'}
                   </div>
-                  {chamberOffAlert?.suggestedDate && (
-                    <button
-                      type="button"
-                      onClick={() => setSelectedDate(chamberOffAlert.suggestedDate)}
-                      style={{
-                        padding: '8px 16px',
-                        background: '#1c5fa8',
-                        color: '#fff',
-                        border: 'none',
-                        borderRadius: 8,
-                        fontSize: 13,
-                        fontWeight: 700,
-                        cursor: 'pointer',
-                        fontFamily: 'inherit',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: 6,
-                      }}
-                    >
-                      <CalendarDays size={15} />
-                      {formatDateDDMMYYYY(chamberOffAlert.suggestedDate)} তারিখে সিরিয়াল নিন →
-                    </button>
-                  )}
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                    {chamberOffAlert?.suggestedDate && (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedDate(chamberOffAlert.suggestedDate)}
+                        style={{
+                          padding: '8px 16px',
+                          background: '#1c5fa8',
+                          color: '#fff',
+                          border: 'none',
+                          borderRadius: 8,
+                          fontSize: 13,
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                          fontFamily: 'inherit',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 6,
+                        }}
+                      >
+                        <CalendarDays size={15} />
+                        {formatDateDDMMYYYY(chamberOffAlert.suggestedDate)} তারিখে সিরিয়াল নিন →
+                      </button>
+                    )}
+                    {selectedDoctorOverride?.substituteDoctorId && selectedDoctorOverride?.substituteDoctorName && (
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/booking/${selectedDoctorOverride.substituteDoctorId}`)}
+                        style={{
+                          padding: '8px 16px',
+                          background: '#15803d',
+                          color: '#fff',
+                          border: 'none',
+                          borderRadius: 8,
+                          fontSize: 13,
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                          fontFamily: 'inherit',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 6,
+                        }}
+                      >
+                        🔄 বিকল্প ডাক্তার: {selectedDoctorOverride.substituteDoctorName} →
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
+            </div>
+          )}
+
+          {/* ✅ Daily Serial Cap Full Alert */}
+          {selectedDoctor && !offDoctorIds.has(selectedDoctor.id) && isSelectedDoctorCapFull && (
+            <div
+              style={{
+                background: '#fffbeb',
+                border: '2px solid #f59e0b',
+                borderRadius: 12,
+                padding: '13px 16px',
+                marginBottom: 16,
+                color: '#92400e',
+                fontSize: 13.5,
+                fontWeight: 700,
+              }}
+            >
+              ⚠️ {formatDateDDMMYYYY(selectedDate)} তারিখে {selectedDoctor.name}-এর নির্ধারিত সর্বোচ্চ {toBanglaDigits(selectedDoctorMaxPatients)}টি সিরিয়াল পূর্ণ হয়ে গেছে। অনুগ্রহ করে পরবর্তী তারিখ নির্বাচন করুন।
             </div>
           )}
 
@@ -1710,6 +1802,38 @@ export default function BookingSystem({
                   ))}
                 </div>
               )}
+              {selectedDoctorOverride &&
+                selectedDoctorOverride.type !== 'off' &&
+                ((Array.isArray(selectedDoctorOverride.timeSlots) && selectedDoctorOverride.timeSlots.length > 0) ||
+                  selectedDoctorOverride.note ||
+                  (selectedDoctorMaxPatients && typeof bookedCountForSelected === 'number' && !isSelectedDoctorCapFull)) && (
+                  <div
+                    style={{
+                      marginTop: 10,
+                      padding: '8px 12px',
+                      borderRadius: 10,
+                      background: '#fffbeb',
+                      border: '1px solid #fcd34d',
+                      color: '#92400e',
+                      fontSize: 12.5,
+                      fontWeight: 700,
+                      textAlign: 'center',
+                      lineHeight: 1.5,
+                    }}
+                  >
+                    {Array.isArray(selectedDoctorOverride.timeSlots) && selectedDoctorOverride.timeSlots.length > 0 && (
+                      <div>
+                        ⏰ {formatDateDDMMYYYY(selectedDate)} তারিখে পরিবর্তিত সময়: {formatSlotLabelBn(selectedDoctorOverride.timeSlots[0])}
+                      </div>
+                    )}
+                    {selectedDoctorOverride.note && <div>📢 {selectedDoctorOverride.note}</div>}
+                    {selectedDoctorMaxPatients && typeof bookedCountForSelected === 'number' && !isSelectedDoctorCapFull && (
+                      <div style={{ color: '#0369a1' }}>
+                        🔢 সীমিত সিরিয়াল: {toBanglaDigits(Math.max(0, selectedDoctorMaxPatients - bookedCountForSelected))}টি বাকি (মোট {toBanglaDigits(selectedDoctorMaxPatients)})
+                      </div>
+                    )}
+                  </div>
+                )}
             </div>
           )}
 
@@ -1813,8 +1937,12 @@ export default function BookingSystem({
                           -- ডাক্তার বাছাই করুন ({toBanglaDigits(filteredDoctors.length)} জন) --
                         </option>
                         {filteredDoctors.map((doc) => {
-                          const timeTxt =
-                            doc.timeSlots && doc.timeSlots.length > 0
+                          const docOv = dateOverridesByDoc[doc.id];
+                          const hasCustomTime =
+                            docOv && docOv.type !== 'off' && Array.isArray(docOv.timeSlots) && docOv.timeSlots.length > 0;
+                          const timeTxt = hasCustomTime
+                            ? `${formatSlotLabelBn(docOv.timeSlots[0])} • সময় পরিবর্তিত`
+                            : doc.timeSlots && doc.timeSlots.length > 0
                               ? formatDayTimeTextBn(doc.timeSlots, selectedDayName) || formatSlotLabelBn(doc.timeSlots[0])
                               : '';
                           return (
@@ -1827,33 +1955,56 @@ export default function BookingSystem({
                     </div>
                   </div>
 
-                  {selectedDoctor && (
-                    <div
-                      style={{
-                        marginTop: 10,
-                        padding: '8px 12px',
-                        borderRadius: 10,
-                        background: '#f0fdfa',
-                        border: '1px solid #99f6e4',
-                        fontSize: 12.5,
-                        color: '#0f2942',
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        flexWrap: 'wrap',
-                        gap: 6,
-                      }}
-                    >
-                      <span>
-                        <strong>{selectedDoctor.name}</strong> ({selectedDoctor.deptName})
-                      </span>
-                      {selectedDoctor.timeSlots && selectedDoctor.timeSlots.length > 0 && (
-                        <span style={{ color: '#0D7C73', fontWeight: 700 }}>
-                          ⏱ {formatDayTimeTextBn(selectedDoctor.timeSlots, selectedDayName) || formatSlotLabelBn(selectedDoctor.timeSlots[0])}
-                        </span>
-                      )}
-                    </div>
-                  )}
+                  {selectedDoctor && (() => {
+                    const hasOvTime =
+                      selectedDoctorOverride &&
+                      selectedDoctorOverride.type !== 'off' &&
+                      Array.isArray(selectedDoctorOverride.timeSlots) &&
+                      selectedDoctorOverride.timeSlots.length > 0;
+                    const displayTime = hasOvTime
+                      ? formatSlotLabelBn(selectedDoctorOverride.timeSlots[0])
+                      : selectedDoctor.timeSlots && selectedDoctor.timeSlots.length > 0
+                        ? formatDayTimeTextBn(selectedDoctor.timeSlots, selectedDayName) || formatSlotLabelBn(selectedDoctor.timeSlots[0])
+                        : '';
+                    return (
+                      <div
+                        style={{
+                          marginTop: 10,
+                          padding: '9px 12px',
+                          borderRadius: 10,
+                          background: hasOvTime ? '#fffbeb' : '#f0fdfa',
+                          border: `1px solid ${hasOvTime ? '#fcd34d' : '#99f6e4'}`,
+                          fontSize: 12.5,
+                          color: '#0f2942',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: 5,
+                        }}
+                      >
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
+                          <span>
+                            <strong>{selectedDoctor.name}</strong> ({selectedDoctor.deptName})
+                          </span>
+                          {displayTime && (
+                            <span style={{ color: hasOvTime ? '#b45309' : '#0D7C73', fontWeight: 700 }}>
+                              {hasOvTime ? '⏰ পরিবর্তিত সময়: ' : '⏱ '}
+                              {displayTime}
+                            </span>
+                          )}
+                        </div>
+                        {selectedDoctorOverride && selectedDoctorOverride.type !== 'off' && selectedDoctorOverride.note && (
+                          <div style={{ fontSize: 12, fontWeight: 700, color: '#92400e' }}>
+                            📢 {selectedDoctorOverride.note}
+                          </div>
+                        )}
+                        {selectedDoctorMaxPatients && typeof bookedCountForSelected === 'number' && !isSelectedDoctorCapFull && (
+                          <div style={{ fontSize: 11.5, fontWeight: 700, color: '#0369a1' }}>
+                            🔢 এই তারিখে সীমিত সিরিয়াল: {toBanglaDigits(Math.max(0, selectedDoctorMaxPatients - bookedCountForSelected))}টি বাকি (মোট {toBanglaDigits(selectedDoctorMaxPatients)})
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })()}
                 </>
               )}
             </div>
@@ -2012,7 +2163,7 @@ export default function BookingSystem({
           <button
             type="submit"
             className="submit-btn"
-            disabled={loading || (selectedDoctor && offDoctorIds.has(selectedDoctor.id))}
+            disabled={loading || (selectedDoctor && (offDoctorIds.has(selectedDoctor.id) || isSelectedDoctorCapFull))}
           >
             {loading ? (
               <>
@@ -2023,6 +2174,11 @@ export default function BookingSystem({
               <>
                 <Ban size={18} />
                 চেম্বার বন্ধ — অন্য তারিখে সিরিয়াল নিন
+              </>
+            ) : isSelectedDoctorCapFull ? (
+              <>
+                <Ban size={18} />
+                সিরিয়াল পূর্ণ — অন্য তারিখে সিরিয়াল নিন
               </>
             ) : (
               <>

@@ -98,6 +98,7 @@ export default function DoctorProfilePage() {
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [offDates, setOffDates] = useState([]);
+  const [customOverrides, setCustomOverrides] = useState([]);
 
   // Reviews
   const [reviews, setReviews] = useState([]);
@@ -167,6 +168,7 @@ export default function DoctorProfilePage() {
         }
 
         let foundOffDates = [];
+        let foundCustomOverrides = [];
         tasks.push(
           getDocs(
             query(
@@ -176,11 +178,14 @@ export default function DoctorProfilePage() {
             )
           )
             .then((snap) => {
-              foundOffDates = snap.docs
-                .map((d) => d.data())
-                .filter((o) => o?.type === 'off' && o?.date)
+              const allOv = snap.docs.map((d) => d.data()).filter((o) => o?.date);
+              foundOffDates = allOv
+                .filter((o) => o?.type === 'off')
                 .map((o) => o.date)
                 .sort();
+              foundCustomOverrides = allOv
+                .filter((o) => o?.type === 'custom' || (o?.type === 'off' && (o.note || o.substituteDoctorName)))
+                .sort((a, b) => (a.date || '').localeCompare(b.date || ''));
             })
             .catch(() => {})
         );
@@ -232,6 +237,7 @@ export default function DoctorProfilePage() {
         setDoctor(fullDoctor);
         setNotFound(false);
         setOffDates(foundOffDates);
+        setCustomOverrides(foundCustomOverrides);
         setReviews(reviewData.reviews);
         setAvgRating(reviewData.averageRating);
         setReviewCount(reviewData.totalCount);
@@ -780,6 +786,38 @@ export default function DoctorProfilePage() {
               <span>
                 আসন্ন চেম্বার বন্ধের তারিখ: {offDates.map(formatDateBn).join(', ')} (অন্য যেকোনো নির্ধারিত দিনে সিরিয়াল নিতে পারবেন)
               </span>
+            </div>
+          )}
+
+          {customOverrides.filter((ov) => ov.type === 'custom').length > 0 && (
+            <div
+              style={{
+                marginTop: 10,
+                padding: '11px 14px',
+                borderRadius: 10,
+                background: '#fffbeb',
+                border: '1px solid #fde68a',
+                color: '#92400e',
+                fontSize: 13,
+                fontWeight: 600,
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 6,
+              }}
+            >
+              {customOverrides
+                .filter((ov) => ov.type === 'custom')
+                .map((ov) => {
+                  const slot = Array.isArray(ov.timeSlots) ? ov.timeSlots[0] : null;
+                  return (
+                    <div key={ov.date}>
+                      ⏰ <strong>{formatDateBn(ov.date)}:</strong>{' '}
+                      {slot ? `পরিবর্তিত সময় ${slot.start} – ${slot.end}` : ''}
+                      {ov.maxPatients ? ` • সর্বোচ্চ ${ov.maxPatients} সিরিয়াল` : ''}
+                      {ov.note ? ` • 📢 ${ov.note}` : ''}
+                    </div>
+                  );
+                })}
             </div>
           )}
 
