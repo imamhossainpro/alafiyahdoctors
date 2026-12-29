@@ -266,6 +266,7 @@ function AdminPanel({ users, onApprove, onSetRole, onDeleteUser }) {
                         <option value="admin">অ্যাডমিন</option>
                         <option value="sub-admin">সাব-অ্যাডমিন</option>
                         <option value="editor">এডিটর</option>
+                        <option value="receptionist">রিসিপশনিস্ট</option>
                         <option value="moderator">মডারেটর</option>
                         <option value="viewer">ভিউয়ার</option>
                         <option value="doctor">ডাক্তার</option>

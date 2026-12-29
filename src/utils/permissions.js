@@ -111,6 +111,29 @@ export const PERMISSION_REGISTRY = [
     ],
   },
   {
+    module: 'Lab, Diagnostics & Quotation',
+    icon: '🧪',
+    permissions: [
+      { key: 'diagnostics.view', label: 'ডায়াগনস্টিক রিকোয়েস্ট দেখুন' },
+      { key: 'prescription_quote.view', label: 'প্রেসক্রিপশন রিডার ও কোটেশন' },
+      { key: 'test_prices.manage', label: 'টেস্ট প্রাইস তালিকা (রেট চার্ট এডিট)' },
+    ],
+  },
+  {
+    module: 'Campaigns, Content & Insights',
+    icon: '📢',
+    permissions: [
+      { key: 'sms_marketing.view', label: 'SMS মার্কেটিং' },
+      { key: 'email_marketing.view', label: 'ইমেইল মার্কেটিং' },
+      { key: 'blood_camp.view', label: 'ব্লাড ক্যাম্প' },
+      { key: 'blog.manage', label: 'ব্লগ ও নোটিশ' },
+      { key: 'pregnancy_care.view', label: 'প্রেগন্যান্সি কেয়ার CRM' },
+      { key: 'reviews.manage', label: 'রিভিউ ম্যানেজার' },
+      { key: 'analytics.view', label: 'GA4 Analytics' },
+      { key: 'chatbot_analytics.view', label: 'চ্যাটবট অ্যানালিটিক্স' },
+    ],
+  },
+  {
     module: 'User & Role Management',
     icon: '🔐',
     permissions: [
@@ -165,9 +188,32 @@ export const ROLE_TEMPLATES = {
       'booking.referral_edit': true,
       'booking.print': true,
       'booking.qr_view': true,
+      'diagnostics.view': true,
+      'prescription_quote.view': true,
+      'sms_marketing.view': true,
+      'email_marketing.view': true,
+      'blood_camp.view': true,
+      'blog.manage': true,
+      'pregnancy_care.view': true,
+      'reviews.manage': true,
       'marketing_report.view': true,
       'marketing_report.filter': true,
       'booking.archive': true,
+    },
+  },
+  receptionist: {
+    label: 'রিসিপশনিস্ট (Receptionist)',
+    permissions: {
+      'dashboard.view': true,
+      'statistics.view': true,
+      'booking.view': true,
+      'booking.create': true,
+      'booking.status_change': true,
+      'booking.patient_type_change': true,
+      'booking.print': true,
+      'booking.qr_view': true,
+      'diagnostics.view': true,
+      'prescription_quote.view': true,
     },
   },
   viewer: {
@@ -306,6 +352,18 @@ export const PERMISSION_DEPENDENCIES = {
   'user.delete': 'user.view',
   'user.role_change': 'user.view',
   'user.permission_manage': 'user.view',
+
+  'diagnostics.view': 'dashboard.view',
+  'prescription_quote.view': 'dashboard.view',
+  'test_prices.manage': 'dashboard.view',
+  'sms_marketing.view': 'dashboard.view',
+  'email_marketing.view': 'dashboard.view',
+  'blood_camp.view': 'dashboard.view',
+  'blog.manage': 'dashboard.view',
+  'pregnancy_care.view': 'dashboard.view',
+  'reviews.manage': 'dashboard.view',
+  'analytics.view': 'dashboard.view',
+  'chatbot_analytics.view': 'dashboard.view',
 };
 
 export const applyDependencies = (perms) => {

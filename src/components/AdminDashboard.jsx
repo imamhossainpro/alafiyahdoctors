@@ -33,6 +33,7 @@ import {
   CalendarPlus,
   Baby,
   FileScan,
+  Tags,
 } from 'lucide-react';
 import './admin/adminShell.css';
 import {
@@ -197,6 +198,7 @@ function AdminPanel({ users = [], onApprove, onSetRole, onDeleteUser }) {
                       <option value="admin">অ্যাডমিন</option>
                       <option value="sub-admin">সাব-অ্যাডমিন</option>
                       <option value="editor">এডিটর</option>
+                      <option value="receptionist">রিসিপশনিস্ট</option>
                       <option value="moderator">মডারেটর</option>
                       <option value="viewer">ভিউয়ার</option>
                       <option value="doctor">ডাক্তার</option>
@@ -246,6 +248,7 @@ const TAB_TO_SLUG = {
   appointments: 'appointments',
   diagnostics: 'diagnostics',
   prescription_quote: 'prescription-quote',
+  test_prices: 'test-prices',
   sms_marketing: 'sms-marketing',
   email_marketing: 'email-marketing',
   blood_camp: 'blood-camp',
@@ -270,6 +273,8 @@ const SLUG_TO_TAB = {
   diagnostics: 'diagnostics',
   'prescription-quote': 'prescription_quote',
   prescription_quote: 'prescription_quote',
+  'test-prices': 'test_prices',
+  test_prices: 'test_prices',
   'sms-marketing': 'sms_marketing',
   sms_marketing: 'sms_marketing',
   'email-marketing': 'email_marketing',
@@ -864,7 +869,7 @@ export default function AdminDashboard({ user: propUser }) {
         id: 'ops',
         title: 'দৈনন্দিন অপারেশন',
         items: [
-          can('dashboard.view') && { id: 'overview', label: 'পরিসংখ্যান', icon: LayoutDashboard },
+          can('statistics.view') && { id: 'overview', label: 'পরিসংখ্যান', icon: LayoutDashboard },
           can('booking.view') && {
             id: 'appointments',
             label: 'বুকিং লিস্ট',
@@ -872,17 +877,22 @@ export default function AdminDashboard({ user: propUser }) {
             badge: pendingBookingsCount > 0 ? pendingBookingsCount : null,
             badgeTone: 'amber',
           },
-          can('dashboard.view') && {
+          can('diagnostics.view') && {
             id: 'diagnostics',
             label: 'ডায়াগনস্টিক',
             icon: FlaskConical,
             badge: pendingDiagnosticRequests > 0 ? pendingDiagnosticRequests : null,
             badgeTone: 'danger',
           },
-          can('dashboard.view') && {
+          can('prescription_quote.view') && {
             id: 'prescription_quote',
             label: 'প্রেসক্রিপশন কোটেশন',
             icon: FileScan,
+          },
+          can('test_prices.manage') && {
+            id: 'test_prices',
+            label: 'টেস্ট প্রাইস তালিকা',
+            icon: Tags,
           },
         ].filter(Boolean),
       },
@@ -890,9 +900,9 @@ export default function AdminDashboard({ user: propUser }) {
         id: 'growth',
         title: 'ক্যাম্পেইন ও গ্রোথ',
         items: [
-          can('dashboard.view') && { id: 'sms_marketing', label: 'SMS মার্কেটিং', icon: MessageSquare },
-          can('dashboard.view') && { id: 'email_marketing', label: 'ইমেইল মার্কেটিং', icon: Mail },
-          can('dashboard.view') && { id: 'blood_camp', label: 'ব্লাড ক্যাম্প', icon: Droplets, isBlood: true },
+          can('sms_marketing.view') && { id: 'sms_marketing', label: 'SMS মার্কেটিং', icon: MessageSquare },
+          can('email_marketing.view') && { id: 'email_marketing', label: 'ইমেইল মার্কেটিং', icon: Mail },
+          can('blood_camp.view') && { id: 'blood_camp', label: 'ব্লাড ক্যাম্প', icon: Droplets, isBlood: true },
           can('marketing_report.view') && { id: 'marketing', label: 'মার্কেটিং রিপোর্ট', icon: TrendingUp },
         ].filter(Boolean),
       },
@@ -900,9 +910,9 @@ export default function AdminDashboard({ user: propUser }) {
         id: 'content',
         title: 'কন্টেন্ট ও রোগী',
         items: [
-          can('dashboard.view') && { id: 'blog', label: 'ব্লগ ও নোটিশ', icon: Megaphone },
-          can('dashboard.view') && { id: 'pregnancy_care', label: 'প্রেগন্যান্সি কেয়ার CRM', icon: Baby },
-          can('dashboard.view') && {
+          can('blog.manage') && { id: 'blog', label: 'ব্লগ ও নোটিশ', icon: Megaphone },
+          can('pregnancy_care.view') && { id: 'pregnancy_care', label: 'প্রেগন্যান্সি কেয়ার CRM', icon: Baby },
+          can('reviews.manage') && {
             id: 'reviews',
             label: 'রিভিউ',
             icon: Star,
@@ -922,8 +932,8 @@ export default function AdminDashboard({ user: propUser }) {
         id: 'system',
         title: 'সিস্টেম ও সেটিংস',
         items: [
-          can('dashboard.view') && { id: 'analytics', label: 'Analytics', icon: BarChart3 },
-          { id: 'chatbot_analytics', label: 'চ্যাটবট অ্যানালিটিক্স', icon: Bot },
+          can('analytics.view') && { id: 'analytics', label: 'Analytics', icon: BarChart3 },
+          can('chatbot_analytics.view') && { id: 'chatbot_analytics', label: 'চ্যাটবট অ্যানালিটিক্স', icon: Bot },
           can('location.view') && { id: 'locations', label: 'লোকেশন ম্যানেজার', icon: MapPin },
           can('user.view') && { id: 'user_access', label: 'User Access', icon: Shield },
           can('activity_log.view') && { id: 'logs', label: 'Activity Log', icon: Activity },
@@ -992,11 +1002,31 @@ export default function AdminDashboard({ user: propUser }) {
   }, [user]);
 
   const mobileQuickItems = useMemo(() => {
-    const preferred = ['overview', 'appointments', 'prescription_quote', 'diagnostics', 'sms_marketing', 'blood_camp', 'marketing'];
+    const preferred = ['overview', 'appointments', 'prescription_quote', 'test_prices', 'diagnostics', 'sms_marketing', 'blood_camp', 'marketing'];
     return preferred
       .map((id) => flatNavItems.find((it) => it.id === id))
       .filter(Boolean);
   }, [flatNavItems]);
+
+  // ✅ Auto-switch to first permitted tab if user lacks access to the currently selected tab
+  useEffect(() => {
+    if (loading || flatNavItems.length === 0) return;
+    const allowedIds = new Set(flatNavItems.map((it) => it.id));
+    if (!allowedIds.has(activeNavKey)) {
+      const first = flatNavItems[0];
+      if (first.id === 'archived') {
+        setShowArchived(true);
+        setTab('appointments');
+      } else {
+        setShowArchived(false);
+        setTab(first.id);
+      }
+      const nextPath = getDashboardRoutePath(first.id);
+      if (location.pathname !== nextPath) {
+        navigate(nextPath, { replace: true });
+      }
+    }
+  }, [loading, flatNavItems, activeNavKey, location.pathname, navigate]);
 
   const renderSidebarNavItems = (isCollapsedView) => (
     <div className="ad-sidebar-nav">
@@ -1047,14 +1077,7 @@ export default function AdminDashboard({ user: propUser }) {
     return <div style={{ padding: '20px', color: '#dc2626' }}>❌ Error: {error}</div>;
   }
 
-  const hasAnyTab =
-    can('dashboard.view') ||
-    can('booking.view') ||
-    can('marketing_report.view') ||
-    can('location.view') ||
-    can('activity_log.view') ||
-    can('user.view') ||
-    can('archive.view');
+  const hasAnyTab = flatNavItems.length > 0;
 
   if (!hasAnyTab) {
     return (
@@ -1303,7 +1326,7 @@ export default function AdminDashboard({ user: propUser }) {
         {/* Active Tab Content Stage */}
         <main className="ad-content">
 
-      {tab === 'overview' && !showArchived && can('dashboard.view') && (
+      {tab === 'overview' && !showArchived && can('statistics.view') && (
         <SafeArea>
           <Suspense fallback={<TabLoader />}>
             <Overview
@@ -1318,7 +1341,7 @@ export default function AdminDashboard({ user: propUser }) {
         </SafeArea>
       )}
 
-      {tab === 'analytics' && can('dashboard.view') && (
+      {tab === 'analytics' && can('analytics.view') && (
         <SafeArea>
           <Suspense fallback={<TabLoader />}>
             <AnalyticsDashboard user={user} />
@@ -1326,7 +1349,7 @@ export default function AdminDashboard({ user: propUser }) {
         </SafeArea>
       )}
 
-      {tab === 'chatbot_analytics' && (
+      {tab === 'chatbot_analytics' && can('chatbot_analytics.view') && (
         <SafeArea>
           <Suspense fallback={<TabLoader />}>
             <ChatbotAnalytics hospitalId={hospitalId} />
@@ -1334,7 +1357,7 @@ export default function AdminDashboard({ user: propUser }) {
         </SafeArea>
       )}
 
-      {tab === 'reviews' && can('dashboard.view') && (
+      {tab === 'reviews' && can('reviews.manage') && (
         <SafeArea>
           <Suspense fallback={<TabLoader />}>
             <ReviewManager
@@ -1346,7 +1369,7 @@ export default function AdminDashboard({ user: propUser }) {
         </SafeArea>
       )}
 
-      {tab === 'diagnostics' && can('dashboard.view') && (
+      {tab === 'diagnostics' && can('diagnostics.view') && (
         <SafeArea>
           <Suspense fallback={<TabLoader />}>
             <DiagnosticManager
@@ -1358,15 +1381,33 @@ export default function AdminDashboard({ user: propUser }) {
         </SafeArea>
       )}
 
-      {tab === 'prescription_quote' && can('dashboard.view') && (
+      {tab === 'prescription_quote' && can('prescription_quote.view') && (
         <SafeArea>
           <Suspense fallback={<TabLoader />}>
-            <PrescriptionQuoteManager hospitalId={hospitalId} user={user} />
+            <PrescriptionQuoteManager
+              hospitalId={hospitalId}
+              user={user}
+              initialView="quote"
+              canEditPrices={can('test_prices.manage')}
+            />
           </Suspense>
         </SafeArea>
       )}
 
-      {tab === 'blog' && can('dashboard.view') && (
+      {tab === 'test_prices' && can('test_prices.manage') && (
+        <SafeArea>
+          <Suspense fallback={<TabLoader />}>
+            <PrescriptionQuoteManager
+              hospitalId={hospitalId}
+              user={user}
+              initialView="rates"
+              canEditPrices={true}
+            />
+          </Suspense>
+        </SafeArea>
+      )}
+
+      {tab === 'blog' && can('blog.manage') && (
         <SafeArea>
           <Suspense fallback={<TabLoader />}>
             <BlogManager hospitalId={hospitalId} user={user} />
@@ -1374,7 +1415,7 @@ export default function AdminDashboard({ user: propUser }) {
         </SafeArea>
       )}
 
-      {tab === 'sms_marketing' && can('dashboard.view') && (
+      {tab === 'sms_marketing' && can('sms_marketing.view') && (
         <SafeArea>
           <Suspense fallback={<TabLoader />}>
             <SmsCampaignManager hospitalId={hospitalId} user={user} />
@@ -1382,7 +1423,7 @@ export default function AdminDashboard({ user: propUser }) {
         </SafeArea>
       )}
 
-      {tab === 'email_marketing' && can('dashboard.view') && (
+      {tab === 'email_marketing' && can('email_marketing.view') && (
         <SafeArea>
           <Suspense fallback={<TabLoader />}>
             <EmailMarketingManager hospitalId={hospitalId} user={user} />
@@ -1390,7 +1431,7 @@ export default function AdminDashboard({ user: propUser }) {
         </SafeArea>
       )}
 
-      {tab === 'blood_camp' && can('dashboard.view') && (
+      {tab === 'blood_camp' && can('blood_camp.view') && (
         <SafeArea>
           <Suspense fallback={<TabLoader />}>
             <BloodCampManager hospitalId={hospitalId} user={user} />
@@ -1398,7 +1439,7 @@ export default function AdminDashboard({ user: propUser }) {
         </SafeArea>
       )}
 
-      {tab === 'pregnancy_care' && can('dashboard.view') && (
+      {tab === 'pregnancy_care' && can('pregnancy_care.view') && (
         <SafeArea>
           <Suspense fallback={<TabLoader />}>
             <PregnancyCareManager hospitalId={hospitalId} />

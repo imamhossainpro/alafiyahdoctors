@@ -17,7 +17,7 @@ export const DEFAULT_HOSPITAL_ID = process.env.HOSPITAL_ID || 'alafiyah_main';
 export const HOSPITAL_NAME_EN = 'Al-Afiyah Hospital';
 export const HOSPITAL_CONTACT = '01886-776512';
 export const APP_PUBLIC_URL = (process.env.APP_PUBLIC_URL || 'https://doctors.alafiyahhospital.com').replace(/\/$/, '');
-export const STAFF_ROLES = ['admin', 'sub-admin', 'editor', 'moderator', 'super-admin', 'super_admin'];
+export const STAFF_ROLES = ['admin', 'sub-admin', 'editor', 'moderator', 'receptionist', 'super-admin', 'super_admin'];
 export const ADMIN_ROLES = ['admin', 'sub-admin', 'super-admin', 'super_admin'];
 
 function parseServiceAccount() {

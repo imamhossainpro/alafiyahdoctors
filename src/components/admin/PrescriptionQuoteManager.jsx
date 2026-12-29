@@ -1,11 +1,11 @@
 // src/components/admin/PrescriptionQuoteManager.jsx
 // ==================================================
-// 🧾 1-Click AI Prescription Reader & Lab Quotation Desk (Staff-Only)
+// 🧾 1-Click AI Prescription Reader, Lab Quotation & Private Test Price Manager
 // ==================================================
 // ✅ Upload / Camera / Ctrl+V Paste prescription photo -> AI extracts tests in seconds
-// ✅ Pre-loaded with official 72-test Al-Afiyah Hospital Rate Chart (Private, Staff-Only)
-// ✅ Editable Rate Chart saved privately in Firestore (never exposed on public /tests)
-// ✅ Smart Govt. Fixed-Rate toggle + Live Discount % + Extra Flat Discount
+// ✅ Default 15% discount + per-test editable discount (%) on every row
+// ✅ Private Test Price Manager covering ALL 156+ hospital tests (72 pre-filled + full catalog)
+// ✅ Saved privately in Firestore (hospitals/{hospitalId}/settings/labRateChart) — NEVER public
 // ✅ 1-Click WhatsApp Quotation + Copy + Branded Print/PDF Estimate Slip
 // ==================================================
 import React, { useState, useEffect, useMemo, useRef } from 'react';
@@ -21,7 +21,7 @@ import {
   Check,
   MessageCircle,
   Printer,
-  Settings,
+  Tags,
   Save,
   RotateCcw,
   AlertCircle,
@@ -30,9 +30,45 @@ import {
 } from 'lucide-react';
 import { db, doc, getDoc, setDoc } from '../../firebase';
 import { getAuthHeaders } from '../../utils/authHeader';
+import { DIAGNOSTIC_TESTS } from '../../data/diagnosticsData';
+
+const DEFAULT_DISCOUNT_PERCENT = 15;
+const QUICK_DISCOUNTS = [0, 5, 10, 15, 20, 25, 30];
+
+const SLUG_TO_CATEGORY = {
+  hematology: 'Hematology',
+  biochemistry: 'Biochemistry',
+  pathology: 'Pathology',
+  microbiology: 'Microbiology',
+  'immunology-serology': 'Immunology',
+  'hormone-thyroid': 'Hormone',
+  histopathology: 'Histopathology',
+  'digital-xray': 'X-Ray',
+  ultrasonography: 'USG',
+  'color-doppler': 'Color Doppler',
+  'ecg-echo': 'Cardiac',
+  endoscopy: 'Endoscopy',
+  'home-sample': 'Home Care',
+};
+
+const ALL_CATEGORIES = [
+  'Hematology',
+  'Biochemistry',
+  'Pathology',
+  'Microbiology',
+  'Immunology',
+  'Hormone',
+  'Histopathology',
+  'X-Ray',
+  'USG',
+  'Color Doppler',
+  'Cardiac',
+  'Endoscopy',
+  'Other',
+];
 
 // ==================================================
-// 🔒 Official Al-Afiyah Hospital Rate Chart (Private — Staff Desk Only)
+// 🔒 Official Al-Afiyah Hospital Rate Chart (72 Pre-Filled Staff Rates)
 // ==================================================
 const DEFAULT_RATE_CHART = [
   { id: 'RC-01', name: 'CBC (Govt. Fixed Rate)', rate: 400, category: 'Hematology', fasting: false, govtFixed: true },
@@ -109,6 +145,62 @@ const DEFAULT_RATE_CHART = [
   { id: 'RC-72', name: 'USG OF PREGNANCY PROFILE', rate: 1400, category: 'USG', fasting: false, govtFixed: false },
 ];
 
+// Codes in DIAGNOSTIC_TESTS that are already represented by the 72 official DEFAULT_RATE_CHART items
+const RATE_CHART_COVERED_CODES = new Set([
+  'HEM-001', 'HEM-002', 'HEM-005',
+  'BIO-001', 'BIO-002', 'BIO-003', 'BIO-004', 'BIO-005', 'BIO-006', 'BIO-007', 'BIO-008',
+  'BIO-010', 'BIO-011', 'BIO-012', 'BIO-013', 'BIO-014', 'BIO-015', 'BIO-016', 'BIO-017',
+  'BIO-018', 'BIO-019', 'BIO-020', 'BIO-021', 'BIO-022', 'BIO-023', 'BIO-024', 'BIO-025',
+  'BIO-026', 'BIO-027',
+  'MIC-001', 'MIC-002', 'MIC-004', 'MIC-006',
+  'PAT-002',
+  'IMM-001', 'IMM-002', 'IMM-003', 'IMM-004', 'IMM-005', 'IMM-006', 'IMM-010', 'IMM-011',
+  'IMM-012', 'IMM-013', 'IMM-014', 'IMM-015', 'IMM-016',
+  'HOR-001', 'HOR-002', 'HOR-009', 'HOR-010', 'HOR-011',
+  'XRY-001', 'XRY-002', 'XRY-005', 'XRY-006', 'XRY-007', 'XRY-008', 'XRY-009', 'XRY-010',
+  'XRY-011', 'XRY-012', 'XRY-013', 'XRY-014', 'XRY-015', 'XRY-016',
+  'USG-001', 'USG-002', 'USG-003', 'USG-004', 'USG-006', 'USG-007', 'USG-008', 'USG-009',
+  'CRD-001', 'CRD-002',
+]);
+
+function normalizeNameKey(str = '') {
+  return String(str || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '');
+}
+
+// Merge saved/base rate chart with every remaining test in DIAGNOSTIC_TESTS
+function mergeWithMasterCatalog(baseItems = DEFAULT_RATE_CHART) {
+  const result = [...baseItems];
+  const existingIds = new Set(result.map((r) => r.id));
+  const existingCodes = new Set(result.map((r) => r.catalogCode).filter(Boolean));
+  const existingNames = new Set(result.map((r) => normalizeNameKey(r.name)));
+
+  DIAGNOSTIC_TESTS.forEach((t) => {
+    if (RATE_CHART_COVERED_CODES.has(t.code)) return;
+    const catId = `CAT-${t.code}`;
+    const norm = normalizeNameKey(t.name);
+    if (existingIds.has(catId) || existingCodes.has(t.code) || existingNames.has(norm)) return;
+    result.push({
+      id: catId,
+      catalogCode: t.code,
+      name: t.name,
+      nameBn: t.nameBn || '',
+      rate: 0,
+      category: SLUG_TO_CATEGORY[t.serviceSlug] || 'Other',
+      fasting: Boolean(t.fasting),
+      govtFixed: false,
+    });
+    existingIds.add(catId);
+    existingCodes.add(t.code);
+    existingNames.add(norm);
+  });
+
+  return result;
+}
+
+const INITIAL_MERGED_CHART = mergeWithMasterCatalog(DEFAULT_RATE_CHART);
+
 function compressImageToBase64(file, maxDim = 1400, quality = 0.84) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -154,11 +246,30 @@ function formatTaka(n) {
   return `৳${Math.round(Number(n) || 0).toLocaleString('en-IN')}`;
 }
 
-export default function PrescriptionQuoteManager({ hospitalId = 'alafiyah_main', user }) {
-  const [subTab, setSubTab] = useState('quote'); // 'quote' | 'rates'
-  const [rateChart, setRateChart] = useState(DEFAULT_RATE_CHART);
-  const [defaultDiscount, setDefaultDiscount] = useState(25);
+function clampPct(val) {
+  const n = Number(val);
+  if (!Number.isFinite(n)) return 0;
+  return Math.max(0, Math.min(100, n));
+}
+
+export default function PrescriptionQuoteManager({
+  hospitalId = 'alafiyah_main',
+  user,
+  initialView = 'quote',
+  canEditPrices = true,
+}) {
+  const [subTab, setSubTab] = useState(
+    initialView === 'rates' && canEditPrices ? 'rates' : 'quote'
+  );
+  const [rateChart, setRateChart] = useState(INITIAL_MERGED_CHART);
+  const [defaultDiscount, setDefaultDiscount] = useState(DEFAULT_DISCOUNT_PERCENT);
   const [savingRates, setSavingRates] = useState(false);
+
+  // Sync subTab when user switches between /dashboard/prescription-quote and /dashboard/test-prices
+  useEffect(() => {
+    setSubTab(initialView === 'rates' && canEditPrices ? 'rates' : 'quote');
+    setStatusBanner(null);
+  }, [initialView, canEditPrices]);
 
   // Prescription upload & OCR state
   const [previewUrl, setPreviewUrl] = useState('');
@@ -172,7 +283,7 @@ export default function PrescriptionQuoteManager({ hospitalId = 'alafiyah_main',
   const [patientPhone, setPatientPhone] = useState('');
   const [doctorName, setDoctorName] = useState('');
   const [quoteItems, setQuoteItems] = useState([]);
-  const [discountPercent, setDiscountPercent] = useState(25);
+  const [discountPercent, setDiscountPercent] = useState(DEFAULT_DISCOUNT_PERCENT);
   const [extraFlatDiscount, setExtraFlatDiscount] = useState('');
   const [prepNote, setPrepNote] = useState('');
   const [copied, setCopied] = useState(false);
@@ -182,8 +293,10 @@ export default function PrescriptionQuoteManager({ hospitalId = 'alafiyah_main',
   const [customTestName, setCustomTestName] = useState('');
   const [customTestRate, setCustomTestRate] = useState('');
 
-  // Rate chart manager state
+  // Rate chart / Test Price Manager state
   const [rateSearch, setRateSearch] = useState('');
+  const [rateFilter, setRateFilter] = useState('all'); // 'all' | 'priced' | 'unpriced'
+  const [rateCategoryFilter, setRateCategoryFilter] = useState('all');
   const [newRateName, setNewRateName] = useState('');
   const [newRateAmount, setNewRateAmount] = useState('');
   const [newRateCat, setNewRateCat] = useState('Biochemistry');
@@ -193,7 +306,7 @@ export default function PrescriptionQuoteManager({ hospitalId = 'alafiyah_main',
   const fileInputRef = useRef(null);
   const cameraInputRef = useRef(null);
 
-  // Load saved custom rate chart from Firestore (falls back to official 72-test chart)
+  // Load saved custom rate chart from Firestore & merge any new catalog tests
   useEffect(() => {
     if (!hospitalId) return;
     let mounted = true;
@@ -202,11 +315,12 @@ export default function PrescriptionQuoteManager({ hospitalId = 'alafiyah_main',
         if (!mounted || !snap.exists()) return;
         const data = snap.data() || {};
         if (Array.isArray(data.items) && data.items.length > 0) {
-          setRateChart(data.items);
+          setRateChart(mergeWithMasterCatalog(data.items));
         }
         if (typeof data.defaultDiscount === 'number') {
-          setDefaultDiscount(data.defaultDiscount);
-          setDiscountPercent(data.defaultDiscount);
+          const clamped = clampPct(data.defaultDiscount);
+          setDefaultDiscount(clamped);
+          setDiscountPercent(clamped);
         }
       })
       .catch(() => {});
@@ -223,7 +337,7 @@ export default function PrescriptionQuoteManager({ hospitalId = 'alafiyah_main',
       setPreviewUrl(compressed.dataUrl);
       setImagePayload({ base64: compressed.base64, mimeType: compressed.mimeType });
     } catch (err) {
-      setStatusBanner({ type: 'error', text: err.message || 'ছবি লোড করা যায়নি।' });
+      setStatusBanner({ type: 'error', text: err.message || 'ছবি পড়া যায়নি।' });
     }
   };
 
@@ -250,6 +364,15 @@ export default function PrescriptionQuoteManager({ hospitalId = 'alafiyah_main',
     window.addEventListener('paste', onPaste);
     return () => window.removeEventListener('paste', onPaste);
   }, [subTab]);
+
+  // Apply a global discount % to all non-fixed rows
+  const applyGlobalDiscount = (pctRaw) => {
+    const pct = clampPct(pctRaw);
+    setDiscountPercent(pct);
+    setQuoteItems((prev) =>
+      prev.map((it) => (it.govtFixed ? { ...it, discountPercent: 0 } : { ...it, discountPercent: pct }))
+    );
+  };
 
   const handleScanPrescription = async () => {
     if (!imagePayload?.base64) {
@@ -283,18 +406,22 @@ export default function PrescriptionQuoteManager({ hospitalId = 'alafiyah_main',
       setOcrMeta({ model: json.model, count: (json.tests || []).length });
 
       const rateById = new Map(rateChart.map((r) => [r.id, r]));
+      const activeGlobalPct = clampPct(discountPercent);
       const extracted = (json.tests || []).map((t, idx) => {
         const matched = t.matchedId ? rateById.get(t.matchedId) : null;
+        const isFixed = Boolean(matched?.govtFixed);
+        const matchedRate = matched ? Number(matched.rate) || 0 : 0;
         return {
           uid: `ocr_${Date.now()}_${idx}`,
           rateId: matched?.id || '',
           name: matched?.name || t.suggestedName || t.writtenText || 'Unknown Test',
           writtenText: t.writtenText || '',
-          rate: matched ? Number(matched.rate) : 0,
-          govtFixed: Boolean(matched?.govtFixed),
+          rate: matchedRate,
+          discountPercent: isFixed ? 0 : activeGlobalPct,
+          govtFixed: isFixed,
           fasting: Boolean(matched?.fasting || t.fasting),
           confidence: t.confidence || (matched ? 'high' : 'low'),
-          unmatched: !matched,
+          unmatched: !matched || matchedRate <= 0,
         };
       });
 
@@ -321,6 +448,8 @@ export default function PrescriptionQuoteManager({ hospitalId = 'alafiyah_main',
   };
 
   const addTestFromChart = (item) => {
+    const isFixed = Boolean(item.govtFixed);
+    const rateVal = Number(item.rate) || 0;
     setQuoteItems((prev) => [
       ...prev,
       {
@@ -328,11 +457,12 @@ export default function PrescriptionQuoteManager({ hospitalId = 'alafiyah_main',
         rateId: item.id,
         name: item.name,
         writtenText: '',
-        rate: Number(item.rate) || 0,
-        govtFixed: Boolean(item.govtFixed),
+        rate: rateVal,
+        discountPercent: isFixed ? 0 : clampPct(discountPercent),
+        govtFixed: isFixed,
         fasting: Boolean(item.fasting),
         confidence: 'high',
-        unmatched: false,
+        unmatched: rateVal <= 0,
       },
     ]);
     setTestSearch('');
@@ -348,6 +478,7 @@ export default function PrescriptionQuoteManager({ hospitalId = 'alafiyah_main',
         name: customTestName.trim(),
         writtenText: '',
         rate: Math.max(0, Number(customTestRate) || 0),
+        discountPercent: clampPct(discountPercent),
         govtFixed: false,
         fasting: false,
         confidence: 'high',
@@ -360,6 +491,35 @@ export default function PrescriptionQuoteManager({ hospitalId = 'alafiyah_main',
 
   const updateQuoteItem = (uid, patch) => {
     setQuoteItems((prev) => prev.map((it) => (it.uid === uid ? { ...it, ...patch } : it)));
+  };
+
+  const handleRowDiscountChange = (uid, rawVal) => {
+    const pct = clampPct(rawVal);
+    setQuoteItems((prev) =>
+      prev.map((it) =>
+        it.uid === uid
+          ? {
+              ...it,
+              discountPercent: pct,
+              govtFixed: pct > 0 ? false : it.govtFixed,
+            }
+          : it
+      )
+    );
+  };
+
+  const handleRowFixedToggle = (uid, checked) => {
+    setQuoteItems((prev) =>
+      prev.map((it) =>
+        it.uid === uid
+          ? {
+              ...it,
+              govtFixed: checked,
+              discountPercent: checked ? 0 : clampPct(discountPercent),
+            }
+          : it
+      )
+    );
   };
 
   const removeQuoteItem = (uid) => {
@@ -376,43 +536,59 @@ export default function PrescriptionQuoteManager({ hospitalId = 'alafiyah_main',
     setDoctorName('');
     setPrepNote('');
     setExtraFlatDiscount('');
+    setDiscountPercent(clampPct(defaultDiscount));
     setStatusBanner(null);
   };
 
-  // Calculations
+  // Row-by-row Calculations (supports custom per-test discount %)
+  const computedRows = useMemo(() => {
+    return quoteItems.map((it) => {
+      const rate = Math.max(0, Number(it.rate) || 0);
+      const rowPct = it.govtFixed ? 0 : clampPct(it.discountPercent);
+      const rowDiscount = Math.round((rate * rowPct) / 100);
+      const rowNet = Math.max(0, rate - rowDiscount);
+      return { ...it, rate, rowPct, rowDiscount, rowNet };
+    });
+  }, [quoteItems]);
+
   const totals = useMemo(() => {
-    const subtotal = quoteItems.reduce((sum, it) => sum + (Number(it.rate) || 0), 0);
-    const discountableSum = quoteItems.reduce(
-      (sum, it) => sum + (it.govtFixed ? 0 : Number(it.rate) || 0),
-      0
-    );
-    const pct = Math.max(0, Math.min(100, Number(discountPercent) || 0));
-    const percentDiscountAmt = Math.round((discountableSum * pct) / 100);
+    const subtotal = computedRows.reduce((sum, r) => sum + r.rate, 0);
+    const percentDiscountAmt = computedRows.reduce((sum, r) => sum + r.rowDiscount, 0);
     const flatAmt = Math.max(0, Number(extraFlatDiscount) || 0);
     const totalDiscount = Math.min(subtotal, percentDiscountAmt + flatAmt);
     const netPayable = Math.max(0, subtotal - totalDiscount);
-    const hasFasting = quoteItems.some((it) => it.fasting);
-    const hasLowerUsg = quoteItems.some((it) => /lower abdomen|kub|pregnancy/i.test(it.name));
+    const nonFixedPcts = new Set(computedRows.filter((r) => !r.govtFixed).map((r) => r.rowPct));
+    const hasMixedDiscounts = nonFixedPcts.size > 1;
+    const effectiveDiscountLabel = hasMixedDiscounts
+      ? 'টেস্ট অনুযায়ী কাস্টম %'
+      : `${nonFixedPcts.size === 1 ? Array.from(nonFixedPcts)[0] : discountPercent}%`;
+    const hasFasting = computedRows.some((it) => it.fasting);
+    const hasLowerUsg = computedRows.some((it) => /lower abdomen|kub|pregnancy/i.test(it.name));
     return {
       subtotal,
-      discountableSum,
       percentDiscountAmt,
       flatAmt,
       totalDiscount,
       netPayable,
+      hasMixedDiscounts,
+      effectiveDiscountLabel,
       hasFasting,
       hasLowerUsg,
     };
-  }, [quoteItems, discountPercent, extraFlatDiscount]);
+  }, [computedRows, extraFlatDiscount, discountPercent]);
 
   const autoPrepText = useMemo(() => {
     if (prepNote.trim()) return prepNote.trim();
     const tips = [];
     if (totals.hasFasting) {
-      tips.push('খালি পেটের পরীক্ষা (FBS / Lipid / USG Whole Abdomen) থাকায় রক্ত/স্ক্যানের আগে ৮–১২ ঘণ্টা খালি পেটে আসবেন (শুধু সাধারণ পানি পান করা যাবে)।');
+      tips.push(
+        'খালি পেটের পরীক্ষা (FBS / Lipid / USG Whole Abdomen) থাকায় রক্ত/স্ক্যানের আগে ৮–১২ ঘণ্টা খালি পেটে আসবেন (শুধু সাধারণ পানি পান করা যাবে)।'
+      );
     }
     if (totals.hasLowerUsg) {
-      tips.push('USG (Lower Abdomen / KUB / Pregnancy)-এর আগে পর্যাপ্ত পানি পান করে প্রস্রাবের চাপ রেখে আসুন।');
+      tips.push(
+        'USG (Lower Abdomen / KUB / Pregnancy)-এর আগে পর্যাপ্ত পানি পান করে প্রস্রাবের চাপ রেখে আসুন।'
+      );
     }
     if (tips.length === 0 && quoteItems.length > 0) {
       tips.push('এই পরীক্ষাগুলোর জন্য খালি পেটে আসার প্রয়োজন নেই। দিনের যেকোনো সময় নমুনা দেওয়া যাবে।');
@@ -429,14 +605,21 @@ export default function PrescriptionQuoteManager({ hospitalId = 'alafiyah_main',
       doctorName.trim() ? `🩺 চিকিৎসক: ${doctorName.trim()}` : '',
       '',
       '🧪 *পরীক্ষার তালিকা ও সম্ভাব্য বিল:*',
-      ...quoteItems.map((it, i) => {
-        const tag = it.govtFixed ? ' _(Govt. Fixed)_' : '';
-        return `${i + 1}. ${it.name}${tag} — ${formatTaka(it.rate)}`;
+      ...computedRows.map((it, i) => {
+        if (it.govtFixed) {
+          return `${i + 1}. ${it.name} _(Govt. Fixed)_ — ${formatTaka(it.rate)}`;
+        }
+        if (totals.hasMixedDiscounts && it.rowPct > 0) {
+          return `${i + 1}. ${it.name} — ${formatTaka(it.rate)} (-${it.rowPct}% = *${formatTaka(it.rowNet)}*)`;
+        }
+        return `${i + 1}. ${it.name} — ${formatTaka(it.rate)}`;
       }),
       '',
       `মোট নিয়মিত মূল্য: ${formatTaka(totals.subtotal)}`,
       totals.totalDiscount > 0
-        ? `বিশেষ ডিসকাউন্ট (${discountPercent}%${totals.flatAmt > 0 ? ` + ${formatTaka(totals.flatAmt)}` : ''}): -${formatTaka(totals.totalDiscount)}`
+        ? `বিশেষ ডিসকাউন্ট (${totals.effectiveDiscountLabel}${
+            totals.flatAmt > 0 ? ` + ${formatTaka(totals.flatAmt)}` : ''
+          }): -${formatTaka(totals.totalDiscount)}`
         : '',
       `✅ *সর্বমোট প্রদেয়: ${formatTaka(totals.netPayable)}*`,
       '',
@@ -448,10 +631,10 @@ export default function PrescriptionQuoteManager({ hospitalId = 'alafiyah_main',
       '🌐 doctors.alafiyahhospital.com',
     ];
     return lines.filter((l, idx, arr) => l !== '' || (idx > 0 && arr[idx - 1] !== '')).join('\n');
-  }, [quoteItems, patientName, doctorName, totals, discountPercent, autoPrepText]);
+  }, [computedRows, patientName, doctorName, totals, autoPrepText]);
 
   const handleCopyQuote = async () => {
-    if (!quoteItems.length) return;
+    if (!computedRows.length) return;
     try {
       await navigator.clipboard.writeText(whatsappMessage);
       setCopied(true);
@@ -462,7 +645,7 @@ export default function PrescriptionQuoteManager({ hospitalId = 'alafiyah_main',
   };
 
   const handleSendWhatsApp = () => {
-    if (!quoteItems.length) return;
+    if (!computedRows.length) return;
     const waNum = normalizeWhatsAppBD(patientPhone);
     const url = waNum
       ? `https://wa.me/${waNum}?text=${encodeURIComponent(whatsappMessage)}`
@@ -471,18 +654,22 @@ export default function PrescriptionQuoteManager({ hospitalId = 'alafiyah_main',
   };
 
   const handlePrintSlip = () => {
-    if (!quoteItems.length) return;
-    const win = window.open('', '_blank', 'width=760,height=900');
+    if (!computedRows.length) return;
+    const win = window.open('', '_blank', 'width=780,height=900');
     if (!win) return;
-    const rowsHtml = quoteItems
+    const rowsHtml = computedRows
       .map(
         (it, i) => `<tr>
           <td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;">${i + 1}</td>
           <td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;font-weight:600;">${it.name}${
             it.govtFixed ? ' <span style="font-size:11px;color:#64748b;">(Fixed Rate)</span>' : ''
           }</td>
-          <td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;text-align:right;font-weight:700;">${formatTaka(
-            it.rate
+          <td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;text-align:right;">${formatTaka(it.rate)}</td>
+          <td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;text-align:center;color:#b45309;font-weight:600;">${
+            it.govtFixed ? 'Fixed' : `${it.rowPct}%`
+          }</td>
+          <td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;text-align:right;font-weight:700;color:#0d7c73;">${formatTaka(
+            it.rowNet
           )}</td>
         </tr>`
       )
@@ -492,10 +679,10 @@ export default function PrescriptionQuoteManager({ hospitalId = 'alafiyah_main',
 <html lang="bn"><head><meta charset="UTF-8"/><title>Diagnostic Quotation — Al-Afiyah Hospital</title>
 <style>
   body { font-family: 'Segoe UI', 'Noto Sans Bengali', Arial, sans-serif; color: #0f172a; margin: 24px; }
-  .box { max-width: 680px; margin: 0 auto; border: 1.5px solid #cbd5e1; border-radius: 14px; overflow: hidden; }
+  .box { max-width: 700px; margin: 0 auto; border: 1.5px solid #cbd5e1; border-radius: 14px; overflow: hidden; }
   .head { background: #0f2942; color: #fff; padding: 18px 22px; display: flex; justify-content: space-between; align-items: center; }
   .body { padding: 20px 22px; }
-  table { width: 100%; border-collapse: collapse; font-size: 13.5px; margin-top: 12px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 12px; }
   th { background: #f1f5f9; text-align: left; padding: 8px; border-bottom: 2px solid #cbd5e1; }
   .sum { margin-top: 16px; background: #f0fdfa; border: 1px solid #99f6e4; border-radius: 10px; padding: 12px 16px; }
   .sum-row { display: flex; justify-content: space-between; padding: 3px 0; font-size: 14px; }
@@ -520,14 +707,22 @@ export default function PrescriptionQuoteManager({ hospitalId = 'alafiyah_main',
         ${doctorName ? `<div><strong>চিকিৎসক:</strong> ${doctorName}</div>` : ''}
       </div>
       <table>
-        <thead><tr><th style="width:40px;">#</th><th>পরীক্ষার নাম</th><th style="text-align:right;width:120px;">নিয়মিত মূল্য</th></tr></thead>
+        <thead>
+          <tr>
+            <th style="width:34px;">#</th>
+            <th>পরীক্ষার নাম</th>
+            <th style="text-align:right;width:96px;">নিয়মিত মূল্য</th>
+            <th style="text-align:center;width:66px;">ছাড়</th>
+            <th style="text-align:right;width:96px;">নেট মূল্য</th>
+          </tr>
+        </thead>
         <tbody>${rowsHtml}</tbody>
       </table>
       <div class="sum">
         <div class="sum-row"><span>মোট নিয়মিত মূল্য:</span><strong>${formatTaka(totals.subtotal)}</strong></div>
         ${
           totals.totalDiscount > 0
-            ? `<div class="sum-row" style="color:#b45309;"><span>বিশেষ ডিসকাউন্ট (${discountPercent}%${
+            ? `<div class="sum-row" style="color:#b45309;"><span>বিশেষ ডিসকাউন্ট (${totals.effectiveDiscountLabel}${
                 totals.flatAmt > 0 ? ` + ${formatTaka(totals.flatAmt)}` : ''
               }):</span><strong>-${formatTaka(totals.totalDiscount)}</strong></div>`
             : ''
@@ -551,32 +746,50 @@ export default function PrescriptionQuoteManager({ hospitalId = 'alafiyah_main',
     win.document.close();
   };
 
-  // Manual search matches from rate chart
+  // Manual search matches from full rate chart (supports English & Bengali search)
   const searchMatches = useMemo(() => {
     const q = testSearch.trim().toLowerCase();
     if (!q) return [];
     return rateChart
-      .filter((r) => r.name.toLowerCase().includes(q) || (r.category || '').toLowerCase().includes(q))
-      .slice(0, 10);
+      .filter(
+        (r) =>
+          (r.name || '').toLowerCase().includes(q) ||
+          (r.nameBn || '').toLowerCase().includes(q) ||
+          (r.category || '').toLowerCase().includes(q) ||
+          (r.catalogCode || '').toLowerCase().includes(q)
+      )
+      .slice(0, 12);
   }, [testSearch, rateChart]);
 
-  // Rate chart editor helpers
+  // Rate chart / Test Price Manager stats & filtering
+  const priceStats = useMemo(() => {
+    const total = rateChart.length;
+    const priced = rateChart.filter((r) => Number(r.rate) > 0).length;
+    return { total, priced, unpriced: total - priced };
+  }, [rateChart]);
+
   const filteredRates = useMemo(() => {
     const q = rateSearch.trim().toLowerCase();
-    if (!q) return rateChart;
-    return rateChart.filter(
-      (r) =>
-        r.name.toLowerCase().includes(q) ||
+    return rateChart.filter((r) => {
+      if (rateFilter === 'priced' && !(Number(r.rate) > 0)) return false;
+      if (rateFilter === 'unpriced' && Number(r.rate) > 0) return false;
+      if (rateCategoryFilter !== 'all' && (r.category || 'Other') !== rateCategoryFilter) return false;
+      if (!q) return true;
+      return (
+        (r.name || '').toLowerCase().includes(q) ||
+        (r.nameBn || '').toLowerCase().includes(q) ||
         (r.category || '').toLowerCase().includes(q) ||
-        r.id.toLowerCase().includes(q)
-    );
-  }, [rateChart, rateSearch]);
+        (r.id || '').toLowerCase().includes(q) ||
+        (r.catalogCode || '').toLowerCase().includes(q)
+      );
+    });
+  }, [rateChart, rateSearch, rateFilter, rateCategoryFilter]);
 
   const handleAddRateItem = (e) => {
     e.preventDefault();
-    if (!newRateName.trim() || !newRateAmount) return;
+    if (!newRateName.trim()) return;
     const nextItem = {
-      id: `RC-${Date.now().toString().slice(-4)}`,
+      id: `RC-${Date.now().toString().slice(-5)}`,
       name: newRateName.trim(),
       rate: Math.max(0, Number(newRateAmount) || 0),
       category: newRateCat,
@@ -594,20 +807,25 @@ export default function PrescriptionQuoteManager({ hospitalId = 'alafiyah_main',
     setSavingRates(true);
     setStatusBanner(null);
     try {
+      const clampedDefault = clampPct(defaultDiscount);
       await setDoc(
         doc(db, 'hospitals', hospitalId, 'settings', 'labRateChart'),
         {
           items: rateChart,
-          defaultDiscount: Number(defaultDiscount) || 0,
+          defaultDiscount: clampedDefault,
           updatedAt: new Date().toISOString(),
           updatedBy: user?.uid || user?.id || null,
         },
         { merge: true }
       );
-      setDiscountPercent(Number(defaultDiscount) || 0);
-      setStatusBanner({ type: 'success', text: `✅ রেট চার্ট (${rateChart.length}টি টেস্ট) সফলভাবে সেভ হয়েছে!` });
+      setDefaultDiscount(clampedDefault);
+      setDiscountPercent(clampedDefault);
+      setStatusBanner({
+        type: 'success',
+        text: `✅ টেস্ট প্রাইস তালিকা (${priceStats.priced}/${rateChart.length}টি টেস্টে প্রাইস সেট, ডিফল্ট ডিসকাউন্ট ${clampedDefault}%) সফলভাবে সেভ হয়েছে!`,
+      });
     } catch (err) {
-      setStatusBanner({ type: 'error', text: err.message || 'রেট চার্ট সেভ করা যায়নি।' });
+      setStatusBanner({ type: 'error', text: err.message || 'টেস্ট প্রাইস সেভ করা যায়নি।' });
     } finally {
       setSavingRates(false);
     }
@@ -631,10 +849,15 @@ export default function PrescriptionQuoteManager({ hospitalId = 'alafiyah_main',
       >
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 19, fontWeight: 800 }}>
-            <FileScan size={22} /> ১-ক্লিক প্রেসক্রিপশন রিডার ও ল্যাব কোটেশন
+            {subTab === 'rates' ? <Tags size={22} /> : <FileScan size={22} />}
+            {subTab === 'rates'
+              ? 'টেস্ট প্রাইস তালিকা ও প্রাইভেট রেট চার্ট'
+              : '১-ক্লিক প্রেসক্রিপশন রিডার ও ল্যাব কোটেশন'}
           </div>
           <div style={{ fontSize: 13, color: '#ccfbf1', marginTop: 4 }}>
-            প্রেসক্রিপশনের ছবি আপলোড বা Ctrl+V পেস্ট করুন → AI টেস্ট পড়ে ডিসকাউন্টসহ বিল ও WhatsApp মেসেজ রেডি করে দেবে
+            {subTab === 'rates'
+              ? 'হাসপাতালের সব ডায়াগনস্টিক টেস্টের প্রাইস এখান থেকে সেট ও আপডেট করুন — কোটেশনে স্বয়ংক্রিয়ভাবে হিসাব হবে (পাবলিক ওয়েবসাইটে দেখাবে না)'
+              : 'প্রেসক্রিপশনের ছবি আপলোড বা Ctrl+V পেস্ট করুন → AI টেস্ট পড়ে ডিফল্ট ১৫% বা প্রতিটি টেস্টের আলাদা ছাড়সহ বিল ও WhatsApp মেসেজ রেডি করে দেবে'}
           </div>
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -648,16 +871,18 @@ export default function PrescriptionQuoteManager({ hospitalId = 'alafiyah_main',
           >
             <Sparkles size={14} /> প্রেসক্রিপশন ও কোটেশন
           </button>
-          <button
-            type="button"
-            onClick={() => {
-              setSubTab('rates');
-              setStatusBanner(null);
-            }}
-            style={tabBtnStyle(subTab === 'rates')}
-          >
-            <Settings size={14} /> রেট চার্ট ({rateChart.length})
-          </button>
+          {canEditPrices && (
+            <button
+              type="button"
+              onClick={() => {
+                setSubTab('rates');
+                setStatusBanner(null);
+              }}
+              style={tabBtnStyle(subTab === 'rates')}
+            >
+              <Tags size={14} /> টেস্ট প্রাইস তালিকা ({priceStats.priced}/{priceStats.total})
+            </button>
+          )}
         </div>
       </div>
 
@@ -683,7 +908,7 @@ export default function PrescriptionQuoteManager({ hospitalId = 'alafiyah_main',
 
       {/* TAB 1: PRESCRIPTION READER & LIVE QUOTATION */}
       {subTab === 'quote' && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(360px, 100%), 1fr))', gap: 16 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(370px, 100%), 1fr))', gap: 16 }}>
           {/* Left Column: Upload Prescription + Manual Quick Add */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div style={cardStyle}>
@@ -808,10 +1033,10 @@ export default function PrescriptionQuoteManager({ hospitalId = 'alafiyah_main',
               )}
             </div>
 
-            {/* Manual Quick Search & Add from Official 72-Test Rate Chart */}
+            {/* Manual Quick Search & Add from Full Rate Chart */}
             <div style={cardStyle}>
               <div style={{ fontSize: 14, fontWeight: 800, color: '#0F2942', marginBottom: 8 }}>
-                🔎 ম্যানুয়ালি টেস্ট সার্চ ও যোগ করুন (ছবি ছাড়াও কোটেশন বানানো যাবে)
+                🔎 ম্যানুয়ালি টেস্ট সার্চ ও যোগ করুন ({rateChart.length}টি টেস্ট)
               </div>
               <div style={{ position: 'relative', marginBottom: 8 }}>
                 <Search size={15} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
@@ -819,12 +1044,12 @@ export default function PrescriptionQuoteManager({ hospitalId = 'alafiyah_main',
                   type="text"
                   value={testSearch}
                   onChange={(e) => setTestSearch(e.target.value)}
-                  placeholder="টেস্টের নাম লিখুন (যেমন: CBC, USG, TSH, X-Ray, Echo)..."
+                  placeholder="টেস্টের নাম লিখুন (যেমন: CBC, USG, TSH, Vitamin D, X-Ray)..."
                   style={{ ...inputStyle, paddingLeft: 32 }}
                 />
               </div>
               {searchMatches.length > 0 && (
-                <div style={{ maxHeight: 200, overflowY: 'auto', border: '1px solid #e2e8f0', borderRadius: 10, marginBottom: 10 }}>
+                <div style={{ maxHeight: 220, overflowY: 'auto', border: '1px solid #e2e8f0', borderRadius: 10, marginBottom: 10 }}>
                   {searchMatches.map((item) => (
                     <button
                       key={item.id}
@@ -847,11 +1072,24 @@ export default function PrescriptionQuoteManager({ hospitalId = 'alafiyah_main',
                       <div>
                         <div style={{ fontSize: 13, fontWeight: 700, color: '#0F2942' }}>{item.name}</div>
                         <div style={{ fontSize: 11, color: '#64748b' }}>
-                          {item.category} {item.govtFixed ? '• Govt. Fixed' : ''} {item.fasting ? '• খালি পেটে' : ''}
+                          {item.category}
+                          {item.nameBn ? ` • ${item.nameBn}` : ''}
+                          {item.govtFixed ? ' • Govt. Fixed' : ''}
+                          {item.fasting ? ' • খালি পেটে' : ''}
                         </div>
                       </div>
-                      <span style={{ fontSize: 13, fontWeight: 800, color: '#0D7C73', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                        {formatTaka(item.rate)} <Plus size={14} />
+                      <span
+                        style={{
+                          fontSize: 13,
+                          fontWeight: 800,
+                          color: Number(item.rate) > 0 ? '#0D7C73' : '#d97706',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 4,
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        {Number(item.rate) > 0 ? formatTaka(item.rate) : 'রেট বসান'} <Plus size={14} />
                       </span>
                     </button>
                   ))}
@@ -881,7 +1119,7 @@ export default function PrescriptionQuoteManager({ hospitalId = 'alafiyah_main',
             </div>
           </div>
 
-          {/* Right Column: Live Quotation Builder + WhatsApp / Print */}
+          {/* Right Column: Live Quotation Builder + Per-Test Discount + WhatsApp / Print */}
           <div style={cardStyle}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, flexWrap: 'wrap', gap: 8 }}>
               <div style={{ fontSize: 15, fontWeight: 800, color: '#0F2942' }}>
@@ -929,56 +1167,104 @@ export default function PrescriptionQuoteManager({ hospitalId = 'alafiyah_main',
               />
             </div>
 
-            {/* Selected Tests Table */}
-            {quoteItems.length === 0 ? (
-              <div style={{ padding: '26px 14px', textAlign: 'center', background: '#f8fafc', borderRadius: 12, border: '1px dashed #cbd5e1', color: '#64748b', fontSize: 13 }}>
+            {/* Selected Tests Table with Per-Test Discount % */}
+            {computedRows.length === 0 ? (
+              <div style={{ padding: '26px 14px', textAlign: 'center', background: '#f8fafc', borderRadius: 12, border: '1px dashed #cbd5e1', color: '#64748b', fontSize: 13, marginBottom: 12 }}>
                 বাম পাশ থেকে প্রেসক্রিপশনের ছবি স্ক্যান করুন অথবা ম্যানুয়ালি টেস্ট সার্চ করে যোগ করুন।
               </div>
             ) : (
               <div style={{ overflowX: 'auto', marginBottom: 12 }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12.5 }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12.5, minWidth: 480 }}>
                   <thead>
                     <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0', textAlign: 'left', color: '#475569' }}>
-                      <th style={{ padding: '7px 6px' }}>টেস্ট</th>
-                      <th style={{ padding: '7px 6px', width: 84 }}>রেট (৳)</th>
-                      <th style={{ padding: '7px 6px', width: 66, textAlign: 'center' }}>Fixed</th>
-                      <th style={{ padding: '7px 4px', width: 32 }}></th>
+                      <th style={{ padding: '7px 5px' }}>টেস্ট</th>
+                      <th style={{ padding: '7px 5px', width: 78, textAlign: 'right' }}>রেট (৳)</th>
+                      <th style={{ padding: '7px 5px', width: 74, textAlign: 'center' }}>ছাড় (%)</th>
+                      <th style={{ padding: '7px 5px', width: 74, textAlign: 'right' }}>নেট (৳)</th>
+                      <th style={{ padding: '7px 4px', width: 46, textAlign: 'center' }} title="Govt. Fixed Rate">Fixed</th>
+                      <th style={{ padding: '7px 3px', width: 28 }}></th>
                     </tr>
                   </thead>
                   <tbody>
-                    {quoteItems.map((it) => (
+                    {computedRows.map((it) => (
                       <tr key={it.uid} style={{ borderBottom: '1px solid #f1f5f9', background: it.unmatched ? '#fffbeb' : 'transparent' }}>
-                        <td style={{ padding: '6px 6px' }}>
+                        <td style={{ padding: '6px 5px' }}>
                           <input
                             type="text"
                             value={it.name}
                             onChange={(e) => updateQuoteItem(it.uid, { name: e.target.value })}
-                            style={{ ...inputStyle, padding: '4px 7px', fontSize: 12.5, fontWeight: 700 }}
+                            style={{ ...inputStyle, padding: '4px 6px', fontSize: 12, fontWeight: 700 }}
                           />
                           {it.writtenText && it.writtenText.toLowerCase() !== it.name.toLowerCase() && (
                             <div style={{ fontSize: 10.5, color: '#64748b', marginTop: 2 }}>
-                              প্রেসক্রিপশনে লেখা: “{it.writtenText}” {it.unmatched ? '⚠️ রেট বসান' : ''}
+                              প্রেসক্রিপশন: “{it.writtenText}” {it.unmatched ? '⚠️ রেট বসান' : ''}
                             </div>
                           )}
                         </td>
-                        <td style={{ padding: '6px 6px' }}>
+                        <td style={{ padding: '6px 5px' }}>
                           <input
                             type="number"
+                            min={0}
                             value={it.rate}
-                            onChange={(e) => updateQuoteItem(it.uid, { rate: Math.max(0, Number(e.target.value) || 0), unmatched: false })}
-                            style={{ ...inputStyle, padding: '4px 6px', fontSize: 12.5, fontWeight: 700, textAlign: 'right' }}
+                            onChange={(e) =>
+                              updateQuoteItem(it.uid, {
+                                rate: Math.max(0, Number(e.target.value) || 0),
+                                unmatched: false,
+                              })
+                            }
+                            style={{ ...inputStyle, padding: '4px 6px', fontSize: 12, fontWeight: 700, textAlign: 'right' }}
                           />
                         </td>
-                        <td style={{ padding: '6px 6px', textAlign: 'center' }}>
+                        <td style={{ padding: '6px 5px' }}>
+                          <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                            <input
+                              type="number"
+                              min={0}
+                              max={100}
+                              value={it.rowPct}
+                              onChange={(e) => handleRowDiscountChange(it.uid, e.target.value)}
+                              title="এই টেস্টের আলাদা ডিসকাউন্ট (%) বাড়ান বা কমান"
+                              style={{
+                                ...inputStyle,
+                                padding: '4px 18px 4px 5px',
+                                fontSize: 12,
+                                fontWeight: 800,
+                                textAlign: 'center',
+                                color: it.govtFixed ? '#94a3b8' : '#b45309',
+                                borderColor:
+                                  !it.govtFixed && it.rowPct !== clampPct(discountPercent)
+                                    ? '#f59e0b'
+                                    : '#cbd5e1',
+                                background: it.govtFixed ? '#f8fafc' : '#fff',
+                              }}
+                            />
+                            <span
+                              style={{
+                                position: 'absolute',
+                                right: 6,
+                                fontSize: 11,
+                                fontWeight: 700,
+                                color: '#64748b',
+                                pointerEvents: 'none',
+                              }}
+                            >
+                              %
+                            </span>
+                          </div>
+                        </td>
+                        <td style={{ padding: '6px 5px', textAlign: 'right', fontWeight: 800, color: '#0D7C73', fontSize: 12.5, whiteSpace: 'nowrap' }}>
+                          {formatTaka(it.rowNet)}
+                        </td>
+                        <td style={{ padding: '6px 4px', textAlign: 'center' }}>
                           <input
                             type="checkbox"
                             checked={it.govtFixed}
-                            onChange={(e) => updateQuoteItem(it.uid, { govtFixed: e.target.checked })}
-                            title="Fixed Rate হলে এতে ডিসকাউন্ট বাদ যাবে"
+                            onChange={(e) => handleRowFixedToggle(it.uid, e.target.checked)}
+                            title="Fixed Rate হলে এতে ডিসকাউন্ট ০% হবে"
                             style={{ width: 15, height: 15, accentColor: '#0D7C73', cursor: 'pointer' }}
                           />
                         </td>
-                        <td style={{ padding: '6px 4px', textAlign: 'center' }}>
+                        <td style={{ padding: '6px 3px', textAlign: 'center' }}>
                           <button
                             type="button"
                             onClick={() => removeQuoteItem(it.uid)}
@@ -995,40 +1281,58 @@ export default function PrescriptionQuoteManager({ hospitalId = 'alafiyah_main',
               </div>
             )}
 
-            {/* Discount Controls */}
+            {/* Global Discount Controls (Default 15% + Quick Pills + Custom) */}
             <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 11, padding: '10px 12px', marginBottom: 12 }}>
-              <div style={{ fontSize: 12, fontWeight: 700, color: '#334155', marginBottom: 6 }}>
-                ডিসকাউন্ট (%) নির্বাচন করুন:
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 6 }}>
+                <span style={{ fontSize: 12, fontWeight: 700, color: '#334155' }}>
+                  ডিসকাউন্ট (%) নির্বাচন করুন:
+                </span>
+                <span
+                  style={{
+                    fontSize: 11,
+                    fontWeight: 700,
+                    color: '#0f766e',
+                    background: '#f0fdfa',
+                    border: '1px solid #99f6e4',
+                    padding: '2px 8px',
+                    borderRadius: 999,
+                  }}
+                >
+                  ডিফল্ট {defaultDiscount}% • প্রতিটি টেস্টের পাশে % আলাদা বদলানো যাবে
+                </span>
               </div>
               <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', alignItems: 'center' }}>
-                {[0, 10, 15, 20, 25, 30].map((pct) => (
-                  <button
-                    key={pct}
-                    type="button"
-                    onClick={() => setDiscountPercent(pct)}
-                    style={{
-                      padding: '4px 10px',
-                      borderRadius: 999,
-                      border: `1.5px solid ${Number(discountPercent) === pct ? '#0D7C73' : '#cbd5e1'}`,
-                      background: Number(discountPercent) === pct ? '#0D7C73' : '#fff',
-                      color: Number(discountPercent) === pct ? '#fff' : '#334155',
-                      fontSize: 12,
-                      fontWeight: 700,
-                      cursor: 'pointer',
-                      fontFamily: 'inherit',
-                    }}
-                  >
-                    {pct}%
-                  </button>
-                ))}
+                {QUICK_DISCOUNTS.map((pct) => {
+                  const isActive = !totals.hasMixedDiscounts && Number(discountPercent) === pct;
+                  return (
+                    <button
+                      key={pct}
+                      type="button"
+                      onClick={() => applyGlobalDiscount(pct)}
+                      style={{
+                        padding: '4px 10px',
+                        borderRadius: 999,
+                        border: `1.5px solid ${isActive ? '#0D7C73' : '#cbd5e1'}`,
+                        background: isActive ? '#0D7C73' : '#fff',
+                        color: isActive ? '#fff' : '#334155',
+                        fontSize: 12,
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        fontFamily: 'inherit',
+                      }}
+                    >
+                      {pct}%
+                    </button>
+                  );
+                })}
                 <input
                   type="number"
                   min={0}
                   max={100}
                   value={discountPercent}
-                  onChange={(e) => setDiscountPercent(Number(e.target.value) || 0)}
-                  style={{ ...inputStyle, width: 64, padding: '4px 7px', fontSize: 12, textAlign: 'center' }}
-                  title="কাস্টম %"
+                  onChange={(e) => applyGlobalDiscount(e.target.value)}
+                  style={{ ...inputStyle, width: 62, padding: '4px 7px', fontSize: 12, textAlign: 'center', fontWeight: 700 }}
+                  title="সব টেস্টে একসাথে কাস্টম %"
                 />
                 <input
                   type="number"
@@ -1036,7 +1340,7 @@ export default function PrescriptionQuoteManager({ hospitalId = 'alafiyah_main',
                   value={extraFlatDiscount}
                   onChange={(e) => setExtraFlatDiscount(e.target.value)}
                   placeholder="অতিরিক্ত ছাড় (৳)"
-                  style={{ ...inputStyle, width: 116, padding: '4px 8px', fontSize: 12 }}
+                  style={{ ...inputStyle, width: 118, padding: '4px 8px', fontSize: 12 }}
                 />
               </div>
             </div>
@@ -1049,7 +1353,8 @@ export default function PrescriptionQuoteManager({ hospitalId = 'alafiyah_main',
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13.5, color: '#b45309', marginBottom: 6 }}>
                 <span>
-                  মোট ডিসকাউন্ট ({discountPercent}%{totals.flatAmt > 0 ? ` + ${formatTaka(totals.flatAmt)}` : ''}):
+                  মোট ডিসকাউন্ট ({totals.effectiveDiscountLabel}
+                  {totals.flatAmt > 0 ? ` + ${formatTaka(totals.flatAmt)}` : ''}):
                 </span>
                 <strong>-{formatTaka(totals.totalDiscount)}</strong>
               </div>
@@ -1076,17 +1381,17 @@ export default function PrescriptionQuoteManager({ hospitalId = 'alafiyah_main',
             <div style={{ display: 'grid', gridTemplateColumns: '1.4fr 1fr 1fr', gap: 8 }}>
               <button
                 type="button"
-                disabled={quoteItems.length === 0}
+                disabled={computedRows.length === 0}
                 onClick={handleSendWhatsApp}
                 style={{
                   padding: '11px 12px',
                   borderRadius: 10,
                   border: 'none',
-                  background: quoteItems.length ? '#16a34a' : '#94a3b8',
+                  background: computedRows.length ? '#16a34a' : '#94a3b8',
                   color: '#fff',
                   fontWeight: 800,
                   fontSize: 13.5,
-                  cursor: quoteItems.length ? 'pointer' : 'not-allowed',
+                  cursor: computedRows.length ? 'pointer' : 'not-allowed',
                   display: 'inline-flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -1098,12 +1403,12 @@ export default function PrescriptionQuoteManager({ hospitalId = 'alafiyah_main',
               </button>
               <button
                 type="button"
-                disabled={quoteItems.length === 0}
+                disabled={computedRows.length === 0}
                 onClick={handleCopyQuote}
                 style={{
                   ...secBtnStyle,
                   justifyContent: 'center',
-                  opacity: quoteItems.length ? 1 : 0.5,
+                  opacity: computedRows.length ? 1 : 0.5,
                 }}
               >
                 {copied ? <Check size={15} /> : <Copy size={15} />}
@@ -1111,7 +1416,7 @@ export default function PrescriptionQuoteManager({ hospitalId = 'alafiyah_main',
               </button>
               <button
                 type="button"
-                disabled={quoteItems.length === 0}
+                disabled={computedRows.length === 0}
                 onClick={handlePrintSlip}
                 style={{
                   ...secBtnStyle,
@@ -1119,7 +1424,7 @@ export default function PrescriptionQuoteManager({ hospitalId = 'alafiyah_main',
                   background: '#0F2942',
                   color: '#fff',
                   borderColor: '#0F2942',
-                  opacity: quoteItems.length ? 1 : 0.5,
+                  opacity: computedRows.length ? 1 : 0.5,
                 }}
               >
                 <Printer size={15} /> প্রিন্ট
@@ -1129,16 +1434,17 @@ export default function PrescriptionQuoteManager({ hospitalId = 'alafiyah_main',
         </div>
       )}
 
-      {/* TAB 2: PRIVATE RATE CHART MANAGER */}
-      {subTab === 'rates' && (
+      {/* TAB 2: DEDICATED PRIVATE TEST PRICE MANAGER */}
+      {subTab === 'rates' && canEditPrices && (
         <div style={cardStyle}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 14 }}>
             <div>
               <div style={{ fontSize: 15.5, fontWeight: 800, color: '#0F2942' }}>
-                🔒 প্রাইভেট ল্যাব রেট চার্ট (শুধুমাত্র স্টাফদের জন্য — পাবলিক ওয়েবসাইটে দেখাবে না)
+                🔒 প্রতিটি টেস্টের প্রাইস সেট ও আপডেট করুন (শুধুমাত্র স্টাফদের জন্য — পাবলিক পেজে দেখাবে না)
               </div>
               <div style={{ fontSize: 12, color: '#64748b', marginTop: 2 }}>
-                যেকোনো টেস্টের দাম পরিবর্তন বা নতুন টেস্ট যুক্ত করে উপরে “সেভ করুন” চাপুন।
+                মোট {priceStats.total}টি টেস্টের মধ্যে <strong>{priceStats.priced}টি</strong> প্রাইস সেট করা আছে এবং{' '}
+                <strong style={{ color: '#d97706' }}>{priceStats.unpriced}টি</strong> প্রাইস বাকি আছে। প্রাইস লিখে “সব প্রাইস সেভ করুন” চাপুন।
               </div>
             </div>
             <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -1149,8 +1455,8 @@ export default function PrescriptionQuoteManager({ hospitalId = 'alafiyah_main',
                   min={0}
                   max={100}
                   value={defaultDiscount}
-                  onChange={(e) => setDefaultDiscount(Number(e.target.value) || 0)}
-                  style={{ ...inputStyle, width: 64, padding: '5px 8px', textAlign: 'center' }}
+                  onChange={(e) => setDefaultDiscount(clampPct(e.target.value))}
+                  style={{ ...inputStyle, width: 64, padding: '5px 8px', textAlign: 'center', fontWeight: 700 }}
                 />
               </label>
               <button
@@ -1172,31 +1478,32 @@ export default function PrescriptionQuoteManager({ hospitalId = 'alafiyah_main',
                   fontFamily: 'inherit',
                 }}
               >
-                <Save size={15} /> {savingRates ? 'সেভ হচ্ছে...' : 'রেট চার্ট সেভ করুন'}
+                <Save size={15} /> {savingRates ? 'সেভ হচ্ছে...' : 'সব প্রাইস সেভ করুন'}
               </button>
             </div>
           </div>
 
-          {/* Add new rate item form */}
+          {/* Add new custom test form */}
           <form onSubmit={handleAddRateItem} style={{ display: 'flex', gap: 8, flexWrap: 'wrap', padding: 12, background: '#f8fafc', borderRadius: 11, border: '1px solid #e2e8f0', marginBottom: 12 }}>
             <input
               type="text"
               value={newRateName}
               onChange={(e) => setNewRateName(e.target.value)}
-              placeholder="নতুন টেস্টের নাম (যেমন: Vitamin D 25-OH)"
+              placeholder="নতুন কোনো টেস্ট যোগ করুন (যেমন: Anti-TPO Antibody)"
               style={{ ...inputStyle, flex: '2 1 200px', fontSize: 12.5 }}
               required
             />
             <input
               type="number"
+              min={0}
               value={newRateAmount}
               onChange={(e) => setNewRateAmount(e.target.value)}
-              placeholder="রেট (৳)"
-              style={{ ...inputStyle, width: 100, fontSize: 12.5 }}
+              placeholder="প্রাইস (৳)"
+              style={{ ...inputStyle, width: 105, fontSize: 12.5 }}
               required
             />
-            <select value={newRateCat} onChange={(e) => setNewRateCat(e.target.value)} style={{ ...inputStyle, width: 135, fontSize: 12.5 }}>
-              {['Hematology', 'Biochemistry', 'Pathology', 'Microbiology', 'Immunology', 'Hormone', 'X-Ray', 'USG', 'Cardiac', 'Other'].map((c) => (
+            <select value={newRateCat} onChange={(e) => setNewRateCat(e.target.value)} style={{ ...inputStyle, width: 140, fontSize: 12.5 }}>
+              {ALL_CATEGORIES.map((c) => (
                 <option key={c} value={c}>{c}</option>
               ))}
             </select>
@@ -1207,84 +1514,153 @@ export default function PrescriptionQuoteManager({ hospitalId = 'alafiyah_main',
               <input type="checkbox" checked={newRateFixed} onChange={(e) => setNewRateFixed(e.target.checked)} /> Fixed Rate
             </label>
             <button type="submit" style={secBtnStyle}>
-              <Plus size={14} /> যোগ করুন
+              <Plus size={14} /> নতুন টেস্ট যোগ
             </button>
           </form>
 
-          {/* Search rates */}
-          <div style={{ position: 'relative', maxWidth: 340, marginBottom: 10 }}>
-            <Search size={14} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
-            <input
-              type="text"
-              value={rateSearch}
-              onChange={(e) => setRateSearch(e.target.value)}
-              placeholder="রেট চার্টে টেস্ট খুঁজুন..."
-              style={{ ...inputStyle, paddingLeft: 30, fontSize: 12.5 }}
-            />
+          {/* Filter pills + Category + Search */}
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+              {[
+                { id: 'all', label: `সব টেস্ট (${priceStats.total})` },
+                { id: 'priced', label: `প্রাইস আছে (${priceStats.priced})` },
+                { id: 'unpriced', label: `প্রাইস বাকি (${priceStats.unpriced})` },
+              ].map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => setRateFilter(f.id)}
+                  style={{
+                    padding: '5px 11px',
+                    borderRadius: 999,
+                    border: `1.5px solid ${rateFilter === f.id ? '#0D7C73' : '#cbd5e1'}`,
+                    background: rateFilter === f.id ? '#0D7C73' : '#fff',
+                    color: rateFilter === f.id ? '#fff' : '#334155',
+                    fontSize: 12,
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    fontFamily: 'inherit',
+                  }}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+              <select
+                value={rateCategoryFilter}
+                onChange={(e) => setRateCategoryFilter(e.target.value)}
+                style={{ ...inputStyle, width: 150, padding: '6px 9px', fontSize: 12.5 }}
+              >
+                <option value="all">সব বিভাগ</option>
+                {ALL_CATEGORIES.map((c) => (
+                  <option key={c} value={c}>{c}</option>
+                ))}
+              </select>
+
+              <div style={{ position: 'relative', width: 250 }}>
+                <Search size={14} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
+                <input
+                  type="text"
+                  value={rateSearch}
+                  onChange={(e) => setRateSearch(e.target.value)}
+                  placeholder="টেস্ট খুঁজুন (বাংলা / ইংরেজি)..."
+                  style={{ ...inputStyle, paddingLeft: 30, paddingTop: 6, paddingBottom: 6, fontSize: 12.5 }}
+                />
+              </div>
+            </div>
           </div>
 
-          <div style={{ maxHeight: 460, overflowY: 'auto', border: '1px solid #e2e8f0', borderRadius: 10 }}>
+          <div style={{ maxHeight: 520, overflowY: 'auto', border: '1px solid #e2e8f0', borderRadius: 10 }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12.5 }}>
               <thead>
-                <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0', textAlign: 'left', color: '#475569', position: 'sticky', top: 0 }}>
-                  <th style={{ padding: '8px 10px' }}>টেস্টের নাম</th>
-                  <th style={{ padding: '8px 10px', width: 115 }}>বিভাগ</th>
-                  <th style={{ padding: '8px 10px', width: 105 }}>রেট (৳)</th>
+                <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0', textAlign: 'left', color: '#475569', position: 'sticky', top: 0, zIndex: 2 }}>
+                  <th style={{ padding: '8px 10px' }}>টেস্টের নাম ({filteredRates.length})</th>
+                  <th style={{ padding: '8px 10px', width: 120 }}>বিভাগ</th>
+                  <th style={{ padding: '8px 10px', width: 118 }}>প্রাইস (৳)</th>
                   <th style={{ padding: '8px 8px', width: 70, textAlign: 'center' }}>খালি পেট</th>
                   <th style={{ padding: '8px 8px', width: 75, textAlign: 'center' }}>Fixed</th>
                   <th style={{ padding: '8px 8px', width: 42 }}></th>
                 </tr>
               </thead>
               <tbody>
-                {filteredRates.map((r) => (
-                  <tr key={r.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                    <td style={{ padding: '6px 10px', fontWeight: 600, color: '#0F2942' }}>{r.name}</td>
-                    <td style={{ padding: '6px 10px', color: '#64748b' }}>{r.category}</td>
-                    <td style={{ padding: '6px 10px' }}>
-                      <input
-                        type="number"
-                        value={r.rate}
-                        onChange={(e) =>
-                          setRateChart((prev) =>
-                            prev.map((x) => (x.id === r.id ? { ...x, rate: Math.max(0, Number(e.target.value) || 0) } : x))
-                          )
-                        }
-                        style={{ ...inputStyle, padding: '4px 7px', fontSize: 12.5, fontWeight: 700, textAlign: 'right' }}
-                      />
-                    </td>
-                    <td style={{ padding: '6px 8px', textAlign: 'center' }}>
-                      <input
-                        type="checkbox"
-                        checked={Boolean(r.fasting)}
-                        onChange={(e) =>
-                          setRateChart((prev) =>
-                            prev.map((x) => (x.id === r.id ? { ...x, fasting: e.target.checked } : x))
-                          )
-                        }
-                      />
-                    </td>
-                    <td style={{ padding: '6px 8px', textAlign: 'center' }}>
-                      <input
-                        type="checkbox"
-                        checked={Boolean(r.govtFixed)}
-                        onChange={(e) =>
-                          setRateChart((prev) =>
-                            prev.map((x) => (x.id === r.id ? { ...x, govtFixed: e.target.checked } : x))
-                          )
-                        }
-                      />
-                    </td>
-                    <td style={{ padding: '6px 8px', textAlign: 'center' }}>
-                      <button
-                        type="button"
-                        onClick={() => setRateChart((prev) => prev.filter((x) => x.id !== r.id))}
-                        style={{ border: 'none', background: 'transparent', color: '#dc2626', cursor: 'pointer' }}
-                      >
-                        <Trash2 size={14} />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
+                {filteredRates.map((r) => {
+                  const hasRate = Number(r.rate) > 0;
+                  return (
+                    <tr
+                      key={r.id}
+                      style={{
+                        borderBottom: '1px solid #f1f5f9',
+                        background: hasRate ? '#fff' : '#fffbeb',
+                      }}
+                    >
+                      <td style={{ padding: '7px 10px' }}>
+                        <div style={{ fontWeight: 700, color: '#0F2942' }}>{r.name}</div>
+                        {r.nameBn && (
+                          <div style={{ fontSize: 11, color: '#64748b', marginTop: 1 }}>{r.nameBn}</div>
+                        )}
+                      </td>
+                      <td style={{ padding: '7px 10px', color: '#64748b', fontSize: 12 }}>{r.category}</td>
+                      <td style={{ padding: '7px 10px' }}>
+                        <input
+                          type="number"
+                          min={0}
+                          value={r.rate || ''}
+                          placeholder="0"
+                          onChange={(e) =>
+                            setRateChart((prev) =>
+                              prev.map((x) =>
+                                x.id === r.id ? { ...x, rate: Math.max(0, Number(e.target.value) || 0) } : x
+                              )
+                            )
+                          }
+                          style={{
+                            ...inputStyle,
+                            padding: '5px 8px',
+                            fontSize: 13,
+                            fontWeight: 800,
+                            textAlign: 'right',
+                            borderColor: hasRate ? '#cbd5e1' : '#f59e0b',
+                            color: hasRate ? '#0F2942' : '#b45309',
+                          }}
+                        />
+                      </td>
+                      <td style={{ padding: '7px 8px', textAlign: 'center' }}>
+                        <input
+                          type="checkbox"
+                          checked={Boolean(r.fasting)}
+                          onChange={(e) =>
+                            setRateChart((prev) =>
+                              prev.map((x) => (x.id === r.id ? { ...x, fasting: e.target.checked } : x))
+                            )
+                          }
+                        />
+                      </td>
+                      <td style={{ padding: '7px 8px', textAlign: 'center' }}>
+                        <input
+                          type="checkbox"
+                          checked={Boolean(r.govtFixed)}
+                          onChange={(e) =>
+                            setRateChart((prev) =>
+                              prev.map((x) => (x.id === r.id ? { ...x, govtFixed: e.target.checked } : x))
+                            )
+                          }
+                        />
+                      </td>
+                      <td style={{ padding: '7px 8px', textAlign: 'center' }}>
+                        <button
+                          type="button"
+                          onClick={() => setRateChart((prev) => prev.filter((x) => x.id !== r.id))}
+                          style={{ border: 'none', background: 'transparent', color: '#dc2626', cursor: 'pointer' }}
+                          title="তালিকা থেকে সরান"
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
