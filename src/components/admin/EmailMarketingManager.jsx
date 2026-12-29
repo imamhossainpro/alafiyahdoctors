@@ -36,78 +36,90 @@ const TEMPLATE_CATEGORIES = [
 const EMAIL_THEME_STYLES = {
   emerald: {
     label: '🏥 হসপিটাল এমিরাল্ড',
-    headerBg: 'linear-gradient(135deg,#0F2942 0%,#0D7C73 100%)',
+    topBar: '#14B8A6',
+    headerBg: 'linear-gradient(135deg,#081C2D 0%,#0D6E66 60%,#0F2942 100%)',
     subText: '#99f6e4',
-    badgeBg: 'rgba(255,255,255,0.16)',
-    badgeBorder: 'rgba(153,246,228,0.45)',
+    badgeBg: 'rgba(255,255,255,0.14)',
+    badgeBorder: 'rgba(153,246,228,0.48)',
     badgeColor: '#ecfeff',
     accentBg: '#f0fdfa',
     accentBorder: '#99f6e4',
-    accentText: '#0f766e',
+    accentLabel: 'গুরুত্বপূর্ণ তথ্য ও সুবিধাসমূহ',
+    accentText: '#0f5132',
     ctaBg: '#0D7C73',
     greetingColor: '#0F2942',
   },
   camp: {
     label: '⛺ ফ্রি ক্যাম্প গ্রিন',
-    headerBg: 'linear-gradient(135deg,#064E3B 0%,#059669 100%)',
+    topBar: '#34D399',
+    headerBg: 'linear-gradient(135deg,#052E16 0%,#047857 58%,#065F46 100%)',
     subText: '#a7f3d0',
-    badgeBg: 'rgba(255,255,255,0.18)',
-    badgeBorder: 'rgba(167,243,208,0.55)',
+    badgeBg: 'rgba(255,255,255,0.16)',
+    badgeBorder: 'rgba(167,243,208,0.58)',
     badgeColor: '#ecfdf5',
     accentBg: '#ecfdf5',
     accentBorder: '#6ee7b7',
+    accentLabel: 'ক্যাম্পের সময়সূচি ও বিশেষ সুবিধা',
     accentText: '#065f46',
     ctaBg: '#059669',
     greetingColor: '#064e3b',
   },
   offer: {
     label: '🎁 স্পেশাল অফার গোল্ড',
-    headerBg: 'linear-gradient(135deg,#7C2D12 0%,#D97706 100%)',
+    topBar: '#FBBF24',
+    headerBg: 'linear-gradient(135deg,#451A03 0%,#B45309 55%,#D97706 100%)',
     subText: '#fde68a',
-    badgeBg: 'rgba(255,255,255,0.18)',
-    badgeBorder: 'rgba(253,230,138,0.6)',
+    badgeBg: 'rgba(255,255,255,0.16)',
+    badgeBorder: 'rgba(253,230,138,0.65)',
     badgeColor: '#fffbeb',
     accentBg: '#fffbeb',
     accentBorder: '#fcd34d',
+    accentLabel: 'সীমিত সময়ের বিশেষ অফার বিবরণ',
     accentText: '#92400e',
     ctaBg: '#D97706',
     greetingColor: '#78350f',
   },
   ramadan: {
     label: '🌙 পবিত্র রমজান',
-    headerBg: 'linear-gradient(135deg,#064E3B 0%,#0F2942 60%,#115E59 100%)',
+    topBar: '#F59E0B',
+    headerBg: 'linear-gradient(135deg,#042F2E 0%,#0F2942 52%,#0D6E66 100%)',
     subText: '#fde68a',
     badgeBg: 'rgba(251,191,36,0.2)',
-    badgeBorder: 'rgba(251,191,36,0.65)',
+    badgeBorder: 'rgba(251,191,36,0.68)',
     badgeColor: '#fef3c7',
     accentBg: '#fffbeb',
     accentBorder: '#f59e0b',
+    accentLabel: 'রমজানে স্বাস্থ্য পরামর্শ ও ২৪/৭ সেবা',
     accentText: '#92400e',
     ctaBg: '#0F766E',
     greetingColor: '#064E3B',
   },
   eid: {
     label: '✨ ঈদ মোবারক',
-    headerBg: 'linear-gradient(135deg,#1E1B4B 0%,#0F4C5C 55%,#0D7C73 100%)',
+    topBar: '#FACC15',
+    headerBg: 'linear-gradient(135deg,#1E1B4B 0%,#0F4C5C 52%,#0D7C73 100%)',
     subText: '#fde68a',
     badgeBg: 'rgba(251,191,36,0.22)',
-    badgeBorder: 'rgba(253,224,71,0.7)',
+    badgeBorder: 'rgba(253,224,71,0.72)',
     badgeColor: '#fef9c3',
     accentBg: '#fefce8',
     accentBorder: '#facc15',
+    accentLabel: 'ঈদের ছুটিতেও ২৪/৭ জরুরি চিকিৎসাসেবা',
     accentText: '#854d0e',
     ctaBg: '#B45309',
     greetingColor: '#1E1B4B',
   },
   maternal: {
-    label: '🤰 মা ও শিশু রোজ',
-    headerBg: 'linear-gradient(135deg,#831843 0%,#BE185D 100%)',
+    label: '🎀 মা ও শিশু রোজ',
+    topBar: '#F472B6',
+    headerBg: 'linear-gradient(135deg,#500724 0%,#9D174D 58%,#BE185D 100%)',
     subText: '#fbcfe8',
-    badgeBg: 'rgba(255,255,255,0.18)',
-    badgeBorder: 'rgba(251,207,232,0.55)',
+    badgeBg: 'rgba(255,255,255,0.16)',
+    badgeBorder: 'rgba(251,207,232,0.58)',
     badgeColor: '#fdf2f8',
     accentBg: '#fdf2f8',
     accentBorder: '#f9a8d4',
+    accentLabel: 'মা ও শিশুর বিশেষ যত্ন ও সুবিধা',
     accentText: '#9d174d',
     ctaBg: '#BE185D',
     greetingColor: '#831843',
@@ -120,6 +132,7 @@ const EMAIL_TEMPLATES = [
     category: 'camp',
     theme: 'camp',
     badgeText: '🏥 ফ্রি মেডিকেল ক্যাম্প',
+    heroTitle: 'ফ্রি মেডিকেল ও স্বাস্থ্য পরীক্ষা ক্যাম্প',
     label: '🏥 ফ্রি মেডিকেল ক্যাম্প',
     subject: 'আমন্ত্রণ: আল-আফিয়াহ হসপিটালের ফ্রি মেডিকেল ও স্বাস্থ্য পরীক্ষা ক্যাম্প',
     body: `আপনার ও আপনার পরিবারের সুস্বাস্থ্য নিশ্চিত করতে আল-আফিয়াহ হসপিটাল এন্ড ডায়াগনস্টিক সেন্টারের উদ্যোগে অনুষ্ঠিত হতে যাচ্ছে বিশেষ “ফ্রি মেডিকেল ও স্বাস্থ্য সচেতনতা ক্যাম্প”।\n\nক্যাম্পে অভিজ্ঞ বিশেষজ্ঞ ডাক্তারদের ফ্রি প্রাথমিক পরামর্শের পাশাপাশি থাকছে ফ্রি ব্লাড প্রেসার চেকআপ, ফ্রি ডায়াবেটিস (ব্লাড সুগার) পরীক্ষা এবং সকল ডায়াগনস্টিক ও প্যাথলজি টেস্টে বিশেষ ছাড়!`,
@@ -132,6 +145,7 @@ const EMAIL_TEMPLATES = [
     category: 'camp',
     theme: 'camp',
     badgeText: '🩸 ফ্রি ব্লাড গ্রুপিং ক্যাম্প',
+    heroTitle: 'ফ্রি ব্লাড গ্রুপিং ও ডোনার ক্যাম্প',
     label: '🩸 ফ্রি ব্লাড গ্রুপিং ক্যাম্প',
     subject: 'সম্পূর্ণ ফ্রিতে জানুন আপনার রক্তের গ্রুপ — আল-আফিয়াহ ব্লাড গ্রুপিং ক্যাম্প',
     body: `জরুরি মুহূর্তে নিজের ও পরিবারের রক্তের গ্রুপ জানা অত্যন্ত গুরুত্বপূর্ণ। আল-আফিয়াহ হসপিটাল আয়োজন করছে সম্পূর্ণ ফ্রি ব্লাড গ্রুপিং ও স্বেচ্ছায় রক্তদাতা নিবন্ধন ক্যাম্প।\n\nএকটি মাত্র ফোঁটা রক্তে মাত্র ২ মিনিটে নির্ভুলভাবে আপনার রক্তের গ্রুপ জেনে নিন এবং সাথে সাথেই মোবাইলে SMS রিপোর্ট পান। আপনার বন্ধু-বান্ধব ও পরিবারের সবাইকে নিয়ে আসুন।`,
@@ -144,6 +158,7 @@ const EMAIL_TEMPLATES = [
     category: 'offer',
     theme: 'offer',
     badgeText: '🎁 সীমিত সময়ের বিশেষ অফার',
+    heroTitle: 'ডায়াগনস্টিক ও প্যাথলজিতে বিশেষ ছাড়',
     label: '🎁 ডিসকাউন্ট ও টেস্ট অফার',
     subject: 'বিশেষ অফার: প্যাথলজি ও ডায়াগনস্টিক টেস্টে আকর্ষণীয় ছাড় — আল-আফিয়াহ',
     body: `নিয়মিত স্বাস্থ্য পরীক্ষা জটিল রোগ প্রতিরোধের সবচেয়ে কার্যকর উপায়। আপনার ও আপনার প্রিয়জনদের জন্য আল-আফিয়াহ হসপিটাল এন্ড ডায়াগনস্টিক সেন্টারে চলছে সীমিত সময়ের বিশেষ ডিসকাউন্ট অফার!\n\nআমাদের আধুনিক অটো-অ্যানালাইজার ল্যাবে নির্ভুল রক্ত পরীক্ষা, ৪ডি আল্ট্রাসনোগ্রাফি, ডিজিটাল এক্স-রে, ইকোকার্ডিওগ্রাফি ও ইসিজি (ECG) এখন আরও সাশ্রয়ী খরচে।`,
@@ -155,8 +170,9 @@ const EMAIL_TEMPLATES = [
     id: 'family_checkup_offer',
     category: 'offer',
     theme: 'offer',
-    badgeText: '👨‍👩‍👧‍👦 ফ্যামিলি হেলথ প্যাকেজ',
-    label: '👨‍👩‍👧‍👦 ফ্যামিলি চেকআপ প্যাকেজ',
+    badgeText: '🛡️ ফ্যামিলি হেলথ প্যাকেজ',
+    heroTitle: 'ফ্যামিলি ও সিনিয়র হেলথ চেকআপ',
+    label: '🛡️ ফ্যামিলি চেকআপ প্যাকেজ',
     subject: 'বাবা-মা ও পরিবারের সবার জন্য সাশ্রয়ী হেলথ চেকআপ প্যাকেজ',
     body: `অনেক সময় কোনো লক্ষণ ছাড়াই ডায়াবেটিস, উচ্চ রক্তচাপ, কোলেস্টেরল বা কিডনি ও লিভারের সমস্যা নীরবে বেড়ে ওঠে। তাই বছরে অন্তত একবার পুরো পরিবারের রুটিন চেকআপ করানো জরুরি।\n\nআল-আফিয়াহ হসপিটালের বিশেষ ফ্যামিলি ও সিনিয়র সিটিজেন হেলথ প্যাকেজে একসাথে প্রয়োজনীয় সব টেস্ট পাচ্ছেন সাশ্রয়ী মূল্যে, এবং অনলাইনেই রিপোর্ট দেখার সুবিধা।`,
     highlightText: `✅ অন্তর্ভুক্ত টেস্ট: CBC, র‍্যান্ডম/ফাস্টিং সুগার, লিপিড প্রোফাইল, ক্রিয়েটিনিন, SGPT, ইউরিন R/E ও ECG।\n📞 বুকিং ও তথ্যের জন্য: 01898-792305`,
@@ -168,6 +184,7 @@ const EMAIL_TEMPLATES = [
     category: 'festival',
     theme: 'ramadan',
     badgeText: '🌙 পবিত্র মাহে রমজান',
+    heroTitle: 'রমজানুল মোবারক!',
     label: '🌙 রমজানুল মোবারক বার্তা',
     subject: 'রমজানুল মোবারক — পবিত্র মাহে রমজানে সুস্থ থাকার শুভেচ্ছা ও স্বাস্থ্য পরামর্শ',
     body: `পবিত্র মাহে রমজানের রহমত, মাগফিরাত ও নাজাতের অফুরন্ত বরকত আপনার এবং আপনার পরিবারের প্রতিটি সদস্যের জীবনে বর্ষিত হোক — আল-আফিয়াহ হসপিটাল পরিবারের পক্ষ থেকে জানাই আন্তরিক “রমজানুল মোবারক”।\n\nরোজায় সুস্থ থাকতে ইফতার থেকে সেহরি পর্যন্ত পর্যাপ্ত পানি পান করুন, অতিরিক্ত ভাজাপোড়া এড়িয়ে চলুন। বিশেষ করে যাঁদের ডায়াবেটিস, উচ্চ রক্তচাপ বা গ্যাস্ট্রিকের সমস্যা আছে এবং যাঁরা গর্ভবতী মা — রোজায় ওষুধের সময়সূচি ঠিক করে নিতে বিশেষজ্ঞ ডাক্তারের পরামর্শ নিন।`,
@@ -180,6 +197,7 @@ const EMAIL_TEMPLATES = [
     category: 'festival',
     theme: 'eid',
     badgeText: '✨ ঈদ মোবারক',
+    heroTitle: 'ঈদ মোবারক ও সুস্থতার শুভেচ্ছা',
     label: '✨ ঈদ মোবারক শুভেচ্ছা',
     subject: 'ঈদ মোবারক! আপনার ও আপনার পরিবারের সুস্বাস্থ্য ও আনন্দময় ঈদের শুভেচ্ছা',
     body: `তাকাব্বালাল্লাহু মিন্না ওয়া মিনকুম! পবিত্র ঈদের আনন্দ আপনার ও আপনার প্রিয়জনদের জীবনে বয়ে আনুক অফুরন্ত শান্তি, সমৃদ্ধি ও সুস্বাস্থ্য — আল-আফিয়াহ হসপিটাল এন্ড ডায়াগনস্টিক সেন্টারের পক্ষ থেকে জানাই হৃদয় নিংড়ানো “ঈদ মোবারক”!\n\nঈদের আনন্দের মাঝেও নিজের ও পরিবারের বয়স্ক সদস্যদের খাবারের পরিমিতিবোধ ও নিয়মিত ওষুধ সেবনের দিকে খেয়াল রাখুন।`,
@@ -192,6 +210,7 @@ const EMAIL_TEMPLATES = [
     category: 'promo',
     theme: 'emerald',
     badgeText: '🩺 অনলাইন সিরিয়াল সেবা',
+    heroTitle: '৩০ সেকেন্ডে ফ্রি অনলাইন সিরিয়াল',
     label: '🩺 ফ্রি অনলাইন সিরিয়াল',
     subject: 'লাইন ছাড়াই ৩০ সেকেন্ডে বিশেষজ্ঞ ডাক্তারের সিরিয়াল নিন — আল-আফিয়াহ',
     body: `ডাক্তার দেখানোর জন্য আর লাইনে দাঁড়িয়ে ঘণ্টার পর ঘণ্টা অপেক্ষা করতে হবে না!\n\nএখন ঘরে বসেই আমাদের ওয়েবসাইট থেকে গাইনী, মেডিসিন, শিশু, হৃদরোগ, সার্জারী, অর্থোপেডিক্স ও চর্মরোগসহ সকল বিশেষজ্ঞ ডাক্তারের ফ্রি অনলাইন সিরিয়াল নিতে পারবেন।`,
@@ -204,10 +223,11 @@ const EMAIL_TEMPLATES = [
     category: 'promo',
     theme: 'emerald',
     badgeText: '📢 নতুন বিশেষজ্ঞ ও সেবা আপডেট',
+    heroTitle: 'নতুন বিশেষজ্ঞ চেম্বার ঘোষণা',
     label: '📢 প্রোমোশনাল / নতুন ডাক্তার',
     subject: 'সুখবর: আল-আফিয়াহ হসপিটালে এখন নিয়মিত চেম্বার করছেন নতুন বিশেষজ্ঞ ডাক্তার',
     body: `বাকলিয়া ও চট্টগ্রামবাসীর হাতের নাগালে আরও উন্নত ও বিশ্বস্ত চিকিৎসাসেবা পৌঁছে দিতে আল-আফিয়াহ হসপিটাল এন্ড ডায়াগনস্টিক সেন্টারে যুক্ত হয়েছে নতুন বিশেষজ্ঞ চেম্বার ও আধুনিক ডায়াগনস্টিক সুবিধা।\n\nএখন আর দূরে যাওয়ার ঝামেলা নেই — অভিজ্ঞ বিশেষজ্ঞ চিকিৎসকের পরামর্শ, নির্ভুল ল্যাব টেস্ট এবং ২৪/৭ জরুরি সেবা সবই পাচ্ছেন একই ছাদের নিচে।`,
-    highlightText: `👨‍⚕️ বিশেষজ্ঞ: [ডাক্তারের নাম ও পদবী লিখুন]\n🩺 বিভাগ: [বিভাগের নাম লিখুন]\n🕒 চেম্বার সময়: [দিন ও সময় লিখুন]`,
+    highlightText: `🩺 বিশেষজ্ঞ: [ডাক্তারের নাম ও পদবী লিখুন]\n🏥 বিভাগ: [বিভাগের নাম লিখুন]\n🕒 চেম্বার সময়: [দিন ও সময় লিখুন]`,
     ctaText: 'ডাক্তার তালিকা ও সিরিয়াল',
     ctaUrl: 'https://doctors.alafiyahhospital.com/booking',
   },
@@ -215,8 +235,9 @@ const EMAIL_TEMPLATES = [
     id: 'pregnancy_app',
     category: 'promo',
     theme: 'maternal',
-    badgeText: '🤰 ১০০% ফ্রি বাংলা অ্যাপ',
-    label: '🤰 প্রেগন্যান্সি কেয়ার অ্যাপ',
+    badgeText: '🎀 ১০০% ফ্রি বাংলা অ্যাপ',
+    heroTitle: 'ফ্রি বাংলা প্রেগন্যান্সি কেয়ার অ্যাপ',
+    label: '🎀 প্রেগন্যান্সি কেয়ার অ্যাপ',
     subject: 'মা ও শিশুর নিরাপদ যত্নে আমাদের ১০০% ফ্রি বাংলা প্রেগন্যান্সি কেয়ার অ্যাপ',
     body: `গর্ভধারণের ১ম থেকে ৪০তম সপ্তাহ পর্যন্ত প্রতিটি ধাপের নির্ভুল বাংলা গাইড, সময়মতো ওষুধের রিমাইন্ডার, কী খাবেন / কী খাবেন না তালিকা, কিক কাউন্টার এবং বাংলাদেশ EPI নবজাতকের টিকা ক্যালেন্ডার এখন সম্পূর্ণ ফ্রিতে!\n\nআপনার পরিবারে বা পরিচিত কোনো হবু মা থাকলে আমাদের এই ফ্রি অ্যাপটি শেয়ার করুন।`,
     highlightText: `🎀 সম্পূর্ণ পর্দায় অভিজ্ঞ মহিলা ডাক্তার দ্বারা পরিচালিত গাইনী বিভাগ, নরমাল ডেলিভারি, সিজারিয়ান OT ও ২৪/৭ আধুনিক NICU সুবিধা।`,
@@ -228,6 +249,7 @@ const EMAIL_TEMPLATES = [
     category: 'promo',
     theme: 'emerald',
     badgeText: '🧪 হোম স্যাম্পল কালেকশন',
+    heroTitle: 'ঘরে বসেই রক্ত ও ল্যাব টেস্ট',
     label: '🧪 হোম স্যাম্পল কালেকশন',
     subject: 'ঘরে বসেই রক্ত ও প্যাথলজি টেস্ট করান — হোম স্যাম্পল কালেকশন সেবা',
     body: `বয়স্ক বাবা-মা, গর্ভবতী মা বা ব্যস্ত কর্মজীবীদের জন্য আল-আফিয়াহ হসপিটাল দিচ্ছে নির্ভরযোগ্য হোম স্যাম্পল কালেকশন সেবা।\n\nএকটি কল বা অনলাইন রিকোয়েস্ট করলেই আমাদের দক্ষ টেকনোলজিস্ট আপনার বাসায় গিয়ে নিরাপদে স্যাম্পল সংগ্রহ করবেন এবং নির্ভুল রিপোর্ট অনলাইনেই পেয়ে যাবেন।`,
@@ -259,6 +281,7 @@ export default function EmailMarketingManager({ hospitalId = 'alafiyah_main', us
   const [audienceFilter, setAudienceFilter] = useState('patients'); // 'patients' | 'all'
   const [theme, setTheme] = useState(EMAIL_TEMPLATES[0].theme || 'emerald');
   const [badgeText, setBadgeText] = useState(EMAIL_TEMPLATES[0].badgeText || '');
+  const [heroTitle, setHeroTitle] = useState(EMAIL_TEMPLATES[0].heroTitle || '');
   const [subject, setSubject] = useState(EMAIL_TEMPLATES[0].subject);
   const [body, setBody] = useState(EMAIL_TEMPLATES[0].body);
   const [highlightText, setHighlightText] = useState(EMAIL_TEMPLATES[0].highlightText || '');
@@ -349,6 +372,7 @@ export default function EmailMarketingManager({ hospitalId = 'alafiyah_main', us
     setActiveTemplateId(tpl.id);
     setTheme(tpl.theme || 'emerald');
     setBadgeText(tpl.badgeText || '');
+    setHeroTitle(tpl.heroTitle || '');
     setSubject(tpl.subject);
     setBody(tpl.body);
     setHighlightText(tpl.highlightText || '');
@@ -373,6 +397,7 @@ export default function EmailMarketingManager({ hospitalId = 'alafiyah_main', us
           action: 'email_send_campaign',
           hospitalId,
           subject,
+          heroTitle,
           body,
           theme,
           badgeText,
@@ -416,6 +441,7 @@ export default function EmailMarketingManager({ hospitalId = 'alafiyah_main', us
           action: 'email_send_campaign',
           hospitalId,
           subject,
+          heroTitle,
           body,
           theme,
           badgeText,
@@ -755,6 +781,17 @@ export default function EmailMarketingManager({ hospitalId = 'alafiyah_main', us
             </div>
 
             <div style={{ marginBottom: 12 }}>
+              <label style={labelStyle}>ব্যানার হেডলাইন (ইমেইলের ভেতরের বড় শিরোনাম)</label>
+              <input
+                type="text"
+                value={heroTitle}
+                onChange={(e) => setHeroTitle(e.target.value)}
+                style={inputStyle}
+                placeholder="যেমন: ফ্রি মেডিকেল ও স্বাস্থ্য পরীক্ষা ক্যাম্প"
+              />
+            </div>
+
+            <div style={{ marginBottom: 12 }}>
               <label style={labelStyle}>
                 মূল বার্তা * <span style={{ color: '#64748b', fontWeight: 500 }}>({`{{name}}`} লিখলে রোগীর নাম বসবে)</span>
               </label>
@@ -867,77 +904,165 @@ export default function EmailMarketingManager({ hospitalId = 'alafiyah_main', us
 
           {/* Live Branded Email Preview */}
           <div style={panelStyle}>
-            <div style={{ fontSize: 14, fontWeight: 800, color: '#0F2942', marginBottom: 10 }}>
-              👁️ লাইভ ইমেইল প্রিভিউ (রোগীর ইনবক্সে যেমন দেখাবে)
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10, gap: 8, flexWrap: 'wrap' }}>
+              <div style={{ fontSize: 14, fontWeight: 800, color: '#0F2942' }}>
+                👁️ লাইভ ইমেইল প্রিভিউ (রোগীর ইনবক্সে যেমন দেখাবে)
+              </div>
+              <span style={{ fontSize: 11, fontWeight: 700, color: '#0f766e', background: '#f0fdfa', border: '1px solid #99f6e4', padding: '2px 8px', borderRadius: 999 }}>
+                Pro HTML ডিজাইন
+              </span>
             </div>
-            <div style={{ border: '1px solid #e2e8f0', borderRadius: 14, overflow: 'hidden', background: '#fff' }}>
-              <div style={{ background: previewTheme.headerBg, padding: '20px 16px', textAlign: 'center', color: '#fff' }}>
-                {badgeText.trim() && (
-                  <div style={{ marginBottom: 8 }}>
-                    <span
+
+            {/* Simulated Inbox Subject Bar */}
+            <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '12px 12px 0 0', padding: '9px 14px', fontSize: 12, color: '#475569' }}>
+              <div>
+                <strong style={{ color: '#0F2942' }}>From:</strong> {config.fromName || 'আল-আফিয়াহ হসপিটাল'}{' '}
+                <span style={{ color: '#64748b' }}>&lt;{config.fromEmail || 'care@mail.alafiyahhospital.com'}&gt;</span>
+              </div>
+              <div style={{ marginTop: 2 }}>
+                <strong style={{ color: '#0F2942' }}>Subject:</strong> {subject || '(সাবজেক্ট)'}
+              </div>
+            </div>
+
+            {/* Email Canvas Wrapper */}
+            <div style={{ background: '#eef3f7', padding: '16px 12px', border: '1px solid #e2e8f0', borderTop: 'none', borderRadius: '0 0 12px 12px' }}>
+              <div style={{ maxWidth: 540, margin: '0 auto', border: '1px solid #dbe4ee', borderRadius: 18, overflow: 'hidden', background: '#fff', boxShadow: '0 14px 34px rgba(15,41,66,0.09)' }}>
+                {/* Top Accent Bar */}
+                <div style={{ height: 5, background: previewTheme.topBar }} />
+
+                {/* Hero Brand Header */}
+                <div style={{ background: previewTheme.headerBg, padding: '24px 20px 22px', textAlign: 'center', color: '#fff' }}>
+                  <div style={{ margin: '0 auto 10px', width: 50, height: 50, borderRadius: 13, background: '#ffffff', padding: 4, boxShadow: '0 6px 16px rgba(0,0,0,0.22)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <img src="/pwa-192x192.png" alt="আল-আফিয়াহ হসপিটাল" style={{ width: 42, height: 42, borderRadius: 9, objectFit: 'cover', display: 'block' }} />
+                  </div>
+                  {badgeText.trim() && (
+                    <div style={{ marginBottom: 9 }}>
+                      <span
+                        style={{
+                          display: 'inline-block',
+                          background: previewTheme.badgeBg,
+                          border: `1px solid ${previewTheme.badgeBorder}`,
+                          color: previewTheme.badgeColor,
+                          fontSize: 11.5,
+                          fontWeight: 700,
+                          padding: '4px 13px',
+                          borderRadius: 999,
+                        }}
+                      >
+                        {badgeText}
+                      </span>
+                    </div>
+                  )}
+                  {heroTitle.trim() && (
+                    <div style={{ fontSize: 20, fontWeight: 800, lineHeight: 1.3, color: '#ffffff', marginBottom: 5 }}>
+                      {heroTitle}
+                    </div>
+                  )}
+                  <div style={{ fontSize: heroTitle.trim() ? 13 : 18, fontWeight: heroTitle.trim() ? 700 : 800, color: heroTitle.trim() ? '#e2f8f5' : '#ffffff' }}>
+                    আল-আফিয়াহ হসপিটাল
+                  </div>
+                  <div style={{ fontSize: 11.5, color: previewTheme.subText, marginTop: 2 }}>
+                    এন্ড ডায়াগনস্টিক সেন্টার লিমিটেড • বাকলিয়া, চট্টগ্রাম
+                  </div>
+                </div>
+
+                {/* Editorial Body */}
+                <div style={{ padding: '22px 22px 16px', fontSize: 13.8, color: '#334155', lineHeight: 1.72 }}>
+                  <p style={{ fontSize: 15, fontWeight: 800, color: previewTheme.greetingColor, margin: '0 0 12px' }}>
+                    আসসালামু আলাইকুম, প্রিয় আব্দুল্লাহ মামুন,
+                  </p>
+                  {body.split(/\n{2,}/).map((para, i) => (
+                    <p key={i} style={{ margin: '0 0 12px', whiteSpace: 'pre-line' }}>
+                      {para.replace(/\{\{\s*name\s*\}\}/gi, 'আব্দুল্লাহ মামুন')}
+                    </p>
+                  ))}
+
+                  {highlightText.trim() && (
+                    <div
                       style={{
-                        display: 'inline-block',
-                        background: previewTheme.badgeBg,
-                        border: `1px solid ${previewTheme.badgeBorder}`,
-                        color: previewTheme.badgeColor,
-                        fontSize: 11.5,
-                        fontWeight: 700,
-                        padding: '3px 12px',
-                        borderRadius: 999,
+                        margin: '16px 0 18px',
+                        padding: '13px 15px',
+                        background: previewTheme.accentBg,
+                        border: `1px solid ${previewTheme.accentBorder}`,
+                        borderLeft: `4px solid ${previewTheme.ctaBg}`,
+                        borderRadius: 11,
                       }}
                     >
-                      {badgeText}
+                      <div style={{ fontSize: 11, fontWeight: 800, color: previewTheme.ctaBg, marginBottom: 5 }}>
+                        {previewTheme.accentLabel}
+                      </div>
+                      <div style={{ fontSize: 12.8, lineHeight: 1.65, color: previewTheme.accentText, fontWeight: 600, whiteSpace: 'pre-line' }}>
+                        {highlightText.replace(/\{\{\s*name\s*\}\}/gi, 'আব্দুল্লাহ মামুন')}
+                      </div>
+                    </div>
+                  )}
+
+                  {ctaText && (
+                    <div style={{ textAlign: 'center', margin: '18px 0 14px' }}>
+                      <span
+                        style={{
+                          display: 'inline-block',
+                          background: previewTheme.ctaBg,
+                          color: '#fff',
+                          padding: '11px 28px',
+                          borderRadius: 999,
+                          fontWeight: 800,
+                          fontSize: 13.8,
+                          boxShadow: '0 8px 18px rgba(15,41,66,0.18)',
+                        }}
+                      >
+                        {ctaText} →
+                      </span>
+                    </div>
+                  )}
+
+                  {/* Quick 1-Tap Call & WhatsApp Bar */}
+                  <div style={{ marginTop: 14, paddingTop: 13, borderTop: '1px dashed #e2e8f0', display: 'flex', justifyContent: 'center', gap: 8, flexWrap: 'wrap' }}>
+                    <span style={{ display: 'inline-block', padding: '7px 13px', borderRadius: 9, background: '#f0fdfa', border: '1px solid #99f6e4', color: '#0f5132', fontSize: 12, fontWeight: 700 }}>
+                      📞 সিরিয়াল: 01886-776512
+                    </span>
+                    <span style={{ display: 'inline-block', padding: '7px 13px', borderRadius: 9, background: '#ecfdf5', border: '1px solid #86efac', color: '#166534', fontSize: 12, fontWeight: 700 }}>
+                      💬 WhatsApp সহায়তা
                     </span>
                   </div>
-                )}
-                <div style={{ fontSize: 17, fontWeight: 800 }}>আল-আফিয়াহ হসপিটাল</div>
-                <div style={{ fontSize: 11.5, color: previewTheme.subText, marginTop: 2 }}>
-                  এন্ড ডায়াগনস্টিক সেন্টার লিমিটেড • বাকলিয়া, চট্টগ্রাম
                 </div>
-              </div>
-              <div style={{ padding: '18px 18px 14px', fontSize: 13.5, color: '#1e293b', lineHeight: 1.65 }}>
-                <div style={{ fontSize: 12, color: '#64748b', marginBottom: 8, borderBottom: '1px solid #f1f5f9', paddingBottom: 6 }}>
-                  <strong>Subject:</strong> {subject || '(সাবজেক্ট)'}
+
+                {/* 3-Column Hospital Trust Strip */}
+                <div style={{ padding: '0 18px 18px' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 11, overflow: 'hidden', textAlign: 'center' }}>
+                    <div style={{ padding: '9px 6px', borderRight: '1px solid #e2e8f0' }}>
+                      <div style={{ fontSize: 11.5, fontWeight: 800, color: '#0F2942' }}>২৪/৭ জরুরি</div>
+                      <div style={{ fontSize: 10, color: '#64748b', marginTop: 2 }}>নারী-পুরুষ পৃথক</div>
+                    </div>
+                    <div style={{ padding: '9px 6px', borderRight: '1px solid #e2e8f0' }}>
+                      <div style={{ fontSize: 11.5, fontWeight: 800, color: '#0F2942' }}>পূর্ণ পর্দায় OT</div>
+                      <div style={{ fontSize: 10, color: '#64748b', marginTop: 2 }}>অভিজ্ঞ মহিলা ডাক্তার</div>
+                    </div>
+                    <div style={{ padding: '9px 6px' }}>
+                      <div style={{ fontSize: 11.5, fontWeight: 800, color: '#0F2942' }}>NICU ও ল্যাব</div>
+                      <div style={{ fontSize: 10, color: '#64748b', marginTop: 2 }}>হোম স্যাম্পল সেবা</div>
+                    </div>
+                  </div>
                 </div>
-                <p style={{ fontWeight: 700, color: previewTheme.greetingColor, marginBottom: 10 }}>
-                  আসসালামু আলাইকুম, প্রিয় আব্দুল্লাহ মামুন,
-                </p>
-                {body.split(/\n{2,}/).map((para, i) => (
-                  <p key={i} style={{ marginBottom: 10, whiteSpace: 'pre-line' }}>
-                    {para.replace(/\{\{\s*name\s*\}\}/gi, 'আব্দুল্লাহ মামুন')}
-                  </p>
-                ))}
-                {highlightText.trim() && (
-                  <div
-                    style={{
-                      margin: '14px 0',
-                      padding: '11px 13px',
-                      background: previewTheme.accentBg,
-                      border: `1px solid ${previewTheme.accentBorder}`,
-                      borderLeft: `4px solid ${previewTheme.ctaBg}`,
-                      borderRadius: 10,
-                      fontSize: 12.5,
-                      lineHeight: 1.6,
-                      color: previewTheme.accentText,
-                      fontWeight: 600,
-                      whiteSpace: 'pre-line',
-                    }}
-                  >
-                    {highlightText.replace(/\{\{\s*name\s*\}\}/gi, 'আব্দুল্লাহ মামুন')}
+
+                {/* Dark Navy Branded Footer */}
+                <div style={{ background: '#0F172A', padding: '18px 18px', textAlign: 'center', color: '#cbd5e1' }}>
+                  <div style={{ fontSize: 12.8, fontWeight: 700, color: '#ffffff' }}>
+                    আল-আফিয়াহ হসপিটাল অ্যান্ড ডায়াগনস্টিক সেন্টার
                   </div>
-                )}
-                {ctaText && (
-                  <div style={{ textAlign: 'center', margin: '18px 0 6px' }}>
-                    <span style={{ display: 'inline-block', background: previewTheme.ctaBg, color: '#fff', padding: '9px 20px', borderRadius: 999, fontWeight: 700, fontSize: 13 }}>
-                      {ctaText} →
-                    </span>
+                  <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 4 }}>
+                    📍 বাকলিয়া এক্সেস রোড, বাকলিয়া, চট্টগ্রাম
                   </div>
-                )}
-              </div>
-              <div style={{ background: '#f8fafc', borderTop: '1px solid #e2e8f0', padding: '12px 14px', textAlign: 'center', fontSize: 11.5, color: '#64748b' }}>
-                <div style={{ fontWeight: 700, color: '#0F2942' }}>📞 01886-776512 • 01898-792305</div>
-                <div>📍 বাকলিয়া এক্সেস রোড, চট্টগ্রাম • doctors.alafiyahhospital.com</div>
-                <div style={{ marginTop: 4, fontSize: 10.5, color: '#94a3b8' }}>আনসাবস্ক্রাইব লিংক অটোমেটিক যুক্ত থাকবে</div>
+                  <div style={{ fontSize: 11.5, color: '#e2e8f0', marginTop: 6, fontWeight: 600 }}>
+                    📞 সিরিয়াল: <span style={{ color: '#5eead4' }}>01886-776512, 01886-776513</span> • ল্যাব: <span style={{ color: '#5eead4' }}>01898-792305</span>
+                  </div>
+                  <div style={{ marginTop: 8, fontSize: 11, color: '#94a3b8' }}>
+                    <span style={{ color: '#38bdf8', fontWeight: 700 }}>ওয়েবসাইট</span> · Facebook · YouTube
+                  </div>
+                  <div style={{ marginTop: 9, fontSize: 10.5, color: '#64748b' }}>
+                    আনসাবস্ক্রাইব লিংক অটোমেটিক যুক্ত থাকবে
+                  </div>
+                </div>
               </div>
             </div>
           </div>

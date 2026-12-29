@@ -188,79 +188,91 @@ function isValidEmail(email = '') {
 
 const EMAIL_THEMES = {
   emerald: {
-    headerBg: 'linear-gradient(135deg,#0F2942 0%,#0D7C73 100%)',
-    headerBgSolid: '#0D7C73',
+    topBar: '#14B8A6',
+    headerBg: 'linear-gradient(135deg,#081C2D 0%,#0D6E66 60%,#0F2942 100%)',
+    headerBgSolid: '#0D6E66',
     subText: '#99f6e4',
-    badgeBg: 'rgba(255,255,255,0.16)',
-    badgeBorder: 'rgba(153,246,228,0.45)',
+    badgeBg: 'rgba(255,255,255,0.14)',
+    badgeBorder: 'rgba(153,246,228,0.48)',
     badgeColor: '#ecfeff',
     accentBg: '#f0fdfa',
     accentBorder: '#99f6e4',
-    accentText: '#0f766e',
+    accentLabel: 'গুরুত্বপূর্ণ তথ্য ও সুবিধাসমূহ',
+    accentText: '#0f5132',
     ctaBg: '#0D7C73',
     greetingColor: '#0F2942',
   },
   camp: {
-    headerBg: 'linear-gradient(135deg,#064E3B 0%,#059669 100%)',
-    headerBgSolid: '#059669',
+    topBar: '#34D399',
+    headerBg: 'linear-gradient(135deg,#052E16 0%,#047857 58%,#065F46 100%)',
+    headerBgSolid: '#047857',
     subText: '#a7f3d0',
-    badgeBg: 'rgba(255,255,255,0.18)',
-    badgeBorder: 'rgba(167,243,208,0.55)',
+    badgeBg: 'rgba(255,255,255,0.16)',
+    badgeBorder: 'rgba(167,243,208,0.58)',
     badgeColor: '#ecfdf5',
     accentBg: '#ecfdf5',
     accentBorder: '#6ee7b7',
+    accentLabel: 'ক্যাম্পের সময়সূচি ও বিশেষ সুবিধা',
     accentText: '#065f46',
     ctaBg: '#059669',
     greetingColor: '#064e3b',
   },
   offer: {
-    headerBg: 'linear-gradient(135deg,#7C2D12 0%,#D97706 100%)',
+    topBar: '#FBBF24',
+    headerBg: 'linear-gradient(135deg,#451A03 0%,#B45309 55%,#D97706 100%)',
     headerBgSolid: '#B45309',
     subText: '#fde68a',
-    badgeBg: 'rgba(255,255,255,0.18)',
-    badgeBorder: 'rgba(253,230,138,0.6)',
+    badgeBg: 'rgba(255,255,255,0.16)',
+    badgeBorder: 'rgba(253,230,138,0.65)',
     badgeColor: '#fffbeb',
     accentBg: '#fffbeb',
     accentBorder: '#fcd34d',
+    accentLabel: 'সীমিত সময়ের বিশেষ অফার বিবরণ',
     accentText: '#92400e',
     ctaBg: '#D97706',
     greetingColor: '#78350f',
   },
   ramadan: {
-    headerBg: 'linear-gradient(135deg,#064E3B 0%,#0F2942 60%,#115E59 100%)',
+    topBar: '#F59E0B',
+    headerBg: 'linear-gradient(135deg,#042F2E 0%,#0F2942 52%,#0D6E66 100%)',
     headerBgSolid: '#064E3B',
     subText: '#fde68a',
     badgeBg: 'rgba(251,191,36,0.2)',
-    badgeBorder: 'rgba(251,191,36,0.65)',
+    badgeBorder: 'rgba(251,191,36,0.68)',
     badgeColor: '#fef3c7',
     accentBg: '#fffbeb',
     accentBorder: '#f59e0b',
+    accentLabel: 'রমজানে স্বাস্থ্য পরামর্শ ও ২৪/৭ সেবা',
     accentText: '#92400e',
     ctaBg: '#0F766E',
     greetingColor: '#064E3B',
   },
   eid: {
-    headerBg: 'linear-gradient(135deg,#1E1B4B 0%,#0F4C5C 55%,#0D7C73 100%)',
+    topBar: '#FACC15',
+    headerBg: 'linear-gradient(135deg,#1E1B4B 0%,#0F4C5C 52%,#0D7C73 100%)',
     headerBgSolid: '#1E1B4B',
     subText: '#fde68a',
     badgeBg: 'rgba(251,191,36,0.22)',
-    badgeBorder: 'rgba(253,224,71,0.7)',
+    badgeBorder: 'rgba(253,224,71,0.72)',
     badgeColor: '#fef9c3',
     accentBg: '#fefce8',
     accentBorder: '#facc15',
+    accentLabel: 'ঈদের ছুটিতেও ২৪/৭ জরুরি চিকিৎসাসেবা',
     accentText: '#854d0e',
     ctaBg: '#B45309',
     greetingColor: '#1E1B4B',
   },
   maternal: {
-    headerBg: 'linear-gradient(135deg,#831843 0%,#BE185D 100%)',
+    topBar: '#F472B6',
+    headerBg: 'linear-gradient(135deg,#500724 0%,#9D174D 58%,#BE185D 100%)',
     headerBgSolid: '#9D174D',
     subText: '#fbcfe8',
-    badgeBg: 'rgba(255,255,255,0.18)',
-    badgeBorder: 'rgba(251,207,232,0.55)',
+    badgeBg: 'rgba(255,255,255,0.16)',
+    badgeBorder: 'rgba(251,207,232,0.58)',
     badgeColor: '#fdf2f8',
     accentBg: '#fdf2f8',
     accentBorder: '#f9a8d4',
+    accentLabel: 'মা ও শিশুর বিশেষ যত্ন ও সুবিধা',
     accentText: '#9d174d',
     ctaBg: '#BE185D',
     greetingColor: '#831843',
@@ -270,6 +282,7 @@ const EMAIL_THEMES = {
 function buildBrandedMarketingEmailHtml({
   recipientName = 'সুধী',
   subject = '',
+  heroTitle = '',
   bodyText = '',
   ctaText = '',
   ctaUrl = '',
@@ -281,6 +294,7 @@ function buildBrandedMarketingEmailHtml({
   const palette = EMAIL_THEMES[theme] || EMAIL_THEMES.emerald;
   const safeName = escapeHtml(recipientName || 'সুধী');
   const safeSubject = escapeHtml(subject || 'আল-আফিয়াহ হসপিটাল');
+  const safeHeroTitle = escapeHtml(cleanStr(heroTitle || '', 120));
   const personalizedBody = String(bodyText || '')
     .replace(/\{\{\s*name\s*\}\}/gi, recipientName || 'সুধী')
     .trim();
@@ -288,7 +302,7 @@ function buildBrandedMarketingEmailHtml({
     .split(/\n{2,}/)
     .map(
       (p) =>
-        `<p style="margin:0 0 14px 0;font-size:15px;line-height:1.72;color:#1e293b;">${escapeHtml(p).replace(
+        `<p style="margin:0 0 15px 0;font-size:15.5px;line-height:1.78;color:#334155;">${escapeHtml(p).replace(
           /\n/g,
           '<br/>'
         )}</p>`
@@ -297,21 +311,34 @@ function buildBrandedMarketingEmailHtml({
 
   const safeBadge = cleanStr(badgeText, 80);
   const badgeHtml = safeBadge
-    ? `<div style="margin-bottom:10px;">
-         <span style="display:inline-block;background:${palette.badgeBg};border:1px solid ${palette.badgeBorder};color:${palette.badgeColor};font-size:12px;font-weight:700;padding:4px 14px;border-radius:999px;letter-spacing:0.2px;">
+    ? `<div style="margin:0 0 12px 0;">
+         <span style="display:inline-block;background:${palette.badgeBg};border:1px solid ${palette.badgeBorder};color:${palette.badgeColor};font-size:12px;font-weight:700;padding:5px 15px;border-radius:999px;letter-spacing:0.2px;">
            ${escapeHtml(safeBadge)}
          </span>
        </div>`
     : '';
 
+  const heroTitleHtml = safeHeroTitle
+    ? `<div style="font-size:24px;font-weight:800;line-height:1.3;color:#ffffff;margin:0 0 6px 0;letter-spacing:0.1px;">${safeHeroTitle}</div>`
+    : '';
+
   const safeHighlight = String(highlightText || '')
     .replace(/\{\{\s*name\s*\}\}/gi, recipientName || 'সুধী')
     .trim()
-    .slice(0, 600);
+    .slice(0, 700);
   const highlightBlock = safeHighlight
-    ? `<div style="margin:18px 0 18px;padding:14px 16px;background:${palette.accentBg};border:1px solid ${palette.accentBorder};border-left:4px solid ${palette.ctaBg};border-radius:10px;font-size:14px;line-height:1.68;color:${palette.accentText};font-weight:600;">
-         ${escapeHtml(safeHighlight).replace(/\n/g, '<br/>')}
-       </div>`
+    ? `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:20px 0 22px;background:${palette.accentBg};border:1px solid ${palette.accentBorder};border-left:4px solid ${palette.ctaBg};border-radius:12px;">
+         <tr>
+           <td style="padding:16px 18px;">
+             <div style="font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:0.3px;color:${palette.ctaBg};margin-bottom:6px;">
+               ${escapeHtml(palette.accentLabel)}
+             </div>
+             <div style="font-size:14.2px;line-height:1.72;color:${palette.accentText};font-weight:600;">
+               ${escapeHtml(safeHighlight).replace(/\n/g, '<br/>')}
+             </div>
+           </td>
+         </tr>
+       </table>`
     : '';
 
   const safeCtaUrl =
@@ -319,46 +346,101 @@ function buildBrandedMarketingEmailHtml({
       ? ctaUrl.trim()
       : 'https://doctors.alafiyahhospital.com/booking';
   const ctaBlock = ctaText
-    ? `<div style="margin:24px 0 8px;text-align:center;">
-         <a href="${escapeHtml(safeCtaUrl)}" target="_blank" style="display:inline-block;background:${palette.ctaBg};color:#ffffff;text-decoration:none;font-weight:700;font-size:15px;padding:13px 28px;border-radius:999px;">
+    ? `<div style="margin:24px 0 18px;text-align:center;">
+         <a href="${escapeHtml(safeCtaUrl)}" target="_blank" style="display:inline-block;background:${palette.ctaBg};color:#ffffff;text-decoration:none;font-weight:800;font-size:15.5px;padding:14px 34px;border-radius:999px;box-shadow:0 8px 20px rgba(15,41,66,0.18);">
            ${escapeHtml(ctaText)} →
          </a>
        </div>`
     : '';
 
   const unsubBlock = unsubscribeUrl
-    ? `<p style="margin:12px 0 0;font-size:11.5px;color:#94a3b8;">
-         প্রমোশনাল ইমেইল আর না পেতে চাইলে <a href="${escapeHtml(unsubscribeUrl)}" style="color:#0D7C73;text-decoration:underline;">এখানে ক্লিক করে আনসাবস্ক্রাইব করুন</a>।
+    ? `<p style="margin:14px 0 0;font-size:11.5px;color:#64748b;line-height:1.5;">
+         প্রমোশনাল ইমেইল আর না পেতে চাইলে <a href="${escapeHtml(unsubscribeUrl)}" style="color:#5eead4;text-decoration:underline;">এখানে ক্লিক করে আনসাবস্ক্রাইব করুন</a>।
        </p>`
     : '';
 
   return `<!DOCTYPE html>
 <html lang="bn">
 <head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width,initial-scale=1.0" /><title>${safeSubject}</title></head>
-<body style="margin:0;padding:0;background:#f1f5f9;font-family:'Segoe UI',Arial,sans-serif;">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f1f5f9;padding:24px 12px;">
+<body style="margin:0;padding:0;background:#eef3f7;font-family:'Segoe UI','Noto Sans Bengali',Arial,sans-serif;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#eef3f7;padding:28px 12px;">
     <tr>
       <td align="center">
-        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;background:#ffffff;border-radius:18px;overflow:hidden;border:1px solid #e2e8f0;">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;background:#ffffff;border-radius:20px;overflow:hidden;border:1px solid #dbe4ee;box-shadow:0 16px 40px rgba(15,41,66,0.09);">
+          <!-- Top Theme Accent Bar -->
           <tr>
-            <td style="background:${palette.headerBgSolid};background-image:${palette.headerBg};padding:26px 28px;text-align:center;color:#ffffff;">
+            <td style="height:5px;background:${palette.topBar};font-size:0;line-height:0;">&nbsp;</td>
+          </tr>
+          <!-- Hero Brand Header -->
+          <tr>
+            <td style="background:${palette.headerBgSolid};background-image:${palette.headerBg};padding:28px 28px 26px;text-align:center;color:#ffffff;">
+              <div style="margin:0 auto 12px;width:54px;height:54px;border-radius:14px;background:#ffffff;padding:5px;box-shadow:0 6px 18px rgba(0,0,0,0.22);display:inline-block;">
+                <img src="https://doctors.alafiyahhospital.com/pwa-192x192.png" alt="আল-আফিয়াহ হসপিটাল" width="44" height="44" style="display:block;border-radius:9px;" />
+              </div>
               ${badgeHtml}
-              <div style="font-size:21px;font-weight:800;letter-spacing:0.2px;">আল-আফিয়াহ হসপিটাল</div>
-              <div style="font-size:12.5px;color:${palette.subText};margin-top:4px;">এন্ড ডায়াগনস্টিক সেন্টার লিমিটেড • বাকলিয়া, চট্টগ্রাম</div>
+              ${heroTitleHtml}
+              <div style="font-size:${safeHeroTitle ? '14px' : '21px'};font-weight:${safeHeroTitle ? '700' : '800'};color:${safeHeroTitle ? '#e2f8f5' : '#ffffff'};letter-spacing:0.15px;">আল-আফিয়াহ হসপিটাল</div>
+              <div style="font-size:12px;color:${palette.subText};margin-top:3px;">এন্ড ডায়াগনস্টিক সেন্টার লিমিটেড • বাকলিয়া, চট্টগ্রাম</div>
             </td>
           </tr>
+          <!-- Main Editorial Body -->
           <tr>
-            <td style="padding:28px 28px 22px;">
-              <p style="margin:0 0 14px;font-size:16px;font-weight:700;color:${palette.greetingColor};">আসসালামু আলাইকুম, প্রিয় ${safeName},</p>
+            <td style="padding:30px 28px 20px;">
+              <p style="margin:0 0 16px;font-size:16.5px;font-weight:800;color:${palette.greetingColor};">আসসালামু আলাইকুম, প্রিয় ${safeName},</p>
               ${paragraphsHtml}
               ${highlightBlock}
               ${ctaBlock}
+              <!-- Quick 1-Tap Call & WhatsApp Bar -->
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:18px 0 6px;border-top:1px dashed #e2e8f0;padding-top:16px;">
+                <tr>
+                  <td align="center" style="padding:4px;">
+                    <a href="tel:01886776512" style="display:inline-block;margin:4px 5px;padding:9px 16px;border-radius:10px;background:#f0fdfa;border:1px solid #99f6e4;color:#0f5132;font-size:13px;font-weight:700;text-decoration:none;">
+                      📞 সিরিয়াল: 01886-776512
+                    </a>
+                    <a href="https://wa.me/8801886776512" target="_blank" style="display:inline-block;margin:4px 5px;padding:9px 16px;border-radius:10px;background:#ecfdf5;border:1px solid #86efac;color:#166534;font-size:13px;font-weight:700;text-decoration:none;">
+                      💬 WhatsApp সহায়তা
+                    </a>
+                  </td>
+                </tr>
+              </table>
             </td>
           </tr>
+          <!-- 3-Column Hospital Trust Strip -->
           <tr>
-            <td style="background:#f8fafc;padding:18px 24px;border-top:1px solid #e2e8f0;text-align:center;">
-              <div style="font-size:13px;font-weight:700;color:#0F2942;">📞 সিরিয়াল: 01886-776512, 01886-776513 • জরুরি/ল্যাব: 01898-792305</div>
-              <div style="font-size:12px;color:#64748b;margin-top:4px;">📍 বাকলিয়া এক্সেস রোড, চট্টগ্রাম • <a href="https://doctors.alafiyahhospital.com" style="color:#0D7C73;text-decoration:none;font-weight:700;">doctors.alafiyahhospital.com</a></div>
+            <td style="padding:0 24px 22px;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;">
+                <tr>
+                  <td width="33.3%" align="center" style="padding:11px 6px;border-right:1px solid #e2e8f0;">
+                    <div style="font-size:12px;font-weight:800;color:#0F2942;">২৪/৭ জরুরি</div>
+                    <div style="font-size:10.5px;color:#64748b;margin-top:2px;">নারী-পুরুষ পৃথক</div>
+                  </td>
+                  <td width="33.3%" align="center" style="padding:11px 6px;border-right:1px solid #e2e8f0;">
+                    <div style="font-size:12px;font-weight:800;color:#0F2942;">পূর্ণ পর্দায় OT</div>
+                    <div style="font-size:10.5px;color:#64748b;margin-top:2px;">অভিজ্ঞ মহিলা ডাক্তার</div>
+                  </td>
+                  <td width="33.3%" align="center" style="padding:11px 6px;">
+                    <div style="font-size:12px;font-weight:800;color:#0F2942;">NICU ও ল্যাব</div>
+                    <div style="font-size:10.5px;color:#64748b;margin-top:2px;">হোম স্যাম্পল সেবা</div>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <!-- Dark Navy Branded Footer -->
+          <tr>
+            <td style="background:#0F172A;padding:22px 24px;text-align:center;color:#cbd5e1;">
+              <div style="font-size:13.5px;font-weight:700;color:#ffffff;">আল-আফিয়াহ হসপিটাল অ্যান্ড ডায়াগনস্টিক সেন্টার</div>
+              <div style="font-size:12px;color:#94a3b8;margin-top:5px;">📍 বাকলিয়া এক্সেস রোড, বাকলিয়া, চট্টগ্রাম</div>
+              <div style="font-size:12.5px;color:#e2e8f0;margin-top:8px;font-weight:600;">
+                📞 সিরিয়াল: <a href="tel:01886776512" style="color:#5eead4;text-decoration:none;">01886-776512</a>, <a href="tel:01886776513" style="color:#5eead4;text-decoration:none;">01886-776513</a> &nbsp;•&nbsp; ল্যাব: <a href="tel:01898792305" style="color:#5eead4;text-decoration:none;">01898-792305</a>
+              </div>
+              <div style="margin-top:10px;font-size:12px;">
+                <a href="https://doctors.alafiyahhospital.com" style="color:#38bdf8;text-decoration:none;font-weight:700;">ওয়েবসাইট</a>
+                &nbsp;·&nbsp;
+                <a href="https://www.facebook.com/profile.php?id=61575751396330" style="color:#94a3b8;text-decoration:none;">Facebook</a>
+                &nbsp;·&nbsp;
+                <a href="https://www.youtube.com/@AL-AFIYAH-HOSPITAL" style="color:#94a3b8;text-decoration:none;">YouTube</a>
+              </div>
               ${unsubBlock}
             </td>
           </tr>
@@ -1834,12 +1916,13 @@ export default async function handler(req, res) {
       }
 
       const subject = cleanStr(body.subject, 160);
+      const heroTitle = cleanStr(body.heroTitle || '', 120);
       const emailBody = String(body.body || '').trim().slice(0, 4000);
       const ctaText = cleanStr(body.ctaText || '', 60);
       const ctaUrl = cleanStr(body.ctaUrl || 'https://doctors.alafiyahhospital.com/booking', 300);
       const theme = EMAIL_THEMES[body.theme] ? body.theme : 'emerald';
       const badgeText = cleanStr(body.badgeText || '', 80);
-      const highlightText = String(body.highlightText || '').trim().slice(0, 600);
+      const highlightText = String(body.highlightText || '').trim().slice(0, 700);
       const testEmail = cleanStr(body.testEmail || '', 160).toLowerCase();
 
       if (!subject || !emailBody) {
@@ -1854,6 +1937,7 @@ export default async function handler(req, res) {
         const html = buildBrandedMarketingEmailHtml({
           recipientName: staffName || 'অ্যাডমিন',
           subject: `[TEST] ${subject}`,
+          heroTitle,
           bodyText: emailBody,
           ctaText,
           ctaUrl,
@@ -1862,7 +1946,7 @@ export default async function handler(req, res) {
           highlightText,
           unsubscribeUrl: `https://doctors.alafiyahhospital.com/api/send-promo?action=email_unsubscribe&email=${encodeURIComponent(testEmail)}`,
         });
-        const plainText = [emailBody, highlightText].filter(Boolean).join('\n\n');
+        const plainText = [heroTitle, emailBody, highlightText].filter(Boolean).join('\n\n');
         const r = await sendMarketingEmailViaProvider(config, {
           toEmail: testEmail,
           toName: staffName || 'Admin',
@@ -1903,6 +1987,7 @@ export default async function handler(req, res) {
         const html = buildBrandedMarketingEmailHtml({
           recipientName: rec.name,
           subject: personalizedSubject,
+          heroTitle,
           bodyText: emailBody,
           ctaText,
           ctaUrl,
@@ -1911,7 +1996,7 @@ export default async function handler(req, res) {
           highlightText,
           unsubscribeUrl: unsubUrl,
         });
-        const plainText = [emailBody, highlightText]
+        const plainText = [heroTitle, emailBody, highlightText]
           .filter(Boolean)
           .join('\n\n')
           .replace(/\{\{\s*name\s*\}\}/gi, rec.name || 'সুধী');
