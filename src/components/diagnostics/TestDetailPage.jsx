@@ -68,14 +68,14 @@ export default function TestDetailPage() {
 
   useEffect(() => {
     if (!test) return;
-    const title = `${test.name} (${test.nameBn || test.name}) টেস্ট, নরমাল রেঞ্জ ও প্রস্তুতি — চট্টগ্রাম | আল-আফিয়াহ হসপিটাল`;
-    const description = `${test.name} (${test.nameBn || ''}) পরীক্ষা চট্টগ্রামের বাকলিয়া আল-আফিয়াহ হসপিটালে। নমুনা: ${test.sample}, রিপোর্ট: ${test.reportTime || 'একই দিনে রাত ৮টায়'}। ${test.fasting ? 'খালি পেটে আসতে হবে।' : 'খালি পেটে আসার প্রয়োজন নেই।'} ল্যাব হটলাইন: ${LAB_PHONE_DISPLAY}।`;
+    const title = `${test.name} (${test.nameBn || test.name}) Test Price, Normal Range & Preparation in Chattogram (Chittagong) | আল-আফিয়াহ হসপিটাল`;
+    const description = `${test.name} (${test.nameBn || ''}) test price, normal reference range & preparation at Al-Afiyah Hospital & Diagnostic Centre, Bakalia, Chattogram (Chittagong). নমুনা: ${test.sample}, রিপোর্ট: ${test.reportTime || 'একই দিনে রাত ৮টায়'}। ${test.fasting ? 'খালি পেটে আসতে হবে।' : 'খালি পেটে আসার প্রয়োজন নেই।'} হোম স্যাম্পল ও ল্যাব কল: ${LAB_PHONE_DISPLAY}।`;
 
     applyPageSEO({
       title,
       description,
       path: `/test/${test.slug}`,
-      keywords: `${test.name} test price chattogram, ${test.name} normal range bangla, ${test.nameBn || ''}, al afiyah diagnostic bakalia`,
+      keywords: `${test.name} test price in chattogram, ${test.name} test cost chittagong, ${test.name} normal range bangla, ${test.nameBn || ''} খরচ চট্টগ্রাম, home sample collection chattogram, al afiyah diagnostic bakalia`,
       jsonLd: [
         {
           '@context': 'https://schema.org',

@@ -43,6 +43,7 @@ import { useHospital } from '../context/HospitalContext';
 import { useAuth } from '../context/AuthContext';
 import AuthPage from './AuthPage';
 import { getBDTodayString } from '../utils/bdDate';
+import { applyPageSEO } from '../utils/seoMeta';
 import { formatAllTimeSlotsText } from '../utils/timeSlots';
 import {
   getApprovedReviewsForDoctor,
@@ -235,7 +236,80 @@ export default function DoctorProfilePage() {
         setAvgRating(reviewData.averageRating);
         setReviewCount(reviewData.totalCount);
 
-        document.title = `${fullDoctor.name} | আল-আফিয়াহ হসপিটাল`;
+        const englishPart =
+          fullDoctor.nameEn && fullDoctor.nameEn.toLowerCase() !== String(fullDoctor.name || '').toLowerCase()
+            ? ` (${fullDoctor.nameEn})`
+            : '';
+        const seoTitle = `${fullDoctor.name}${englishPart}${fullDoctor.specialty ? ` — ${fullDoctor.specialty}` : ''} | Chamber in Bakalia, Chattogram — আল-আফিয়াহ হসপিটাল`;
+        const seoDesc = [
+          fullDoctor.quals,
+          fullDoctor.deptName,
+          fullDoctor.days?.length ? `চেম্বার: ${fullDoctor.days.join(', ')}` : '',
+          reviewData.totalCount > 0 ? `⭐ ${reviewData.averageRating}/5 (${reviewData.totalCount} রিভিউ)` : '',
+          'অনলাইনে ফ্রি সিরিয়াল নিন — আল-আফিয়াহ হসপিটাল, বাকলিয়া, চট্টগ্রাম। কল: ০১৮৮৬-৭৭৬৫১২।',
+        ]
+          .filter(Boolean)
+          .join(' • ')
+          .slice(0, 290);
+
+        applyPageSEO({
+          title: seoTitle,
+          description: seoDesc,
+          path: `/dr/${encodeURIComponent(fullDoctor.id)}`,
+          keywords: [
+            fullDoctor.name,
+            fullDoctor.nameEn,
+            `${fullDoctor.name} chamber Chattogram`,
+            fullDoctor.nameEn ? `${fullDoctor.nameEn} chamber Chittagong` : '',
+            fullDoctor.deptName ? `${fullDoctor.deptName} Bakalia Chattogram` : '',
+            'Al-Afiyah Hospital doctor serial Chattogram',
+          ]
+            .filter(Boolean)
+            .join(', '),
+          jsonLd: [
+            {
+              '@context': 'https://schema.org',
+              '@type': 'Physician',
+              name: fullDoctor.nameEn || fullDoctor.name,
+              alternateName: fullDoctor.name,
+              description: seoDesc,
+              url: `${PUBLIC_ORIGIN}/dr/${encodeURIComponent(fullDoctor.id)}`,
+              medicalSpecialty: fullDoctor.specialty || fullDoctor.deptName || 'Healthcare',
+              telephone: '+8801886776512',
+              worksFor: {
+                '@type': 'Hospital',
+                name: 'Al-Afiyah Hospital & Diagnostic Centre',
+                url: PUBLIC_ORIGIN,
+                address: {
+                  '@type': 'PostalAddress',
+                  streetAddress: 'Bakalia Access Road, Bakalia',
+                  addressLocality: 'Chattogram',
+                  addressCountry: 'BD',
+                },
+              },
+              ...(reviewData.totalCount > 0
+                ? {
+                    aggregateRating: {
+                      '@type': 'AggregateRating',
+                      ratingValue: reviewData.averageRating,
+                      reviewCount: reviewData.totalCount,
+                      bestRating: 5,
+                      worstRating: 1,
+                    },
+                  }
+                : {}),
+            },
+            {
+              '@context': 'https://schema.org',
+              '@type': 'BreadcrumbList',
+              itemListElement: [
+                { '@type': 'ListItem', position: 1, name: 'হোম', item: `${PUBLIC_ORIGIN}/` },
+                { '@type': 'ListItem', position: 2, name: 'সকল বিশেষজ্ঞ ডাক্তার', item: `${PUBLIC_ORIGIN}/all-doctors` },
+                { '@type': 'ListItem', position: 3, name: fullDoctor.name, item: `${PUBLIC_ORIGIN}/dr/${encodeURIComponent(fullDoctor.id)}` },
+              ],
+            },
+          ],
+        });
         trackEvent('doctor_profile_view', {
           doctor_id: fullDoctor.id,
           doctor_name: fullDoctor.name,

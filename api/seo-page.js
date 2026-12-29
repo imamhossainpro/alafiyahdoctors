@@ -226,9 +226,9 @@ export default async function handler(req, res) {
   if (type === 'all-doctors') {
     const depts = await loadPublicDepartments();
     const canonicalUrl = `${APP_PUBLIC_URL}/all-doctors`;
-    const title = 'সকল বিশেষজ্ঞ ডাক্তারের তালিকা — চট্টগ্রাম বাকলিয়া | আল-আফিয়াহ হসপিটাল';
+    const title = 'সকল বিশেষজ্ঞ ডাক্তারের তালিকা — চট্টগ্রাম বাকলিয়া | Best Specialist Doctors in Chattogram (Chittagong) — Al-Afiyah Hospital';
     const description =
-      'চট্টগ্রাম বাকলিয়া আল-আফিয়াহ হসপিটালের মেডিসিন, গাইনী ও প্রসূতি, শিশু, হৃদরোগ, সার্জারী, অর্থোপেডিক, ডেন্টাল, চর্ম ও নাক-কান-গলা বিশেষজ্ঞ ডাক্তারদের সম্পূর্ণ তালিকা ও অনলাইন সিরিয়াল।';
+      'চট্টগ্রাম বাকলিয়া আল-আফিয়াহ হসপিটালের মেডিসিন, মহিলা গাইনী ও প্রসূতি, শিশু (NICU), হৃদরোগ, সার্জারী, অর্থোপেডিক, ডেন্টাল, চর্ম ও নাক-কান-গলা বিশেষজ্ঞ ডাক্তারদের সম্পূর্ণ তালিকা (All Specialist Doctors in Bakalia, Chattogram / Chittagong) ও ৩০ সেকেন্ডে ফ্রি অনলাইন সিরিয়াল।';
     const bodyHtml = `
       <h1>সকল বিশেষজ্ঞ ডাক্তারের তালিকা — আল-আফিয়াহ হসপিটাল, চট্টগ্রাম</h1>
       <p>${esc(description)}</p>
@@ -249,7 +249,7 @@ export default async function handler(req, res) {
       title,
       description,
       keywords:
-        'chattogram specialist doctor list, bakalia doctor chamber, al afiyah hospital doctors, চট্টগ্রাম বিশেষজ্ঞ ডাক্তার তালিকা',
+        'chattogram specialist doctor list, best doctor in chittagong, female gynecologist bakalia chattogram, medicine child heart surgeon chattogram, al afiyah hospital doctors, চট্টগ্রাম বিশেষজ্ঞ ডাক্তার তালিকা',
       canonicalUrl,
       jsonLdList: [{ '@context': 'https://schema.org', ...HOSPITAL_SCHEMA_BASE }],
       bodyHtml,
@@ -260,8 +260,8 @@ export default async function handler(req, res) {
     const test = findTestBySlug(slug);
     if (test) {
       const canonicalUrl = `${APP_PUBLIC_URL}/test/${encodeURIComponent(test.slug)}`;
-      const title = `${test.name} (${test.nameBn || test.name}) টেস্ট, নরমাল রেঞ্জ ও প্রস্তুতি — চট্টগ্রাম | আল-আফিয়াহ হসপিটাল`;
-      const description = `${test.name} (${test.nameBn || ''}) পরীক্ষা চট্টগ্রাম বাকলিয়ায় আল-আফিয়াহ হসপিটালে। নমুনা: ${test.sample}, রিপোর্ট: ${test.reportTime || 'একই দিনে রাত ৮টায়'}। ল্যাব কল: ০১৮৯৮-৭৯২৩০৫।`;
+      const title = `${test.name} (${test.nameBn || test.name}) Test Price, Normal Range & Preparation in Chattogram (Chittagong) | আল-আফিয়াহ হসপিটাল`;
+      const description = `${test.name} (${test.nameBn || ''}) test price, normal reference range & preparation at Al-Afiyah Hospital & Diagnostic Centre, Bakalia, Chattogram (Chittagong). নমুনা: ${test.sample}, রিপোর্ট: ${test.reportTime || 'একই দিনে রাত ৮টায়'}। হোম স্যাম্পল ও ল্যাব কল: ০১৮৯৮-৭৯২৩০৫।`;
       const testSchema = {
         '@context': 'https://schema.org',
         '@type': 'MedicalTest',
@@ -282,6 +282,15 @@ export default async function handler(req, res) {
           acceptedAnswer: { '@type': 'Answer', text: f.a },
         })),
       };
+      const breadcrumbSchema = {
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'হোম', item: `${APP_PUBLIC_URL}/` },
+          { '@type': 'ListItem', position: 2, name: 'পরীক্ষার তালিকা', item: `${APP_PUBLIC_URL}/tests` },
+          { '@type': 'ListItem', position: 3, name: test.name, item: canonicalUrl },
+        ],
+      };
       const rangeRows = (test.ranges || [])
         .map((r) => `<tr><td>${esc(r.param)}</td><td>${esc(r.range)}</td></tr>`)
         .join('');
@@ -297,9 +306,9 @@ export default async function handler(req, res) {
       html = renderPage({
         title,
         description,
-        keywords: `${test.name} price chattogram, ${test.name} normal range bangla, ${test.nameBn || ''}, al afiyah diagnostic`,
+        keywords: `${test.name} test price in chattogram, ${test.name} test cost chittagong, ${test.name} normal range bangla, ${test.nameBn || ''} খরচ চট্টগ্রাম, home sample collection chattogram, al afiyah diagnostic bakalia`,
         canonicalUrl,
-        jsonLdList: [testSchema, faqSchema],
+        jsonLdList: [testSchema, faqSchema, breadcrumbSchema],
         bodyHtml,
       });
     }
@@ -319,11 +328,44 @@ export default async function handler(req, res) {
         areaServed: { '@type': 'Place', name: area.nameEn },
         address: HOSPITAL_SCHEMA_BASE.address,
       };
+      const localFaqs = [
+        {
+          q: `${area.nameBn} থেকে আল-আফিয়াহ হসপিটালে আসতে কত সময় লাগে?`,
+          a: `${area.distanceBn} — সাধারণত মাত্র ${area.travelTimeBn} সময়েই বাকলিয়া এক্সেস রোডের আল-আফিয়াহ হসপিটালে পৌঁছানো যায়। (${area.routeHintBn})`,
+        },
+        {
+          q: `${area.nameBn} এলাকার রোগীদের জন্য কি মহিলা গাইনী ও ২৪/৭ জরুরি এবং NICU সুবিধা আছে?`,
+          a: 'জি, আল-আফিয়াহ হসপিটালে ২৪/৭ নারী-পুরুষ পৃথক জরুরি বিভাগ, সম্পূর্ণ পর্দায় অভিজ্ঞ মহিলা ডাক্তার দ্বারা নরমাল ও সিজারিয়ান ডেলিভারি, আধুনিক NICU এবং অটোমেটেড ডায়াগনস্টিক ল্যাব রয়েছে।',
+        },
+        {
+          q: `${area.nameBn} থেকে কি আগেই অনলাইনে ডাক্তারের সিরিয়াল বা হোম স্যাম্পল বুক করা যাবে?`,
+          a: 'জি, doctors.alafiyahhospital.com/booking থেকে ৩০ সেকেন্ডে ফ্রি অনলাইন সিরিয়াল নিতে পারবেন অথবা ০১৮৮৬-৭৭৬৫১২ (চেম্বার) ও ০১৮৯৮-৭৯২৩০৫ (ল্যাব ও হোম স্যাম্পল) নম্বরে কল করুন।',
+        },
+      ];
+      const localFaqSchema = {
+        '@context': 'https://schema.org',
+        '@type': 'FAQPage',
+        mainEntity: localFaqs.map((f) => ({
+          '@type': 'Question',
+          name: f.q,
+          acceptedAnswer: { '@type': 'Answer', text: f.a },
+        })),
+      };
+      const localBreadcrumb = {
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'হোম', item: `${APP_PUBLIC_URL}/` },
+          { '@type': 'ListItem', position: 2, name: area.nameBn, item: canonicalUrl },
+        ],
+      };
       const bodyHtml = `
         <h1>${esc(area.nameBn)} এলাকার রোগীদের জন্য আল-আফিয়াহ হসপিটাল ও ডায়াগনস্টিক সেন্টার</h1>
         <p>${esc(area.introBn)}</p>
         <p><strong>দূরত্ব:</strong> ${esc(area.distanceBn)} | <strong>সময়:</strong> ${esc(area.travelTimeBn)}</p>
         <p><strong>রুট নির্দেশিকা:</strong> ${esc(area.routeHintBn)}</p>
+        <h2>সাধারণ জিজ্ঞাসা</h2>
+        ${localFaqs.map((f) => `<h3>${esc(f.q)}</h3><p>${esc(f.a)}</p>`).join('')}
         <p><a href="${APP_PUBLIC_URL}/all-doctors">সকল বিশেষজ্ঞ ডাক্তার</a> | <a href="${APP_PUBLIC_URL}/home-sample-collection">হোম স্যাম্পল কালেকশন</a> | <a href="${APP_PUBLIC_URL}/booking">অনলাইন সিরিয়াল</a></p>
         <h2>চট্টগ্রামের অন্যান্য এলাকা</h2>
         <ul>${CHATTOGRAM_LOCAL_AREAS.map((a) => `<li><a href="${APP_PUBLIC_URL}/chattogram/${esc(a.slug)}">${esc(a.nameBn)}</a></li>`).join('')}</ul>
@@ -333,7 +375,7 @@ export default async function handler(req, res) {
         description: area.seoDesc,
         keywords: area.keywords,
         canonicalUrl,
-        jsonLdList: [clinicSchema],
+        jsonLdList: [clinicSchema, localFaqSchema, localBreadcrumb],
         bodyHtml,
       });
     }
@@ -429,7 +471,7 @@ export default async function handler(req, res) {
       title,
       description,
       keywords:
-        'surgery hospital bakalia chattogram, cesarean delivery chattogram porda, general surgery bakalia, pediatric surgery chittagong, orthopedic surgery chattogram, ent surgery chattogram, physiotherapy hijama chattogram',
+        'surgery hospital bakalia chattogram, normal delivery hospital chattogram, cesarean c-section cost chittagong, female doctor delivery porda chattogram, gallstone laparoscopic surgery chattogram, pediatric surgery chittagong, orthopedic surgery chattogram, ent surgery chattogram, পর্দায় নরমাল ডেলিভারি ও সিজার চট্টগ্রাম',
       canonicalUrl,
       jsonLdList: [{ '@context': 'https://schema.org', ...HOSPITAL_SCHEMA_BASE }, faqSchema],
       bodyHtml,
@@ -439,7 +481,7 @@ export default async function handler(req, res) {
   if (!html && type === 'physiotherapy-hijama') {
     const canonicalUrl = `${APP_PUBLIC_URL}/physiotherapy-hijama`;
     const title =
-      'চট্টগ্রামে ফিজিওথেরাপি ও সুন্নাহ হিজামা সেন্টার (নারী-পুরুষ পৃথক ব্যবস্থা) | আল-আফিয়াহ হসপিটাল, বাকলিয়া';
+      'চট্টগ্রামে ফিজিওথেরাপি ও সুন্নাহ হিজামা সেন্টার (নারী-পুরুষ পৃথক) | Best Physiotherapy & Female Hijama Center in Chattogram (Chittagong) — Al-Afiyah';
     const description =
       'চট্টগ্রাম বাকলিয়ায় আল-আফিয়াহ হসপিটালে কোমর-ঘাড়-হাঁটু ব্যথা ও স্ট্রোক রিহ্যাবের আধুনিক ফিজিওথেরাপি এবং সম্পূর্ণ পর্দা ও ১০০% জীবাণুমুক্ত সুন্নাহসম্মত হিজামা (কাপিং থেরাপি)। রিসিপশন: ০১৮৯৮-৭৯২৩০৫।';
     const faqSchema = {
@@ -469,7 +511,7 @@ export default async function handler(req, res) {
       title,
       description,
       keywords:
-        'hijama center chattogram, hijama bakalia chittagong, ladies hijama chattogram, physiotherapy center chattogram, stroke physiotherapy bakalia, কোমর ব্যথা ফিজিওথেরাপি চট্টগ্রাম, হিজামা সেন্টার চট্টগ্রাম',
+        'hijama center chattogram, female hijama chittagong, ladies hijama chattogram, sunnah cupping therapy bakalia, best physiotherapy center chattogram, female physiotherapist chittagong, stroke back pain physiotherapy bakalia, কোমর ব্যথা ফিজিওথেরাপি চট্টগ্রাম, মহিলা হিজামা সেন্টার চট্টগ্রাম',
       canonicalUrl,
       jsonLdList: [{ '@context': 'https://schema.org', ...HOSPITAL_SCHEMA_BASE }, faqSchema],
       bodyHtml,

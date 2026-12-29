@@ -289,9 +289,27 @@ export default async function handler(req, res) {
     console.error('❌ doctor-preview load error:', err.message);
   }
 
+  const englishNamePart =
+    doctor?.nameEn && doctor.nameEn.toLowerCase() !== String(doctor.name || '').toLowerCase()
+      ? ` (${doctor.nameEn})`
+      : '';
   const title = doctor
-    ? `${doctor.name}${doctor.specialty ? ` — ${doctor.specialty}` : ''} | আল-আফিয়াহ হসপিটাল`
-    : 'বিশেষজ্ঞ ডাক্তার প্রোফাইল | আল-আফিয়াহ হসপিটাল অ্যান্ড ডায়াগনস্টিক সেন্টার';
+    ? `${doctor.name}${englishNamePart}${doctor.specialty ? ` — ${doctor.specialty}` : ''} | Chamber in Bakalia, Chattogram — আল-আফিয়াহ হসপিটাল`
+    : 'বিশেষজ্ঞ ডাক্তার প্রোফাইল | Specialist Doctor Chamber in Bakalia, Chattogram — আল-আফিয়াহ হসপিটাল';
+
+  const keywords = doctor
+    ? [
+        doctor.name,
+        doctor.nameEn,
+        `${doctor.name} chamber Chattogram`,
+        doctor.nameEn ? `${doctor.nameEn} chamber Chittagong` : '',
+        doctor.nameEn ? `${doctor.nameEn} serial Al-Afiyah Hospital` : '',
+        doctor.deptName ? `${doctor.deptName} Bakalia Chattogram` : '',
+        'Al-Afiyah Hospital Bakalia Chattogram doctor serial',
+      ]
+        .filter(Boolean)
+        .join(', ')
+    : 'Al-Afiyah Hospital specialist doctors, Bakalia Chattogram doctor chamber, online serial Chittagong';
 
   const descParts = [];
   if (doctor?.quals) descParts.push(doctor.quals);
@@ -342,6 +360,18 @@ export default async function handler(req, res) {
       }
     : null;
 
+  const breadcrumbLd = doctor
+    ? {
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'হোম', item: `${APP_PUBLIC_URL}/` },
+          { '@type': 'ListItem', position: 2, name: 'সকল বিশেষজ্ঞ ডাক্তার', item: `${APP_PUBLIC_URL}/all-doctors` },
+          { '@type': 'ListItem', position: 3, name: doctor.nameEn ? `${doctor.name} (${doctor.nameEn})` : doctor.name, item: canonicalUrl },
+        ],
+      }
+    : null;
+
   const html = `<!doctype html>
 <html lang="bn">
 <head>
@@ -349,6 +379,8 @@ export default async function handler(req, res) {
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>${escapeHtml(title)}</title>
   <meta name="description" content="${escapeHtml(description)}" />
+  <meta name="keywords" content="${escapeHtml(keywords)}" />
+  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large" />
   <link rel="canonical" href="${escapeHtml(canonicalUrl)}" />
 
   <meta property="og:type" content="profile" />
@@ -366,6 +398,7 @@ export default async function handler(req, res) {
   <meta name="twitter:image" content="${escapeHtml(ogImage)}" />
 
   ${jsonLd ? `<script type="application/ld+json">${safeJsonLd(jsonLd)}</script>` : ''}
+  ${breadcrumbLd ? `<script type="application/ld+json">${safeJsonLd(breadcrumbLd)}</script>` : ''}
 </head>
 <body style="font-family: system-ui, sans-serif; padding: 24px; max-width: 680px; margin: 0 auto; color: #0f172a;">
   <main>
