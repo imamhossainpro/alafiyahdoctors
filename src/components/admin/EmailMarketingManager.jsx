@@ -25,36 +25,213 @@ import {
 } from 'lucide-react';
 import { getAuthHeaders } from '../../utils/authHeader';
 
+const TEMPLATE_CATEGORIES = [
+  { id: 'all', label: 'সব টেমপ্লেট' },
+  { id: 'camp', label: '🏥 মেডিকেল ক্যাম্প' },
+  { id: 'offer', label: '🎁 অফার ও ডিসকাউন্ট' },
+  { id: 'festival', label: '🌙 ঈদ ও রমজান' },
+  { id: 'promo', label: '🩺 প্রোমোশনাল ও সেবা' },
+];
+
+const EMAIL_THEME_STYLES = {
+  emerald: {
+    label: '🏥 হসপিটাল এমিরাল্ড',
+    headerBg: 'linear-gradient(135deg,#0F2942 0%,#0D7C73 100%)',
+    subText: '#99f6e4',
+    badgeBg: 'rgba(255,255,255,0.16)',
+    badgeBorder: 'rgba(153,246,228,0.45)',
+    badgeColor: '#ecfeff',
+    accentBg: '#f0fdfa',
+    accentBorder: '#99f6e4',
+    accentText: '#0f766e',
+    ctaBg: '#0D7C73',
+    greetingColor: '#0F2942',
+  },
+  camp: {
+    label: '⛺ ফ্রি ক্যাম্প গ্রিন',
+    headerBg: 'linear-gradient(135deg,#064E3B 0%,#059669 100%)',
+    subText: '#a7f3d0',
+    badgeBg: 'rgba(255,255,255,0.18)',
+    badgeBorder: 'rgba(167,243,208,0.55)',
+    badgeColor: '#ecfdf5',
+    accentBg: '#ecfdf5',
+    accentBorder: '#6ee7b7',
+    accentText: '#065f46',
+    ctaBg: '#059669',
+    greetingColor: '#064e3b',
+  },
+  offer: {
+    label: '🎁 স্পেশাল অফার গোল্ড',
+    headerBg: 'linear-gradient(135deg,#7C2D12 0%,#D97706 100%)',
+    subText: '#fde68a',
+    badgeBg: 'rgba(255,255,255,0.18)',
+    badgeBorder: 'rgba(253,230,138,0.6)',
+    badgeColor: '#fffbeb',
+    accentBg: '#fffbeb',
+    accentBorder: '#fcd34d',
+    accentText: '#92400e',
+    ctaBg: '#D97706',
+    greetingColor: '#78350f',
+  },
+  ramadan: {
+    label: '🌙 পবিত্র রমজান',
+    headerBg: 'linear-gradient(135deg,#064E3B 0%,#0F2942 60%,#115E59 100%)',
+    subText: '#fde68a',
+    badgeBg: 'rgba(251,191,36,0.2)',
+    badgeBorder: 'rgba(251,191,36,0.65)',
+    badgeColor: '#fef3c7',
+    accentBg: '#fffbeb',
+    accentBorder: '#f59e0b',
+    accentText: '#92400e',
+    ctaBg: '#0F766E',
+    greetingColor: '#064E3B',
+  },
+  eid: {
+    label: '✨ ঈদ মোবারক',
+    headerBg: 'linear-gradient(135deg,#1E1B4B 0%,#0F4C5C 55%,#0D7C73 100%)',
+    subText: '#fde68a',
+    badgeBg: 'rgba(251,191,36,0.22)',
+    badgeBorder: 'rgba(253,224,71,0.7)',
+    badgeColor: '#fef9c3',
+    accentBg: '#fefce8',
+    accentBorder: '#facc15',
+    accentText: '#854d0e',
+    ctaBg: '#B45309',
+    greetingColor: '#1E1B4B',
+  },
+  maternal: {
+    label: '🤰 মা ও শিশু রোজ',
+    headerBg: 'linear-gradient(135deg,#831843 0%,#BE185D 100%)',
+    subText: '#fbcfe8',
+    badgeBg: 'rgba(255,255,255,0.18)',
+    badgeBorder: 'rgba(251,207,232,0.55)',
+    badgeColor: '#fdf2f8',
+    accentBg: '#fdf2f8',
+    accentBorder: '#f9a8d4',
+    accentText: '#9d174d',
+    ctaBg: '#BE185D',
+    greetingColor: '#831843',
+  },
+};
+
 const EMAIL_TEMPLATES = [
   {
-    id: 'health_package',
-    label: '🎁 হেলথ চেকআপ ডিসকাউন্ট',
-    subject: 'বিশেষ হেলথ চেকআপ প্যাকেজে আকর্ষণীয় ছাড় — আল-আফিয়াহ হসপিটাল',
-    body: `আপনার ও আপনার পরিবারের সুস্বাস্থ্যের জন্য আল-আফিয়াহ হসপিটাল এন্ড ডায়াগনস্টিক সেন্টারে চলছে বিশেষ হেলথ চেকআপ ও প্যাথলজি টেস্টে আকর্ষণীয় ডিসকাউন্ট!\n\nআমাদের আধুনিক অটো-অ্যানালাইজার ল্যাবে নির্ভুল রক্ত পরীক্ষা, ৪ডি আল্ট্রাসনোগ্রাফি, ডিজিটাল এক্স-রে ও ইসিজি (ECG) সেবা এখন হাতের নাগালেই — সাথে থাকছে হোম স্যাম্পল কালেকশন সুবিধা।`,
-    ctaText: 'হেলথ প্যাকেজ দেখুন',
+    id: 'free_medical_camp',
+    category: 'camp',
+    theme: 'camp',
+    badgeText: '🏥 ফ্রি মেডিকেল ক্যাম্প',
+    label: '🏥 ফ্রি মেডিকেল ক্যাম্প',
+    subject: 'আমন্ত্রণ: আল-আফিয়াহ হসপিটালের ফ্রি মেডিকেল ও স্বাস্থ্য পরীক্ষা ক্যাম্প',
+    body: `আপনার ও আপনার পরিবারের সুস্বাস্থ্য নিশ্চিত করতে আল-আফিয়াহ হসপিটাল এন্ড ডায়াগনস্টিক সেন্টারের উদ্যোগে অনুষ্ঠিত হতে যাচ্ছে বিশেষ “ফ্রি মেডিকেল ও স্বাস্থ্য সচেতনতা ক্যাম্প”।\n\nক্যাম্পে অভিজ্ঞ বিশেষজ্ঞ ডাক্তারদের ফ্রি প্রাথমিক পরামর্শের পাশাপাশি থাকছে ফ্রি ব্লাড প্রেসার চেকআপ, ফ্রি ডায়াবেটিস (ব্লাড সুগার) পরীক্ষা এবং সকল ডায়াগনস্টিক ও প্যাথলজি টেস্টে বিশেষ ছাড়!`,
+    highlightText: `📅 তারিখ: [দিন/মাস/২০২৬] (শুক্রবার)\n⏰ সময়: সকাল ৯:০০টা – দুপুর ২:০০টা\n📍 স্থান: আল-আফিয়াহ হসপিটাল, বাকলিয়া এক্সেস রোড, চট্টগ্রাম\n🎁 ক্যাম্পে অংশগ্রহণকারীদের জন্য সকল টেস্টে ২৫% বিশেষ ছাড়!`,
+    ctaText: 'আগেই সিরিয়াল বুক করুন',
+    ctaUrl: 'https://doctors.alafiyahhospital.com/booking',
+  },
+  {
+    id: 'blood_grouping_camp',
+    category: 'camp',
+    theme: 'camp',
+    badgeText: '🩸 ফ্রি ব্লাড গ্রুপিং ক্যাম্প',
+    label: '🩸 ফ্রি ব্লাড গ্রুপিং ক্যাম্প',
+    subject: 'সম্পূর্ণ ফ্রিতে জানুন আপনার রক্তের গ্রুপ — আল-আফিয়াহ ব্লাড গ্রুপিং ক্যাম্প',
+    body: `জরুরি মুহূর্তে নিজের ও পরিবারের রক্তের গ্রুপ জানা অত্যন্ত গুরুত্বপূর্ণ। আল-আফিয়াহ হসপিটাল আয়োজন করছে সম্পূর্ণ ফ্রি ব্লাড গ্রুপিং ও স্বেচ্ছায় রক্তদাতা নিবন্ধন ক্যাম্প।\n\nএকটি মাত্র ফোঁটা রক্তে মাত্র ২ মিনিটে নির্ভুলভাবে আপনার রক্তের গ্রুপ জেনে নিন এবং সাথে সাথেই মোবাইলে SMS রিপোর্ট পান। আপনার বন্ধু-বান্ধব ও পরিবারের সবাইকে নিয়ে আসুন।`,
+    highlightText: `🩸 সেবা: ১০০% ফ্রি ব্লাড গ্রুপিং + ইনস্ট্যান্ট SMS রেজাল্ট\n📅 তারিখ ও সময়: [তারিখ ও সময় লিখুন]\n📍 স্থান: আল-আফিয়াহ হসপিটাল প্রাঙ্গণ, বাকলিয়া, চট্টগ্রাম`,
+    ctaText: 'বিস্তারিত ও ডাক্তার দেখুন',
+    ctaUrl: 'https://doctors.alafiyahhospital.com/all-doctors',
+  },
+  {
+    id: 'special_discount_offer',
+    category: 'offer',
+    theme: 'offer',
+    badgeText: '🎁 সীমিত সময়ের বিশেষ অফার',
+    label: '🎁 ডিসকাউন্ট ও টেস্ট অফার',
+    subject: 'বিশেষ অফার: প্যাথলজি ও ডায়াগনস্টিক টেস্টে আকর্ষণীয় ছাড় — আল-আফিয়াহ',
+    body: `নিয়মিত স্বাস্থ্য পরীক্ষা জটিল রোগ প্রতিরোধের সবচেয়ে কার্যকর উপায়। আপনার ও আপনার প্রিয়জনদের জন্য আল-আফিয়াহ হসপিটাল এন্ড ডায়াগনস্টিক সেন্টারে চলছে সীমিত সময়ের বিশেষ ডিসকাউন্ট অফার!\n\nআমাদের আধুনিক অটো-অ্যানালাইজার ল্যাবে নির্ভুল রক্ত পরীক্ষা, ৪ডি আল্ট্রাসনোগ্রাফি, ডিজিটাল এক্স-রে, ইকোকার্ডিওগ্রাফি ও ইসিজি (ECG) এখন আরও সাশ্রয়ী খরচে।`,
+    highlightText: `🔥 অফার বিবরণ:\n• সকল প্যাথলজি ও রক্ত পরীক্ষায় বিশেষ ডিসকাউন্ট\n• ফুল বডি হেলথ চেকআপ প্যাকেজে আকর্ষণীয় ছাড়\n• বাসা থেকে হোম স্যাম্পল কালেকশন সুবিধা (01898-792305)`,
+    ctaText: 'হেলথ প্যাকেজ ও অফার দেখুন',
     ctaUrl: 'https://doctors.alafiyahhospital.com/packages',
   },
   {
+    id: 'family_checkup_offer',
+    category: 'offer',
+    theme: 'offer',
+    badgeText: '👨‍👩‍👧‍👦 ফ্যামিলি হেলথ প্যাকেজ',
+    label: '👨‍👩‍👧‍👦 ফ্যামিলি চেকআপ প্যাকেজ',
+    subject: 'বাবা-মা ও পরিবারের সবার জন্য সাশ্রয়ী হেলথ চেকআপ প্যাকেজ',
+    body: `অনেক সময় কোনো লক্ষণ ছাড়াই ডায়াবেটিস, উচ্চ রক্তচাপ, কোলেস্টেরল বা কিডনি ও লিভারের সমস্যা নীরবে বেড়ে ওঠে। তাই বছরে অন্তত একবার পুরো পরিবারের রুটিন চেকআপ করানো জরুরি।\n\nআল-আফিয়াহ হসপিটালের বিশেষ ফ্যামিলি ও সিনিয়র সিটিজেন হেলথ প্যাকেজে একসাথে প্রয়োজনীয় সব টেস্ট পাচ্ছেন সাশ্রয়ী মূল্যে, এবং অনলাইনেই রিপোর্ট দেখার সুবিধা।`,
+    highlightText: `✅ অন্তর্ভুক্ত টেস্ট: CBC, র‍্যান্ডম/ফাস্টিং সুগার, লিপিড প্রোফাইল, ক্রিয়েটিনিন, SGPT, ইউরিন R/E ও ECG।\n📞 বুকিং ও তথ্যের জন্য: 01898-792305`,
+    ctaText: 'প্যাকেজ তালিকা দেখুন',
+    ctaUrl: 'https://doctors.alafiyahhospital.com/packages',
+  },
+  {
+    id: 'ramadan_greetings',
+    category: 'festival',
+    theme: 'ramadan',
+    badgeText: '🌙 পবিত্র মাহে রমজান',
+    label: '🌙 রমজানুল মোবারক বার্তা',
+    subject: 'রমজানুল মোবারক — পবিত্র মাহে রমজানে সুস্থ থাকার শুভেচ্ছা ও স্বাস্থ্য পরামর্শ',
+    body: `পবিত্র মাহে রমজানের রহমত, মাগফিরাত ও নাজাতের অফুরন্ত বরকত আপনার এবং আপনার পরিবারের প্রতিটি সদস্যের জীবনে বর্ষিত হোক — আল-আফিয়াহ হসপিটাল পরিবারের পক্ষ থেকে জানাই আন্তরিক “রমজানুল মোবারক”।\n\nরোজায় সুস্থ থাকতে ইফতার থেকে সেহরি পর্যন্ত পর্যাপ্ত পানি পান করুন, অতিরিক্ত ভাজাপোড়া এড়িয়ে চলুন। বিশেষ করে যাঁদের ডায়াবেটিস, উচ্চ রক্তচাপ বা গ্যাস্ট্রিকের সমস্যা আছে এবং যাঁরা গর্ভবতী মা — রোজায় ওষুধের সময়সূচি ঠিক করে নিতে বিশেষজ্ঞ ডাক্তারের পরামর্শ নিন।`,
+    highlightText: `🕌 পবিত্র রমজান মাসেও আল-আফিয়াহ হসপিটালের ২৪/৭ জরুরি বিভাগ, পূর্ণ পর্দায় ডেলিভারি, NICU ও ডায়াগনস্টিক ল্যাব প্রতিদিন খোলা রয়েছে।\n🩺 ইফতার-পরবর্তী বিশেষজ্ঞ ডাক্তারের চেম্বার সিরিয়াল নিতে অনলাইনে বুক করুন।`,
+    ctaText: 'ডাক্তারের চেম্বার সময় দেখুন',
+    ctaUrl: 'https://doctors.alafiyahhospital.com/all-doctors',
+  },
+  {
+    id: 'eid_mubarak',
+    category: 'festival',
+    theme: 'eid',
+    badgeText: '✨ ঈদ মোবারক',
+    label: '✨ ঈদ মোবারক শুভেচ্ছা',
+    subject: 'ঈদ মোবারক! আপনার ও আপনার পরিবারের সুস্বাস্থ্য ও আনন্দময় ঈদের শুভেচ্ছা',
+    body: `তাকাব্বালাল্লাহু মিন্না ওয়া মিনকুম! পবিত্র ঈদের আনন্দ আপনার ও আপনার প্রিয়জনদের জীবনে বয়ে আনুক অফুরন্ত শান্তি, সমৃদ্ধি ও সুস্বাস্থ্য — আল-আফিয়াহ হসপিটাল এন্ড ডায়াগনস্টিক সেন্টারের পক্ষ থেকে জানাই হৃদয় নিংড়ানো “ঈদ মোবারক”!\n\nঈদের আনন্দের মাঝেও নিজের ও পরিবারের বয়স্ক সদস্যদের খাবারের পরিমিতিবোধ ও নিয়মিত ওষুধ সেবনের দিকে খেয়াল রাখুন।`,
+    highlightText: `🚑 ঈদের ছুটিতেও আমরা আছি আপনার পাশে!\n• ২৪/৭ জরুরি বিভাগ (নারী ও পুরুষ পৃথক)\n• পূর্ণ পর্দায় অভিজ্ঞ মহিলা ডাক্তার দ্বারা ডেলিভারি ও OT\n• আধুনিক NICU ও জরুরি ল্যাব সেবা — হটলাইন: 01898-792305`,
+    ctaText: 'হসপিটাল সেবা ও ডাক্তার দেখুন',
+    ctaUrl: 'https://doctors.alafiyahhospital.com',
+  },
+  {
     id: 'online_serial',
+    category: 'promo',
+    theme: 'emerald',
+    badgeText: '🩺 অনলাইন সিরিয়াল সেবা',
     label: '🩺 ফ্রি অনলাইন সিরিয়াল',
     subject: 'লাইন ছাড়াই ৩০ সেকেন্ডে বিশেষজ্ঞ ডাক্তারের সিরিয়াল নিন — আল-আফিয়াহ',
-    body: `ডাক্তার দেখানোর জন্য আর লাইনে দাঁড়িয়ে অপেক্ষা করতে হবে না!\n\nএখন ঘরে বসেই আমাদের ওয়েবসাইট থেকে গাইনী, মেডিসিন, শিশু, হৃদরোগ, সার্জারী ও অর্থোপেডিক্সসহ সকল বিশেষজ্ঞ ডাক্তারের ফ্রি অনলাইন সিরিয়াল নিতে পারবেন। কোনো অগ্রিম টাকা লাগবে না — বুকিং কনফার্ম হলেই কল ও SMS পাবেন।`,
+    body: `ডাক্তার দেখানোর জন্য আর লাইনে দাঁড়িয়ে ঘণ্টার পর ঘণ্টা অপেক্ষা করতে হবে না!\n\nএখন ঘরে বসেই আমাদের ওয়েবসাইট থেকে গাইনী, মেডিসিন, শিশু, হৃদরোগ, সার্জারী, অর্থোপেডিক্স ও চর্মরোগসহ সকল বিশেষজ্ঞ ডাক্তারের ফ্রি অনলাইন সিরিয়াল নিতে পারবেন।`,
+    highlightText: `✅ কোনো অগ্রিম টাকা লাগবে না\n✅ বুকিং কনফার্ম হলেই কল ও SMS কনফার্মেশন\n✅ তারিখ অনুযায়ী উপস্থিত ডাক্তারদের লাইভ তালিকা`,
     ctaText: 'এখনই সিরিয়াল নিন',
     ctaUrl: 'https://doctors.alafiyahhospital.com/booking',
   },
   {
+    id: 'new_doctor_promo',
+    category: 'promo',
+    theme: 'emerald',
+    badgeText: '📢 নতুন বিশেষজ্ঞ ও সেবা আপডেট',
+    label: '📢 প্রোমোশনাল / নতুন ডাক্তার',
+    subject: 'সুখবর: আল-আফিয়াহ হসপিটালে এখন নিয়মিত চেম্বার করছেন নতুন বিশেষজ্ঞ ডাক্তার',
+    body: `বাকলিয়া ও চট্টগ্রামবাসীর হাতের নাগালে আরও উন্নত ও বিশ্বস্ত চিকিৎসাসেবা পৌঁছে দিতে আল-আফিয়াহ হসপিটাল এন্ড ডায়াগনস্টিক সেন্টারে যুক্ত হয়েছে নতুন বিশেষজ্ঞ চেম্বার ও আধুনিক ডায়াগনস্টিক সুবিধা।\n\nএখন আর দূরে যাওয়ার ঝামেলা নেই — অভিজ্ঞ বিশেষজ্ঞ চিকিৎসকের পরামর্শ, নির্ভুল ল্যাব টেস্ট এবং ২৪/৭ জরুরি সেবা সবই পাচ্ছেন একই ছাদের নিচে।`,
+    highlightText: `👨‍⚕️ বিশেষজ্ঞ: [ডাক্তারের নাম ও পদবী লিখুন]\n🩺 বিভাগ: [বিভাগের নাম লিখুন]\n🕒 চেম্বার সময়: [দিন ও সময় লিখুন]`,
+    ctaText: 'ডাক্তার তালিকা ও সিরিয়াল',
+    ctaUrl: 'https://doctors.alafiyahhospital.com/booking',
+  },
+  {
     id: 'pregnancy_app',
+    category: 'promo',
+    theme: 'maternal',
+    badgeText: '🤰 ১০০% ফ্রি বাংলা অ্যাপ',
     label: '🤰 প্রেগন্যান্সি কেয়ার অ্যাপ',
     subject: 'মা ও শিশুর নিরাপদ যত্নে আমাদের ১০০% ফ্রি বাংলা প্রেগন্যান্সি কেয়ার অ্যাপ',
-    body: `গর্ভধারণের ১ম থেকে ৪০তম সপ্তাহ পর্যন্ত প্রতিটি ধাপের নির্ভুল বাংলা গাইড, সময়মতো ওষুধের রিমাইন্ডার, কী খাবেন / কী খাবেন না তালিকা এবং বাংলাদেশ EPI নবজাতকের টিকা ক্যালেন্ডার এখন সম্পূর্ণ ফ্রিতে!\n\nআপনার পরিবারে বা পরিচিত কোনো হবু মা থাকলে আমাদের এই ফ্রি অ্যাপটি শেয়ার করুন।`,
+    body: `গর্ভধারণের ১ম থেকে ৪০তম সপ্তাহ পর্যন্ত প্রতিটি ধাপের নির্ভুল বাংলা গাইড, সময়মতো ওষুধের রিমাইন্ডার, কী খাবেন / কী খাবেন না তালিকা, কিক কাউন্টার এবং বাংলাদেশ EPI নবজাতকের টিকা ক্যালেন্ডার এখন সম্পূর্ণ ফ্রিতে!\n\nআপনার পরিবারে বা পরিচিত কোনো হবু মা থাকলে আমাদের এই ফ্রি অ্যাপটি শেয়ার করুন।`,
+    highlightText: `🎀 সম্পূর্ণ পর্দায় অভিজ্ঞ মহিলা ডাক্তার দ্বারা পরিচালিত গাইনী বিভাগ, নরমাল ডেলিভারি, সিজারিয়ান OT ও ২৪/৭ আধুনিক NICU সুবিধা।`,
     ctaText: 'ফ্রি অ্যাপ ব্যবহার করুন',
     ctaUrl: 'https://doctors.alafiyahhospital.com/pregnancy-care',
   },
   {
     id: 'diagnostic_home',
+    category: 'promo',
+    theme: 'emerald',
+    badgeText: '🧪 হোম স্যাম্পল কালেকশন',
     label: '🧪 হোম স্যাম্পল কালেকশন',
     subject: 'ঘরে বসেই রক্ত ও প্যাথলজি টেস্ট করান — হোম স্যাম্পল কালেকশন সেবা',
-    body: `বয়স্ক বাবা-মা, গর্ভবতী মা বা ব্যস্ত কর্মজীবীদের জন্য আল-আফিয়াহ হসপিটাল দিচ্ছে নির্ভরযোগ্য হোম স্যাম্পল কালেকশন সেবা।\n\nআমাদের দক্ষ টেকনোলজিস্ট আপনার বাসায় গিয়ে স্যাম্পল সংগ্রহ করবেন এবং নির্ভুল রিপোর্ট অনলাইনেই পেয়ে যাবেন।`,
+    body: `বয়স্ক বাবা-মা, গর্ভবতী মা বা ব্যস্ত কর্মজীবীদের জন্য আল-আফিয়াহ হসপিটাল দিচ্ছে নির্ভরযোগ্য হোম স্যাম্পল কালেকশন সেবা।\n\nএকটি কল বা অনলাইন রিকোয়েস্ট করলেই আমাদের দক্ষ টেকনোলজিস্ট আপনার বাসায় গিয়ে নিরাপদে স্যাম্পল সংগ্রহ করবেন এবং নির্ভুল রিপোর্ট অনলাইনেই পেয়ে যাবেন।`,
+    highlightText: `🏠 সকাল থেকে রাত — চট্টগ্রামের বাকলিয়া ও আশপাশের এলাকায় দ্রুত হোম কালেকশন।\n📞 সরাসরি কল করুন: 01898-792305`,
     ctaText: 'হোম স্যাম্পল বুক করুন',
     ctaUrl: 'https://doctors.alafiyahhospital.com/home-sample-collection',
   },
@@ -77,9 +254,14 @@ export default function EmailMarketingManager({ hospitalId = 'alafiyah_main', us
   });
 
   // Compose state
+  const [templateCat, setTemplateCat] = useState('all');
+  const [activeTemplateId, setActiveTemplateId] = useState(EMAIL_TEMPLATES[0].id);
   const [audienceFilter, setAudienceFilter] = useState('patients'); // 'patients' | 'all'
+  const [theme, setTheme] = useState(EMAIL_TEMPLATES[0].theme || 'emerald');
+  const [badgeText, setBadgeText] = useState(EMAIL_TEMPLATES[0].badgeText || '');
   const [subject, setSubject] = useState(EMAIL_TEMPLATES[0].subject);
   const [body, setBody] = useState(EMAIL_TEMPLATES[0].body);
+  const [highlightText, setHighlightText] = useState(EMAIL_TEMPLATES[0].highlightText || '');
   const [ctaText, setCtaText] = useState(EMAIL_TEMPLATES[0].ctaText);
   const [ctaUrl, setCtaUrl] = useState(EMAIL_TEMPLATES[0].ctaUrl);
   const [testEmail, setTestEmail] = useState(user?.email || '');
@@ -156,9 +338,20 @@ export default function EmailMarketingManager({ hospitalId = 'alafiyah_main', us
     );
   }, [subscribers, searchQ]);
 
+  const visibleTemplates = useMemo(
+    () => (templateCat === 'all' ? EMAIL_TEMPLATES : EMAIL_TEMPLATES.filter((t) => t.category === templateCat)),
+    [templateCat]
+  );
+
+  const previewTheme = EMAIL_THEME_STYLES[theme] || EMAIL_THEME_STYLES.emerald;
+
   const handleApplyTemplate = (tpl) => {
+    setActiveTemplateId(tpl.id);
+    setTheme(tpl.theme || 'emerald');
+    setBadgeText(tpl.badgeText || '');
     setSubject(tpl.subject);
     setBody(tpl.body);
+    setHighlightText(tpl.highlightText || '');
     setCtaText(tpl.ctaText);
     setCtaUrl(tpl.ctaUrl);
     setStatusBanner(null);
@@ -181,6 +374,9 @@ export default function EmailMarketingManager({ hospitalId = 'alafiyah_main', us
           hospitalId,
           subject,
           body,
+          theme,
+          badgeText,
+          highlightText,
           ctaText,
           ctaUrl,
           testEmail: testEmail.trim(),
@@ -221,6 +417,9 @@ export default function EmailMarketingManager({ hospitalId = 'alafiyah_main', us
           hospitalId,
           subject,
           body,
+          theme,
+          badgeText,
+          highlightText,
           ctaText,
           ctaUrl,
           audienceLabel: audienceFilter === 'patients' ? 'শুধু রোগী (ইমেইল)' : 'সকল ইমেইল ইউজার',
@@ -447,30 +646,81 @@ export default function EmailMarketingManager({ hospitalId = 'alafiyah_main', us
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(340px, 100%), 1fr))', gap: 16 }}>
           {/* Editor */}
           <div style={panelStyle}>
-            <div style={{ fontSize: 14.5, fontWeight: 800, color: '#0F2942', marginBottom: 10, display: 'flex', alignItems: 'center', gap: 6 }}>
-              <Sparkles size={16} color="#0D7C73" /> রেডি বাংলা টেমপ্লেট বাছাই করুন
+            <div style={{ fontSize: 14.5, fontWeight: 800, color: '#0F2942', marginBottom: 8, display: 'flex', alignItems: 'center', gap: 6 }}>
+              <Sparkles size={16} color="#0D7C73" /> রেডি বাংলা টেমপ্লেট বাছাই করুন ({EMAIL_TEMPLATES.length}টি)
+            </div>
+            <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', marginBottom: 8 }}>
+              {TEMPLATE_CATEGORIES.map((cat) => {
+                const isSelected = templateCat === cat.id;
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => setTemplateCat(cat.id)}
+                    style={{
+                      padding: '4px 10px',
+                      borderRadius: 8,
+                      border: `1px solid ${isSelected ? '#0D7C73' : '#e2e8f0'}`,
+                      background: isSelected ? '#0D7C73' : '#ffffff',
+                      color: isSelected ? '#ffffff' : '#475569',
+                      fontSize: 11.5,
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      fontFamily: 'inherit',
+                    }}
+                  >
+                    {cat.label}
+                  </button>
+                );
+              })}
             </div>
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 14 }}>
-              {EMAIL_TEMPLATES.map((tpl) => (
-                <button
-                  key={tpl.id}
-                  type="button"
-                  onClick={() => handleApplyTemplate(tpl)}
-                  style={{
-                    padding: '6px 11px',
-                    borderRadius: 999,
-                    border: '1px solid #cbd5e1',
-                    background: '#f8fafc',
-                    color: '#0F2942',
-                    fontSize: 12,
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    fontFamily: 'inherit',
-                  }}
-                >
-                  {tpl.label}
-                </button>
-              ))}
+              {visibleTemplates.map((tpl) => {
+                const isCurrent = activeTemplateId === tpl.id;
+                return (
+                  <button
+                    key={tpl.id}
+                    type="button"
+                    onClick={() => handleApplyTemplate(tpl)}
+                    style={{
+                      padding: '6px 11px',
+                      borderRadius: 999,
+                      border: `1.5px solid ${isCurrent ? '#0D7C73' : '#cbd5e1'}`,
+                      background: isCurrent ? '#f0fdfa' : '#f8fafc',
+                      color: isCurrent ? '#0f766e' : '#0F2942',
+                      fontSize: 12,
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      fontFamily: 'inherit',
+                    }}
+                  >
+                    {tpl.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 12 }}>
+              <div>
+                <label style={labelStyle}>ইমেইল থিম / কালার</label>
+                <select value={theme} onChange={(e) => setTheme(e.target.value)} style={inputStyle}>
+                  {Object.entries(EMAIL_THEME_STYLES).map(([k, v]) => (
+                    <option key={k} value={k}>
+                      {v.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label style={labelStyle}>উপরের ব্যাজ (ঐচ্ছিক)</label>
+                <input
+                  type="text"
+                  value={badgeText}
+                  onChange={(e) => setBadgeText(e.target.value)}
+                  style={inputStyle}
+                  placeholder="যেমন: 🌙 পবিত্র মাহে রমজান"
+                />
+              </div>
             </div>
 
             <div style={{ marginBottom: 12 }}>
@@ -509,10 +759,23 @@ export default function EmailMarketingManager({ hospitalId = 'alafiyah_main', us
                 মূল বার্তা * <span style={{ color: '#64748b', fontWeight: 500 }}>({`{{name}}`} লিখলে রোগীর নাম বসবে)</span>
               </label>
               <textarea
-                rows={6}
+                rows={5}
                 value={body}
                 onChange={(e) => setBody(e.target.value)}
                 style={{ ...inputStyle, resize: 'vertical', lineHeight: 1.6 }}
+              />
+            </div>
+
+            <div style={{ marginBottom: 12 }}>
+              <label style={labelStyle}>
+                হাইলাইট বক্স (ঐচ্ছিক — ক্যাম্পের তারিখ/সময়, অফার বা বিশেষ নোট)
+              </label>
+              <textarea
+                rows={3}
+                value={highlightText}
+                onChange={(e) => setHighlightText(e.target.value)}
+                style={{ ...inputStyle, resize: 'vertical', lineHeight: 1.55 }}
+                placeholder="যেমন: 📅 তারিখ, ⏰ সময়, 📍 স্থান অথবা বিশেষ ছাড়ের তথ্য..."
               />
             </div>
 
@@ -608,9 +871,27 @@ export default function EmailMarketingManager({ hospitalId = 'alafiyah_main', us
               👁️ লাইভ ইমেইল প্রিভিউ (রোগীর ইনবক্সে যেমন দেখাবে)
             </div>
             <div style={{ border: '1px solid #e2e8f0', borderRadius: 14, overflow: 'hidden', background: '#fff' }}>
-              <div style={{ background: 'linear-gradient(135deg,#0F2942,#0D7C73)', padding: '18px 16px', textAlign: 'center', color: '#fff' }}>
+              <div style={{ background: previewTheme.headerBg, padding: '20px 16px', textAlign: 'center', color: '#fff' }}>
+                {badgeText.trim() && (
+                  <div style={{ marginBottom: 8 }}>
+                    <span
+                      style={{
+                        display: 'inline-block',
+                        background: previewTheme.badgeBg,
+                        border: `1px solid ${previewTheme.badgeBorder}`,
+                        color: previewTheme.badgeColor,
+                        fontSize: 11.5,
+                        fontWeight: 700,
+                        padding: '3px 12px',
+                        borderRadius: 999,
+                      }}
+                    >
+                      {badgeText}
+                    </span>
+                  </div>
+                )}
                 <div style={{ fontSize: 17, fontWeight: 800 }}>আল-আফিয়াহ হসপিটাল</div>
-                <div style={{ fontSize: 11.5, color: '#99f6e4', marginTop: 2 }}>
+                <div style={{ fontSize: 11.5, color: previewTheme.subText, marginTop: 2 }}>
                   এন্ড ডায়াগনস্টিক সেন্টার লিমিটেড • বাকলিয়া, চট্টগ্রাম
                 </div>
               </div>
@@ -618,7 +899,7 @@ export default function EmailMarketingManager({ hospitalId = 'alafiyah_main', us
                 <div style={{ fontSize: 12, color: '#64748b', marginBottom: 8, borderBottom: '1px solid #f1f5f9', paddingBottom: 6 }}>
                   <strong>Subject:</strong> {subject || '(সাবজেক্ট)'}
                 </div>
-                <p style={{ fontWeight: 700, color: '#0F2942', marginBottom: 10 }}>
+                <p style={{ fontWeight: 700, color: previewTheme.greetingColor, marginBottom: 10 }}>
                   আসসালামু আলাইকুম, প্রিয় আব্দুল্লাহ মামুন,
                 </p>
                 {body.split(/\n{2,}/).map((para, i) => (
@@ -626,9 +907,28 @@ export default function EmailMarketingManager({ hospitalId = 'alafiyah_main', us
                     {para.replace(/\{\{\s*name\s*\}\}/gi, 'আব্দুল্লাহ মামুন')}
                   </p>
                 ))}
+                {highlightText.trim() && (
+                  <div
+                    style={{
+                      margin: '14px 0',
+                      padding: '11px 13px',
+                      background: previewTheme.accentBg,
+                      border: `1px solid ${previewTheme.accentBorder}`,
+                      borderLeft: `4px solid ${previewTheme.ctaBg}`,
+                      borderRadius: 10,
+                      fontSize: 12.5,
+                      lineHeight: 1.6,
+                      color: previewTheme.accentText,
+                      fontWeight: 600,
+                      whiteSpace: 'pre-line',
+                    }}
+                  >
+                    {highlightText.replace(/\{\{\s*name\s*\}\}/gi, 'আব্দুল্লাহ মামুন')}
+                  </div>
+                )}
                 {ctaText && (
                   <div style={{ textAlign: 'center', margin: '18px 0 6px' }}>
-                    <span style={{ display: 'inline-block', background: '#0D7C73', color: '#fff', padding: '9px 20px', borderRadius: 999, fontWeight: 700, fontSize: 13 }}>
+                    <span style={{ display: 'inline-block', background: previewTheme.ctaBg, color: '#fff', padding: '9px 20px', borderRadius: 999, fontWeight: 700, fontSize: 13 }}>
                       {ctaText} →
                     </span>
                   </div>

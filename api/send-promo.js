@@ -186,6 +186,87 @@ function isValidEmail(email = '') {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email || '').trim().toLowerCase());
 }
 
+const EMAIL_THEMES = {
+  emerald: {
+    headerBg: 'linear-gradient(135deg,#0F2942 0%,#0D7C73 100%)',
+    headerBgSolid: '#0D7C73',
+    subText: '#99f6e4',
+    badgeBg: 'rgba(255,255,255,0.16)',
+    badgeBorder: 'rgba(153,246,228,0.45)',
+    badgeColor: '#ecfeff',
+    accentBg: '#f0fdfa',
+    accentBorder: '#99f6e4',
+    accentText: '#0f766e',
+    ctaBg: '#0D7C73',
+    greetingColor: '#0F2942',
+  },
+  camp: {
+    headerBg: 'linear-gradient(135deg,#064E3B 0%,#059669 100%)',
+    headerBgSolid: '#059669',
+    subText: '#a7f3d0',
+    badgeBg: 'rgba(255,255,255,0.18)',
+    badgeBorder: 'rgba(167,243,208,0.55)',
+    badgeColor: '#ecfdf5',
+    accentBg: '#ecfdf5',
+    accentBorder: '#6ee7b7',
+    accentText: '#065f46',
+    ctaBg: '#059669',
+    greetingColor: '#064e3b',
+  },
+  offer: {
+    headerBg: 'linear-gradient(135deg,#7C2D12 0%,#D97706 100%)',
+    headerBgSolid: '#B45309',
+    subText: '#fde68a',
+    badgeBg: 'rgba(255,255,255,0.18)',
+    badgeBorder: 'rgba(253,230,138,0.6)',
+    badgeColor: '#fffbeb',
+    accentBg: '#fffbeb',
+    accentBorder: '#fcd34d',
+    accentText: '#92400e',
+    ctaBg: '#D97706',
+    greetingColor: '#78350f',
+  },
+  ramadan: {
+    headerBg: 'linear-gradient(135deg,#064E3B 0%,#0F2942 60%,#115E59 100%)',
+    headerBgSolid: '#064E3B',
+    subText: '#fde68a',
+    badgeBg: 'rgba(251,191,36,0.2)',
+    badgeBorder: 'rgba(251,191,36,0.65)',
+    badgeColor: '#fef3c7',
+    accentBg: '#fffbeb',
+    accentBorder: '#f59e0b',
+    accentText: '#92400e',
+    ctaBg: '#0F766E',
+    greetingColor: '#064E3B',
+  },
+  eid: {
+    headerBg: 'linear-gradient(135deg,#1E1B4B 0%,#0F4C5C 55%,#0D7C73 100%)',
+    headerBgSolid: '#1E1B4B',
+    subText: '#fde68a',
+    badgeBg: 'rgba(251,191,36,0.22)',
+    badgeBorder: 'rgba(253,224,71,0.7)',
+    badgeColor: '#fef9c3',
+    accentBg: '#fefce8',
+    accentBorder: '#facc15',
+    accentText: '#854d0e',
+    ctaBg: '#B45309',
+    greetingColor: '#1E1B4B',
+  },
+  maternal: {
+    headerBg: 'linear-gradient(135deg,#831843 0%,#BE185D 100%)',
+    headerBgSolid: '#9D174D',
+    subText: '#fbcfe8',
+    badgeBg: 'rgba(255,255,255,0.18)',
+    badgeBorder: 'rgba(251,207,232,0.55)',
+    badgeColor: '#fdf2f8',
+    accentBg: '#fdf2f8',
+    accentBorder: '#f9a8d4',
+    accentText: '#9d174d',
+    ctaBg: '#BE185D',
+    greetingColor: '#831843',
+  },
+};
+
 function buildBrandedMarketingEmailHtml({
   recipientName = 'সুধী',
   subject = '',
@@ -193,7 +274,11 @@ function buildBrandedMarketingEmailHtml({
   ctaText = '',
   ctaUrl = '',
   unsubscribeUrl = '',
+  theme = 'emerald',
+  badgeText = '',
+  highlightText = '',
 }) {
+  const palette = EMAIL_THEMES[theme] || EMAIL_THEMES.emerald;
   const safeName = escapeHtml(recipientName || 'সুধী');
   const safeSubject = escapeHtml(subject || 'আল-আফিয়াহ হসপিটাল');
   const personalizedBody = String(bodyText || '')
@@ -203,12 +288,31 @@ function buildBrandedMarketingEmailHtml({
     .split(/\n{2,}/)
     .map(
       (p) =>
-        `<p style="margin:0 0 14px 0;font-size:15px;line-height:1.7;color:#1e293b;">${escapeHtml(p).replace(
+        `<p style="margin:0 0 14px 0;font-size:15px;line-height:1.72;color:#1e293b;">${escapeHtml(p).replace(
           /\n/g,
           '<br/>'
         )}</p>`
     )
     .join('');
+
+  const safeBadge = cleanStr(badgeText, 80);
+  const badgeHtml = safeBadge
+    ? `<div style="margin-bottom:10px;">
+         <span style="display:inline-block;background:${palette.badgeBg};border:1px solid ${palette.badgeBorder};color:${palette.badgeColor};font-size:12px;font-weight:700;padding:4px 14px;border-radius:999px;letter-spacing:0.2px;">
+           ${escapeHtml(safeBadge)}
+         </span>
+       </div>`
+    : '';
+
+  const safeHighlight = String(highlightText || '')
+    .replace(/\{\{\s*name\s*\}\}/gi, recipientName || 'সুধী')
+    .trim()
+    .slice(0, 600);
+  const highlightBlock = safeHighlight
+    ? `<div style="margin:18px 0 18px;padding:14px 16px;background:${palette.accentBg};border:1px solid ${palette.accentBorder};border-left:4px solid ${palette.ctaBg};border-radius:10px;font-size:14px;line-height:1.68;color:${palette.accentText};font-weight:600;">
+         ${escapeHtml(safeHighlight).replace(/\n/g, '<br/>')}
+       </div>`
+    : '';
 
   const safeCtaUrl =
     ctaUrl && /^https?:\/\//i.test(ctaUrl.trim())
@@ -216,7 +320,7 @@ function buildBrandedMarketingEmailHtml({
       : 'https://doctors.alafiyahhospital.com/booking';
   const ctaBlock = ctaText
     ? `<div style="margin:24px 0 8px;text-align:center;">
-         <a href="${escapeHtml(safeCtaUrl)}" target="_blank" style="display:inline-block;background:#0D7C73;color:#ffffff;text-decoration:none;font-weight:700;font-size:15px;padding:13px 28px;border-radius:999px;">
+         <a href="${escapeHtml(safeCtaUrl)}" target="_blank" style="display:inline-block;background:${palette.ctaBg};color:#ffffff;text-decoration:none;font-weight:700;font-size:15px;padding:13px 28px;border-radius:999px;">
            ${escapeHtml(ctaText)} →
          </a>
        </div>`
@@ -237,15 +341,17 @@ function buildBrandedMarketingEmailHtml({
       <td align="center">
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;background:#ffffff;border-radius:18px;overflow:hidden;border:1px solid #e2e8f0;">
           <tr>
-            <td style="background:linear-gradient(135deg,#0F2942 0%,#0D7C73 100%);padding:26px 28px;text-align:center;color:#ffffff;">
+            <td style="background:${palette.headerBgSolid};background-image:${palette.headerBg};padding:26px 28px;text-align:center;color:#ffffff;">
+              ${badgeHtml}
               <div style="font-size:21px;font-weight:800;letter-spacing:0.2px;">আল-আফিয়াহ হসপিটাল</div>
-              <div style="font-size:12.5px;color:#99f6e4;margin-top:4px;">এন্ড ডায়াগনস্টিক সেন্টার লিমিটেড • বাকলিয়া, চট্টগ্রাম</div>
+              <div style="font-size:12.5px;color:${palette.subText};margin-top:4px;">এন্ড ডায়াগনস্টিক সেন্টার লিমিটেড • বাকলিয়া, চট্টগ্রাম</div>
             </td>
           </tr>
           <tr>
             <td style="padding:28px 28px 22px;">
-              <p style="margin:0 0 14px;font-size:16px;font-weight:700;color:#0F2942;">আসসালামু আলাইকুম, প্রিয় ${safeName},</p>
+              <p style="margin:0 0 14px;font-size:16px;font-weight:700;color:${palette.greetingColor};">আসসালামু আলাইকুম, প্রিয় ${safeName},</p>
               ${paragraphsHtml}
+              ${highlightBlock}
               ${ctaBlock}
             </td>
           </tr>
@@ -1731,6 +1837,9 @@ export default async function handler(req, res) {
       const emailBody = String(body.body || '').trim().slice(0, 4000);
       const ctaText = cleanStr(body.ctaText || '', 60);
       const ctaUrl = cleanStr(body.ctaUrl || 'https://doctors.alafiyahhospital.com/booking', 300);
+      const theme = EMAIL_THEMES[body.theme] ? body.theme : 'emerald';
+      const badgeText = cleanStr(body.badgeText || '', 80);
+      const highlightText = String(body.highlightText || '').trim().slice(0, 600);
       const testEmail = cleanStr(body.testEmail || '', 160).toLowerCase();
 
       if (!subject || !emailBody) {
@@ -1748,14 +1857,18 @@ export default async function handler(req, res) {
           bodyText: emailBody,
           ctaText,
           ctaUrl,
+          theme,
+          badgeText,
+          highlightText,
           unsubscribeUrl: `https://doctors.alafiyahhospital.com/api/send-promo?action=email_unsubscribe&email=${encodeURIComponent(testEmail)}`,
         });
+        const plainText = [emailBody, highlightText].filter(Boolean).join('\n\n');
         const r = await sendMarketingEmailViaProvider(config, {
           toEmail: testEmail,
           toName: staffName || 'Admin',
           subject: `[TEST] ${subject}`,
           html,
-          text: emailBody,
+          text: plainText,
         });
         if (!r.sent) {
           return res.status(400).json({ success: false, error: `টেস্ট ইমেইল পাঠানো যায়নি: ${r.reason}` });
@@ -1793,14 +1906,21 @@ export default async function handler(req, res) {
           bodyText: emailBody,
           ctaText,
           ctaUrl,
+          theme,
+          badgeText,
+          highlightText,
           unsubscribeUrl: unsubUrl,
         });
+        const plainText = [emailBody, highlightText]
+          .filter(Boolean)
+          .join('\n\n')
+          .replace(/\{\{\s*name\s*\}\}/gi, rec.name || 'সুধী');
         const r = await sendMarketingEmailViaProvider(config, {
           toEmail: rec.email,
           toName: rec.name,
           subject: personalizedSubject,
           html,
-          text: emailBody.replace(/\{\{\s*name\s*\}\}/gi, rec.name || 'সুধী'),
+          text: plainText,
         });
         return { email: rec.email, sent: r.sent, reason: r.reason || null };
       });
