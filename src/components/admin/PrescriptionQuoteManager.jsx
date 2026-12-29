@@ -246,6 +246,55 @@ function formatTaka(n) {
   return `৳${Math.round(Number(n) || 0).toLocaleString('en-IN')}`;
 }
 
+function formatMoneyDecimal(n) {
+  const num = Number(n) || 0;
+  return num.toLocaleString('en-IN', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+}
+
+function escapeHtml(str = '') {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+// Clean vector barcode SVG for Quotation Reference ID (razor-sharp on print & PDF)
+function buildBarcodeSvg(code = 'Q2612290001') {
+  const text = String(code || 'AL-AFIYAH').toUpperCase();
+  const bars = [];
+  let x = 4;
+  // Start guard
+  bars.push({ x, w: 2 }); x += 4;
+  bars.push({ x, w: 1 }); x += 2.5;
+  bars.push({ x, w: 2 }); x += 4;
+
+  for (let i = 0; i < text.length; i += 1) {
+    const ch = text.charCodeAt(i);
+    for (let b = 0; b < 5; b += 1) {
+      const bit = (ch >> b) & 1;
+      const w = bit ? 2.2 : 1.1;
+      const gap = ((ch + b) % 2 === 0) ? 1.4 : 2.1;
+      bars.push({ x, w });
+      x += w + gap;
+    }
+  }
+  // End guard
+  bars.push({ x, w: 2 }); x += 3.5;
+  bars.push({ x, w: 1 }); x += 2.5;
+  bars.push({ x, w: 2.2 }); x += 6;
+
+  const rects = bars
+    .map((b) => `<rect x="${b.x.toFixed(1)}" y="0" width="${b.w.toFixed(1)}" height="30" fill="#0f172a"/>`)
+    .join('');
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${Math.ceil(x)} 30" width="175" height="30" preserveAspectRatio="none" style="display:block;margin-left:auto;">${rects}</svg>`;
+}
+
 function clampPct(val) {
   const n = Number(val);
   if (!Number.isFinite(n)) return 0;
@@ -655,94 +704,733 @@ export default function PrescriptionQuoteManager({
 
   const handlePrintSlip = () => {
     if (!computedRows.length) return;
-    const win = window.open('', '_blank', 'width=780,height=900');
+    const win = window.open('', '_blank', 'width=860,height=980');
     if (!win) return;
+
+    const now = new Date();
+    const dd = String(now.getDate()).padStart(2, '0');
+    const mm = String(now.getMonth() + 1).padStart(2, '0');
+    const yyyy = now.getFullYear();
+    const yy = String(yyyy).slice(-2);
+    const monthsShort = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+    const dateDdMmYyyy = `${dd}/${mm}/${yyyy}`;
+    const timeStr = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
+    const stampDateTime = `${dd}-${monthsShort[now.getMonth()]}-${yy} ${timeStr}`;
+    const quoteNo = `QT${yy}${mm}${dd}${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}${String(now.getSeconds()).padStart(2, '0')}`;
+    const barcodeSvg = buildBarcodeSvg(quoteNo);
+
+    const origin = window.location.origin || 'https://doctors.alafiyahhospital.com';
+    const logoUrl = `${origin}/logo.png`;
+    const preparedBy = escapeHtml(user?.name || user?.displayName || user?.email?.split('@')[0] || 'Al-Afiyah Desk');
+    const safePatient = escapeHtml(patientName.trim() || '—');
+    const safePhone = escapeHtml(patientPhone.trim() || '—');
+    const safeDoctor = escapeHtml(doctorName.trim());
+    const safePrep = escapeHtml(autoPrepText);
+
     const rowsHtml = computedRows
-      .map(
-        (it, i) => `<tr>
-          <td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;">${i + 1}</td>
-          <td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;font-weight:600;">${it.name}${
-            it.govtFixed ? ' <span style="font-size:11px;color:#64748b;">(Fixed Rate)</span>' : ''
-          }</td>
-          <td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;text-align:right;">${formatTaka(it.rate)}</td>
-          <td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;text-align:center;color:#b45309;font-weight:600;">${
-            it.govtFixed ? 'Fixed' : `${it.rowPct}%`
-          }</td>
-          <td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;text-align:right;font-weight:700;color:#0d7c73;">${formatTaka(
-            it.rowNet
-          )}</td>
-        </tr>`
-      )
+      .map((it, i) => {
+        const testCode = escapeHtml(it.rateId || `T-${String(i + 1).padStart(2, '0')}`);
+        const testLabel = escapeHtml(it.name);
+        return `<tr>
+          <td class="col-code">${testCode}</td>
+          <td class="col-name">
+            <span class="test-title">${testLabel}</span>
+            ${it.govtFixed ? '<span class="fixed-pill">Govt. Fixed</span>' : ''}
+            ${it.fasting ? '<span class="fast-pill">Fasting</span>' : ''}
+          </td>
+          <td class="col-qty">1</td>
+          <td class="col-num">${formatMoneyDecimal(it.rate)}</td>
+          <td class="col-disc">${it.govtFixed ? '<span class="muted">Fixed</span>' : `${it.rowPct}%`}</td>
+          <td class="col-net">${formatMoneyDecimal(it.rowNet)}</td>
+        </tr>`;
+      })
       .join('');
-    const todayStr = new Date().toLocaleDateString('en-GB');
+
     win.document.write(`<!DOCTYPE html>
-<html lang="bn"><head><meta charset="UTF-8"/><title>Diagnostic Quotation — Al-Afiyah Hospital</title>
-<style>
-  body { font-family: 'Segoe UI', 'Noto Sans Bengali', Arial, sans-serif; color: #0f172a; margin: 24px; }
-  .box { max-width: 700px; margin: 0 auto; border: 1.5px solid #cbd5e1; border-radius: 14px; overflow: hidden; }
-  .head { background: #0f2942; color: #fff; padding: 18px 22px; display: flex; justify-content: space-between; align-items: center; }
-  .body { padding: 20px 22px; }
-  table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 12px; }
-  th { background: #f1f5f9; text-align: left; padding: 8px; border-bottom: 2px solid #cbd5e1; }
-  .sum { margin-top: 16px; background: #f0fdfa; border: 1px solid #99f6e4; border-radius: 10px; padding: 12px 16px; }
-  .sum-row { display: flex; justify-content: space-between; padding: 3px 0; font-size: 14px; }
-  .net { font-size: 18px; font-weight: 800; color: #0d7c73; border-top: 1px dashed #5eead4; margin-top: 6px; padding-top: 6px; }
-  @media print { body { margin: 0; } .no-print { display: none; } }
-</style></head><body>
-  <div class="box">
-    <div class="head">
-      <div>
-        <div style="font-size:19px;font-weight:800;">আল-আফিয়াহ হসপিটাল অ্যান্ড ডায়াগনস্টিক সেন্টার</div>
-        <div style="font-size:12px;color:#99f6e4;margin-top:2px;">বাকলিয়া এক্সেস রোড, চট্টগ্রাম • ল্যাব: 01898-792305 • সিরিয়াল: 01886-776512</div>
-      </div>
-      <div style="text-align:right;font-size:12px;">
-        <div style="font-weight:700;color:#fde68a;">LAB ESTIMATE / QUOTATION</div>
-        <div>তারিখ: ${todayStr}</div>
-      </div>
-    </div>
-    <div class="body">
-      <div style="display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:8px;flex-wrap:wrap;gap:8px;">
-        <div><strong>রোগীর নাম:</strong> ${patientName || '—'}</div>
-        <div><strong>মোবাইল:</strong> ${patientPhone || '—'}</div>
-        ${doctorName ? `<div><strong>চিকিৎসক:</strong> ${doctorName}</div>` : ''}
-      </div>
-      <table>
-        <thead>
-          <tr>
-            <th style="width:34px;">#</th>
-            <th>পরীক্ষার নাম</th>
-            <th style="text-align:right;width:96px;">নিয়মিত মূল্য</th>
-            <th style="text-align:center;width:66px;">ছাড়</th>
-            <th style="text-align:right;width:96px;">নেট মূল্য</th>
-          </tr>
-        </thead>
-        <tbody>${rowsHtml}</tbody>
-      </table>
-      <div class="sum">
-        <div class="sum-row"><span>মোট নিয়মিত মূল্য:</span><strong>${formatTaka(totals.subtotal)}</strong></div>
-        ${
-          totals.totalDiscount > 0
-            ? `<div class="sum-row" style="color:#b45309;"><span>বিশেষ ডিসকাউন্ট (${totals.effectiveDiscountLabel}${
-                totals.flatAmt > 0 ? ` + ${formatTaka(totals.flatAmt)}` : ''
-              }):</span><strong>-${formatTaka(totals.totalDiscount)}</strong></div>`
-            : ''
-        }
-        <div class="sum-row net"><span>সর্বমোট প্রদেয়:</span><span>${formatTaka(totals.netPayable)}</span></div>
-      </div>
-      ${
-        autoPrepText
-          ? `<div style="margin-top:12px;padding:10px 12px;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;font-size:12.5px;color:#78350f;"><strong>📋 পরীক্ষার প্রস্তুতি:</strong> ${autoPrepText}</div>`
-          : ''
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <title>Lab Quotation ${quoteNo} — Al-Afiyah Hospital & Diagnostic Centre Ltd.</title>
+  <style>
+    @page {
+      size: A4 portrait;
+      margin: 8mm;
+    }
+    * {
+      box-sizing: border-box;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    body {
+      margin: 0;
+      padding: 18px 14px 30px;
+      background: #e2e8f0;
+      font-family: 'Segoe UI', 'Noto Sans Bengali', 'Hind Siliguri', Arial, sans-serif;
+      color: #0f172a;
+    }
+    .toolbar {
+      max-width: 790px;
+      margin: 0 auto 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 10px 14px;
+      box-shadow: 0 4px 14px rgba(15, 41, 66, 0.08);
+    }
+    .toolbar-info {
+      font-size: 13px;
+      font-weight: 700;
+      color: #1e3a6d;
+    }
+    .toolbar-actions {
+      display: flex;
+      gap: 8px;
+    }
+    .btn-print {
+      padding: 9px 20px;
+      border: none;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #1d3566 0%, #0284c7 100%);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .btn-close {
+      padding: 9px 15px;
+      border: 1px solid #cbd5e1;
+      border-radius: 999px;
+      background: #f8fafc;
+      color: #334155;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .sheet {
+      position: relative;
+      max-width: 790px;
+      min-height: 980px;
+      margin: 0 auto;
+      background: #ffffff;
+      box-shadow: 0 12px 34px rgba(15, 23, 42, 0.14);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border: 1px solid #cbd5e1;
+    }
+
+    /* Official Dual-Tone Top Ribbon (Matches Al-Afiyah Printed Pad) */
+    .top-ribbon {
+      position: relative;
+      height: 15px;
+      background: #0099d8;
+      width: 100%;
+    }
+    .top-ribbon::before {
+      content: '';
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 63%;
+      background: #22356b;
+      clip-path: polygon(0 0, 100% 0, calc(100% - 18px) 100%, 0 100%);
+    }
+
+    /* Official Letterhead */
+    .letterhead {
+      background: linear-gradient(180deg, #edf5fa 0%, #f5f9fc 100%);
+      border-bottom: 1.5px solid #cbd5e1;
+      padding: 16px 26px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+    .brand-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+    .brand-logo {
+      width: 66px;
+      height: 66px;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+    .brand-name {
+      font-family: Georgia, 'Times New Roman', serif;
+      font-size: 31px;
+      font-weight: 800;
+      letter-spacing: 1.2px;
+      line-height: 1.05;
+      color: #22356b;
+      margin: 0;
+    }
+    .brand-sub {
+      font-size: 11.5px;
+      font-weight: 800;
+      letter-spacing: 0.75px;
+      color: #0284c7;
+      margin-top: 3px;
+      text-transform: uppercase;
+    }
+    .brand-right {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 11.5px;
+      color: #1e293b;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+    .contact-line {
+      display: flex;
+      align-items: flex-start;
+      gap: 7px;
+      line-height: 1.35;
+    }
+    .c-icon {
+      width: 16px;
+      height: 16px;
+      border-radius: 3px;
+      background: #22356b;
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 9.5px;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    /* Main Content Area with Center Watermark */
+    .sheet-body {
+      position: relative;
+      flex: 1;
+      padding: 14px 26px 18px;
+      display: flex;
+      flex-direction: column;
+    }
+    .watermark {
+      position: absolute;
+      top: 52%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 340px;
+      height: 340px;
+      object-fit: contain;
+      opacity: 0.055;
+      filter: grayscale(100%);
+      pointer-events: none;
+      z-index: 0;
+    }
+    .content-layer {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+
+    /* Document Title Bar */
+    .doc-title-row {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .doc-title {
+      grid-column: 2;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      color: #0f172a;
+      text-transform: uppercase;
+      border-bottom: 2px solid #22356b;
+      padding-bottom: 2px;
+    }
+    .copy-tag {
+      grid-column: 3;
+      justify-self: end;
+      font-size: 11px;
+      font-weight: 700;
+      color: #475569;
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      padding: 2px 9px;
+      border-radius: 999px;
+    }
+
+    /* Patient & Quote Metadata Block */
+    .meta-grid {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      padding-bottom: 10px;
+      border-bottom: 1.5px solid #94a3b8;
+      margin-bottom: 10px;
+    }
+    .meta-left {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 12.5px;
+    }
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      align-items: baseline;
+    }
+    .meta-field {
+      display: inline-flex;
+      gap: 6px;
+      align-items: baseline;
+    }
+    .meta-label {
+      font-weight: 700;
+      color: #334155;
+      min-width: 72px;
+    }
+    .meta-val {
+      font-weight: 700;
+      color: #0f172a;
+    }
+    .meta-val-accent {
+      font-weight: 800;
+      color: #22356b;
+      letter-spacing: 0.3px;
+    }
+    .meta-right {
+      text-align: right;
+      flex-shrink: 0;
+    }
+    .barcode-time {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #334155;
+      margin-top: 3px;
+      letter-spacing: 0.3px;
+    }
+
+    /* Tests Table */
+    table.items-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      margin-bottom: 14px;
+    }
+    table.items-table thead th {
+      text-align: left;
+      padding: 7px 6px;
+      font-size: 12px;
+      font-weight: 800;
+      color: #1e293b;
+      border-bottom: 1.5px solid #22356b;
+      background: rgba(237, 245, 250, 0.72);
+    }
+    table.items-table tbody td {
+      padding: 6.5px 6px;
+      border-bottom: 1px solid #e2e8f0;
+      vertical-align: middle;
+    }
+    .col-code {
+      width: 74px;
+      font-family: Consolas, 'Courier New', monospace;
+      font-size: 11.5px;
+      color: #475569;
+      font-weight: 600;
+    }
+    .col-name {
+      font-weight: 700;
+      color: #0f172a;
+    }
+    .col-qty {
+      width: 38px;
+      text-align: center;
+      color: #334155;
+      font-weight: 600;
+    }
+    .col-num {
+      width: 92px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      color: #334155;
+      font-weight: 600;
+    }
+    .col-disc {
+      width: 64px;
+      text-align: center;
+      font-weight: 700;
+      color: #b45309;
+    }
+    .col-net {
+      width: 96px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      font-weight: 800;
+      color: #0f172a;
+    }
+    .fixed-pill {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 1px 6px;
+      font-size: 10px;
+      font-weight: 700;
+      color: #475569;
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+    }
+    .fast-pill {
+      display: inline-block;
+      margin-left: 5px;
+      padding: 1px 6px;
+      font-size: 10px;
+      font-weight: 700;
+      color: #92400e;
+      background: #fef3c7;
+      border: 1px solid #fde68a;
+      border-radius: 4px;
+    }
+    .muted {
+      color: #64748b;
+      font-weight: 600;
+      font-size: 11px;
+    }
+
+    /* Split Summary Section (Matches Official Pad Layout) */
+    .summary-split {
+      display: grid;
+      grid-template-columns: 1.2fr 0.95fr;
+      gap: 22px;
+      align-items: start;
+      border-top: 1.5px solid #94a3b8;
+      padding-top: 12px;
+    }
+    .left-notes {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      font-size: 12px;
+    }
+    .info-line {
+      display: flex;
+      gap: 6px;
+      line-height: 1.45;
+    }
+    .info-k {
+      font-weight: 700;
+      color: #334155;
+      min-width: 108px;
+      flex-shrink: 0;
+    }
+    .info-v {
+      color: #0f172a;
+      font-weight: 600;
+    }
+    .stamp-wrap {
+      margin: 4px 0 2px;
+    }
+    .status-stamp {
+      display: inline-block;
+      padding: 5px 16px;
+      border: 2px solid #22356b;
+      background: #eef5fa;
+      color: #22356b;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      border-radius: 4px;
+    }
+    .prep-box {
+      padding: 9px 11px;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-left: 3.5px solid #0284c7;
+      border-radius: 6px;
+      font-size: 11.5px;
+      line-height: 1.55;
+      color: #1e293b;
+    }
+    .prep-box strong {
+      color: #22356b;
+    }
+
+    /* Right Financial Ledger */
+    .ledger {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+    .ledger td {
+      padding: 6px 4px;
+      border-bottom: 1px solid #cbd5e1;
+    }
+    .ledger td.l-key {
+      font-weight: 700;
+      color: #334155;
+    }
+    .ledger td.l-val {
+      text-align: right;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: #0f172a;
+    }
+    .ledger tr.disc-row td.l-val {
+      color: #b45309;
+    }
+    .ledger tr.net-row td {
+      padding: 9px 6px;
+      font-size: 15px;
+      font-weight: 800;
+      color: #22356b;
+      background: #edf5fa;
+      border-top: 2px solid #22356b;
+      border-bottom: 2px solid #22356b;
+    }
+    .ledger tr.net-row td.l-val {
+      color: #0d7c73;
+      font-size: 16.5px;
+    }
+    .estimate-hint {
+      margin-top: 6px;
+      font-size: 11px;
+      color: #64748b;
+      text-align: right;
+      font-weight: 600;
+    }
+
+    /* Signature & Print Meta Row */
+    .sign-footer {
+      margin-top: auto;
+      padding-top: 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 12px;
+      font-size: 11px;
+      color: #475569;
+    }
+    .sign-box {
+      border: 1px solid #cbd5e1;
+      border-radius: 5px;
+      padding: 5px 10px;
+      background: #f8fafc;
+      font-size: 11.5px;
+    }
+    .sign-box strong {
+      color: #0f172a;
+    }
+
+    /* Official Hospital Bengali Notice & Bottom Ribbon */
+    .official-notice {
+      background: #f8fafc;
+      border-top: 1px solid #cbd5e1;
+      padding: 10px 26px 11px;
+      font-size: 10.8px;
+      line-height: 1.55;
+      color: #334155;
+    }
+    .official-notice strong {
+      color: #22356b;
+    }
+    .bottom-ribbon {
+      position: relative;
+      height: 11px;
+      background: #22356b;
+      width: 100%;
+    }
+    .bottom-ribbon::before {
+      content: '';
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 34%;
+      background: #0099d8;
+      clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+    }
+
+    @media print {
+      body {
+        margin: 0;
+        padding: 0;
+        background: #ffffff;
       }
-      <div style="margin-top:16px;font-size:11.5px;color:#64748b;text-align:center;">
-        * এটি একটি সম্ভাব্য বিল কোটেশন। হোম স্যাম্পল কালেকশন ও রিপোর্ট তথ্যের জন্য কল করুন: 01898-792305।
-      </div>
+      .no-print {
+        display: none !important;
+      }
+      .sheet {
+        box-shadow: none;
+        border: none;
+        max-width: 100%;
+        min-height: 277mm;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar no-print">
+    <div class="toolbar-info">🧾 Al-Afiyah Official Lab Quotation • Ref: ${quoteNo}</div>
+    <div class="toolbar-actions">
+      <button class="btn-print" onclick="window.print()">🖨️ প্রিন্ট / PDF সেভ করুন</button>
+      <button class="btn-close" onclick="window.close()">✕ বন্ধ করুন</button>
     </div>
   </div>
-  <div class="no-print" style="text-align:center;margin-top:16px;">
-    <button onclick="window.print()" style="padding:10px 24px;border:none;border-radius:999px;background:#0d7c73;color:#fff;font-weight:700;cursor:pointer;">🖨️ প্রিন্ট করুন</button>
+
+  <div class="sheet">
+    <div class="top-ribbon"></div>
+
+    <header class="letterhead">
+      <div class="brand-left">
+        <img class="brand-logo" src="${logoUrl}" alt="Al-Afiyah Logo" onerror="this.style.display='none'" />
+        <div>
+          <h1 class="brand-name">AL-AFIYAH</h1>
+          <div class="brand-sub">HOSPITAL &amp; DIAGNOSTIC CENTRE LIMITED</div>
+        </div>
+      </div>
+      <div class="brand-right">
+        <div class="contact-line">
+          <span class="c-icon">☎</span>
+          <span>01898 792 305, 01886 776 512</span>
+        </div>
+        <div class="contact-line">
+          <span class="c-icon">✉</span>
+          <span>alafiyahhospital@gmail.com</span>
+        </div>
+        <div class="contact-line">
+          <span class="c-icon">⌖</span>
+          <span>Bakolia Access Road,<br/>Bakolia, Chattogram.</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="sheet-body">
+      <img class="watermark" src="${logoUrl}" alt="" onerror="this.style.display='none'" />
+
+      <div class="content-layer">
+        <div class="doc-title-row">
+          <div class="doc-title">LAB QUOTATION / ESTIMATE</div>
+          <div class="copy-tag">PATIENT COPY</div>
+        </div>
+
+        <div class="meta-grid">
+          <div class="meta-left">
+            <div class="meta-row">
+              <div class="meta-field"><span class="meta-label">Quote No. :</span><span class="meta-val-accent">${quoteNo}</span></div>
+              <div class="meta-field"><span class="meta-label" style="min-width:44px;">Date :</span><span class="meta-val">${dateDdMmYyyy}</span></div>
+            </div>
+            <div class="meta-row">
+              <div class="meta-field"><span class="meta-label">Name :</span><span class="meta-val">${safePatient}</span></div>
+              <div class="meta-field"><span class="meta-label" style="min-width:78px;">Contact No. :</span><span class="meta-val">${safePhone}</span></div>
+            </div>
+            ${
+              safeDoctor
+                ? `<div class="meta-row"><div class="meta-field"><span class="meta-label">Refd. By :</span><span class="meta-val">${safeDoctor}</span></div></div>`
+                : ''
+            }
+          </div>
+          <div class="meta-right">
+            ${barcodeSvg}
+            <div class="barcode-time">${stampDateTime}</div>
+          </div>
+        </div>
+
+        <table class="items-table">
+          <thead>
+            <tr>
+              <th style="width:74px;">Test ID</th>
+              <th>Test Name</th>
+              <th style="width:38px;text-align:center;">Qty</th>
+              <th style="width:92px;text-align:right;">Rate (TK.)</th>
+              <th style="width:64px;text-align:center;">Disc.</th>
+              <th style="width:96px;text-align:right;">Net (TK.)</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rowsHtml}
+          </tbody>
+        </table>
+
+        <div class="summary-split">
+          <div class="left-notes">
+            <div class="info-line">
+              <span class="info-k">Total Tests :</span>
+              <span class="info-v">${computedRows.length}টি পরীক্ষা</span>
+            </div>
+            <div class="info-line">
+              <span class="info-k">Discount Policy :</span>
+              <span class="info-v">${escapeHtml(totals.effectiveDiscountLabel)}${
+                totals.flatAmt > 0 ? ` + ৳${Math.round(totals.flatAmt)} অতিরিক্ত ছাড়` : ''
+              }</span>
+            </div>
+            <div class="info-line">
+              <span class="info-k">Home Sample :</span>
+              <span class="info-v">01898-792305 (বাসা থেকে নমুনা সংগ্রহ)</span>
+            </div>
+
+            <div class="stamp-wrap">
+              <span class="status-stamp">LAB ESTIMATE</span>
+            </div>
+
+            ${
+              safePrep
+                ? `<div class="prep-box"><strong>📋 পরীক্ষার প্রস্তুতি:</strong> ${safePrep}</div>`
+                : ''
+            }
+          </div>
+
+          <div>
+            <table class="ledger">
+              <tbody>
+                <tr>
+                  <td class="l-key">Sub Total Tk.</td>
+                  <td class="l-val">${formatMoneyDecimal(totals.subtotal)}</td>
+                </tr>
+                <tr class="disc-row">
+                  <td class="l-key">(-) Discount Tk.</td>
+                  <td class="l-val">${formatMoneyDecimal(totals.totalDiscount)}</td>
+                </tr>
+                <tr class="net-row">
+                  <td class="l-key">Net Payable Tk.</td>
+                  <td class="l-val">${formatMoneyDecimal(totals.netPayable)}</td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="estimate-hint">* এটি একটি সম্ভাব্য বিল কোটেশন (Final bill may vary if extra sample/tube is required)</div>
+          </div>
+        </div>
+
+        <div class="sign-footer">
+          <div>
+            <div class="sign-box">Prepared By: <strong>${preparedBy}</strong></div>
+            <div style="margin-top:6px;font-weight:700;color:#1e293b;">Thank you for choosing Al-Afiyah Hospital</div>
+            <div style="margin-top:2px;">Printed On: ${stampDateTime}</div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-weight:700;color:#22356b;">Al-Afiyah Digital Lab Desk</div>
+            <div>doctors.alafiyahhospital.com</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer class="official-notice">
+      রিপোর্ট ডেলিভারির সময় রাত ৮টা (দুপুর ১টার মধ্যে পরীক্ষার স্যাম্পল প্রদান করলে একই দিন রাত ৮টায় রিপোর্ট পাওয়া যাবে)। বিশেষ কিছু পরীক্ষার ক্ষেত্রে সময় আরো বেশি লাগতে পারে। যান্ত্রিক গোলযোগ এবং অনাকাঙ্ক্ষিত সমস্যার জন্য রিপোর্ট ডেলিভারির সময় পরিবর্তন হতে পারে।<br/>
+      অনলাইন সিরিয়াল ও তথ্যের জন্য ভিজিট করুন: <strong>doctors.alafiyahhospital.com</strong> • ওয়েবসাইট: <strong>www.alafiyahhospital.com</strong>
+    </footer>
+    <div class="bottom-ribbon"></div>
   </div>
-</body></html>`);
+</body>
+</html>`);
     win.document.close();
   };
 
@@ -1150,7 +1838,7 @@ export default function PrescriptionQuoteManager({
             </div>
 
             {/* Patient & Doctor Optional Info */}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 10 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 8, marginBottom: 10 }}>
               <input
                 type="text"
                 value={patientName}
@@ -1163,6 +1851,13 @@ export default function PrescriptionQuoteManager({
                 value={patientPhone}
                 onChange={(e) => setPatientPhone(e.target.value)}
                 placeholder="WhatsApp মোবাইল (01XXXXXXXXX)"
+                style={{ ...inputStyle, fontSize: 12.5 }}
+              />
+              <input
+                type="text"
+                value={doctorName}
+                onChange={(e) => setDoctorName(e.target.value)}
+                placeholder="রেফার্ড ডাক্তার (ঐচ্ছিক)"
                 style={{ ...inputStyle, fontSize: 12.5 }}
               />
             </div>
