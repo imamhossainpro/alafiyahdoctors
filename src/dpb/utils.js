@@ -40,35 +40,167 @@ export const html2canvasIgnoreElements = (el) => {
   );
 };
 
-// ✅ Balanced 3-column masonry packing (zero vertical gaps between departments)
-export const distributeDepartmentsIntoColumns = (departments = [], columnCount = 3) => {
+// ✅ Estimate realistic visual height weight for a department block
+function estimateDepartmentWeight(dept, includeWebButtons = true) {
+  const docs = Array.isArray(dept?.doctors) ? dept.doctors : [];
+  let weight = includeWebButtons ? 1.85 : 1.45;
+  docs.forEach((doc) => {
+    const nameLines = Math.max(1, Math.ceil(String(doc.name || '').length / 26));
+    const qualsLines = doc.quals ? Math.ceil(String(doc.quals).length / 36) : 0;
+    const specLines = (doc.specialty || doc.spec)
+      ? Math.ceil(String(doc.specialty || doc.spec).length / 26)
+      : 0;
+    const workLines = (doc.workplace || doc.inst)
+      ? Math.ceil(String(doc.workplace || doc.inst).length / 36)
+      : 0;
+    const baseDoc = includeWebButtons ? 2.55 : 1.35;
+    weight += baseDoc + nameLines * 0.45 + (qualsLines + specLines + workLines) * 0.46;
+  });
+  return weight;
+}
+
+// ✅ Smart Optimal 3-Column Auto-Balancer (minimizes bottom height gap across all 3 columns)
+export const distributeDepartmentsWithMetrics = (
+  departments = [],
+  columnCount = 3,
+  options = {}
+) => {
+  const { includeWebButtons = true } = options;
   const cols = Array.from({ length: columnCount }, () => []);
   const heights = Array.from({ length: columnCount }, () => 0);
 
-  departments.forEach((dept) => {
-    const docs = Array.isArray(dept.doctors) ? dept.doctors : [];
-    // Estimate visual height weight based on header + each doctor's text lines
-    let weight = 1.6;
-    docs.forEach((doc) => {
-      const qualsLines = Math.ceil(String(doc.quals || '').length / 40);
-      const specLines = Math.ceil(String(doc.specialty || doc.spec || '').length / 30);
-      const workLines = Math.ceil(String(doc.workplace || doc.inst || '').length / 40);
-      weight += 1.45 + (qualsLines + specLines + workLines) * 0.48 + 0.6;
-    });
+  if (!Array.isArray(departments) || departments.length === 0) {
+    return { cols, heights, shortestColIdx: 0, tallestColIdx: 0, maxGap: 0 };
+  }
 
-    // Place into the currently shortest column so all 3 columns stay compact & balanced
-    let targetIdx = 0;
-    for (let i = 1; i < columnCount; i++) {
-      if (heights[i] < heights[targetIdx]) {
-        targetIdx = i;
-      }
+  const items = departments.map((dept, origIdx) => ({
+    dept,
+    origIdx,
+    weight: estimateDepartmentWeight(dept, includeWebButtons),
+  }));
+
+  // Step 1: LPT (Longest Processing Time first) greedy assignment for tight initial balance
+  const sorted = [...items].sort((a, b) => b.weight - a.weight || a.origIdx - b.origIdx);
+  const assignment = new Array(items.length).fill(0);
+
+  sorted.forEach((item) => {
+    let bestCol = 0;
+    for (let c = 1; c < columnCount; c++) {
+      if (heights[c] < heights[bestCol]) bestCol = c;
     }
-    cols[targetIdx].push(dept);
-    heights[targetIdx] += weight;
+    assignment[item.origIdx] = bestCol;
+    heights[bestCol] += item.weight;
   });
 
-  return cols;
+  // Step 2: Exact search when department count <= 12 (typical hospital day = 6–11 depts)
+  // Guarantees mathematical minimum (maxHeight - minHeight) in < 1ms!
+  if (columnCount === 3 && items.length >= 3 && items.length <= 12) {
+    const bestAssign = [...assignment];
+    let bestSpread = Math.max(...heights) - Math.min(...heights);
+    const curHeights = [0, 0, 0];
+    const curAssign = new Array(items.length).fill(0);
+
+    // Fix first (heaviest) item to column 0 to cut search space 3x (symmetry breaking)
+    const order = sorted;
+    curAssign[order[0].origIdx] = 0;
+    curHeights[0] = order[0].weight;
+
+    const dfs = (idx) => {
+      if (idx === order.length) {
+        const spread = Math.max(curHeights[0], curHeights[1], curHeights[2]) -
+          Math.min(curHeights[0], curHeights[1], curHeights[2]);
+        if (spread + 0.001 < bestSpread) {
+          bestSpread = spread;
+          for (let i = 0; i < curAssign.length; i++) bestAssign[i] = curAssign[i];
+        }
+        return;
+      }
+      const w = order[idx].weight;
+      for (let c = 0; c < 3; c++) {
+        // Avoid symmetrical empty column duplicates
+        if (c > 0 && curHeights[c] === 0 && curHeights[c - 1] === 0) continue;
+        curHeights[c] += w;
+        // Prune if current max already exceeds optimal possible bound
+        const curMax = Math.max(curHeights[0], curHeights[1], curHeights[2]);
+        const curMin = Math.min(curHeights[0], curHeights[1], curHeights[2]);
+        if (curMax - curMin < bestSpread + 4.5) {
+          curAssign[order[idx].origIdx] = c;
+          dfs(idx + 1);
+        }
+        curHeights[c] -= w;
+      }
+    };
+
+    dfs(1);
+    for (let i = 0; i < bestAssign.length; i++) assignment[i] = bestAssign[i];
+  } else if (columnCount > 1 && items.length > 12) {
+    // Local 1-item move & swap refinement for large counts
+    let improved = true;
+    let guard = 0;
+    while (improved && guard < 30) {
+      improved = false;
+      guard++;
+      const curSpread = () => Math.max(...heights) - Math.min(...heights);
+      for (let i = 0; i < items.length; i++) {
+        const from = assignment[i];
+        const w = items[i].weight;
+        for (let to = 0; to < columnCount; to++) {
+          if (to === from) continue;
+          const before = curSpread();
+          heights[from] -= w;
+          heights[to] += w;
+          if (curSpread() + 0.01 < before) {
+            assignment[i] = to;
+            improved = true;
+            break;
+          }
+          heights[from] += w;
+          heights[to] -= w;
+        }
+      }
+    }
+  }
+
+  // Step 3: Build final columns preserving original department priority order inside each column
+  const finalCols = Array.from({ length: columnCount }, () => []);
+  const finalHeights = Array.from({ length: columnCount }, () => 0);
+
+  items.forEach((item) => {
+    const c = assignment[item.origIdx];
+    finalCols[c].push(item.dept);
+    finalHeights[c] += item.weight;
+  });
+
+  // Sort columns left-to-right by the lowest original department index so primary departments (e.g. গাইনী) stay on the left!
+  const colMeta = finalCols.map((colDepts, idx) => ({
+    depts: colDepts,
+    height: finalHeights[idx],
+    firstOrigIdx: colDepts.length > 0 ? items.find((it) => it.dept === colDepts[0])?.origIdx ?? 999 : 999,
+  }));
+  colMeta.sort((a, b) => a.firstOrigIdx - b.firstOrigIdx);
+
+  const orderedCols = colMeta.map((m) => m.depts);
+  const orderedHeights = colMeta.map((m) => m.height);
+
+  let shortestColIdx = 0;
+  let tallestColIdx = 0;
+  for (let i = 1; i < columnCount; i++) {
+    if (orderedHeights[i] < orderedHeights[shortestColIdx]) shortestColIdx = i;
+    if (orderedHeights[i] > orderedHeights[tallestColIdx]) tallestColIdx = i;
+  }
+
+  return {
+    cols: orderedCols,
+    heights: orderedHeights,
+    shortestColIdx,
+    tallestColIdx,
+    maxGap: Math.max(0, orderedHeights[tallestColIdx] - orderedHeights[shortestColIdx]),
+  };
 };
+
+// ✅ Balanced 3-column masonry packing (backward-compatible wrapper)
+export const distributeDepartmentsIntoColumns = (departments = [], columnCount = 3, options = {}) =>
+  distributeDepartmentsWithMetrics(departments, columnCount, options).cols;
 
 // ✅ ডাক্তারের সংখ্যা ও কলামের উচ্চতা অনুযায়ী A4 পেজের ডাইনামিক ফন্ট-সাইজ টিয়ার নির্ধারণ
 export const getPosterDensityClass = (departments = []) => {

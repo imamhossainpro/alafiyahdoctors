@@ -3,7 +3,7 @@
 // 🏥 Doctor Panel Builder — Full File (Fixed)
 // ==================================================
 import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
-import { useNavigate, useLocation, Navigate } from 'react-router-dom';
+import { useNavigate, useLocation, Navigate, Link } from 'react-router-dom';
 
 // Lightweight Firestore REST JSON value decoder (consumes index.html zero-waterfall prefetch)
 function fromFsVal(v) {
@@ -88,14 +88,14 @@ const MoUClientManager = lazy(() => import('./components/admin/MoUClientManager'
 // ✅ DPB modules
 import { DPB_CSS } from './dpb/dpb.css.js';
 import Header from './dpb/Header';
-import { getDepartmentIcon } from './dpb/DepartmentIcons';
+import { getDepartmentIcon, MedicalKitIcon } from './dpb/DepartmentIcons';
 import DoctorEntry from './dpb/DoctorEntry';
 import { EmergencyQuickStrip } from './components/HospitalServicesShowcase';
 import {
   uid,
   buildBookingUrl,
   html2canvasIgnoreElements,
-  distributeDepartmentsIntoColumns,
+  distributeDepartmentsWithMetrics,
   getPosterDensityClass,
   getOrderedDepartments,
   validateTimeFormat,
@@ -2010,37 +2010,88 @@ function PreviewPanel({ panel, panels = [], departments, checkedIds, footer, onB
             </div>
           </div>
         ) : (
-          <div className="poster-body">
-            {distributeDepartmentsIntoColumns(displayedDepartments, 3).map((colDepts, colIdx) => (
-              <div className="poster-column" key={colIdx}>
-                {colDepts.map((dept) => {
-                  const deptPrintColor = toCmykSafePrintColor(getAccessibleRibbonColor(dept.color));
-                  return (
-                    <div
-                      className="dept-block"
-                      key={dept.id}
-                      style={{ '--dept-solid': deptPrintColor }}
-                    >
-                      <DeptHeader
-                        dept={dept}
-                        doctorCount={dept.doctors.length}
-                        isPosterExport={isExportingPoster}
-                      />
-                      {dept.doctors.map((doc) => (
-                        <DoctorEntry
-                          key={doc.id}
-                          doc={doc}
-                          accentColor={deptPrintColor}
-                          isOffToday={offDoctorIds.has(doc.id)}
-                          dayName={panel?.name}
-                        />
-                      ))}
-                    </div>
-                  );
-                })}
+          (() => {
+            const { cols, shortestColIdx, maxGap } = distributeDepartmentsWithMetrics(
+              displayedDepartments,
+              3,
+              { includeWebButtons: !isExportingPoster }
+            );
+            const showHelpCardInCol =
+              !isExportingPoster && displayedDepartments.length >= 3 && maxGap >= 0.75
+                ? shortestColIdx
+                : -1;
+
+            return (
+              <div className="poster-body">
+                {cols.map((colDepts, colIdx) => (
+                  <div className="poster-column" key={colIdx}>
+                    {colDepts.map((dept) => {
+                      const deptPrintColor = toCmykSafePrintColor(getAccessibleRibbonColor(dept.color));
+                      return (
+                        <div
+                          className="dept-block"
+                          key={dept.id}
+                          style={{ '--dept-solid': deptPrintColor }}
+                        >
+                          <DeptHeader
+                            dept={dept}
+                            doctorCount={dept.doctors.length}
+                            isPosterExport={isExportingPoster}
+                          />
+                          {dept.doctors.map((doc) => (
+                            <DoctorEntry
+                              key={doc.id}
+                              doc={doc}
+                              accentColor={deptPrintColor}
+                              isOffToday={offDoctorIds.has(doc.id)}
+                              dayName={panel?.name}
+                            />
+                          ))}
+                        </div>
+                      );
+                    })}
+
+                    {/* ✅ Auto-fills bottom gap in the shortest desktop column (Hidden in Print/PNG/PDF & Mobile) */}
+                    {colIdx === showHelpCardInCol && (
+                      <aside
+                        className="panel-help-fill-card no-print"
+                        data-html2canvas-ignore="true"
+                        aria-label="২৪/৭ হেল্প ও হোম স্যাম্পল সহায়তা"
+                      >
+                        <div className="panel-help-pill">
+                          <span className="poster-live-dot" aria-hidden="true" />
+                          <span>২৪/৭ তাৎক্ষণিক সহায়তা</span>
+                        </div>
+                        <h3 className="panel-help-title">সঠিক ডাক্তার বুঝতে পারছেন না?</h3>
+                        <p className="panel-help-desc">
+                          সরাসরি কল করুন অথবা ঘরে বসে রক্ত পরীক্ষার হোম স্যাম্পল কালেকশন বুক করুন।
+                        </p>
+                        <div className="panel-help-actions">
+                          <a href="tel:01886776512" className="panel-help-btn-main">
+                            <span className="panel-help-btn-left">
+                              <Phone size={15} aria-hidden="true" />
+                              <span>সিরিয়াল হটলাইন</span>
+                            </span>
+                            <span className="panel-help-num">01886-776512 →</span>
+                          </a>
+                          <a href="tel:01898792305" className="panel-help-btn-sub">
+                            <span className="panel-help-btn-left">
+                              <MedicalKitIcon size={15} color="#99F6E4" />
+                              <span>হোম স্যাম্পল ও ল্যাব</span>
+                            </span>
+                            <span className="panel-help-num">01898-792305 →</span>
+                          </a>
+                        </div>
+                        <Link to="/home-sample-collection" className="panel-help-link">
+                          অনলাইনে হোম স্যাম্পল বুক করুন →
+                        </Link>
+                      </aside>
+                    )}
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
+            );
+          })()
         )}
 
         {/* ✅ প্রিন্ট, PNG ও PDF-এর নিচে পরিচ্ছন্ন এন্ডিং দাগ */}

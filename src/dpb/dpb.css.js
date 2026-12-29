@@ -302,6 +302,24 @@ export const DPB_CSS = `
 .dpb .empty-dept-note{font-size:11.5px;color:#6b7280;font-style:italic;}
 
 /* ==================================================
+   ✅ 24/7 HELP & HOME SAMPLE FILL CARD (Desktop Shortest Column)
+   ================================================== */
+.dpb .panel-help-fill-card{background:linear-gradient(155deg,#082032 0%,#0D6B63 100%);color:#ffffff;border-radius:16px;padding:16px 15px;border:1px solid rgba(94,234,212,0.34);box-shadow:0 12px 28px rgba(13,124,115,0.18);display:flex;flex-direction:column;gap:9px;text-align:left;}
+.dpb .panel-help-pill{display:inline-flex;align-items:center;gap:6px;width:fit-content;background:rgba(255,255,255,0.13);border:1px solid rgba(153,246,228,0.4);color:#99F6E4;font-size:11.5px;font-weight:700;padding:3px 10px;border-radius:9999px;}
+.dpb .panel-help-title{color:#ffffff;font-size:17px;font-weight:700;line-height:1.3;margin:0;}
+.dpb .panel-help-desc{font-size:12.5px;color:#CCFBF1;line-height:1.55;margin:0;}
+.dpb .panel-help-actions{display:flex;flex-direction:column;gap:7px;margin-top:2px;}
+.dpb .panel-help-btn-main{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#ffffff;color:#0F2942 !important;text-decoration:none;padding:9px 12px;border-radius:10px;font-size:12.5px;font-weight:800;transition:transform 0.16s ease,box-shadow 0.16s ease;box-shadow:0 4px 12px rgba(0,0,0,0.14);}
+.dpb .panel-help-btn-main:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(0,0,0,0.2);}
+.dpb .panel-help-btn-sub{display:flex;align-items:center;justify-content:space-between;gap:8px;background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.24);color:#ffffff !important;text-decoration:none;padding:8px 12px;border-radius:10px;font-size:12.5px;font-weight:700;transition:background 0.16s ease;}
+.dpb .panel-help-btn-sub:hover{background:rgba(255,255,255,0.2);}
+.dpb .panel-help-btn-left{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;}
+.dpb .panel-help-num{font-family:'Inter','Hind Siliguri',sans-serif;font-weight:700;white-space:nowrap;}
+.dpb .panel-help-link{display:inline-block;margin-top:2px;font-size:12px;font-weight:700;color:#99F6E4 !important;text-decoration:none;}
+.dpb .panel-help-link:hover{text-decoration:underline;color:#ffffff !important;}
+@media (max-width:768px){.dpb .panel-help-fill-card{display:none;}}
+
+/* ==================================================
    ✅ "সিরিয়াল নিন" (wider) + "প্রোফাইল" Side-by-Side Row
    ================================================== */
 .dpb .doctor-entry-actions{display:flex;align-items:stretch;gap:7px;margin-top:12px;width:100%;}
