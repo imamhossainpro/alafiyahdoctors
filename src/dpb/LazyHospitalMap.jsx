@@ -9,9 +9,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { MapPin } from 'lucide-react';
 
-// ✅ Clean Light-Mode Standard Road Map View at Al-Afiyah Hospital verified coordinates
+// ✅ Modern Official Google Maps Embed endpoint (eliminates legacy output=embed 1/3 DPR mobile scaling bug)
+// Exact verified coordinates: 22.3508119°N, 91.8475064°E (Al-Afiyah Hospital, Bakalia Access Road, Chattogram)
 const HOSPITAL_MAP_EMBED_URL =
-  'https://maps.google.com/maps?q=22.3508119,91.8475064+(Al-Afiyah+Hospital)&t=m&z=16&ie=UTF8&iwloc=B&output=embed';
+  'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d1845.087!2d91.8475064!3d22.3508119!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x0!2zMjLCsDIxJzAyLjkiTiA5McKwNTAnNTEuMCJF!5e0!3m2!1sbn!2sbd!4v1735460000000!5m2!1sbn!2sbd';
 
 export default function LazyHospitalMap({ variant = 'default' }) {
   const containerRef = useRef(null);
@@ -26,9 +27,9 @@ export default function LazyHospitalMap({ variant = 'default' }) {
 
     const markReady = () => {
       if (typeof window.requestIdleCallback === 'function') {
-        idleId = window.requestIdleCallback(() => setPageReady(true), { timeout: 1500 });
+        idleId = window.requestIdleCallback(() => setPageReady(true), { timeout: 1200 });
       } else {
-        timerId = setTimeout(() => setPageReady(true), 800);
+        timerId = setTimeout(() => setPageReady(true), 600);
       }
     };
 
@@ -64,7 +65,7 @@ export default function LazyHospitalMap({ variant = 'default' }) {
           observer.disconnect();
         }
       },
-      { rootMargin: '250px 0px' }
+      { rootMargin: '450px 0px' }
     );
 
     observer.observe(el);
@@ -94,17 +95,17 @@ export default function LazyHospitalMap({ variant = 'default' }) {
         <iframe
           title="আল-আফিয়াহ হসপিটাল লোকেশন ম্যাপ"
           src={HOSPITAL_MAP_EMBED_URL}
-          loading="lazy"
           referrerPolicy="no-referrer-when-downgrade"
           allowFullScreen
           onLoad={() => setIframeLoaded(true)}
           style={{
+            position: 'absolute',
+            inset: 0,
             width: '100%',
             height: '100%',
             border: 0,
             display: 'block',
-            opacity: iframeLoaded ? 1 : 0,
-            transition: 'opacity 0.3s ease',
+            zIndex: 2,
           }}
         />
       )}
