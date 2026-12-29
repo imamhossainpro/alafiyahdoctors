@@ -118,7 +118,7 @@ function formatTimeSlotsForDate(timeSlots, dateStr) {
 }
 
 export const config = {
-  maxDuration: 30,
+  maxDuration: 60,
 };
 
 const GEMINI_MODELS = [
@@ -857,18 +857,172 @@ async function handleGetAnalytics(req, res) {
 }
 
 // ==================================================
-// 🩺 Staff-Only Prescription OCR & Test Matcher (Gemini Vision)
+// 🩺 Staff-Only Prescription OCR & Instant Local Clinical Matcher
 // ==================================================
-const VISION_MODELS = [
+const VISION_WAVE_1 = [
+  'gemini-2.5-flash-lite',
   'gemini-2.5-flash',
   'gemini-2.0-flash',
-  'gemini-2.5-flash-lite',
-  'gemini-2.0-flash-lite',
-  'gemini-2.5-pro',
-  'gemini-flash-latest',
 ];
 
-const sleepMs = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const VISION_WAVE_2 = [
+  'gemini-flash-latest',
+  'gemini-flash-lite-latest',
+  'gemini-2.0-flash-lite',
+];
+
+// High-precision Bangladeshi clinical shorthand aliases -> canonical search phrases
+const CLINICAL_ALIASES = [
+  { re: /\b(cbc|complete\s*blood\s*count|tc[\s,]*dc[\s,]*esr|cbc\s*(with|c|&|\+)\s*esr)\b/i, target: 'cbc' },
+  { re: /\b(hb%|ha?emoglobin)\b/i, target: 'hb haemoglobin' },
+  { re: /\b(fbs\s*(&|and|\+)\s*2\s*h\s*abf|fbs\s*2habf)\b/i, target: 'fbs 2habf' },
+  { re: /\b(2\s*h\s*abf|2\s*hrs?\s*abf|2\s*hours?\s*after\s*breakfast|ppbs|abf)\b/i, target: '2habf' },
+  { re: /\b(fbs|fasting\s*blood\s*(sugar|glucose))\b/i, target: 'fbs fasting blood sugar' },
+  { re: /\b(rbs|random\s*blood\s*(sugar|glucose))\b/i, target: 'rbs random blood glucose' },
+  { re: /\b(hba1c|hb\s*a1c|glycated\s*h)\b/i, target: 'hba1c' },
+  { re: /\b(ogtt|oral\s*glucose\s*tolerance)\b/i, target: 'ogtt' },
+  { re: /\b(s\.?\s*creat(inine)?|serum\s*creat(inine)?|s\.?\s*cr\b)\b/i, target: 'serum creatinine' },
+  { re: /\b(s\.?\s*urea|serum\s*urea|blood\s*urea)\b/i, target: 'serum urea' },
+  { re: /\b(s\.?\s*electrolytes?|serum\s*electrolytes?|na\s*k\s*cl)\b/i, target: 'electrolytes serum' },
+  { re: /\b(s\.?\s*ca(lcium)?|serum\s*calcium)\b/i, target: 'calcium serum' },
+  { re: /\b(s\.?\s*uric\s*acid|serum\s*uric\s*acid)\b/i, target: 'uric acid serum' },
+  { re: /\b(s\.?\s*amylase|serum\s*amylase)\b/i, target: 'amylase serum' },
+  { re: /\b(s\.?\s*lipase|serum\s*lipase)\b/i, target: 'lipase' },
+  { re: /\b(s\.?\s*ldh|serum\s*ldh)\b/i, target: 's ldh' },
+  { re: /\b(s\.?\s*albumin|serum\s*albumin)\b/i, target: 'albumin serum' },
+  { re: /\b(alp|alkaline\s*phosphatase)\b/i, target: 'alkaline phosphatase alp' },
+  { re: /\b(sgpt|alt)\b/i, target: 'sgpt alt' },
+  { re: /\b(sgot|ast)\b/i, target: 'sgot ast' },
+  { re: /\b(lipid\s*profile|fasting\s*lipid)\b/i, target: 'lipid profile' },
+  { re: /\b(bilirubin\s*(total|direct|indirect|t\/d)|t\.?\s*bilirubin|s\.?\s*bilirubin)\b/i, target: 'bilirubin' },
+  { re: /\b(urine\s*r\s*\/?\s*m\s*\/?\s*e|urine\s*r\s*\/?\s*e|urine\s*routine)\b/i, target: 'urine r e' },
+  { re: /\b(urine\s*(for\s*)?c\s*\/?\s*s|urine\s*culture)\b/i, target: 'urine for c s' },
+  { re: /\b(blood\s*(for\s*)?c\s*\/?\s*s|blood\s*culture)\b/i, target: 'blood for c s' },
+  { re: /\b(sputum\s*(for\s*)?c\s*\/?\s*s|sputum\s*culture)\b/i, target: 'sputum for c s' },
+  { re: /\b(upt|urine\s*(for\s*)?pregnancy|urine\s*for\s*pt)\b/i, target: 'urine for pregnancy test' },
+  { re: /\b(t3[\s,]*t4[\s,]*tsh|thyroid\s*profile)\b/i, target: 't3 t4 tsh thyroid profile' },
+  { re: /\b(s\.?\s*tsh|tsh)\b/i, target: 'tsh' },
+  { re: /\b(ft3|free\s*t3)\b/i, target: 'ft3' },
+  { re: /\b(ft4|free\s*t4)\b/i, target: 'ft4' },
+  { re: /\b(fsh)\b/i, target: 'fsh' },
+  { re: /\b(hbsag|hbs\s*ag|hepatitis\s*b)\b/i, target: 'hbsag' },
+  { re: /\b(anti[\s-]*hcv|hcv|hepatitis\s*c)\b/i, target: 'hcv' },
+  { re: /\b(vdrl)\b/i, target: 'vdrl' },
+  { re: /\b(tpha)\b/i, target: 'tpha' },
+  { re: /\b(aso\s*titre|aso)\b/i, target: 'aso titre' },
+  { re: /\b(ra\s*(test|factor)|rheumatoid\s*factor)\b/i, target: 'ra test' },
+  { re: /\b(crp|c[\s-]*reactive\s*protein)\b/i, target: 'c reactive protein crp' },
+  { re: /\b(dengue\s*ns1|ns1\s*ag|ict\s*(for\s*)?dengue\s*ns1)\b/i, target: 'ict for dengue ns1' },
+  { re: /\b(dengue\s*(igg|igm|ab|antibody)|ict\s*(for\s*)?dengue\s*igg)\b/i, target: 'ict for dengue igg igm' },
+  { re: /\b(ict\s*(for\s*)?malaria|malaria\s*(ict|mp))\b/i, target: 'ict for malaria' },
+  { re: /\b(chikungunya)\b/i, target: 'ict for chikungunya' },
+  { re: /\b(ict\s*(for\s*)?salmonella|salmonella)\b/i, target: 'ict for salmonella' },
+  { re: /\b(widal)\b/i, target: 'widal test' },
+  { re: /\b(pt\s*(with|&|\/)?\s*inr|prothrombin\s*time)\b/i, target: 'prothrombin time pt inr' },
+  { re: /\b(2d\s*echo|echo\s*2d|echocardiogra(m|phy)|echo)\b/i, target: 'echo 2d' },
+  { re: /\b(ecg|ekg)\b/i, target: 'ecg' },
+  { re: /\b(cxr\s*p\s*\/?\s*a|x[\s-]*ray\s*chest\s*p\s*\/?\s*a|chest\s*x[\s-]*ray)\b/i, target: 'x ray chest p a view' },
+  { re: /\b(usg\s*(of\s*)?(w\s*\/?\s*a|whole\s*abd(omen)?))\b/i, target: 'usg of whole abdomen' },
+  { re: /\b(usg\s*(of\s*)?(l\s*\/?\s*a|lower\s*abd(omen)?|pelvis))\b/i, target: 'usg lower abdomen' },
+  { re: /\b(usg\s*(of\s*)?(u\s*\/?\s*a|upper\s*abd(omen)?))\b/i, target: 'usg of upper abdomen' },
+  { re: /\b(usg\s*(of\s*)?kub|kub\s*(&|and)?\s*prostate)\b/i, target: 'usg of kub prostate' },
+  { re: /\b(usg\s*(of\s*)?hbs)\b/i, target: 'usg of hbs' },
+  { re: /\b(usg\s*(of\s*)?(pregnancy|obs|obstetric|fetal|pp))\b/i, target: 'usg of pregnancy profile' },
+  { re: /\b(usg\s*(of\s*)?thyroid)\b/i, target: 'usg of thyroid' },
+  { re: /\b(usg\s*(of\s*)?(both\s*)?breast)\b/i, target: 'usg of both breast' },
+];
+
+function tokenizeClinical(str = '') {
+  return String(str || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+    .split(/\s+/)
+    .filter((t) => t.length > 0 && !['of', 'for', 'the', 'and', 'with', 'in', 'test', 'serum', 's'].includes(t));
+}
+
+function matchTestLocally(rawWritten = '', rawSuggested = '', rateChart = []) {
+  if (!Array.isArray(rateChart) || rateChart.length === 0) return null;
+  const combined = `${rawWritten || ''} ${rawSuggested || ''}`.trim();
+  const combinedClean = combined.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  if (!combinedClean) return null;
+
+  // 1) Check curated Bangladeshi clinical shorthand aliases first
+  let canonicalTarget = '';
+  for (const rule of CLINICAL_ALIASES) {
+    if (rule.re.test(combined)) {
+      canonicalTarget = rule.target;
+      break;
+    }
+  }
+
+  const queryStr = canonicalTarget || combinedClean;
+  const queryTokens = tokenizeClinical(queryStr);
+  if (queryTokens.length === 0) return null;
+
+  let bestItem = null;
+  let bestScore = 0;
+
+  for (const item of rateChart) {
+    const itemNameClean = String(item.name || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    if (!itemNameClean) continue;
+
+    // Exact substring match bonus
+    if (itemNameClean === queryStr || itemNameClean === combinedClean) {
+      return { item, confidence: 'high' };
+    }
+
+    const itemTokens = tokenizeClinical(itemNameClean);
+    if (itemTokens.length === 0) continue;
+
+    let overlap = 0;
+    for (const qt of queryTokens) {
+      if (itemTokens.includes(qt)) {
+        overlap += 1;
+      } else if (qt.length >= 4 && itemTokens.some((it) => it.startsWith(qt) || qt.startsWith(it))) {
+        overlap += 0.75;
+      }
+    }
+
+    if (overlap === 0) continue;
+    const recall = overlap / queryTokens.length;
+    const precision = overlap / itemTokens.length;
+    let score = recall * 0.65 + precision * 0.35;
+
+    // Boost official priced RC-xx entries slightly on ties
+    if (String(item.id || '').startsWith('RC-')) score += 0.04;
+    if (canonicalTarget && itemNameClean.includes(canonicalTarget)) score += 0.25;
+
+    if (score > bestScore) {
+      bestScore = score;
+      bestItem = item;
+    }
+  }
+
+  if (bestItem && bestScore >= 0.52) {
+    return { item: bestItem, confidence: bestScore >= 0.75 ? 'high' : 'medium' };
+  }
+  return null;
+}
+
+function buildPrepNoteBn(tests = []) {
+  const names = tests.map((t) => `${t.suggestedName || ''} ${t.writtenText || ''}`).join(' ').toLowerCase();
+  const hasFasting =
+    tests.some((t) => t.fasting) ||
+    /\b(fbs|ogtt|lipid\s*profile|fasting|whole\s*abdomen|upper\s*abdomen|hbs)\b/i.test(names);
+  const hasLowerUsg = /\b(lower\s*abdomen|kub|pregnancy|pelvis)\b/i.test(names);
+  const tips = [];
+  if (hasFasting) {
+    tips.push('খালি পেটের পরীক্ষা (FBS / OGTT / Lipid / USG Abdomen) থাকায় রক্ত বা স্ক্যানের আগে ৮–১২ ঘণ্টা খালি পেটে আসবেন (শুধু সাধারণ পানি পান করা যাবে)।');
+  }
+  if (hasLowerUsg) {
+    tips.push('USG (Lower Abdomen / KUB / Pregnancy)-এর আগে পর্যাপ্ত পানি পান করে প্রস্রাবের চাপ রেখে আসুন।');
+  }
+  if (tips.length === 0 && tests.length > 0) {
+    tips.push('এই পরীক্ষাগুলোর জন্য খালি পেটে আসার প্রয়োজন নেই। দিনের যেকোনো সময় ল্যাবে নমুনা দেওয়া যাবে।');
+  }
+  return tips.join(' ');
+}
 
 async function handlePrescriptionOcr({ req, res, parsedBody, apiKey }) {
   const hospitalId = String(parsedBody.hospitalId || DEFAULT_HOSPITAL_ID).trim() || DEFAULT_HOSPITAL_ID;
@@ -882,7 +1036,7 @@ async function handlePrescriptionOcr({ req, res, parsedBody, apiKey }) {
 
   const rawBase64 = String(parsedBody.imageBase64 || '').trim();
   const mimeType = String(parsedBody.mimeType || 'image/jpeg').trim();
-  const rateChart = Array.isArray(parsedBody.rateChart) ? parsedBody.rateChart.slice(0, 200) : [];
+  const rateChart = Array.isArray(parsedBody.rateChart) ? parsedBody.rateChart.slice(0, 220) : [];
 
   if (!rawBase64 || rawBase64.length < 100) {
     return res.status(400).json({ success: false, error: 'প্রেসক্রিপশনের একটি পরিষ্কার ছবি আপলোড করুন।' });
@@ -891,172 +1045,191 @@ async function handlePrescriptionOcr({ req, res, parsedBody, apiKey }) {
     return res.status(400).json({ success: false, error: 'ছবিটি অনেক বড়। অনুগ্রহ করে ছোট/কম্প্রেসড ছবি দিন।' });
   }
 
-  const catalogLines = rateChart
-    .map((item) => `[${item.id}] ${item.name} (${item.category || 'Lab'})`)
-    .join('\n');
+  // Ultra-compact Vision prompt (zero bloated catalog -> 3x faster & avoids timeouts!)
+  const systemInstruction = `You read Bangladeshi doctor prescriptions (handwritten or printed) and extract ONLY diagnostic/pathology/radiology tests (NEVER include medicines/tablets/syrups).
+Recognize common BD shorthand: CBC, Hb%, RBS, FBS, 2HABF, HbA1c, OGTT, S.Cr/Creatinine, Urea, Electrolytes, S.Ca, Uric Acid, Bilirubin, SGPT/ALT, SGOT/AST, ALP, Albumin, Amylase, Lipase, Lipid Profile, Urine R/M/E, Urine/Blood/Sputum C/S, UPT, TSH, FT3, FT4, FSH, LH, Prolactin, HBsAg, Anti-HCV, VDRL, TPHA, CRP, RA, ASO, Widal, Dengue NS1, Dengue IgG/IgM, Malaria, PT/INR, ECG, 2D Echo, CXR P/A, X-Ray, USG W/A (Whole Abdomen), USG L/A (Lower Abdomen), USG KUB, USG HBS, USG Pregnancy.
+Return ONLY valid JSON:
+{"patientName":"","doctorName":"","tests":[{"writtenText":"exact shorthand","suggestedName":"standard English test name","fasting":false}]}`;
 
-  const systemInstruction = `You are an expert Bangladeshi clinical pathologist and diagnostic lab receptionist assistant at Al-Afiyah Hospital & Diagnostic Centre Limited, Bakalia Access Road, Chattogram.
-Your job is to carefully read handwritten OR printed doctor prescriptions from Bangladesh and extract ALL prescribed diagnostic/pathology/imaging tests (DO NOT include medicines/tablets/syrups — ONLY diagnostic investigations/tests!).
-
-Common Bangladeshi doctor shorthand to recognize accurately:
-- "CBC", "CBC c ESR", "Hb%", "TC, DC, ESR, Hb%" -> CBC / Hb%
-- "RBS", "FBS", "2HABF", "2h ABF", "PPBS", "HbA1c", "OGTT"
-- "S. Cr", "S. Creat", "S. Creatinine", "S. Urea", "S. Electrolytes", "S. Ca", "S. Calcium", "S. Uric Acid", "S. Bilirubin", "SGPT", "ALT", "SGOT", "AST", "ALP", "S. Albumin", "S. Amylase", "S. Lipase", "S. LDH", "Lipid profile", "Fasting lipid"
-- "Urine R/E", "Urine R/M/E", "Urine C/S", "Blood C/S", "Sputum C/S", "UPT", "Urine for PT"
-- "TSH", "FT3", "FT4", "FSH", "LH", "T3 T4 TSH", "Thyroid profile"
-- "CRP", "RA", "ASO", "HBsAg", "Anti-HCV", "HCV", "VDRL", "TPHA", "Widal", "ICT Malaria", "ICT Dengue NS1", "Dengue IgG IgM", "ICT Chikungunya", "ICT Salmonella", "PT with INR"
-- "ECG", "Echo", "2D Echo", "CXR P/A", "CXR Lat", "X-Ray PNS", "X-Ray KUB", "X-Ray Pelvis", "X-Ray Knee", "X-Ray Elbow", "X-Ray D/L Spine", "X-Ray C/S", "X-Ray Cervical Spine", "X-Ray Abdomen", "X-Ray Leg", "X-Ray Hand"
-- "USG W/A" or "USG Whole Abd" -> USG OF WHOLE ABDOMEN
-- "USG L/A" -> USG LOWER ABDOMEN
-- "USG U/A" -> USG OF UPPER ABDOMEN
-- "USG KUB & Prostate" -> USG OF KUB PROSTATE
-- "USG HBS" -> USG OF HBS
-- "USG Pregnancy" or "USG Obs" -> USG OF PREGNANCY PROFILE
-- "USG Thyroid", "USG Both Breast"
-
-OFFICIAL HOSPITAL RATE CHART CATALOG (match each extracted test to the best matching [id] if available; if a test is clearly prescribed on the paper but NOT in the catalog, set matchedId to "" and still list it cleanly):
-${catalogLines}
-
-Return ONLY valid JSON with this exact schema:
-{
-  "patientName": "Patient name if visible on prescription, else empty string",
-  "patientAge": "Age if visible, else empty string",
-  "doctorName": "Doctor name if visible, else empty string",
-  "tests": [
-    {
-      "writtenText": "Exact text/shorthand seen on prescription (e.g. 'USG W/A' or 'S. Creatinine')",
-      "matchedId": "Exact id from catalog above if matched, else ''",
-      "suggestedName": "Clean standard clinical test name in English",
-      "confidence": "high | medium | low",
-      "fasting": false
-    }
-  ],
-  "prepNoteBn": "Short 1-2 sentence Bengali preparation advice for the patient based on the extracted tests (e.g. fasting 8-12h if FBS/Lipid/USG Whole Abdomen, or full bladder for USG Lower Abdomen/Pregnancy, or no fasting needed)."
-}`;
-
+  const safeMime = /^image\/(jpeg|jpg|png|webp)$/i.test(mimeType) ? mimeType : 'image/jpeg';
   const contents = [
     {
       role: 'user',
       parts: [
-        {
-          text: 'Read this medical prescription carefully. Extract ONLY the diagnostic/lab/radiology tests (ignore medicines) and match them to the hospital rate chart catalog. Return valid JSON only.',
-        },
-        {
-          inlineData: {
-            mimeType: /^image\/(jpeg|jpg|png|webp)$/i.test(mimeType) ? mimeType : 'image/jpeg',
-            data: rawBase64,
-          },
-        },
+        { text: 'Extract ONLY the prescribed diagnostic/lab/imaging tests from this prescription as compact JSON.' },
+        { inlineData: { mimeType: safeMime, data: rawBase64 } },
       ],
     },
   ];
 
-  let lastErr = null;
+  const errorSummaries = [];
   let sawHighDemand = false;
 
-  const tryVisionModel = async (model, timeoutMs = 14000) => {
+  const callSingleVisionModel = async (model, signal) => {
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
-    const generationConfig = {
-      temperature: 0.15,
-      maxOutputTokens: 1800,
-      responseMimeType: 'application/json',
-    };
-    // Keep Gemini 2.5 Flash / Lite fast & avoid thinking tokens consuming output budget
-    if (model.startsWith('gemini-2.5-flash')) {
-      generationConfig.thinkingConfig = { thinkingBudget: 0 };
-    }
     const body = {
       systemInstruction: { parts: [{ text: systemInstruction }] },
       contents,
-      generationConfig,
+      generationConfig: {
+        temperature: 0.1,
+        maxOutputTokens: 1200,
+        responseMimeType: 'application/json',
+      },
     };
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      signal,
+    });
+    if (!response.ok) {
+      const errText = await response.text().catch(() => '');
+      if (response.status === 503 || response.status === 429) sawHighDemand = true;
+      const msg = `${model}:${response.status}`;
+      errorSummaries.push(msg);
+      throw new Error(`${msg} ${errText.slice(0, 80)}`);
+    }
+    const data = await response.json();
+    const rawText = data?.candidates?.[0]?.content?.parts
+      ?.filter((p) => !p?.thought && typeof p?.text === 'string')
+      .map((p) => p.text)
+      .join('')
+      .trim();
+    if (!rawText) {
+      errorSummaries.push(`${model}:empty`);
+      throw new Error(`${model}:empty`);
+    }
+    const parsed = safeParseJsonResponse(rawText);
+    if (!parsed || typeof parsed !== 'object') {
+      errorSummaries.push(`${model}:bad_json`);
+      throw new Error(`${model}:bad_json`);
+    }
+    return { parsed, model };
+  };
+
+  // Race a wave of independent models in parallel; first valid winner cancels all others immediately!
+  const raceVisionWave = async (models, timeoutMs) => {
+    const controllers = models.map(() => new AbortController());
+    const timeoutId = setTimeout(() => {
+      controllers.forEach((c) => c.abort());
+    }, timeoutMs);
+
     try {
-      const response = await fetch(endpoint, {
+      const result = await Promise.any(
+        models.map((m, idx) =>
+          callSingleVisionModel(m, controllers[idx].signal).then((ok) => {
+            // Cancel losing models immediately to save quota
+            controllers.forEach((c, j) => {
+              if (j !== idx) c.abort();
+            });
+            return ok;
+          })
+        )
+      );
+      return result;
+    } catch (aggErr) {
+      if (aggErr?.errors?.some((e) => e?.name === 'AbortError')) {
+        errorSummaries.push('timeout');
+      }
+      return null;
+    } finally {
+      clearTimeout(timeoutId);
+    }
+  };
+
+  // Optional Groq Vision fallback if GROQ_API_KEY is configured in Vercel
+  const tryGroqVisionFallback = async () => {
+    const groqKey = (process.env.GROQ_API_KEY || '').trim();
+    if (!groqKey) return null;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 16000);
+    try {
+      const resp = await fetch('https://api.groq.com/openai/v1/chat/completions', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${groqKey}`,
+        },
+        body: JSON.stringify({
+          model: 'meta-llama/llama-4-scout-17b-16e-instruct',
+          temperature: 0.1,
+          max_tokens: 1000,
+          response_format: { type: 'json_object' },
+          messages: [
+            { role: 'system', content: systemInstruction },
+            {
+              role: 'user',
+              content: [
+                { type: 'text', text: 'Extract ONLY the diagnostic/lab/imaging tests from this prescription as JSON.' },
+                { type: 'image_url', image_url: { url: `data:${safeMime};base64,${rawBase64}` } },
+              ],
+            },
+          ],
+        }),
         signal: controller.signal,
       });
-      clearTimeout(timer);
-
-      if (!response.ok) {
-        const errText = await response.text().catch(() => '');
-        if (response.status === 503 || response.status === 429) {
-          sawHighDemand = true;
-        }
-        throw new Error(`${model} HTTP ${response.status}: ${errText.slice(0, 140)}`);
+      if (!resp.ok) {
+        errorSummaries.push(`groq:${resp.status}`);
+        return null;
       }
-
-      const data = await response.json();
-      const rawText = data?.candidates?.[0]?.content?.parts
-        ?.filter((p) => !p?.thought && typeof p?.text === 'string')
-        .map((p) => p.text)
-        .join('')
-        .trim();
-
-      if (!rawText) {
-        throw new Error(`Empty response from ${model}`);
-      }
-
+      const data = await resp.json();
+      const rawText = data?.choices?.[0]?.message?.content || '';
       const parsed = safeParseJsonResponse(rawText);
-      if (!parsed || typeof parsed !== 'object') {
-        throw new Error(`Invalid JSON from ${model}`);
+      if (parsed && typeof parsed === 'object') {
+        return { parsed, model: 'groq-llama-4-scout' };
       }
-      return { parsed, model };
+      return null;
+    } catch {
+      errorSummaries.push('groq:err');
+      return null;
     } finally {
       clearTimeout(timer);
     }
   };
 
-  // Pass 1: Try all independent model families
-  for (const model of VISION_MODELS) {
-    try {
-      const { parsed } = await tryVisionModel(model, 14000);
-      return res.status(200).json({
-        success: true,
-        model,
-        patientName: String(parsed.patientName || '').trim().slice(0, 80),
-        patientAge: String(parsed.patientAge || '').trim().slice(0, 24),
-        doctorName: String(parsed.doctorName || '').trim().slice(0, 100),
-        tests: Array.isArray(parsed.tests) ? parsed.tests.slice(0, 40) : [],
-        prepNoteBn: String(parsed.prepNoteBn || '').trim().slice(0, 400),
-      });
-    } catch (err) {
-      lastErr = err;
-      console.warn(`⚠️ Prescription OCR failed on ${model}:`, err.message);
-    }
+  // Execute Wave 1 (parallel fast race) -> Wave 2 -> Optional Groq Vision
+  let winner = await raceVisionWave(VISION_WAVE_1, 18000);
+  if (!winner) {
+    winner = await raceVisionWave(VISION_WAVE_2, 16000);
+  }
+  if (!winner) {
+    winner = await tryGroqVisionFallback();
   }
 
-  // Pass 2: If temporary Google 503/429 spike occurred, wait briefly and retry primary pools once
-  if (sawHighDemand) {
-    await sleepMs(1200);
-    for (const retryModel of ['gemini-2.0-flash', 'gemini-2.5-flash']) {
-      try {
-        const { parsed } = await tryVisionModel(retryModel, 14000);
-        return res.status(200).json({
-          success: true,
-          model: retryModel,
-          patientName: String(parsed.patientName || '').trim().slice(0, 80),
-          patientAge: String(parsed.patientAge || '').trim().slice(0, 24),
-          doctorName: String(parsed.doctorName || '').trim().slice(0, 100),
-          tests: Array.isArray(parsed.tests) ? parsed.tests.slice(0, 40) : [],
-          prepNoteBn: String(parsed.prepNoteBn || '').trim().slice(0, 400),
-        });
-      } catch (err) {
-        lastErr = err;
-      }
-    }
+  if (winner?.parsed) {
+    const rawTests = Array.isArray(winner.parsed.tests) ? winner.parsed.tests.slice(0, 40) : [];
+    const enrichedTests = rawTests.map((t) => {
+      const writtenText = String(t?.writtenText || '').trim();
+      const suggestedName = String(t?.suggestedName || writtenText).trim();
+      const matched = matchTestLocally(writtenText, suggestedName, rateChart);
+      return {
+        writtenText,
+        matchedId: matched?.item?.id || '',
+        suggestedName: matched?.item?.name || suggestedName,
+        confidence: matched?.confidence || 'low',
+        fasting: Boolean(t?.fasting || matched?.item?.fasting),
+      };
+    });
+
+    return res.status(200).json({
+      success: true,
+      model: winner.model,
+      patientName: String(winner.parsed.patientName || '').trim().slice(0, 80),
+      patientAge: String(winner.parsed.patientAge || '').trim().slice(0, 24),
+      doctorName: String(winner.parsed.doctorName || '').trim().slice(0, 100),
+      tests: enrichedTests,
+      prepNoteBn: buildPrepNoteBn(enrichedTests),
+    });
   }
 
+  const diagCode = Array.from(new Set(errorSummaries)).slice(0, 6).join(', ');
   const friendlyError = sawHighDemand
-    ? 'Google AI সার্ভার এই মুহূর্তে অতিরিক্ত ব্যস্ত (সাময়িক 503)। ৫–১০ সেকেন্ড পর আবার "AI দিয়ে পড়ুন" চাপুন অথবা নিচে থেকে ম্যানুয়ালি টেস্ট যোগ করুন।'
-    : `প্রেসক্রিপশন পড়া যায়নি (${lastErr?.message || 'AI সার্ভিস ব্যস্ত'})। ছবিটি আরও পরিষ্কার করে আবার চেষ্টা করুন অথবা ম্যানুয়ালি টেস্ট যোগ করুন।`;
+    ? `Google AI সার্ভার এই মুহূর্তে অতিরিক্ত ব্যস্ত (${diagCode})। কয়েক সেকেন্ড পর আবার "AI দিয়ে পড়ুন" চাপুন অথবা নিচে থেকে ম্যানুয়ালি টেস্ট যোগ করুন।`
+    : `AI থেকে সময়মতো উত্তর পাওয়া যায়নি (${diagCode || 'timeout'})। ছবিটি ভালোভাবে ক্রপ করে আবার চেষ্টা করুন অথবা ম্যানুয়ালি টেস্ট যোগ করুন।`;
 
   return res.status(sawHighDemand ? 503 : 502).json({
     success: false,
-    retryable: sawHighDemand,
+    retryable: true,
     error: friendlyError,
   });
 }

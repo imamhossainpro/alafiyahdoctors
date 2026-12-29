@@ -202,7 +202,7 @@ function mergeWithMasterCatalog(baseItems = DEFAULT_RATE_CHART) {
 
 const INITIAL_MERGED_CHART = mergeWithMasterCatalog(DEFAULT_RATE_CHART);
 
-function compressImageToBase64(file, maxDim = 1400, quality = 0.84) {
+function compressImageToBase64(file, maxDim = 1024, quality = 0.78) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onerror = () => reject(new Error('ছবি পড়া যায়নি'));
