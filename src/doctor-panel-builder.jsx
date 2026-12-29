@@ -2051,10 +2051,10 @@ function PreviewPanel({ panel, panels = [], departments, checkedIds, footer, onB
                       );
                     })}
 
-                    {/* ✅ Auto-fills bottom gap in the shortest desktop column (Hidden in Print/PNG/PDF & Mobile) */}
+                    {/* ✅ Desktop: Auto-fills bottom gap in the shortest column (Hidden on mobile & Print/PNG/PDF) */}
                     {colIdx === showHelpCardInCol && (
                       <aside
-                        className="panel-help-fill-card no-print"
+                        className="panel-help-fill-card is-desktop-col no-print"
                         data-html2canvas-ignore="true"
                         aria-label="২৪/৭ হেল্প ও হোম স্যাম্পল সহায়তা"
                       >
@@ -2092,6 +2092,44 @@ function PreviewPanel({ panel, panels = [], departments, checkedIds, footer, onB
               </div>
             );
           })()
+        )}
+
+        {/* ✅ Mobile: Always shows cleanly at the bottom of the doctor panel (Hidden on desktop & Print/PNG/PDF) */}
+        {!isExportingPoster && displayedDepartments.length > 0 && (
+          <div className="panel-help-mobile-wrap no-print" data-html2canvas-ignore="true">
+            <aside
+              className="panel-help-fill-card is-mobile-bottom"
+              aria-label="২৪/৭ হেল্প ও হোম স্যাম্পল সহায়তা"
+            >
+              <div className="panel-help-pill">
+                <span className="poster-live-dot" aria-hidden="true" />
+                <span>২৪/৭ তাৎক্ষণিক সহায়তা</span>
+              </div>
+              <h3 className="panel-help-title">সঠিক ডাক্তার বুঝতে পারছেন না?</h3>
+              <p className="panel-help-desc">
+                সরাসরি কল করুন অথবা ঘরে বসে রক্ত পরীক্ষার হোম স্যাম্পল কালেকশন বুক করুন।
+              </p>
+              <div className="panel-help-actions">
+                <a href="tel:01886776512" className="panel-help-btn-main">
+                  <span className="panel-help-btn-left">
+                    <Phone size={15} aria-hidden="true" />
+                    <span>সিরিয়াল হটলাইন</span>
+                  </span>
+                  <span className="panel-help-num">01886-776512 →</span>
+                </a>
+                <a href="tel:01898792305" className="panel-help-btn-sub">
+                  <span className="panel-help-btn-left">
+                    <MedicalKitIcon size={15} color="#99F6E4" />
+                    <span>হোম স্যাম্পল ও ল্যাব</span>
+                  </span>
+                  <span className="panel-help-num">01898-792305 →</span>
+                </a>
+              </div>
+              <Link to="/home-sample-collection" className="panel-help-link">
+                অনলাইনে হোম স্যাম্পল বুক করুন →
+              </Link>
+            </aside>
+          </div>
         )}
 
         {/* ✅ প্রিন্ট, PNG ও PDF-এর নিচে পরিচ্ছন্ন এন্ডিং দাগ */}

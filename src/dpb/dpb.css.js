@@ -317,7 +317,8 @@ export const DPB_CSS = `
 .dpb .panel-help-num{font-family:'Inter','Hind Siliguri',sans-serif;font-weight:700;white-space:nowrap;}
 .dpb .panel-help-link{display:inline-block;margin-top:2px;font-size:12px;font-weight:700;color:#99F6E4 !important;text-decoration:none;}
 .dpb .panel-help-link:hover{text-decoration:underline;color:#ffffff !important;}
-@media (max-width:768px){.dpb .panel-help-fill-card{display:none;}}
+.dpb .panel-help-mobile-wrap{display:none;padding:0 12px 14px;}
+@media (max-width:768px){.dpb .panel-help-fill-card.is-desktop-col{display:none;}.dpb .panel-help-mobile-wrap{display:block;}}
 
 /* ==================================================
    ✅ "সিরিয়াল নিন" (wider) + "প্রোফাইল" Side-by-Side Row
