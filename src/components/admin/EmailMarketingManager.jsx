@@ -67,9 +67,12 @@ export default function EmailMarketingManager({ hospitalId = 'alafiyah_main', us
   const [logs, setLogs] = useState([]);
   const [config, setConfig] = useState({
     configured: false,
-    provider: 'brevo',
+    provider: 'gmail',
     fromName: 'আল-আফিয়াহ হসপিটাল',
     fromEmail: '',
+    smtpHost: '',
+    smtpPort: 465,
+    smtpUser: '',
     hasApiKey: false,
   });
 
@@ -88,10 +91,13 @@ export default function EmailMarketingManager({ hospitalId = 'alafiyah_main', us
   const [searchQ, setSearchQ] = useState('');
 
   // Setup form state
-  const [cfgProvider, setCfgProvider] = useState('brevo');
+  const [cfgProvider, setCfgProvider] = useState('gmail');
   const [cfgApiKey, setCfgApiKey] = useState('');
   const [cfgFromName, setCfgFromName] = useState('আল-আফিয়াহ হসপিটাল');
   const [cfgFromEmail, setCfgFromEmail] = useState('');
+  const [cfgSmtpHost, setCfgSmtpHost] = useState('');
+  const [cfgSmtpPort, setCfgSmtpPort] = useState('465');
+  const [cfgSmtpUser, setCfgSmtpUser] = useState('');
   const [savingCfg, setSavingCfg] = useState(false);
 
   const loadData = useCallback(async () => {
@@ -108,9 +114,12 @@ export default function EmailMarketingManager({ hospitalId = 'alafiyah_main', us
         setLogs(json.logs || []);
         if (json.config) {
           setConfig(json.config);
-          setCfgProvider(json.config.provider || 'brevo');
+          setCfgProvider(json.config.provider || 'gmail');
           setCfgFromName(json.config.fromName || 'আল-আফিয়াহ হসপিটাল');
           setCfgFromEmail(json.config.fromEmail || '');
+          setCfgSmtpHost(json.config.smtpHost || '');
+          setCfgSmtpPort(String(json.config.smtpPort || 465));
+          setCfgSmtpUser(json.config.smtpUser || '');
         }
       }
     } catch (err) {
@@ -253,6 +262,9 @@ export default function EmailMarketingManager({ hospitalId = 'alafiyah_main', us
           apiKey: cfgApiKey.trim(),
           fromName: cfgFromName.trim(),
           fromEmail: cfgFromEmail.trim(),
+          smtpHost: cfgSmtpHost.trim(),
+          smtpPort: Number(cfgSmtpPort) || 465,
+          smtpUser: cfgSmtpUser.trim(),
         }),
       });
       const json = await resp.json().catch(() => ({}));
@@ -722,21 +734,52 @@ export default function EmailMarketingManager({ hospitalId = 'alafiyah_main', us
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(340px, 100%), 1fr))', gap: 16 }}>
           <form onSubmit={handleSaveConfig} style={panelStyle}>
             <div style={{ fontSize: 15, fontWeight: 800, color: '#0F2942', marginBottom: 6 }}>
-              ⚙️ ফ্রি ইমেইল সার্ভার সেটআপ (Brevo / Resend)
+              ⚙️ ফ্রি ইমেইল সার্ভার সেটআপ (Gmail / Custom SMTP / Resend)
             </div>
-            <div style={{ fontSize: 12.5, color: '#475569', background: '#f0fdfa', border: '1px solid #99f6e4', borderRadius: 10, padding: '10px 12px', marginBottom: 14, lineHeight: 1.55 }}>
-              <strong>সবচেয়ে সহজ (ফ্রি ৩০০ ইমেইল/দিন):</strong>{' '}
-              <a href="https://app.brevo.com" target="_blank" rel="noopener noreferrer" style={{ color: '#0D7C73', fontWeight: 700 }}>
-                Brevo.com <ExternalLink size={11} style={{ display: 'inline' }} />
-              </a>{' '}
-              -এ ফ্রি অ্যাকাউন্ট খুলে <em>SMTP & API → API Keys</em> থেকে একটি Key কপি করে নিচে বসান এবং আপনার ভেরিফায়েড Sender Email দিন।
-            </div>
+
+            {cfgProvider === 'gmail' && (
+              <div style={{ fontSize: 12.5, color: '#0f2942', background: '#f0fdfa', border: '1px solid #99f6e4', borderRadius: 10, padding: '10px 12px', marginBottom: 14, lineHeight: 1.6 }}>
+                <strong>⭐ সবচেয়ে সহজ (কোনো OTP বা নতুন অ্যাকাউন্ট লাগবে না • দিনে ৫০০ ফ্রি ইমেইল):</strong>
+                <br />
+                ১) আপনার Gmail-এ{' '}
+                <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener noreferrer" style={{ color: '#0D7C73', fontWeight: 700 }}>
+                  Google App Passwords <ExternalLink size={11} style={{ display: 'inline' }} />
+                </a>{' '}
+                ওপেন করুন (2-Step Verification অন থাকতে হবে)।
+                <br />
+                ২) App Name-এ <code>Al-Afiyah</code> লিখে Create চাপুন → ১৬ অক্ষরের পাসওয়ার্ডটি কপি করে নিচে বসিয়ে সেভ করুন!
+              </div>
+            )}
+
+            {cfgProvider === 'resend' && (
+              <div style={{ fontSize: 12.5, color: '#0f2942', background: '#f0fdfa', border: '1px solid #99f6e4', borderRadius: 10, padding: '10px 12px', marginBottom: 14, lineHeight: 1.6 }}>
+                <strong>Resend (কোনো ফোন OTP নেই • ১ ক্লিকে Google/GitHub সাইন-ইন):</strong>{' '}
+                <a href="https://resend.com" target="_blank" rel="noopener noreferrer" style={{ color: '#0D7C73', fontWeight: 700 }}>
+                  Resend.com <ExternalLink size={11} style={{ display: 'inline' }} />
+                </a>{' '}
+                থেকে API Key কপি করে নিচে বসান (প্রতিদিন ১০০ ফ্রি ইমেইল)।
+              </div>
+            )}
+
+            {cfgProvider === 'smtp' && (
+              <div style={{ fontSize: 12.5, color: '#0f2942', background: '#f0fdfa', border: '1px solid #99f6e4', borderRadius: 10, padding: '10px 12px', marginBottom: 14, lineHeight: 1.6 }}>
+                <strong>কাস্টম হসপিটাল ইমেইল (যেমন info@alafiyahhospital.com):</strong> আপনার cPanel / Zoho / Hostinger SMTP Host, Port (465 বা 587) ও ইমেইল পাসওয়ার্ড দিন।
+              </div>
+            )}
+
+            {cfgProvider === 'brevo' && (
+              <div style={{ fontSize: 12.5, color: '#475569', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 10, padding: '10px 12px', marginBottom: 14, lineHeight: 1.55 }}>
+                Brevo ড্যাশবোর্ডের <em>SMTP & API → API Keys</em> থেকে API Key কপি করে নিচে বসান।
+              </div>
+            )}
 
             <div style={{ marginBottom: 12 }}>
               <label style={labelStyle}>ইমেইল সার্ভিস প্রোভাইডার</label>
               <select value={cfgProvider} onChange={(e) => setCfgProvider(e.target.value)} style={inputStyle}>
-                <option value="brevo">Brevo (প্রতিদিন ৩০০ ফ্রি ইমেইল — Recommended)</option>
-                <option value="resend">Resend (প্রতিদিন ১০০ ফ্রি ইমেইল)</option>
+                <option value="gmail">Gmail App Password (দিনে ৫০০ ফ্রি • কোনো OTP নেই ⭐)</option>
+                <option value="smtp">কাস্টম হসপিটাল SMTP (info@alafiyahhospital.com)</option>
+                <option value="resend">Resend.com (দিনে ১০০ ফ্রি • Google লগইন, OTP নেই)</option>
+                <option value="brevo">Brevo (দিনে ৩০০ ফ্রি)</option>
               </select>
             </div>
 
@@ -752,27 +795,68 @@ export default function EmailMarketingManager({ hospitalId = 'alafiyah_main', us
             </div>
 
             <div style={{ marginBottom: 12 }}>
-              <label style={labelStyle}>প্রেরকের ইমেইল (Verified Sender Email) *</label>
+              <label style={labelStyle}>
+                {cfgProvider === 'gmail' ? 'আপনার Gmail ঠিকানা *' : 'প্রেরকের ইমেইল (Sender Email) *'}
+              </label>
               <input
                 type="email"
                 value={cfgFromEmail}
                 onChange={(e) => setCfgFromEmail(e.target.value)}
                 style={inputStyle}
-                placeholder="যেমন: care@alafiyahhospital.com বা আপনার Brevo Gmail"
+                placeholder={cfgProvider === 'gmail' ? 'যেমন: alafiyahhospital@gmail.com' : 'যেমন: info@alafiyahhospital.com'}
                 required
               />
             </div>
 
+            {cfgProvider === 'smtp' && (
+              <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 0.7fr', gap: 10, marginBottom: 12 }}>
+                <div>
+                  <label style={labelStyle}>SMTP Host *</label>
+                  <input
+                    type="text"
+                    value={cfgSmtpHost}
+                    onChange={(e) => setCfgSmtpHost(e.target.value)}
+                    style={inputStyle}
+                    placeholder="mail.alafiyahhospital.com"
+                    required
+                  />
+                </div>
+                <div>
+                  <label style={labelStyle}>Port</label>
+                  <input
+                    type="number"
+                    value={cfgSmtpPort}
+                    onChange={(e) => setCfgSmtpPort(e.target.value)}
+                    style={inputStyle}
+                    placeholder="465"
+                  />
+                </div>
+              </div>
+            )}
+
             <div style={{ marginBottom: 14 }}>
               <label style={labelStyle}>
-                API Key {config.hasApiKey ? '(আগে সেভ করা আছে — পরিবর্তন করতে চাইলে নতুন দিন)' : '*'}
+                {cfgProvider === 'gmail'
+                  ? 'Google App Password (১৬ অক্ষরের)'
+                  : cfgProvider === 'smtp'
+                  ? 'ইমেইল পাসওয়ার্ড (SMTP Password)'
+                  : 'API Key'}{' '}
+                {config.hasApiKey ? '(আগে সেভ করা আছে — পরিবর্তন করতে চাইলে নতুন দিন)' : '*'}
               </label>
               <input
                 type="password"
                 value={cfgApiKey}
                 onChange={(e) => setCfgApiKey(e.target.value)}
                 style={inputStyle}
-                placeholder={config.hasApiKey ? '••••••••••••••••••••' : 'xkeysib-... বা re_...'}
+                placeholder={
+                  config.hasApiKey
+                    ? '••••••••••••••••••••'
+                    : cfgProvider === 'gmail'
+                    ? 'abcd efgh ijkl mnop'
+                    : cfgProvider === 'smtp'
+                    ? 'ইমেইল পাসওয়ার্ড লিখুন'
+                    : 're_... বা xkeysib-...'
+                }
               />
             </div>
 

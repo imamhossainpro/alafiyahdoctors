@@ -8,6 +8,7 @@
 // ✅ Dedicated Blood Grouping Camp, Donor Bank, Instant Result SMS & Emergency Alerts
 // ✅ Public QR Campaign Info & Registration (Zero PII exposed)
 // ==================================================
+import nodemailer from 'nodemailer';
 import {
   ADMIN_ROLES,
   STAFF_ROLES,
@@ -272,34 +273,87 @@ async function loadEmailMarketingConfig(db, hospitalId) {
     .get()
     .catch(() => null);
   const saved = snap?.exists ? snap.data() || {} : {};
-  const provider =
-    saved.provider ||
-    (process.env.BREVO_API_KEY ? 'brevo' : process.env.RESEND_API_KEY ? 'resend' : 'brevo');
+  const validProviders = ['gmail', 'smtp', 'resend', 'brevo'];
+  const provider = validProviders.includes(saved.provider)
+    ? saved.provider
+    : process.env.RESEND_API_KEY
+    ? 'resend'
+    : process.env.BREVO_API_KEY
+    ? 'brevo'
+    : 'gmail';
   const apiKey =
     String(saved.apiKey || '').trim() ||
     (provider === 'brevo'
       ? String(process.env.BREVO_API_KEY || '').trim()
-      : String(process.env.RESEND_API_KEY || '').trim());
+      : provider === 'resend'
+      ? String(process.env.RESEND_API_KEY || '').trim()
+      : String(process.env.GMAIL_APP_PASSWORD || '').trim());
   const fromName = String(saved.fromName || 'আল-আফিয়াহ হসপিটাল').trim();
   const fromEmail =
     String(saved.fromEmail || '').trim() ||
     String(process.env.MARKETING_FROM_EMAIL || '').trim();
+  const smtpHost = String(saved.smtpHost || '').trim();
+  const smtpPort = Number(saved.smtpPort) || 465;
+  const smtpUser = String(saved.smtpUser || '').trim();
+
+  const isConfigured =
+    provider === 'smtp'
+      ? Boolean(smtpHost && (smtpUser || fromEmail) && apiKey && isValidEmail(fromEmail))
+      : Boolean(apiKey && isValidEmail(fromEmail));
+
   return {
     provider,
     apiKey,
     fromName,
     fromEmail,
-    configured: Boolean(apiKey && isValidEmail(fromEmail)),
+    smtpHost,
+    smtpPort,
+    smtpUser,
+    configured: isConfigured,
   };
 }
 
 async function sendMarketingEmailViaProvider(config, { toEmail, toName, subject, html, text }) {
-  const { provider, apiKey, fromName, fromEmail } = config;
+  const { provider, apiKey, fromName, fromEmail, smtpHost, smtpPort, smtpUser } = config;
   if (!apiKey || !fromEmail) {
-    return { sent: false, reason: 'ইমেইল API Key বা Sender Email সেট করা নেই' };
+    return { sent: false, reason: 'ইমেইল পাসওয়ার্ড/API Key বা Sender Email সেট করা নেই' };
   }
 
   try {
+    if (provider === 'gmail') {
+      const cleanPass = String(apiKey).replace(/\s+/g, '');
+      const transporter = nodemailer.createTransport({
+        service: 'gmail',
+        auth: { user: fromEmail, pass: cleanPass },
+      });
+      const info = await transporter.sendMail({
+        from: `"${fromName}" <${fromEmail}>`,
+        to: toName ? `"${toName}" <${toEmail}>` : toEmail,
+        subject,
+        html,
+        text,
+      });
+      return { sent: true, id: info?.messageId || '' };
+    }
+
+    if (provider === 'smtp') {
+      const port = Number(smtpPort) || 465;
+      const transporter = nodemailer.createTransport({
+        host: smtpHost,
+        port,
+        secure: port === 465,
+        auth: { user: smtpUser || fromEmail, pass: apiKey },
+      });
+      const info = await transporter.sendMail({
+        from: `"${fromName}" <${fromEmail}>`,
+        to: toName ? `"${toName}" <${toEmail}>` : toEmail,
+        subject,
+        html,
+        text,
+      });
+      return { sent: true, id: info?.messageId || '' };
+    }
+
     if (provider === 'resend') {
       const resp = await fetch('https://api.resend.com/emails', {
         method: 'POST',
@@ -322,7 +376,7 @@ async function sendMarketingEmailViaProvider(config, { toEmail, toName, subject,
       return { sent: true, id: json?.id || '' };
     }
 
-    // Default: Brevo (Sendinblue) HTTP REST API — 300 free emails/day!
+    // Brevo (Sendinblue) HTTP REST API
     const resp = await fetch('https://api.brevo.com/v3/smtp/email', {
       method: 'POST',
       headers: {
@@ -484,6 +538,9 @@ async function handleGet(req, res) {
         provider: config.provider,
         fromName: config.fromName,
         fromEmail: config.fromEmail,
+        smtpHost: config.smtpHost || '',
+        smtpPort: config.smtpPort || 465,
+        smtpUser: config.smtpUser || '',
         hasApiKey: Boolean(config.apiKey),
       },
       logs,
@@ -1603,19 +1660,29 @@ export default async function handler(req, res) {
       if (!ADMIN_ROLES.includes(authCheck.user.role)) {
         return res.status(403).json({ success: false, error: 'শুধুমাত্র অ্যাডমিন ইমেইল সেটআপ পরিবর্তন করতে পারবেন।' });
       }
-      const provider = body.provider === 'resend' ? 'resend' : 'brevo';
+      const allowedProviders = ['gmail', 'smtp', 'resend', 'brevo'];
+      const provider = allowedProviders.includes(body.provider) ? body.provider : 'gmail';
       const fromName = cleanStr(body.fromName || 'আল-আফিয়াহ হসপিটাল', 80);
       const fromEmail = cleanStr(body.fromEmail || '', 140).toLowerCase();
       const apiKeyInput = cleanStr(body.apiKey || '', 240);
+      const smtpHost = cleanStr(body.smtpHost || '', 140);
+      const smtpPort = Number(body.smtpPort) || 465;
+      const smtpUser = cleanStr(body.smtpUser || '', 140);
 
       if (!isValidEmail(fromEmail)) {
-        return res.status(400).json({ success: false, error: 'সঠিক Sender Email দিন (যেমন: info@alafiyahhospital.com)।' });
+        return res.status(400).json({ success: false, error: 'সঠিক Sender Email দিন (যেমন: alafiyahhospital@gmail.com বা info@alafiyahhospital.com)।' });
+      }
+      if (provider === 'smtp' && !smtpHost) {
+        return res.status(400).json({ success: false, error: 'SMTP Host লিখুন (যেমন: mail.alafiyahhospital.com)।' });
       }
 
       const existing = await loadEmailMarketingConfig(db, hospitalId);
       const finalApiKey = apiKeyInput || existing.apiKey;
       if (!finalApiKey) {
-        return res.status(400).json({ success: false, error: 'অনুগ্রহ করে Brevo বা Resend API Key দিন।' });
+        return res.status(400).json({
+          success: false,
+          error: provider === 'gmail' ? 'Google App Password (১৬ অক্ষরের) দিন।' : 'অনুগ্রহ করে পাসওয়ার্ড / API Key দিন।',
+        });
       }
 
       await hRef.collection('settings').doc('emailMarketing').set(
@@ -1624,6 +1691,9 @@ export default async function handler(req, res) {
           apiKey: finalApiKey,
           fromName,
           fromEmail,
+          smtpHost,
+          smtpPort,
+          smtpUser,
           updatedAt: now,
           updatedBy: authCheck.user.uid,
         },
@@ -1637,6 +1707,9 @@ export default async function handler(req, res) {
           provider,
           fromName,
           fromEmail,
+          smtpHost,
+          smtpPort,
+          smtpUser,
           hasApiKey: true,
         },
       });
