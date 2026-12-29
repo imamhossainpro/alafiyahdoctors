@@ -55,6 +55,8 @@ const OBSIDIAN_CARD_META = {
 export function EmergencyQuickStrip({ searchSlot = null }) {
   const [activeService, setActiveService] = useState(null);
   const heroRef = useRef(null);
+  const waveCanvasRef = useRef(null);
+  const tiltRef = useRef({ x: 0, y: 0 });
 
   useEffect(() => {
     if (!activeService) return undefined;
@@ -65,12 +67,119 @@ export function EmergencyQuickStrip({ searchSlot = null }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [activeService]);
 
+  // ✅ Flagship 3D Silk Particle Wave Ocean (60fps, auto-pauses when off-screen/hidden)
+  useEffect(() => {
+    const canvas = waveCanvasRef.current;
+    const heroEl = heroRef.current;
+    if (!canvas || !heroEl) return undefined;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return undefined;
+
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    let rafId = 0;
+    let isVisible = true;
+    let tick = 0;
+    let width = 0;
+    let height = 0;
+
+    const resize = () => {
+      const rect = heroEl.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = Math.max(300, Math.round(rect.width));
+      height = Math.max(260, Math.round(rect.height));
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+
+    const drawFrame = (t) => {
+      ctx.clearRect(0, 0, width, height);
+      const isCompact = width < 640;
+      const cols = isCompact ? 22 : 38;
+      const rows = isCompact ? 10 : 14;
+      const tx = tiltRef.current.x;
+      const ty = tiltRef.current.y;
+
+      for (let r = 0; r < rows; r++) {
+        const depth = r / (rows - 1);
+        const perspective = 0.45 + depth * 0.75;
+        const baseY = height * (0.44 + depth * 0.56) + ty * 12 * depth;
+        for (let c = 0; c < cols; c++) {
+          const nx = c / (cols - 1) - 0.5;
+          const x = width * 0.5 + nx * width * 1.18 * perspective + tx * 16 * depth;
+          const wave =
+            Math.sin(c * 0.34 + t + r * 0.45) * (15 * perspective) +
+            Math.cos(c * 0.18 - t * 0.8 + r * 0.3) * (9 * perspective);
+          const y = baseY + wave;
+          const radius = 1.0 + depth * 1.9;
+          const alpha = (0.14 + depth * 0.52) * Math.max(0.15, 1 - Math.abs(nx) * 0.78);
+          ctx.fillStyle =
+            (c + r) % 3 === 0
+              ? `rgba(56, 189, 248, ${alpha.toFixed(3)})`
+              : `rgba(45, 212, 191, ${alpha.toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(x, y, radius, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    };
+
+    resize();
+
+    if (prefersReducedMotion) {
+      drawFrame(0.8);
+      return undefined;
+    }
+
+    const loop = () => {
+      if (isVisible && !document.hidden) {
+        tick += 0.022;
+        drawFrame(tick);
+      }
+      rafId = window.requestAnimationFrame(loop);
+    };
+
+    let ro = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(resize);
+      ro.observe(heroEl);
+    } else {
+      window.addEventListener('resize', resize);
+    }
+
+    let io = null;
+    if (typeof IntersectionObserver !== 'undefined') {
+      io = new IntersectionObserver(
+        (entries) => {
+          isVisible = entries[0]?.isIntersecting ?? true;
+        },
+        { threshold: 0.05 }
+      );
+      io.observe(heroEl);
+    }
+
+    rafId = window.requestAnimationFrame(loop);
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      if (ro) ro.disconnect();
+      else window.removeEventListener('resize', resize);
+      if (io) io.disconnect();
+    };
+  }, []);
+
   const handleMouseMove = (e) => {
     const el = heroRef.current;
     if (!el) return;
     const r = el.getBoundingClientRect();
     el.style.setProperty('--mx', `${e.clientX - r.left}px`);
     el.style.setProperty('--my', `${e.clientY - r.top}px`);
+    tiltRef.current.x = ((e.clientX - r.left) / Math.max(1, r.width) - 0.5) * 2;
+    tiltRef.current.y = ((e.clientY - r.top) / Math.max(1, r.height) - 0.5) * 2;
   };
 
   return (
@@ -118,6 +227,52 @@ export function EmergencyQuickStrip({ searchSlot = null }) {
           position: absolute;
           inset: 0;
           background: radial-gradient(460px circle at var(--mx, 50%) var(--my, 30%), rgba(94, 234, 212, 0.14), transparent 65%);
+        }
+        .obs-liquid-aurora {
+          position: absolute;
+          inset: -28% -18%;
+          background:
+            radial-gradient(ellipse 52% 40% at 22% 28%, rgba(20, 184, 166, 0.34), transparent 70%),
+            radial-gradient(ellipse 48% 44% at 78% 24%, rgba(56, 189, 248, 0.28), transparent 70%),
+            radial-gradient(ellipse 58% 36% at 50% 82%, rgba(16, 185, 129, 0.22), transparent 70%);
+          filter: blur(40px);
+          opacity: 0.72;
+          animation: obsAuroraMorph 13s ease-in-out infinite alternate;
+          will-change: transform;
+        }
+        @keyframes obsAuroraMorph {
+          0% { transform: translate(-3%, -2%) scale(1) rotate(0deg); }
+          50% { transform: translate(3%, 3%) scale(1.09) rotate(3deg); }
+          100% { transform: translate(-2%, 2%) scale(1.04) rotate(-3deg); }
+        }
+        .obs-particle-wave {
+          position: absolute;
+          inset: 0;
+          width: 100%;
+          height: 100%;
+          display: block;
+          opacity: 0.86;
+        }
+        .obs-arch-frame {
+          position: absolute;
+          inset: 0;
+          width: 100%;
+          height: 100%;
+          pointer-events: none;
+        }
+        .obs-gold-sweep {
+          position: absolute;
+          inset: -40%;
+          background: linear-gradient(112deg, transparent 41%, rgba(251, 191, 36, 0.08) 49%, rgba(45, 212, 191, 0.11) 53%, transparent 61%);
+          animation: obsGoldSweep 9s ease-in-out infinite;
+          pointer-events: none;
+        }
+        @keyframes obsGoldSweep {
+          0% { transform: translateX(-45%); }
+          100% { transform: translateX(45%); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .obs-liquid-aurora, .obs-gold-sweep { animation: none; }
         }
         .obs-inner {
           position: relative;
@@ -354,7 +509,32 @@ export function EmergencyQuickStrip({ searchSlot = null }) {
 
       <section className="obs-hero" ref={heroRef} onMouseMove={handleMouseMove}>
         <div className="obs-bg-clip" aria-hidden="true">
-          <div className="obs-grid-bg" />
+          <div className="obs-liquid-aurora" />
+          <div className="obs-gold-sweep" />
+          <canvas ref={waveCanvasRef} className="obs-particle-wave" />
+          <svg className="obs-arch-frame" viewBox="0 0 1080 420" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="obsArchGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="#2dd4bf" stopOpacity="0.52" />
+                <stop offset="50%" stopColor="#fbbf24" stopOpacity="0.46" />
+                <stop offset="100%" stopColor="#38bdf8" stopOpacity="0.52" />
+              </linearGradient>
+            </defs>
+            <path
+              d="M18,404 L18,116 Q18,18 134,18 L430,18 Q540,3 650,18 L946,18 Q1062,18 1062,116 L1062,404"
+              fill="none"
+              stroke="url(#obsArchGrad)"
+              strokeWidth="1.35"
+              opacity="0.62"
+            />
+            <path
+              d="M30,396 L30,122 Q30,30 142,30 L436,30 Q540,16 644,30 L938,30 Q1050,30 1050,122 L1050,396"
+              fill="none"
+              stroke="rgba(94, 234, 212, 0.18)"
+              strokeWidth="1"
+              strokeDasharray="6 6"
+            />
+          </svg>
           <div className="obs-spotlight" />
         </div>
 
