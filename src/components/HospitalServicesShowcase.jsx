@@ -115,8 +115,8 @@ export function EmergencyQuickStrip({ searchSlot = null }) {
             Math.sin(c * 0.34 + t + r * 0.45) * (15 * perspective) +
             Math.cos(c * 0.18 - t * 0.8 + r * 0.3) * (9 * perspective);
           const y = baseY + wave;
-          const radius = 1.0 + depth * 1.9;
-          const alpha = (0.14 + depth * 0.52) * Math.max(0.15, 1 - Math.abs(nx) * 0.78);
+          const radius = 1.1 + depth * 2.1;
+          const alpha = (0.14 + depth * 0.55) * Math.max(0.15, 1 - Math.abs(nx) * 0.75);
           ctx.fillStyle =
             (c + r) % 3 === 0
               ? `rgba(56, 189, 248, ${alpha.toFixed(3)})`
@@ -195,14 +195,11 @@ export function EmergencyQuickStrip({ searchSlot = null }) {
         .obs-hero {
           position: relative;
           overflow: visible;
-          background:
-            radial-gradient(680px 340px at 50% -10%, rgba(13, 148, 136, 0.30), transparent 72%),
-            radial-gradient(420px 260px at 12% 100%, rgba(56, 189, 248, 0.14), transparent 70%),
-            linear-gradient(180deg, #061222 0%, #091B33 100%);
+          background: radial-gradient(circle at 20% 10%, #0d3a46 0%, #07192f 52%, #030d1c 100%);
           color: #FFFFFF;
-          border-radius: 22px;
-          padding: 36px 32px 32px;
-          box-shadow: 0 22px 52px -22px rgba(7, 20, 38, 0.42);
+          border-radius: 24px;
+          padding: 38px 32px 34px;
+          box-shadow: 0 26px 60px -18px rgba(3, 13, 28, 0.36);
           border: 1px solid rgba(255, 255, 255, 0.08);
           width: 100%;
           box-sizing: border-box;
@@ -210,9 +207,10 @@ export function EmergencyQuickStrip({ searchSlot = null }) {
         .obs-bg-clip {
           position: absolute;
           inset: 0;
-          border-radius: 22px;
+          border-radius: 24px;
           overflow: hidden;
           pointer-events: none;
+          z-index: 0;
         }
         .obs-grid-bg {
           position: absolute;
@@ -230,14 +228,14 @@ export function EmergencyQuickStrip({ searchSlot = null }) {
         }
         .obs-liquid-aurora {
           position: absolute;
-          inset: -28% -18%;
+          inset: -30% -20%;
           background:
-            radial-gradient(ellipse 52% 40% at 22% 28%, rgba(20, 184, 166, 0.34), transparent 70%),
-            radial-gradient(ellipse 48% 44% at 78% 24%, rgba(56, 189, 248, 0.28), transparent 70%),
-            radial-gradient(ellipse 58% 36% at 50% 82%, rgba(16, 185, 129, 0.22), transparent 70%);
-          filter: blur(40px);
-          opacity: 0.72;
-          animation: obsAuroraMorph 13s ease-in-out infinite alternate;
+            radial-gradient(ellipse 55% 40% at 25% 30%, rgba(20, 184, 166, 0.42), transparent 70%),
+            radial-gradient(ellipse 50% 45% at 75% 25%, rgba(56, 189, 248, 0.34), transparent 70%),
+            radial-gradient(ellipse 60% 35% at 50% 80%, rgba(16, 185, 129, 0.28), transparent 70%);
+          filter: blur(42px);
+          opacity: 0.55;
+          animation: obsAuroraMorph 12s ease-in-out infinite alternate;
           will-change: transform;
         }
         @keyframes obsAuroraMorph {
@@ -537,36 +535,23 @@ export function EmergencyQuickStrip({ searchSlot = null }) {
       <section className="obs-hero" ref={heroRef} onMouseMove={handleMouseMove}>
         <div className="obs-bg-clip" aria-hidden="true">
           <div className="obs-liquid-aurora" />
-          <div className="obs-gold-sweep" />
           <canvas ref={waveCanvasRef} className="obs-particle-wave" />
           <svg className="obs-arch-frame" viewBox="0 0 1080 420" preserveAspectRatio="none">
             <defs>
               <linearGradient id="obsArchGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#2dd4bf" stopOpacity="0.52" />
-                <stop offset="50%" stopColor="#fbbf24" stopOpacity="0.46" />
-                <stop offset="100%" stopColor="#38bdf8" stopOpacity="0.52" />
+                <stop offset="0%" stopColor="#2dd4bf" stopOpacity="0.55" />
+                <stop offset="50%" stopColor="#fbbf24" stopOpacity="0.5" />
+                <stop offset="100%" stopColor="#38bdf8" stopOpacity="0.55" />
               </linearGradient>
             </defs>
             <path
-              d="M18,404 L18,116 Q18,18 134,18 L430,18 Q540,3 650,18 L946,18 Q1062,18 1062,116 L1062,404"
+              d="M20,402 L20,118 Q20,20 138,20 L432,20 Q540,4 648,20 L942,20 Q1060,20 1060,118 L1060,402"
               fill="none"
               stroke="url(#obsArchGrad)"
-              strokeWidth="1.35"
-              opacity="0.62"
+              strokeWidth="1.3"
+              opacity="0.55"
             />
-            <path
-              d="M30,396 L30,122 Q30,30 142,30 L436,30 Q540,16 644,30 L938,30 Q1050,30 1050,122 L1050,396"
-              fill="none"
-              stroke="rgba(94, 234, 212, 0.22)"
-              strokeWidth="1"
-              strokeDasharray="6 6"
-            />
-            <g stroke="rgba(251, 191, 36, 0.42)" fill="none" strokeWidth="1">
-              <polygon points="84,74 92,92 110,100 92,108 84,126 76,108 58,100 76,92" />
-              <polygon points="996,74 1004,92 1022,100 1004,108 996,126 988,108 970,100 988,92" />
-            </g>
           </svg>
-          <div className="obs-spotlight" />
         </div>
 
         <div className="obs-inner">
