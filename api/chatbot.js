@@ -9,6 +9,7 @@
 // ✅ Friendly, positive Bangladeshi persona + multi-turn conversational serial booking
 // ==================================================
 import { DIAGNOSTIC_SERVICES, HEALTH_PACKAGES } from '../src/data/diagnosticsData.js';
+import { verifyStaffRequest, STAFF_ROLES } from './_lib/adminHelper.js';
 
 const DEFAULT_HOSPITAL_ID = process.env.HOSPITAL_ID || 'alafiyah_main';
 const BD_OFFSET_MS = 6 * 60 * 60 * 1000;
@@ -856,6 +857,164 @@ async function handleGetAnalytics(req, res) {
 }
 
 // ==================================================
+// 🩺 Staff-Only Prescription OCR & Test Matcher (Gemini Vision)
+// ==================================================
+const VISION_MODELS = [
+  'gemini-2.5-flash',
+  'gemini-flash-latest',
+  'gemini-2.5-flash-lite',
+  'gemini-flash-lite-latest',
+];
+
+async function handlePrescriptionOcr({ req, res, parsedBody, apiKey }) {
+  const hospitalId = String(parsedBody.hospitalId || DEFAULT_HOSPITAL_ID).trim() || DEFAULT_HOSPITAL_ID;
+  const authCheck = await verifyStaffRequest(req, { roles: STAFF_ROLES, hospitalId });
+  if (!authCheck.ok) {
+    return res.status(authCheck.status).json({
+      success: false,
+      error: authCheck.error || 'শুধুমাত্র অনুমোদিত হসপিটাল স্টাফ এটি ব্যবহার করতে পারবেন।',
+    });
+  }
+
+  const rawBase64 = String(parsedBody.imageBase64 || '').trim();
+  const mimeType = String(parsedBody.mimeType || 'image/jpeg').trim();
+  const rateChart = Array.isArray(parsedBody.rateChart) ? parsedBody.rateChart.slice(0, 200) : [];
+
+  if (!rawBase64 || rawBase64.length < 100) {
+    return res.status(400).json({ success: false, error: 'প্রেসক্রিপশনের একটি পরিষ্কার ছবি আপলোড করুন।' });
+  }
+  if (rawBase64.length > 6_000_000) {
+    return res.status(400).json({ success: false, error: 'ছবিটি অনেক বড়। অনুগ্রহ করে ছোট/কম্প্রেসড ছবি দিন।' });
+  }
+
+  const catalogLines = rateChart
+    .map((item) => `[${item.id}] ${item.name} (${item.category || 'Lab'})`)
+    .join('\n');
+
+  const systemInstruction = `You are an expert Bangladeshi clinical pathologist and diagnostic lab receptionist assistant at Al-Afiyah Hospital & Diagnostic Centre Limited, Bakalia Access Road, Chattogram.
+Your job is to carefully read handwritten OR printed doctor prescriptions from Bangladesh and extract ALL prescribed diagnostic/pathology/imaging tests (DO NOT include medicines/tablets/syrups — ONLY diagnostic investigations/tests!).
+
+Common Bangladeshi doctor shorthand to recognize accurately:
+- "CBC", "CBC c ESR", "Hb%", "TC, DC, ESR, Hb%" -> CBC / Hb%
+- "RBS", "FBS", "2HABF", "2h ABF", "PPBS", "HbA1c", "OGTT"
+- "S. Cr", "S. Creat", "S. Creatinine", "S. Urea", "S. Electrolytes", "S. Ca", "S. Calcium", "S. Uric Acid", "S. Bilirubin", "SGPT", "ALT", "SGOT", "AST", "ALP", "S. Albumin", "S. Amylase", "S. Lipase", "S. LDH", "Lipid profile", "Fasting lipid"
+- "Urine R/E", "Urine R/M/E", "Urine C/S", "Blood C/S", "Sputum C/S", "UPT", "Urine for PT"
+- "TSH", "FT3", "FT4", "FSH", "LH", "T3 T4 TSH", "Thyroid profile"
+- "CRP", "RA", "ASO", "HBsAg", "Anti-HCV", "HCV", "VDRL", "TPHA", "Widal", "ICT Malaria", "ICT Dengue NS1", "Dengue IgG IgM", "ICT Chikungunya", "ICT Salmonella", "PT with INR"
+- "ECG", "Echo", "2D Echo", "CXR P/A", "CXR Lat", "X-Ray PNS", "X-Ray KUB", "X-Ray Pelvis", "X-Ray Knee", "X-Ray Elbow", "X-Ray D/L Spine", "X-Ray C/S", "X-Ray Cervical Spine", "X-Ray Abdomen", "X-Ray Leg", "X-Ray Hand"
+- "USG W/A" or "USG Whole Abd" -> USG OF WHOLE ABDOMEN
+- "USG L/A" -> USG LOWER ABDOMEN
+- "USG U/A" -> USG OF UPPER ABDOMEN
+- "USG KUB & Prostate" -> USG OF KUB PROSTATE
+- "USG HBS" -> USG OF HBS
+- "USG Pregnancy" or "USG Obs" -> USG OF PREGNANCY PROFILE
+- "USG Thyroid", "USG Both Breast"
+
+OFFICIAL HOSPITAL RATE CHART CATALOG (match each extracted test to the best matching [id] if available; if a test is clearly prescribed on the paper but NOT in the catalog, set matchedId to "" and still list it cleanly):
+${catalogLines}
+
+Return ONLY valid JSON with this exact schema:
+{
+  "patientName": "Patient name if visible on prescription, else empty string",
+  "patientAge": "Age if visible, else empty string",
+  "doctorName": "Doctor name if visible, else empty string",
+  "tests": [
+    {
+      "writtenText": "Exact text/shorthand seen on prescription (e.g. 'USG W/A' or 'S. Creatinine')",
+      "matchedId": "Exact id from catalog above if matched, else ''",
+      "suggestedName": "Clean standard clinical test name in English",
+      "confidence": "high | medium | low",
+      "fasting": false
+    }
+  ],
+  "prepNoteBn": "Short 1-2 sentence Bengali preparation advice for the patient based on the extracted tests (e.g. fasting 8-12h if FBS/Lipid/USG Whole Abdomen, or full bladder for USG Lower Abdomen/Pregnancy, or no fasting needed)."
+}`;
+
+  const contents = [
+    {
+      role: 'user',
+      parts: [
+        {
+          text: 'Read this medical prescription carefully. Extract ONLY the diagnostic/lab/radiology tests (ignore medicines) and match them to the hospital rate chart catalog. Return valid JSON only.',
+        },
+        {
+          inlineData: {
+            mimeType: /^image\/(jpeg|jpg|png|webp)$/i.test(mimeType) ? mimeType : 'image/jpeg',
+            data: rawBase64,
+          },
+        },
+      ],
+    },
+  ];
+
+  let lastErr = null;
+  for (const model of VISION_MODELS) {
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const body = {
+      systemInstruction: { parts: [{ text: systemInstruction }] },
+      contents,
+      generationConfig: {
+        temperature: 0.15,
+        maxOutputTokens: 1800,
+        responseMimeType: 'application/json',
+      },
+    };
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 22000);
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+        signal: controller.signal,
+      });
+      clearTimeout(timer);
+
+      if (!response.ok) {
+        const errText = await response.text().catch(() => '');
+        lastErr = new Error(`${model} HTTP ${response.status}: ${errText.slice(0, 140)}`);
+        continue;
+      }
+
+      const data = await response.json();
+      const rawText = data?.candidates?.[0]?.content?.parts
+        ?.filter((p) => !p?.thought && typeof p?.text === 'string')
+        .map((p) => p.text)
+        .join('')
+        .trim();
+
+      if (!rawText) {
+        lastErr = new Error(`Empty response from ${model}`);
+        continue;
+      }
+
+      const cleaned = rawText
+        .replace(/^```json\s*/i, '')
+        .replace(/^```\s*/i, '')
+        .replace(/```$/i, '')
+        .trim();
+      const parsed = JSON.parse(cleaned);
+      return res.status(200).json({
+        success: true,
+        model,
+        patientName: String(parsed.patientName || '').trim().slice(0, 80),
+        patientAge: String(parsed.patientAge || '').trim().slice(0, 24),
+        doctorName: String(parsed.doctorName || '').trim().slice(0, 100),
+        tests: Array.isArray(parsed.tests) ? parsed.tests.slice(0, 40) : [],
+        prepNoteBn: String(parsed.prepNoteBn || '').trim().slice(0, 400),
+      });
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+
+  return res.status(502).json({
+    success: false,
+    error: `প্রেসক্রিপশন পড়া যায়নি (${lastErr?.message || 'AI সার্ভিস ব্যস্ত'})। ছবিটি আরও পরিষ্কার করে আবার চেষ্টা করুন অথবা ম্যানুয়ালি টেস্ট যোগ করুন।`,
+  });
+}
+
+// ==================================================
 // 🚀 Vercel Serverless Handler: GET (Analytics) & POST (Chat / Events) /api/chatbot
 // ==================================================
 export default async function handler(req, res) {
@@ -931,8 +1090,14 @@ export default async function handler(req, res) {
         success: false,
         answer:
           'দুঃখিত স্যার/ম্যাডাম, এই মুহূর্তে আমাদের অনলাইন সহায়ক আপডেট হচ্ছে। অনুগ্রহ করে একটু পর চেষ্টা করুন অথবা সরাসরি কল করুন: ০১৮৮৬-৭৭৬৫১২।',
+        error: 'GEMINI_API_KEY কনফিগার করা নেই।',
         showCallButton: true,
       });
+    }
+
+    // ✅ Staff-Only 1-Click Prescription OCR & Quotation Action
+    if (parsedBody?.action === 'prescription_ocr') {
+      return await handlePrescriptionOcr({ req, res, parsedBody, apiKey });
     }
 
     const userText = String(message || question || '').trim();

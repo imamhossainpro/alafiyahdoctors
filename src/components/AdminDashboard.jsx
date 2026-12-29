@@ -32,6 +32,7 @@ import {
   PanelLeftOpen,
   CalendarPlus,
   Baby,
+  FileScan,
 } from 'lucide-react';
 import './admin/adminShell.css';
 import {
@@ -74,6 +75,7 @@ const SmsCampaignManager = lazy(() => import('./admin/SmsCampaignManager'));
 const EmailMarketingManager = lazy(() => import('./admin/EmailMarketingManager'));
 const BloodCampManager = lazy(() => import('./admin/BloodCampManager'));
 const PregnancyCareManager = lazy(() => import('./admin/PregnancyCareManager'));
+const PrescriptionQuoteManager = lazy(() => import('./admin/PrescriptionQuoteManager'));
 
 // ==================================================
 // ✅ Tab Loader
@@ -243,6 +245,7 @@ const TAB_TO_SLUG = {
   overview: 'overview',
   appointments: 'appointments',
   diagnostics: 'diagnostics',
+  prescription_quote: 'prescription-quote',
   sms_marketing: 'sms-marketing',
   email_marketing: 'email-marketing',
   blood_camp: 'blood-camp',
@@ -265,6 +268,8 @@ const SLUG_TO_TAB = {
   appointments: 'appointments',
   bookings: 'appointments',
   diagnostics: 'diagnostics',
+  'prescription-quote': 'prescription_quote',
+  prescription_quote: 'prescription_quote',
   'sms-marketing': 'sms_marketing',
   sms_marketing: 'sms_marketing',
   'email-marketing': 'email_marketing',
@@ -874,6 +879,11 @@ export default function AdminDashboard({ user: propUser }) {
             badge: pendingDiagnosticRequests > 0 ? pendingDiagnosticRequests : null,
             badgeTone: 'danger',
           },
+          can('dashboard.view') && {
+            id: 'prescription_quote',
+            label: 'প্রেসক্রিপশন কোটেশন',
+            icon: FileScan,
+          },
         ].filter(Boolean),
       },
       {
@@ -982,7 +992,7 @@ export default function AdminDashboard({ user: propUser }) {
   }, [user]);
 
   const mobileQuickItems = useMemo(() => {
-    const preferred = ['overview', 'appointments', 'sms_marketing', 'blood_camp', 'diagnostics', 'marketing', 'blog'];
+    const preferred = ['overview', 'appointments', 'prescription_quote', 'diagnostics', 'sms_marketing', 'blood_camp', 'marketing'];
     return preferred
       .map((id) => flatNavItems.find((it) => it.id === id))
       .filter(Boolean);
@@ -1344,6 +1354,14 @@ export default function AdminDashboard({ user: propUser }) {
               user={user}
               onPendingCountChange={setPendingDiagnosticRequests}
             />
+          </Suspense>
+        </SafeArea>
+      )}
+
+      {tab === 'prescription_quote' && can('dashboard.view') && (
+        <SafeArea>
+          <Suspense fallback={<TabLoader />}>
+            <PrescriptionQuoteManager hospitalId={hospitalId} user={user} />
           </Suspense>
         </SafeArea>
       )}
