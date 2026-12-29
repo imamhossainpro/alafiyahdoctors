@@ -379,7 +379,7 @@ export default function SymptomGuidePage() {
                     ))}
                   </ul>
                   <div style={{ marginTop: 14, fontSize: 13.5, fontWeight: 700, color: '#991B1B' }}>
-                    ২৪/৭ জরুরি বিভাগ (আল-আফিয়াহ হসপিটাল, বাকলিয়া): {CHAMBER_PHONE_1} · {CHAMBER_PHONE_2}
+                    ২৪/৭ জরুরি বিভাগ (আল-আফিয়াহ হসপিটাল, বাকলিয়া এক্সেস রোড, চট্টগ্রাম): {CHAMBER_PHONE_1} · {CHAMBER_PHONE_2}
                   </div>
                 </div>
 

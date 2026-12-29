@@ -696,7 +696,7 @@ export default function BlogManager({ hospitalId = 'alafiyah_main', user }) {
                   type="text"
                   value={form.campVenue}
                   onChange={(e) => handleFieldChange('campVenue', e.target.value)}
-                  placeholder="আল-আফিয়াহ হসপিটাল, বাকলিয়া, চট্টগ্রাম"
+                  placeholder="আল-আফিয়াহ হসপিটাল, বাকলিয়া এক্সেস রোড, চট্টগ্রাম"
                   style={inputStyle}
                 />
               </div>

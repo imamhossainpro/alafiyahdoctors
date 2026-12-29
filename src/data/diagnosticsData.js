@@ -74,7 +74,7 @@ export const DIAGNOSTIC_SERVICES = [
     color: '#dc2626',
     seoTitle: 'Hematology & CBC Blood Test in Chattogram | আল-আফিয়াহ হসপিটাল',
     seoDescription:
-      'আল-আফিয়াহ হসপিটাল বাকলিয়া চট্টগ্রামে নির্ভুল CBC, ESR, হিমোগ্লোবিন, প্লেটলেট, ব্লাড গ্রুপিং ও PT/INR পরীক্ষা। দ্রুত রিপোর্ট ও সাশ্রয়ী মূল্য।',
+      'আল-আফিয়াহ হসপিটাল, বাকলিয়া এক্সেস রোড, চট্টগ্রামে নির্ভুল CBC, ESR, হিমোগ্লোবিন, প্লেটলেট, ব্লাড গ্রুপিং ও PT/INR পরীক্ষা। দ্রুত রিপোর্ট ও সাশ্রয়ী মূল্য।',
     keywords: 'CBC test chattogram, hematology bakalia, blood group test, প্লেটলেট ও ডেঙ্গু রক্ত পরীক্ষা',
   },
   {
@@ -110,7 +110,7 @@ export const DIAGNOSTIC_SERVICES = [
     color: '#059669',
     seoTitle: 'Microbiology & Culture Sensitivity (C/S) Test Chattogram | আল-আফিয়াহ',
     seoDescription:
-      'চট্টগ্রামে Urine R/E, Urine C/S, Blood Culture, Stool R/E ও Sputum AFB পরীক্ষা বিশ্বস্ত ল্যাবে—আল-আফিয়াহ হসপিটাল, বাকলিয়া।',
+      'চট্টগ্রামে Urine R/E, Urine C/S, Blood Culture, Stool R/E ও Sputum AFB পরীক্ষা বিশ্বস্ত ল্যাবে—আল-আফিয়াহ হসপিটাল, বাকলিয়া এক্সেস রোড, চট্টগ্রাম।',
     keywords: 'urine culture chattogram, microbiology lab bakalia, blood c/s test chittagong',
   },
   {
@@ -254,7 +254,7 @@ export const DIAGNOSTIC_SERVICES = [
     color: '#be123c',
     seoTitle: 'Color Doppler Echocardiography (Echo) in Chattogram | আল-আফিয়াহ হসপিটাল',
     seoDescription:
-      'চট্টগ্রামে বিশেষজ্ঞ কার্ডিওলজিস্ট দ্বারা 2D ও Color Doppler Echocardiography (Echo) পরীক্ষা—আল-আফিয়াহ হসপিটাল, বাকলিয়া।',
+      'চট্টগ্রামে বিশেষজ্ঞ কার্ডিওলজিস্ট দ্বারা 2D ও Color Doppler Echocardiography (Echo) পরীক্ষা—আল-আফিয়াহ হসপিটাল, বাকলিয়া এক্সেস রোড, চট্টগ্রাম।',
     keywords: 'echocardiography chattogram, color doppler echo bakalia, হার্টের ইকো পরীক্ষা',
   },
   {

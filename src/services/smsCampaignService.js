@@ -37,7 +37,7 @@ export const GENERAL_SMS_TEMPLATES = [
   {
     id: 'diagnostic_offer_bn',
     label: 'ডায়াগনস্টিক ছাড় (বাংলা)',
-    text: 'প্রিয় {{name}}, আল-আফিয়াহ হসপিটাল, বাকলিয়া-তে সব ডায়াগনস্টিক ও ল্যাব টেস্টে বিশেষ ছাড় চলছে! ল্যাব: 01898-792305। doctors.alafiyahhospital.com',
+    text: 'প্রিয় {{name}}, আল-আফিয়াহ হসপিটাল, বাকলিয়া এক্সেস রোড, চট্টগ্রামে সব ডায়াগনস্টিক ও ল্যাব টেস্টে বিশেষ ছাড় চলছে! ল্যাব: 01898-792305। doctors.alafiyahhospital.com',
   },
   {
     id: 'diagnostic_offer_en',
@@ -72,7 +72,7 @@ export const BLOOD_SMS_TEMPLATES = {
   result_en:
     'Al-Afiyah Hospital: Dear {{name}}, your Blood Group is {{bloodGroup}}. Stay healthy. Lab: 01898-792305, Serial: 01886-776512.',
   emergency_bn:
-    'জরুরি রক্তের প্রয়োজন! আল-আফিয়াহ হসপিটাল, বাকলিয়া-তে একজন রোগীর জন্য {{bloodGroup}} রক্ত প্রয়োজন। সাহায্য করতে পারলে দ্রুত কল করুন: 01886-776512।',
+    'জরুরি রক্তের প্রয়োজন! আল-আফিয়াহ হসপিটাল, বাকলিয়া এক্সেস রোড, চট্টগ্রামে একজন রোগীর জন্য {{bloodGroup}} রক্ত প্রয়োজন। সাহায্য করতে পারলে দ্রুত কল করুন: 01886-776512।',
   emergency_en:
     'URGENT BLOOD NEEDED! {{bloodGroup}} blood needed at Al-Afiyah Hospital, Bakalia, Chattogram. Please help if eligible. Contact: 01886-776512.',
   followup_bn:

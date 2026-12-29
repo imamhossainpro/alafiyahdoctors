@@ -319,7 +319,7 @@ export default async function handler(req, res) {
   if (reviewSummary.totalCount > 0) {
     descParts.push(`⭐ ${reviewSummary.averageRating}/5 (${reviewSummary.totalCount} ভেরিফায়েড রিভিউ)`);
   }
-  descParts.push('অনলাইনে সিরিয়াল নিন — আল-আফিয়াহ হসপিটাল, বাকলিয়া, চট্টগ্রাম। কল: ০১৮৮৬-৭৭৬৫১২');
+  descParts.push('অনলাইনে সিরিয়াল নিন — আল-আফিয়াহ হসপিটাল, বাকলিয়া এক্সেস রোড, চট্টগ্রাম। কল: ০১৮৮৬-৭৭৬৫১২');
 
   const description = descParts.join(' • ').slice(0, 290);
   const ogImage = doctor?.imageUrl || fallbackImage;

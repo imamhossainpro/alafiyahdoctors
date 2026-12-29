@@ -246,7 +246,7 @@ export default function DoctorProfilePage() {
           fullDoctor.deptName,
           fullDoctor.days?.length ? `চেম্বার: ${fullDoctor.days.join(', ')}` : '',
           reviewData.totalCount > 0 ? `⭐ ${reviewData.averageRating}/5 (${reviewData.totalCount} রিভিউ)` : '',
-          'অনলাইনে ফ্রি সিরিয়াল নিন — আল-আফিয়াহ হসপিটাল, বাকলিয়া, চট্টগ্রাম। কল: ০১৮৮৬-৭৭৬৫১২।',
+          'অনলাইনে ফ্রি সিরিয়াল নিন — আল-আফিয়াহ হসপিটাল, বাকলিয়া এক্সেস রোড, চট্টগ্রাম। কল: ০১৮৮৬-৭৭৬৫১২।',
         ]
           .filter(Boolean)
           .join(' • ')
@@ -364,7 +364,7 @@ export default function DoctorProfilePage() {
 
   const shareUrl = `${PUBLIC_ORIGIN}/dr/${encodeURIComponent(doctorId || '')}`;
   const shareText = doctor
-    ? `${doctor.name}${doctor.specialty ? ` (${doctor.specialty})` : ''} — আল-আফিয়াহ হসপিটাল, বাকলিয়া, চট্টগ্রাম। অনলাইনে সিরিয়াল নিন:`
+    ? `${doctor.name}${doctor.specialty ? ` (${doctor.specialty})` : ''} — আল-আফিয়াহ হসপিটাল, বাকলিয়া এক্সেস রোড, চট্টগ্রাম। অনলাইনে সিরিয়াল নিন:`
     : 'আল-আফিয়াহ হসপিটাল বিশেষজ্ঞ ডাক্তার প্রোফাইল';
 
   const handleNativeShare = async () => {

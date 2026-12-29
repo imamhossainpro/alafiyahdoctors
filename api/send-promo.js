@@ -380,7 +380,7 @@ function buildBrandedMarketingEmailHtml({
               ${badgeHtml}
               ${heroTitleHtml}
               <div style="font-size:${safeHeroTitle ? '14px' : '21px'};font-weight:${safeHeroTitle ? '700' : '800'};color:${safeHeroTitle ? '#e2f8f5' : '#ffffff'};letter-spacing:0.15px;">আল-আফিয়াহ হসপিটাল</div>
-              <div style="font-size:12px;color:${palette.subText};margin-top:3px;">এন্ড ডায়াগনস্টিক সেন্টার লিমিটেড • বাকলিয়া, চট্টগ্রাম</div>
+              <div style="font-size:12px;color:${palette.subText};margin-top:3px;">এন্ড ডায়াগনস্টিক সেন্টার লিমিটেড • বাকলিয়া এক্সেস রোড, চট্টগ্রাম</div>
             </td>
           </tr>
           <!-- Main Editorial Body -->
