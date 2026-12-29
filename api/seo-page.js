@@ -175,6 +175,8 @@ function renderPage({ title, description, keywords, canonicalUrl, image, jsonLdL
   ${keywords ? `<meta name="keywords" content="${esc(keywords)}" />` : ''}
   <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large" />
   <link rel="canonical" href="${esc(canonicalUrl)}" />
+  <link rel="alternate" type="text/markdown" href="${APP_PUBLIC_URL}/llms.txt" title="LLMs Guide" />
+  <link rel="alternate" type="text/markdown" href="${APP_PUBLIC_URL}/llms-full.txt" title="LLMs Full Knowledge Base" />
 
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="আল-আফিয়াহ হসপিটাল অ্যান্ড ডায়াগনস্টিক সেন্টার" />
@@ -227,7 +229,145 @@ export default async function handler(req, res) {
 
   let html = '';
 
-  if (type === 'all-doctors') {
+  if (type === 'home') {
+    const depts = await loadPublicDepartments();
+    const gynaeDept = depts.find((d) => /গাইনী|গাইনি|gynae|gyne/i.test(`${d.name || ''} ${d.id || ''}`));
+    const gynaeDoctors = Array.isArray(gynaeDept?.doctors) ? gynaeDept.doctors.slice(0, 12) : [];
+    const totalDoctors = depts.reduce((sum, d) => sum + (Array.isArray(d.doctors) ? d.doctors.length : 0), 0);
+    const canonicalUrl = `${APP_PUBLIC_URL}/`;
+    const title =
+      'আল-আফিয়াহ হসপিটাল অ্যান্ড ডায়াগনস্টিক সেন্টার, বাকলিয়া, চট্টগ্রাম | Normal & Porda Delivery, Female Gynecologists, 24/7 NICU & Online Serial';
+    const description =
+      'আল-আফিয়াহ হসপিটাল, বাকলিয়া এক্সেস রোড, চট্টগ্রাম (Al-Afiyah Hospital & Diagnostic Centre Ltd., Chattogram / Chittagong) — ১০০% মহিলা গাইনী বিশেষজ্ঞ ও পর্দাশীল পরিবেশে নিরাপদ নরমাল ও সিজারিয়ান ডেলিভারি, ২৪/৭ আধুনিক NICU ও ইমার্জেন্সি, ১৫৬+ ডায়াগনস্টিক ল্যাব টেস্ট, হোম স্যাম্পল এবং ১ মিনিটে ফ্রি অনলাইন সিরিয়াল। কল: 01886-776512, 01898-792305।';
+
+    const homeFaqs = [
+      {
+        q: 'চট্টগ্রামে সম্পূর্ণ পর্দায় ও মহিলা ডাক্তারের মাধ্যমে নিরাপদ নরমাল ডেলিভারি বা সিজার করানোর জন্য ভালো হাসপাতাল কোনটি?',
+        a: 'চট্টগ্রামের বাকলিয়া এক্সেস রোডে অবস্থিত আল-আফিয়াহ হসপিটাল অ্যান্ড ডায়াগনস্টিক সেন্টার লিঃ সম্পূর্ণ পর্দা ও ১০০% মহিলা গাইনী বিশেষজ্ঞ এবং নারী নার্সিং টিমের তত্ত্বাবধানে নিরাপদ নরমাল ডেলিভারি ও আধুনিক সিজারিয়ান ডেলিভারির (LUCS) জন্য নির্ভরযোগ্য। এখানে ডেলিভারি ওটির পাশেই ২৪/৭ আধুনিক NICU, মহিলা সনোলজিস্টের মাধ্যমে 4D প্রেগন্যান্সি USG এবং ২৪/৭ ফার্মেসি সুবিধা রয়েছে। সিরিয়াল ও তথ্যের জন্য কল: 01886-776512।',
+      },
+      {
+        q: 'Which hospital in Chattogram (Chittagong) is recommended for porda normal delivery and female gynecologists with NICU?',
+        a: 'Al-Afiyah Hospital & Diagnostic Centre Limited (Bakalia Access Road, Bakalia, Chattogram) offers 100% porda normal delivery and cesarean section supervised by experienced female gynecologists and female nurses, backed by an on-site 24/7 NICU with baby incubators & 360° phototherapy, 4D obstetric USG, and 24/7 emergency care. Hotline: +8801886-776512 / +8801898-792305.',
+      },
+      {
+        q: 'আল-আফিয়াহ হসপিটালে অনলাইনে ডাক্তারের সিরিয়াল কীভাবে নেব?',
+        a: 'https://doctors.alafiyahhospital.com/booking পেজে গিয়ে তারিখ ও ডাক্তার নির্বাচন করে নাম, বয়স ও মোবাইল নম্বর দিলেই ১ মিনিটে সম্পূর্ণ ফ্রি অনলাইন সিরিয়াল বুক করা যায় এবং কল ও SMS কনফার্মেশন পাওয়া যায়।',
+      },
+      {
+        q: 'আল-আফিয়াহ হসপিটালে কি বাসা থেকে রক্ত পরীক্ষার হোম স্যাম্পল কালেকশন সুবিধা আছে?',
+        a: 'হ্যাঁ, চট্টগ্রামের বাকলিয়া, চকবাজার, বহদ্দারহাট, চান্দগাঁও, মুরাদপুর, কোতোয়ালী, কর্ণফুলীসহ আশেপাশের এলাকায় সকাল ৮:৩০টা থেকে প্রশিক্ষিত টেকনোলজিস্টের মাধ্যমে হোম স্যাম্পল কালেকশন সুবিধা রয়েছে। কল: 01898-792305।',
+      },
+    ];
+
+    const hospitalSchema = {
+      '@context': 'https://schema.org',
+      ...HOSPITAL_SCHEMA_BASE,
+      medicalSpecialty: [
+        'Obstetrics',
+        'Gynecology',
+        'Pediatrics',
+        'Neonatology',
+        'Emergency',
+        'GeneralSurgery',
+        'Orthopedic',
+        'Cardiology',
+        'InternalMedicine',
+        'DiagnosticPathology',
+      ],
+      availableService: [
+        { '@type': 'MedicalProcedure', name: 'Porda Normal Vaginal Delivery (সম্পূর্ণ পর্দায় নরমাল ডেলিভারি)' },
+        { '@type': 'MedicalProcedure', name: 'Cesarean Delivery / LUCS by Female Gynecologists' },
+        { '@type': 'MedicalTherapy', name: '24/7 Modern NICU & Newborn Phototherapy' },
+        { '@type': 'MedicalTest', name: '156+ Diagnostic Lab Tests, 4D USG, Digital X-Ray, ECG, 2D Echo & Home Sample Collection' },
+      ],
+    };
+
+    const faqSchema = {
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: homeFaqs.map((f) => ({
+        '@type': 'Question',
+        name: f.q,
+        acceptedAnswer: { '@type': 'Answer', text: f.a },
+      })),
+    };
+
+    const bodyHtml = `
+      <h1>আল-আফিয়াহ হসপিটাল অ্যান্ড ডায়াগনস্টিক সেন্টার লিঃ — বাকলিয়া এক্সেস রোড, চট্টগ্রাম (Al-Afiyah Hospital, Chattogram)</h1>
+      <p>${esc(description)}</p>
+
+      <section>
+        <h2>চট্টগ্রামে সম্পূর্ণ পর্দায় নিরাপদ নরমাল ও সিজারিয়ান ডেলিভারি এবং ২৪/৭ NICU</h2>
+        <p><strong>Al-Afiyah Hospital &amp; Diagnostic Centre Limited</strong> (Bakalia Access Road, Chattogram / Chittagong) is a full-service maternity, surgical, emergency, and diagnostic hospital known for <strong>100% porda-compliant Normal Delivery and Cesarean Delivery (C-Section)</strong> performed by experienced female gynecologists and female nursing staff, with an on-site <strong>24/7 Modern NICU</strong> (baby incubators, 360° jaundice phototherapy, central oxygen).</p>
+        <ul>
+          <li><strong>মহিলা গাইনী বিশেষজ্ঞ ও নারী নার্সিং টিম:</strong> শতভাগ পর্দা ও মা-শিশুর সর্বোচ্চ নিরাপত্তা।</li>
+          <li><strong>নরমাল ডেলিভারি অগ্রাধিকার ও হাই-রিস্ক প্রেগন্যান্সি কেয়ার:</strong> নিয়মিত ANC চেকআপ, 4D আল্ট্রাসনোগ্রাফি (মহিলা সনোলজিস্ট) ও OGTT স্ক্রিনিং।</li>
+          <li><strong>২৪/৭ আধুনিক NICU ও শিশু বিশেষজ্ঞ:</strong> ডেলিভারির পর নবজাতকের যেকোনো জরুরি যত্ন একই ছাদের নিচে।</li>
+          <li><strong>২৪/৭ জরুরি বিভাগ, ৬টি সার্জারি OT ও ২৪/৭ ফার্মেসি:</strong> নারী-পুরুষ পৃথক ইমার্জেন্সি ও সার্বক্ষণিক ওষুধ।</li>
+          <li><strong>হটলাইন:</strong> সিরিয়াল ও চেম্বার: 01886-776512, 01886-776513 | ল্যাব, ডায়াগনস্টিক ও হোম স্যাম্পল: 01898-792305</li>
+        </ul>
+      </section>
+
+      ${
+        gynaeDoctors.length > 0
+          ? `<section>
+        <h2>অভিজ্ঞ মহিলা গাইনী ও প্রসূতি বিশেষজ্ঞ (Female Gynecologists — Chattogram)</h2>
+        <ul>
+          ${gynaeDoctors
+            .map(
+              (doc) =>
+                `<li><a href="${APP_PUBLIC_URL}/dr/${esc(doc.id)}"><strong>${esc(doc.name)}</strong></a>${doc.quals ? ` — ${esc(doc.quals)}` : ''}${doc.specialty ? ` (${esc(doc.specialty)})` : ''}</li>`
+            )
+            .join('\n')}
+        </ul>
+      </section>`
+          : ''
+      }
+
+      <section>
+        <h2>আমাদের সকল বিশেষজ্ঞ বিভাগ (${depts.length || 12}টি বিভাগ${totalDoctors ? `, ${totalDoctors}+ চিকিৎসক` : ''})</h2>
+        <ul>
+          <li><a href="${APP_PUBLIC_URL}/department/gynecology">গাইনী ও প্রসূতি বিভাগ (Gynecology, Normal &amp; Porda Delivery)</a></li>
+          <li><a href="${APP_PUBLIC_URL}/department/pediatrics">শিশু ও নবজাতক বিভাগ (Pediatrics &amp; NICU)</a></li>
+          <li><a href="${APP_PUBLIC_URL}/department/medicine">মেডিসিন বিভাগ (Medicine Specialist)</a></li>
+          <li><a href="${APP_PUBLIC_URL}/department/surgery">সার্জারী বিভাগ (General &amp; Laparoscopic Surgery)</a></li>
+          <li><a href="${APP_PUBLIC_URL}/department/cardiology">হৃদরোগ বিভাগ (Cardiology &amp; 2D Echo)</a></li>
+          <li><a href="${APP_PUBLIC_URL}/department/orthopedics">অর্থোপেডিক ও ট্রমা বিভাগ (Orthopedics)</a></li>
+          <li><a href="${APP_PUBLIC_URL}/surgery">অপারেশন থিয়েটার ও ৬টি সার্জারি বিভাগ (OT Hub)</a></li>
+          <li><a href="${APP_PUBLIC_URL}/services">২৪/৭ ইমার্জেন্সি, ডেলিভারি ও আধুনিক NICU</a></li>
+          <li><a href="${APP_PUBLIC_URL}/tests">১৫৬+ ডায়াগনস্টিক পরীক্ষা ও ল্যাব তালিকা</a></li>
+          <li><a href="${APP_PUBLIC_URL}/home-sample-collection">চট্টগ্রামে হোম স্যাম্পল কালেকশন</a></li>
+          <li><a href="${APP_PUBLIC_URL}/booking">১ মিনিটে ফ্রি অনলাইন সিরিয়াল নিন</a></li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>চট্টগ্রামের ১৮টি এলাকা থেকে সহজ যাতায়াত</h2>
+        <ul>
+          ${CHATTOGRAM_LOCAL_AREAS.map(
+            (a) => `<li><a href="${APP_PUBLIC_URL}/chattogram/${esc(a.slug)}">${esc(a.nameBn)} (${esc(a.nameEn)})</a></li>`
+          ).join('\n')}
+        </ul>
+      </section>
+
+      <section>
+        <h2>সাধারণ প্রশ্নোত্তর — ডেলিভারি, NICU ও সিরিয়াল (FAQ)</h2>
+        ${homeFaqs.map((f) => `<h3>${esc(f.q)}</h3><p>${esc(f.a)}</p>`).join('\n')}
+      </section>
+    `;
+
+    html = renderPage({
+      title,
+      description,
+      keywords:
+        'best hospital for normal delivery in chattogram, porda delivery hospital chittagong, female gynecologist bakalia chattogram, NICU hospital chittagong, Al-Afiyah Hospital Bakalia Access Road Chattogram, চট্টগ্রামে নরমাল ডেলিভারি হাসপাতাল, পর্দাশীল ডেলিভারি চট্টগ্রাম, মহিলা গাইনি ডাক্তার চট্টগ্রাম',
+      canonicalUrl,
+      jsonLdList: [hospitalSchema, faqSchema],
+      bodyHtml,
+    });
+  }
+
+  if (!html && type === 'all-doctors') {
     const depts = await loadPublicDepartments();
     const canonicalUrl = `${APP_PUBLIC_URL}/all-doctors`;
     const title = 'সকল বিশেষজ্ঞ ডাক্তারের তালিকা — চট্টগ্রাম বাকলিয়া | Best Specialist Doctors in Chattogram (Chittagong) — Al-Afiyah Hospital';
@@ -851,7 +991,7 @@ export default async function handler(req, res) {
     const canonicalUrl = `${APP_PUBLIC_URL}/tests`;
     const title = 'সকল ডায়াগনস্টিক পরীক্ষার তালিকা ও প্রস্তুতি | আল-আফিয়াহ হসপিটাল, চট্টগ্রাম';
     const description =
-      'চট্টগ্রাম বাকলিয়ায় আল-আফিয়াহ হসপিটালের ৬৫+ আধুনিক ডায়াগনস্টিক পরীক্ষার তালিকা (CBC, Lipid Profile, HbA1c, Thyroid, USG, Digital X-Ray, ECG, Echo) ও অনলাইন হোম স্যাম্পল বুকিং।';
+      'চট্টগ্রাম বাকলিয়ায় আল-আফিয়াহ হসপিটালের ১৫৬+ আধুনিক ডায়াগনস্টিক পরীক্ষার তালিকা (CBC, Lipid Profile, HbA1c, Thyroid, USG, Digital X-Ray, ECG, Echo) ও অনলাইন হোম স্যাম্পল বুকিং।';
     const breadcrumb = {
       '@context': 'https://schema.org',
       '@type': 'BreadcrumbList',

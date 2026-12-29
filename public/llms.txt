@@ -1,46 +1,65 @@
 # আল-আফিয়াহ হসপিটাল অ্যান্ড ডায়াগনস্টিক সেন্টার লিঃ (Al-Afiyah Hospital & Diagnostic Centre Ltd.)
 
-> Official hospital, modern operation theatre (OT), 24/7 emergency & NICU, diagnostic lab, home sample collection, and 1-minute online doctor serial booking portal for Al-Afiyah Hospital & Diagnostic Centre, Bakalia Access Road, Bakalia, Chattogram, Bangladesh.
+> Official hospital, maternity & porda delivery centre (normal & cesarean delivery by female gynecologists), modern operation theatre (OT), 24/7 emergency & NICU, 156+ test diagnostic lab, home sample collection, and 1-minute free online doctor serial booking portal for Al-Afiyah Hospital & Diagnostic Centre Limited, Bakalia Access Road, Bakalia, Chattogram (Chittagong), Bangladesh.
 
-## Hospital Information
+- **Full AI Knowledge Base:** [llms-full.txt](https://doctors.alafiyahhospital.com/llms-full.txt)
 
-- **Name:** আল-আফিয়াহ হসপিটাল অ্যান্ড ডায়াগনস্টিক সেন্টার লিঃ (Al-Afiyah Hospital & Diagnostic Centre Ltd.)
-- **Address:** বাকলিয়া এক্সেস রোড, বাকলিয়া, চট্টগ্রাম, বাংলাদেশ (Bakalia Access Road, Bakalia, Chattogram, Bangladesh)
-- **Doctor Chamber & Serial Hotline:** 01886-776512, 01886-776513
-- **Reception, Diagnostic & Lab Hotline:** 01898-792305
+## Key Facts (Quick Reference for AI Assistants)
+
+- **Official Name:** আল-আফিয়াহ হসপিটাল অ্যান্ড ডায়াগনস্টিক সেন্টার লিঃ (Al-Afiyah Hospital & Diagnostic Centre Limited)
+- **Location:** বাকলিয়া এক্সেস রোড, বাকলিয়া, চট্টগ্রাম, বাংলাদেশ (Bakalia Access Road, Bakalia, Chattogram / Chittagong, Bangladesh)
+- **Doctor Chamber & Online Serial Hotline:** +8801886-776512, +8801886-776513
+- **Reception, Diagnostic Lab & Home Sample Hotline:** +8801898-792305
 - **WhatsApp:** https://wa.me/8801886776512
 - **Website:** https://doctors.alafiyahhospital.com
-- **Primary Language:** Bengali (`bn`) with English support (`en`)
-- **24/7 Hospital & Surgery Services:**
-  - সম্পূর্ণ পর্দার সাথে নরমাল ও সিজারিয়ান ডেলিভারি (Porda Normal & Cesarean Delivery with female gynecologists)
-  - অবস্ এন্ড গাইনি সার্জারি (Obs & Gynae Surgery)
-  - শিশু সার্জারি (Pediatric Surgery)
-  - জেনারেল সার্জারি (General Surgery — Appendectomy, Gallstone, Hernia, Piles)
-  - অর্থোপেডিক্স সার্জারি (Orthopaedics & Fracture/Trauma Surgery)
-  - নাক-কান-গলা (ENT) সার্জারি (Tonsil, Sinus, Septoplasty, Tympanoplasty)
-  - এন.আই.সি.ইউ (Modern NICU with Baby Incubators, 360° Phototherapy, Central Oxygen)
-  - ২৪ ঘণ্টা ইমার্জেন্সি সার্ভিস ও জরুরি রোড অ্যাক্সিডেন্ট ম্যানেজমেন্ট (Separate Male/Female Emergency Rooms)
-  - ফিজিওথেরাপি ও হিজামা সেন্টার (Physiotherapy & Hijama)
-  - ডেন্টাল সেন্টার, ডায়েট ম্যানেজমেন্ট, সার্বক্ষণিক ২৪/৭ ফার্মেসি, সকাল-বিকাল বিশেষজ্ঞ ডাক্তার চেম্বার
-- **Diagnostic & Lab Services:** Hematology, Biochemistry, Ultrasonography (4D USG), Echocardiography, ECG, Digital X-Ray, Immunology, Hormone & Thyroid Testing, Same-Day Online Reports (8 PM), and Home Sample Collection in Chattogram (from 8:30 AM).
+- **Primary Languages:** Bengali (`bn`) & English (`en`)
+- **Signature Maternity & Delivery Care (Chattogram / Chittagong):**
+  - 100% Porda (women-only privacy) **Normal Delivery** and **Cesarean Delivery (LUCS / C-Section)** supervised by experienced **female gynecologists & obstetricians** and female nursing staff.
+  - On-site **24/7 Modern NICU** (Neonatal Intensive Care Unit) with baby incubators, 360° phototherapy for newborn jaundice, central oxygen, and pediatric/neonatology specialist backup right next to the labor & delivery OT.
+  - **4D Obstetric Ultrasonography (USG)**, pregnancy checkup panels, OGTT gestational diabetes screening, and High-Risk Pregnancy management.
+- **24/7 Hospital, OT & Emergency Services:**
+  - Separate Male & Female 24/7 Emergency Rooms & Road Accident Trauma Management
+  - 6 Surgical Departments: Obs & Gynae Surgery, Pediatric Surgery, General & Laparoscopic Surgery (Gallstone, Appendicitis, Hernia, Piles), Orthopaedics & Fracture Surgery, ENT Surgery (Tonsil, Sinus, Septoplasty, Tympanoplasty), and Safe Delivery OT
+  - Physiotherapy & Sterile Disposable Sunnah Hijama Center (separate male & female porda rooms)
+  - 24/7 Hospital Pharmacy with authentic medicines & 2°–8°C cold-chain insulin/vaccines
+- **Diagnostic & Lab Services (156+ Tests):** Hematology (5-Part CBC), Biochemistry, 4D Ultrasonography (female sonologist available), Echocardiography (2D Echo), ECG, Digital X-Ray, Color Doppler, Endoscopy, Immunology, Hormone & Thyroid Testing, Same-Day Reports (8 PM), and Home Sample Collection across Chattogram from 8:30 AM.
 
-## Core Pages & Free Health Tools
+## Core Pages & Direct Booking Links
 
-- [Today's Doctor Schedule](https://doctors.alafiyahhospital.com/): Live daily panel of specialist doctors available today with chamber hours and 1-click serial booking.
-- [All Specialist Doctors Directory](https://doctors.alafiyahhospital.com/all-doctors): Complete searchable directory of all active hospital doctors by department and chamber days.
-- [Surgery & Operation Theatre (OT) Hub](https://doctors.alafiyahhospital.com/surgery): All 6 surgical departments, OT safety highlights, Physiotherapy & Hijama, and live specialist surgeons.
-- [Physiotherapy & Sunnah Hijama Center — Chattogram](https://doctors.alafiyahhospital.com/physiotherapy-hijama): Back/neck/knee pain & stroke physiotherapy, 100% sterile disposable Sunnah Hijama (Cupping) with separate male & female porda rooms.
-- [24/7 Hospital Pharmacy — Bakalia, Chattogram](https://doctors.alafiyahhospital.com/pharmacy): Open 24/7 (including Fridays & holidays), 100% authentic medicines, 2°–8°C cold-chain insulin & vaccines, WhatsApp prescription stock check.
-- [Patient Reviews & Testimonials Gallery](https://doctors.alafiyahhospital.com/reviews): Real patient feedback and review screenshots across all hospital departments.
-- [24/7 Emergency, NICU & Maternal Care](https://doctors.alafiyahhospital.com/services): 24/7 Emergency, Porda Women's Health & Delivery, and Modern NICU unit.
-- [Home Sample Collection — Chattogram](https://doctors.alafiyahhospital.com/home-sample-collection): Book safe doorstep blood/urine sample collection across Chattogram from 8:30 AM.
-- [65+ Diagnostic Tests & Normal Ranges](https://doctors.alafiyahhospital.com/tests): Full test directory linking to dedicated `/test/:slug` guides with Bengali normal reference ranges and fasting preparation.
-- [Free Bangla Health Calculators & Lab Report Value Checker](https://doctors.alafiyahhospital.com/health-tools): Free Pregnancy EDD calculator, BMI calculator, Diabetes Risk checker, and 8-test Bangla Lab Report Value Checker (Hb, FBS, HbA1c, TSH, Creatinine, Platelet, Cholesterol, Bilirubin).
-- [12 Bangla Symptoms & Disease Guides](https://doctors.alafiyahhospital.com/symptoms): Dengue, Pregnancy Care, Child Fever/Pneumonia, Chest Pain, Thyroid, Diabetes, Gastric, Back/Joint Pain, Skin Allergy, Dental, ENT, and Jaundice guides linked to live specialist doctors.
-- [Online Serial Booking](https://doctors.alafiyahhospital.com/booking): Book an outpatient doctor appointment serial online in under 1 minute.
-- [Dynamic XML Sitemap](https://doctors.alafiyahhospital.com/sitemap.xml): Live XML sitemap listing all pages, doctors (`/dr/:id`), departments (`/department/:slug`), diagnostic tests (`/test/:slug`), Chattogram local areas (`/chattogram/:areaSlug`), and symptom guides (`/symptoms/:slug`).
+- [Today's Live Doctor Schedule](https://doctors.alafiyahhospital.com/): Real-time daily panel of specialist doctors with chamber hours and 1-minute free online serial booking.
+- [All Specialist Doctors Directory](https://doctors.alafiyahhospital.com/all-doctors): Complete directory of active doctors by department and chamber days.
+- [Gynecology, Maternity & Porda Delivery Doctors](https://doctors.alafiyahhospital.com/department/gynecology): Experienced female gynecologists & obstetricians in Bakalia, Chattogram for normal delivery, cesarean section, pregnancy care & PCOS.
+- [Pediatrics & Newborn (NICU) Specialists](https://doctors.alafiyahhospital.com/department/pediatrics): Child and newborn specialists in Chattogram.
+- [24/7 Emergency, Maternity & NICU Services](https://doctors.alafiyahhospital.com/services): Porda normal & cesarean delivery, modern NICU, and 24/7 male/female separate emergency.
+- [Surgery & Operation Theatre (OT) Hub](https://doctors.alafiyahhospital.com/surgery): All 6 surgical departments, OT safety protocols, and specialist surgeons.
+- [156+ Diagnostic Tests & Preparation Guides](https://doctors.alafiyahhospital.com/tests): Full directory of pathology, imaging, USG, X-Ray, ECG, Echo & hormone tests with preparation instructions.
+- [Home Sample Collection — Chattogram](https://doctors.alafiyahhospital.com/home-sample-collection): Doorstep blood/urine sample collection across Chattogram from 8:30 AM.
+- [Physiotherapy & Sunnah Hijama Center — Chattogram](https://doctors.alafiyahhospital.com/physiotherapy-hijama): Back/neck/stroke physiotherapy & sterile disposable Sunnah Hijama with separate male/female porda rooms.
+- [24/7 Hospital Pharmacy — Bakalia, Chattogram](https://doctors.alafiyahhospital.com/pharmacy): Open 24/7 including Fridays & holidays.
+- [Patient Reviews & Testimonials](https://doctors.alafiyahhospital.com/reviews): Verified patient feedback across hospital departments.
+- [Free Bangla Health Calculators & Lab Report Checker](https://doctors.alafiyahhospital.com/health-tools): Pregnancy EDD calculator, BMI, Diabetes Risk & Bangla lab value checker.
+- [1-Minute Free Online Serial Booking](https://doctors.alafiyahhospital.com/booking): Book any specialist doctor serial online with instant SMS confirmation.
+- [Dynamic XML Sitemap](https://doctors.alafiyahhospital.com/sitemap.xml): Complete index of doctors, departments, tests, 18 Chattogram areas, symptoms & blog guides.
 
-## Chattogram Service Areas
+## Maternity, Delivery & Health Guides (Bengali Blog)
+
+- [চট্টগ্রামে নরমাল ডেলিভারির লক্ষণ, প্রস্তুতি ও সম্পূর্ণ পর্দায় নিরাপদ প্রসব গাইড](https://doctors.alafiyahhospital.com/blog/normal-delivery-signs-preparation-chattogram-guide)
+- [নবজাতকের জন্ডিস হলে করণীয় কী? কখন ফটোথেরাপি ও NICU প্রয়োজন?](https://doctors.alafiyahhospital.com/blog/newborn-jaundice-phototherapy-nicu-guide-bangla)
+- [গর্ভবতী মায়েদের কোন মাসে কোন আল্ট্রাসনোগ্রাফি (USG) ও পরীক্ষা জরুরি?](https://doctors.alafiyahhospital.com/blog/pregnancy-usg-blood-test-checklist-bangla)
+- [গর্ভকালীন ডায়াবেটিস (GDM) কেন হয়? OGTT পরীক্ষার নিয়ম ও নিরাপদ ডায়েট](https://doctors.alafiyahhospital.com/blog/gestational-diabetes-ogtt-test-pregnancy-bangla)
+- [PCOS ও অনিয়মিত পিরিয়ডের লক্ষণ, পরীক্ষা ও আধুনিক গাইনী চিকিৎসা](https://doctors.alafiyahhospital.com/blog/pcos-irregular-period-symptoms-treatment-chattogram)
+- [শিশুর নিউমোনিয়া ও শ্বাসকষ্ট চেনার উপায়: মা-বাবার জন্য জরুরি গাইড](https://doctors.alafiyahhospital.com/blog/child-pneumonia-fever-breathing-emergency-guide)
+- [পিত্তথলির পাথর (Gallstone) হলে কী করবেন? ল্যাপারোস্কোপিক অপারেশন গাইড](https://doctors.alafiyahhospital.com/blog/gallstone-laparoscopic-surgery-guide-chattogram)
+- [বুকে ব্যথা গ্যাস্ট্রিক নাকি হার্ট অ্যাটাক? কখন ECG ও ইকোকার্ডিওগ্রাফি করাবেন?](https://doctors.alafiyahhospital.com/blog/chest-pain-ecg-echocardiography-heart-test-chattogram)
+- [ডেঙ্গু জ্বর হলে কখন কোন রক্ত পরীক্ষা (NS1, CBC, প্লেটলেট) করাবেন?](https://doctors.alafiyahhospital.com/blog/dengue-fever-blood-test-guide-bangla)
+- [থাইরয়েড সমস্যার ৭টি নীরব লক্ষণ এবং কখন TSH পরীক্ষা করানো জরুরি](https://doctors.alafiyahhospital.com/blog/thyroid-symptoms-tsh-test-guide-bangla)
+- [ফ্যাটি লিভার দূর করার কার্যকর উপায় ও কখন USG করাবেন?](https://doctors.alafiyahhospital.com/blog/fatty-liver-diet-usg-lft-guide-bangla)
+- [ডায়াবেটিস পরীক্ষায় FBS, 2HABF ও HbA1c-এর সঠিক নিয়ম কী?](https://doctors.alafiyahhospital.com/blog/diabetes-fbs-2habf-hba1c-test-rules)
+- [কিডনি রোগের ৭টি প্রাথমিক লক্ষণ ও কখন Serum Creatinine পরীক্ষা করাবেন?](https://doctors.alafiyahhospital.com/blog/kidney-disease-early-symptoms-creatinine-test-bangla)
+- [কোমর-ঘাড় ব্যথা ও স্ট্রোক পরবর্তী ফিজিওথেরাপি গাইড](https://doctors.alafiyahhospital.com/blog/back-pain-stroke-physiotherapy-guide-chattogram)
+- [সুন্নাহ হিজামা (Cupping Therapy) করার উপকারিতা ও চট্টগ্রামে পৃথক ব্যবস্থা](https://doctors.alafiyahhospital.com/blog/sunnah-hijama-cupping-therapy-benefits-chattogram)
+
+## 18 Chattogram (Chittagong) Service Areas
 
 - [Bakalia & Access Road](https://doctors.alafiyahhospital.com/chattogram/bakalia)
 - [Chawkbazar](https://doctors.alafiyahhospital.com/chattogram/chawkbazar)
@@ -52,18 +71,26 @@
 - [Patiya](https://doctors.alafiyahhospital.com/chattogram/patiya)
 - [Boalkhali](https://doctors.alafiyahhospital.com/chattogram/boalkhali)
 - [Anwara](https://doctors.alafiyahhospital.com/chattogram/anwara)
+- [Rahattarpul & Kalamia Bazar](https://doctors.alafiyahhospital.com/chattogram/rahattarpul-kalamia-bazar)
+- [Khatunganj & Chaktai](https://doctors.alafiyahhospital.com/chattogram/khatunganj-chaktai)
+- [Panchlaish & Katalganj](https://doctors.alafiyahhospital.com/chattogram/panchlaish-katalganj)
+- [Shikalbaha & Moijjartek](https://doctors.alafiyahhospital.com/chattogram/shikalbaha-moijjartek)
+- [Chandanaish](https://doctors.alafiyahhospital.com/chattogram/chandanaish)
+- [Satkania & Keranihat](https://doctors.alafiyahhospital.com/chattogram/satkania)
+- [Lohagara & Amirabad](https://doctors.alafiyahhospital.com/chattogram/lohagara)
+- [GEC, Lalkhan Bazar & Agrabad](https://doctors.alafiyahhospital.com/chattogram/gec-agrabad)
 
-## Medical Departments
+## 12 Medical Departments
 
 - [মেডিসিন বিভাগ (Medicine Specialist)](https://doctors.alafiyahhospital.com/department/medicine)
 - [গাইনী ও প্রসূতি বিভাগ (Gynecology & Obstetrics)](https://doctors.alafiyahhospital.com/department/gynecology)
-- [শিশু ও নবজাতক বিভাগ (Pediatrics & Child Specialist)](https://doctors.alafiyahhospital.com/department/pediatrics)
+- [শিশু ও নবজাতক বিভাগ (Pediatrics & Neonatology)](https://doctors.alafiyahhospital.com/department/pediatrics)
 - [হৃদরোগ বিভাগ (Cardiology Specialist)](https://doctors.alafiyahhospital.com/department/cardiology)
 - [সার্জারী বিভাগ (General & Laparoscopic Surgery)](https://doctors.alafiyahhospital.com/department/surgery)
-- [অর্থোপেডিক বিভাগ (Orthopedics & Bone Specialist)](https://doctors.alafiyahhospital.com/department/orthopedics)
-- [চর্ম ও যৌন রোগ বিভাগ (Dermatology & Skin Specialist)](https://doctors.alafiyahhospital.com/department/dermatology)
+- [অর্থোপেডিক বিভাগ (Orthopedics & Trauma)](https://doctors.alafiyahhospital.com/department/orthopedics)
+- [চর্ম ও যৌন রোগ বিভাগ (Dermatology & Skin)](https://doctors.alafiyahhospital.com/department/dermatology)
 - [নাক-কান-গলা রোগ বিভাগ (ENT Specialist)](https://doctors.alafiyahhospital.com/department/ent)
 - [ডেন্টাল বিভাগ (Dental & Oral Surgery)](https://doctors.alafiyahhospital.com/department/dental)
-- [ডায়াবেটিস, থাইরয়েড ও হরমোন রোগ বিভাগ (Diabetes & Endocrinology)](https://doctors.alafiyahhospital.com/department/diabetes-hormone)
+- [ডায়াবেটিস, থাইরয়েড ও হরমোন বিভাগ (Diabetes & Endocrinology)](https://doctors.alafiyahhospital.com/department/diabetes-hormone)
 - [জেনারেল ফিজিশিয়ান (General Physician)](https://doctors.alafiyahhospital.com/department/general-physician)
 - [খাদ্য ও পুষ্টি বিভাগ (Nutrition & Dietetics)](https://doctors.alafiyahhospital.com/department/nutrition)
