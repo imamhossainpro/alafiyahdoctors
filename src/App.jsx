@@ -151,6 +151,7 @@ function App() {
           <Route path="/doctors" element={<DoctorPanelBuilder />} />
           <Route path="/edit" element={<DoctorPanelBuilder />} />
           <Route path="/dashboard" element={<DoctorPanelBuilder />} />
+          <Route path="/dashboard/*" element={<DoctorPanelBuilder />} />
           <Route path="/admin" element={<DoctorPanelBuilder />} />
 
           <Route path="/mou" element={<DoctorPanelBuilder />} />

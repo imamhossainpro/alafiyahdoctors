@@ -2223,10 +2223,14 @@ export default function DoctorPanelBuilder() {
   const path = location.pathname;
   const bookingDoctorMatch = path.match(/^\/booking\/(.+)$/);
   const bookingDoctorId = bookingDoctorMatch ? bookingDoctorMatch[1] : null;
+  const isDashboardRoute = path === '/dashboard' || path.startsWith('/dashboard/');
+  const isMouRoute = path === '/mou' || path.startsWith('/mou/');
 
   let activeView;
   if (path === '/') activeView = 'preview';
   else if (bookingDoctorId) activeView = 'booking';
+  else if (isDashboardRoute) activeView = 'dashboard';
+  else if (isMouRoute) activeView = 'mou';
   else activeView = path.substring(1);
 
   const setActiveView = (view) => {
@@ -2888,7 +2892,7 @@ export default function DoctorPanelBuilder() {
       return can('doctor.view') || can('user.view');
     }
     
-    if (path === '/dashboard') {
+    if (isDashboardRoute) {
       return can('dashboard.view') || can('statistics.view') || can('booking.view');
     }
     

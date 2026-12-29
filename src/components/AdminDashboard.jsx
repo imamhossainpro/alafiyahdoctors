@@ -1,6 +1,6 @@
 // src/components/AdminDashboard.jsx
 import React, { useState, useEffect, useMemo, lazy, Suspense } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { OverviewSkeleton } from './ui/SkeletonScreens';
 import { useHospital } from '../context/HospitalContext';
 import { useAuth } from '../context/AuthContext';
@@ -237,10 +237,83 @@ function AdminPanel({ users = [], onApprove, onSetRole, onDeleteUser }) {
 }
 
 // ==================================================
+// ✅ Dashboard Tab ↔ Clean URL Slug Mapping
+// ==================================================
+const TAB_TO_SLUG = {
+  overview: 'overview',
+  appointments: 'appointments',
+  diagnostics: 'diagnostics',
+  sms_marketing: 'sms-marketing',
+  email_marketing: 'email-marketing',
+  blood_camp: 'blood-camp',
+  marketing: 'marketing',
+  blog: 'blog',
+  pregnancy_care: 'pregnancy-care',
+  reviews: 'reviews',
+  profile_requests: 'profile-requests',
+  analytics: 'analytics',
+  chatbot_analytics: 'chatbot-analytics',
+  locations: 'locations',
+  user_access: 'user-access',
+  logs: 'activity-log',
+  archived: 'archived',
+};
+
+const SLUG_TO_TAB = {
+  '': 'overview',
+  overview: 'overview',
+  appointments: 'appointments',
+  bookings: 'appointments',
+  diagnostics: 'diagnostics',
+  'sms-marketing': 'sms_marketing',
+  sms_marketing: 'sms_marketing',
+  'email-marketing': 'email_marketing',
+  email_marketing: 'email_marketing',
+  'blood-camp': 'blood_camp',
+  blood_camp: 'blood_camp',
+  marketing: 'marketing',
+  'marketing-report': 'marketing',
+  blog: 'blog',
+  'pregnancy-care': 'pregnancy_care',
+  pregnancy_care: 'pregnancy_care',
+  reviews: 'reviews',
+  'profile-requests': 'profile_requests',
+  profile_requests: 'profile_requests',
+  analytics: 'analytics',
+  'chatbot-analytics': 'chatbot_analytics',
+  chatbot_analytics: 'chatbot_analytics',
+  locations: 'locations',
+  'user-access': 'user_access',
+  user_access: 'user_access',
+  'activity-log': 'logs',
+  logs: 'logs',
+  archived: 'archived',
+};
+
+function resolveDashboardRoute(pathname = '') {
+  const cleanPath = String(pathname || '').replace(/\/+$/, '');
+  if (!cleanPath.startsWith('/dashboard/')) {
+    return { tab: 'overview', showArchived: false };
+  }
+  const slug = cleanPath.slice('/dashboard/'.length).split('/')[0].toLowerCase();
+  const mapped = SLUG_TO_TAB[slug] || 'overview';
+  if (mapped === 'archived') {
+    return { tab: 'appointments', showArchived: true };
+  }
+  return { tab: mapped, showArchived: false };
+}
+
+function getDashboardRoutePath(itemId) {
+  const slug = TAB_TO_SLUG[itemId] || 'overview';
+  return `/dashboard/${slug}`;
+}
+
+// ==================================================
 // ✅ MAIN COMPONENT
 // ==================================================
 export default function AdminDashboard({ user: propUser }) {
   const navigate = useNavigate();
+  const location = useLocation();
   const { currentHospital } = useHospital();
   const hospitalId = currentHospital?.id || 'alafiyah_main';
   const { user: authUser } = useAuth();
@@ -248,14 +321,23 @@ export default function AdminDashboard({ user: propUser }) {
 
   const { can } = usePermission();
 
+  const initialRoute = resolveDashboardRoute(location.pathname);
+
   const [appointments, setAppointments] = useState([]);
   const [allUsers, setAllUsers] = useState([]);
   const [activityLogs, setActivityLogs] = useState([]);
   const [logsLoading, setLogsLoading] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [tab, setTab] = useState('overview');
-  const [showArchived, setShowArchived] = useState(false);
+  const [tab, setTab] = useState(initialRoute.tab);
+  const [showArchived, setShowArchived] = useState(initialRoute.showArchived);
+
+  // ✅ Keep active dashboard tab in sync with browser URL (/dashboard/:slug)
+  useEffect(() => {
+    const resolved = resolveDashboardRoute(location.pathname);
+    setTab(resolved.tab);
+    setShowArchived(resolved.showArchived);
+  }, [location.pathname]);
   const [darkMode, setDarkMode] = useState(() => {
     try {
       return localStorage.getItem('alafiyah_admin_theme') === 'dark';
@@ -744,6 +826,7 @@ export default function AdminDashboard({ user: propUser }) {
     setShowArchived(false);
     setBookingDrillFilter({ ...filterPayload, nonce: Date.now() });
     setTab('appointments');
+    navigate(getDashboardRoutePath('appointments'));
   };
 
   const toggleDarkMode = () => {
@@ -878,12 +961,16 @@ export default function AdminDashboard({ user: propUser }) {
     setMobileDrawerOpen(false);
     setQuickJumpOpen(false);
     setQuickJumpTerm('');
+    const targetPath = getDashboardRoutePath(itemId);
     if (itemId === 'archived') {
       setShowArchived(true);
       setTab('appointments');
     } else {
       setShowArchived(false);
       setTab(itemId);
+    }
+    if (location.pathname !== targetPath) {
+      navigate(targetPath);
     }
   };
 
@@ -911,30 +998,21 @@ export default function AdminDashboard({ user: propUser }) {
             const isActive = activeNavKey === item.id;
             const cls = `ad-nav-item ${isActive ? 'active' : ''} ${item.isBlood ? 'is-blood' : ''}`;
 
-            if (item.to) {
-              return (
-                <Link
-                  key={item.id}
-                  to={item.to}
-                  title={item.label}
-                  className={cls}
-                  onClick={() => setMobileDrawerOpen(false)}
-                >
-                  <span className="ad-nav-left">
-                    <Icon size={17} />
-                    {!isCollapsedView && <span className="ad-nav-label">{item.label}</span>}
-                  </span>
-                </Link>
-              );
-            }
-
+            const targetHref = item.to || getDashboardRoutePath(item.id);
             return (
-              <button
+              <Link
                 key={item.id}
-                type="button"
+                to={targetHref}
                 title={item.label}
                 className={cls}
-                onClick={() => handleSelectNav(item.id)}
+                onClick={(e) => {
+                  if (!item.to && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
+                    e.preventDefault();
+                    handleSelectNav(item.id);
+                  } else {
+                    setMobileDrawerOpen(false);
+                  }
+                }}
               >
                 <span className="ad-nav-left">
                   <Icon size={17} />
@@ -945,7 +1023,7 @@ export default function AdminDashboard({ user: propUser }) {
                     {item.badge}
                   </span>
                 )}
-              </button>
+              </Link>
             );
           })}
         </div>
