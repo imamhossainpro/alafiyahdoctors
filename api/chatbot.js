@@ -550,76 +550,144 @@ ${doctorLines || '(এই মুহূর্তে ডাক্তার তা�
 }
 
 // ==================================================
-// ✨ Call Gemini API with Automatic Free-Tier Model Fallback
+// ✨ Call Gemini API (Primary) -> Groq API (Free Backup)
 // ==================================================
-async function callGeminiWithFallback({ apiKey, systemInstruction, contents }) {
-  let lastError = null;
+const GROQ_TEXT_MODELS = [
+  'llama-3.3-70b-versatile',
+  'meta-llama/llama-4-scout-17b-16e-instruct',
+];
 
-  for (const model of GEMINI_MODELS) {
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+const GROQ_VISION_MODELS = [
+  'meta-llama/llama-4-scout-17b-16e-instruct',
+  'meta-llama/llama-4-maverick-17b-128e-instruct',
+];
 
-    const generationConfig = {
-      temperature: 0.55,
-      maxOutputTokens: 1400,
-      responseMimeType: 'application/json',
-    };
+async function callGroqTextFallback({ groqApiKey, systemInstruction, contents }) {
+  if (!groqApiKey) return null;
+  const messages = [{ role: 'system', content: systemInstruction }];
+  (contents || []).forEach((turn) => {
+    const role = turn.role === 'model' ? 'assistant' : 'user';
+    const text = (turn.parts || [])
+      .map((p) => (typeof p?.text === 'string' ? p.text : ''))
+      .filter(Boolean)
+      .join('\n')
+      .trim();
+    if (text) messages.push({ role, content: text });
+  });
 
-    // Keep latency instant on flash-lite models
-    if (model.includes('flash-lite')) {
-      generationConfig.thinkingConfig = { thinkingLevel: 'minimal' };
-    }
-
-    const body = {
-      systemInstruction: { parts: [{ text: systemInstruction }] },
-      contents,
-      generationConfig,
-    };
-
+  for (const model of GROQ_TEXT_MODELS) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 14000);
     try {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 14000);
-
-      const response = await fetch(endpoint, {
+      const resp = await fetch('https://api.groq.com/openai/v1/chat/completions', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${groqApiKey}`,
+        },
+        body: JSON.stringify({
+          model,
+          temperature: 0.45,
+          max_tokens: 1400,
+          response_format: { type: 'json_object' },
+          messages,
+        }),
         signal: controller.signal,
       });
       clearTimeout(timer);
-
-      if (response.ok) {
-        const data = await response.json();
-        const text = data?.candidates?.[0]?.content?.parts
-          ?.filter((p) => !p?.thought && typeof p?.text === 'string')
-          .map((p) => p.text)
-          .join('')
-          .trim();
-        if (text) {
-          return { text, model };
-        }
-        lastError = new Error(`Empty response from ${model}`);
+      if (!resp.ok) {
+        console.warn(`⚠️ Groq text backup ${model} HTTP ${resp.status}`);
         continue;
       }
-
-      const errBody = await response.text().catch(() => '');
-      lastError = new Error(`${model} HTTP ${response.status}: ${errBody.slice(0, 200)}`);
-
-      // If thinkingConfig rejected on a model, retry next model
-      if ([429, 500, 502, 503, 504, 404, 400].includes(response.status)) {
-        console.warn(`⚠️ ${model} returned ${response.status}: ${errBody.slice(0, 120)}`);
-        if (response.status === 400 && /API_KEY_INVALID|API key not valid/i.test(errBody)) {
-          break;
-        }
-        continue;
+      const data = await resp.json();
+      const text = (data?.choices?.[0]?.message?.content || '').trim();
+      if (text) {
+        return { text, model: `groq:${model}` };
       }
-      break;
     } catch (err) {
-      lastError = err;
-      console.warn(`⚠️ ${model} fetch failed:`, err.message);
+      clearTimeout(timer);
+      console.warn(`⚠️ Groq text backup ${model} failed:`, err.message);
+    }
+  }
+  return null;
+}
+
+async function callGeminiWithFallback({ apiKey, groqApiKey, systemInstruction, contents }) {
+  let lastError = null;
+
+  if (apiKey) {
+    for (const model of GEMINI_MODELS) {
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+      const generationConfig = {
+        temperature: 0.55,
+        maxOutputTokens: 1400,
+        responseMimeType: 'application/json',
+      };
+
+      // Keep latency instant on flash-lite models
+      if (model.includes('flash-lite')) {
+        generationConfig.thinkingConfig = { thinkingLevel: 'minimal' };
+      }
+
+      const body = {
+        systemInstruction: { parts: [{ text: systemInstruction }] },
+        contents,
+        generationConfig,
+      };
+
+      try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 14000);
+
+        const response = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+          signal: controller.signal,
+        });
+        clearTimeout(timer);
+
+        if (response.ok) {
+          const data = await response.json();
+          const text = data?.candidates?.[0]?.content?.parts
+            ?.filter((p) => !p?.thought && typeof p?.text === 'string')
+            .map((p) => p.text)
+            .join('')
+            .trim();
+          if (text) {
+            return { text, model };
+          }
+          lastError = new Error(`Empty response from ${model}`);
+          continue;
+        }
+
+        const errBody = await response.text().catch(() => '');
+        lastError = new Error(`${model} HTTP ${response.status}: ${errBody.slice(0, 200)}`);
+
+        // If thinkingConfig rejected on a model, retry next model
+        if ([429, 500, 502, 503, 504, 404, 400].includes(response.status)) {
+          console.warn(`⚠️ ${model} returned ${response.status}: ${errBody.slice(0, 120)}`);
+          if (response.status === 400 && /API_KEY_INVALID|API key not valid/i.test(errBody)) {
+            break;
+          }
+          continue;
+        }
+        break;
+      } catch (err) {
+        lastError = err;
+        console.warn(`⚠️ ${model} fetch failed:`, err.message);
+      }
     }
   }
 
-  throw lastError || new Error('All Gemini models failed');
+  // Automatic Groq Backup if Gemini is unavailable or under high traffic
+  if (groqApiKey) {
+    const groqResult = await callGroqTextFallback({ groqApiKey, systemInstruction, contents });
+    if (groqResult) return groqResult;
+  }
+
+  throw lastError || new Error('All AI models failed');
 }
 
 function safeParseJsonResponse(rawText) {
@@ -1024,7 +1092,7 @@ function buildPrepNoteBn(tests = []) {
   return tips.join(' ');
 }
 
-async function handlePrescriptionOcr({ req, res, parsedBody, apiKey }) {
+async function handlePrescriptionOcr({ req, res, parsedBody, apiKey, groqApiKey }) {
   const hospitalId = String(parsedBody.hospitalId || DEFAULT_HOSPITAL_ID).trim() || DEFAULT_HOSPITAL_ID;
   const authCheck = await verifyStaffRequest(req, { roles: STAFF_ROLES, hospitalId });
   if (!authCheck.ok) {
@@ -1137,60 +1205,74 @@ Return ONLY valid JSON:
     }
   };
 
-  // Optional Groq Vision fallback if GROQ_API_KEY is configured in Vercel
+  // Multi-model Groq Vision Backup (Llama 4 Scout -> Llama 4 Maverick) when Gemini has high traffic
   const tryGroqVisionFallback = async () => {
-    const groqKey = (process.env.GROQ_API_KEY || '').trim();
+    const groqKey = (groqApiKey || process.env.GROQ_API_KEY || process.env.VITE_GROQ_API_KEY || '').trim();
     if (!groqKey) return null;
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 16000);
-    try {
-      const resp = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${groqKey}`,
-        },
-        body: JSON.stringify({
-          model: 'meta-llama/llama-4-scout-17b-16e-instruct',
-          temperature: 0.1,
-          max_tokens: 1000,
-          response_format: { type: 'json_object' },
-          messages: [
-            { role: 'system', content: systemInstruction },
-            {
-              role: 'user',
-              content: [
-                { type: 'text', text: 'Extract ONLY the diagnostic/lab/imaging tests from this prescription as JSON.' },
-                { type: 'image_url', image_url: { url: `data:${safeMime};base64,${rawBase64}` } },
-              ],
-            },
-          ],
-        }),
-        signal: controller.signal,
-      });
-      if (!resp.ok) {
-        errorSummaries.push(`groq:${resp.status}`);
-        return null;
+
+    for (const groqModel of GROQ_VISION_MODELS) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 16000);
+      try {
+        const resp = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${groqKey}`,
+          },
+          body: JSON.stringify({
+            model: groqModel,
+            temperature: 0.1,
+            max_tokens: 1200,
+            response_format: { type: 'json_object' },
+            messages: [
+              { role: 'system', content: systemInstruction },
+              {
+                role: 'user',
+                content: [
+                  {
+                    type: 'text',
+                    text: 'Extract ONLY the prescribed diagnostic/lab/imaging tests from this prescription as compact JSON.',
+                  },
+                  {
+                    type: 'image_url',
+                    image_url: { url: `data:${safeMime};base64,${rawBase64}` },
+                  },
+                ],
+              },
+            ],
+          }),
+          signal: controller.signal,
+        });
+        clearTimeout(timer);
+        if (!resp.ok) {
+          errorSummaries.push(`groq:${resp.status}`);
+          continue;
+        }
+        const data = await resp.json();
+        const rawText = data?.choices?.[0]?.message?.content || '';
+        const parsed = safeParseJsonResponse(rawText);
+        if (parsed && typeof parsed === 'object') {
+          const shortName = groqModel.includes('maverick')
+            ? 'Groq Llama-4 Maverick (Backup)'
+            : 'Groq Llama-4 Scout (Backup)';
+          return { parsed, model: shortName };
+        }
+      } catch {
+        clearTimeout(timer);
+        errorSummaries.push('groq:err');
       }
-      const data = await resp.json();
-      const rawText = data?.choices?.[0]?.message?.content || '';
-      const parsed = safeParseJsonResponse(rawText);
-      if (parsed && typeof parsed === 'object') {
-        return { parsed, model: 'groq-llama-4-scout' };
-      }
-      return null;
-    } catch {
-      errorSummaries.push('groq:err');
-      return null;
-    } finally {
-      clearTimeout(timer);
     }
+    return null;
   };
 
-  // Execute Wave 1 (parallel fast race) -> Wave 2 -> Optional Groq Vision
-  let winner = await raceVisionWave(VISION_WAVE_1, 18000);
-  if (!winner) {
-    winner = await raceVisionWave(VISION_WAVE_2, 16000);
+  // Execute: Primary Gemini Vision (Wave 1 -> Wave 2) -> Automatic Free Groq Vision Backup
+  let winner = null;
+  if (apiKey) {
+    winner = await raceVisionWave(VISION_WAVE_1, 14000);
+    if (!winner) {
+      winner = await raceVisionWave(VISION_WAVE_2, 11000);
+    }
   }
   if (!winner) {
     winner = await tryGroqVisionFallback();
@@ -1304,20 +1386,26 @@ export default async function handler(req, res) {
       process.env.GOOGLE_API_KEY ||
       ''
     ).trim();
-    if (!apiKey) {
-      console.error('❌ GEMINI_API_KEY is not set in Vercel environment variables');
+    const groqApiKey = (
+      process.env.GROQ_API_KEY ||
+      process.env.VITE_GROQ_API_KEY ||
+      ''
+    ).trim();
+
+    if (!apiKey && !groqApiKey) {
+      console.error('❌ Neither GEMINI_API_KEY nor GROQ_API_KEY is set in Vercel environment variables');
       return res.status(503).json({
         success: false,
         answer:
           'দুঃখিত স্যার/ম্যাডাম, এই মুহূর্তে আমাদের অনলাইন সহায়ক আপডেট হচ্ছে। অনুগ্রহ করে একটু পর চেষ্টা করুন অথবা সরাসরি কল করুন: ০১৮৮৬-৭৭৬৫১২।',
-        error: 'GEMINI_API_KEY কনফিগার করা নেই।',
+        error: 'GEMINI_API_KEY বা GROQ_API_KEY কনফিগার করা নেই।',
         showCallButton: true,
       });
     }
 
     // ✅ Staff-Only 1-Click Prescription OCR & Quotation Action
     if (parsedBody?.action === 'prescription_ocr') {
-      return await handlePrescriptionOcr({ req, res, parsedBody, apiKey });
+      return await handlePrescriptionOcr({ req, res, parsedBody, apiKey, groqApiKey });
     }
 
     const userText = String(message || question || '').trim();
@@ -1386,9 +1474,10 @@ export default async function handler(req, res) {
       contents.push({ role: 'user', parts: [{ text: userText }] });
     }
 
-    // 3. Generate reply with Gemini (auto-fallback across free models)
+    // 3. Generate reply with Gemini (Primary) -> Groq (Automatic Free Backup)
     const { text: rawOutput, model: usedModel } = await callGeminiWithFallback({
       apiKey,
+      groqApiKey,
       systemInstruction,
       contents,
     });
