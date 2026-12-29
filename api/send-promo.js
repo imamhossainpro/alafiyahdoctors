@@ -170,6 +170,185 @@ function getCampaignType(moduleType) {
 }
 
 // ==================================================
+// 📧 Email Marketing Helpers (Brevo / Resend HTTP REST)
+// ==================================================
+function escapeHtml(str = '') {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function isValidEmail(email = '') {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email || '').trim().toLowerCase());
+}
+
+function buildBrandedMarketingEmailHtml({
+  recipientName = 'সুধী',
+  subject = '',
+  bodyText = '',
+  ctaText = '',
+  ctaUrl = '',
+  unsubscribeUrl = '',
+}) {
+  const safeName = escapeHtml(recipientName || 'সুধী');
+  const safeSubject = escapeHtml(subject || 'আল-আফিয়াহ হসপিটাল');
+  const personalizedBody = String(bodyText || '')
+    .replace(/\{\{\s*name\s*\}\}/gi, recipientName || 'সুধী')
+    .trim();
+  const paragraphsHtml = personalizedBody
+    .split(/\n{2,}/)
+    .map(
+      (p) =>
+        `<p style="margin:0 0 14px 0;font-size:15px;line-height:1.7;color:#1e293b;">${escapeHtml(p).replace(
+          /\n/g,
+          '<br/>'
+        )}</p>`
+    )
+    .join('');
+
+  const safeCtaUrl =
+    ctaUrl && /^https?:\/\//i.test(ctaUrl.trim())
+      ? ctaUrl.trim()
+      : 'https://doctors.alafiyahhospital.com/booking';
+  const ctaBlock = ctaText
+    ? `<div style="margin:24px 0 8px;text-align:center;">
+         <a href="${escapeHtml(safeCtaUrl)}" target="_blank" style="display:inline-block;background:#0D7C73;color:#ffffff;text-decoration:none;font-weight:700;font-size:15px;padding:13px 28px;border-radius:999px;">
+           ${escapeHtml(ctaText)} →
+         </a>
+       </div>`
+    : '';
+
+  const unsubBlock = unsubscribeUrl
+    ? `<p style="margin:12px 0 0;font-size:11.5px;color:#94a3b8;">
+         প্রমোশনাল ইমেইল আর না পেতে চাইলে <a href="${escapeHtml(unsubscribeUrl)}" style="color:#0D7C73;text-decoration:underline;">এখানে ক্লিক করে আনসাবস্ক্রাইব করুন</a>।
+       </p>`
+    : '';
+
+  return `<!DOCTYPE html>
+<html lang="bn">
+<head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width,initial-scale=1.0" /><title>${safeSubject}</title></head>
+<body style="margin:0;padding:0;background:#f1f5f9;font-family:'Segoe UI',Arial,sans-serif;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f1f5f9;padding:24px 12px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;background:#ffffff;border-radius:18px;overflow:hidden;border:1px solid #e2e8f0;">
+          <tr>
+            <td style="background:linear-gradient(135deg,#0F2942 0%,#0D7C73 100%);padding:26px 28px;text-align:center;color:#ffffff;">
+              <div style="font-size:21px;font-weight:800;letter-spacing:0.2px;">আল-আফিয়াহ হসপিটাল</div>
+              <div style="font-size:12.5px;color:#99f6e4;margin-top:4px;">এন্ড ডায়াগনস্টিক সেন্টার লিমিটেড • বাকলিয়া, চট্টগ্রাম</div>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:28px 28px 22px;">
+              <p style="margin:0 0 14px;font-size:16px;font-weight:700;color:#0F2942;">আসসালামু আলাইকুম, প্রিয় ${safeName},</p>
+              ${paragraphsHtml}
+              ${ctaBlock}
+            </td>
+          </tr>
+          <tr>
+            <td style="background:#f8fafc;padding:18px 24px;border-top:1px solid #e2e8f0;text-align:center;">
+              <div style="font-size:13px;font-weight:700;color:#0F2942;">📞 সিরিয়াল: 01886-776512, 01886-776513 • জরুরি/ল্যাব: 01898-792305</div>
+              <div style="font-size:12px;color:#64748b;margin-top:4px;">📍 বাকলিয়া এক্সেস রোড, চট্টগ্রাম • <a href="https://doctors.alafiyahhospital.com" style="color:#0D7C73;text-decoration:none;font-weight:700;">doctors.alafiyahhospital.com</a></div>
+              ${unsubBlock}
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+}
+
+async function loadEmailMarketingConfig(db, hospitalId) {
+  const snap = await db
+    .collection('hospitals')
+    .doc(hospitalId)
+    .collection('settings')
+    .doc('emailMarketing')
+    .get()
+    .catch(() => null);
+  const saved = snap?.exists ? snap.data() || {} : {};
+  const provider =
+    saved.provider ||
+    (process.env.BREVO_API_KEY ? 'brevo' : process.env.RESEND_API_KEY ? 'resend' : 'brevo');
+  const apiKey =
+    String(saved.apiKey || '').trim() ||
+    (provider === 'brevo'
+      ? String(process.env.BREVO_API_KEY || '').trim()
+      : String(process.env.RESEND_API_KEY || '').trim());
+  const fromName = String(saved.fromName || 'আল-আফিয়াহ হসপিটাল').trim();
+  const fromEmail =
+    String(saved.fromEmail || '').trim() ||
+    String(process.env.MARKETING_FROM_EMAIL || '').trim();
+  return {
+    provider,
+    apiKey,
+    fromName,
+    fromEmail,
+    configured: Boolean(apiKey && isValidEmail(fromEmail)),
+  };
+}
+
+async function sendMarketingEmailViaProvider(config, { toEmail, toName, subject, html, text }) {
+  const { provider, apiKey, fromName, fromEmail } = config;
+  if (!apiKey || !fromEmail) {
+    return { sent: false, reason: 'ইমেইল API Key বা Sender Email সেট করা নেই' };
+  }
+
+  try {
+    if (provider === 'resend') {
+      const resp = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          from: `${fromName} <${fromEmail}>`,
+          to: [toEmail],
+          subject,
+          html,
+          text,
+        }),
+      });
+      const json = await resp.json().catch(() => ({}));
+      if (!resp.ok) {
+        return { sent: false, reason: json?.message || json?.name || `Resend HTTP ${resp.status}` };
+      }
+      return { sent: true, id: json?.id || '' };
+    }
+
+    // Default: Brevo (Sendinblue) HTTP REST API — 300 free emails/day!
+    const resp = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: {
+        'api-key': apiKey,
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({
+        sender: { name: fromName, email: fromEmail },
+        to: [{ email: toEmail, name: toName || 'সুধী' }],
+        subject,
+        htmlContent: html,
+        textContent: text,
+      }),
+    });
+    const json = await resp.json().catch(() => ({}));
+    if (!resp.ok) {
+      return { sent: false, reason: json?.message || `Brevo HTTP ${resp.status}` };
+    }
+    return { sent: true, id: json?.messageId || '' };
+  } catch (err) {
+    return { sent: false, reason: err?.message || 'নেটওয়ার্ক ত্রুটি' };
+  }
+}
+
+// ==================================================
 // 📨 GET Handler (Public Campaign Info & Staff Data List)
 // ==================================================
 async function handleGet(req, res) {
@@ -219,6 +398,96 @@ async function handleGet(req, res) {
     }
     const balanceInfo = await getAutomasBalance();
     return res.status(200).json({ success: true, ...balanceInfo });
+  }
+
+  // 1c) Public 1-Click Email Unsubscribe (Anti-spam compliance)
+  if (action === 'email_unsubscribe') {
+    const uid = cleanStr(req.query?.uid, 120);
+    const email = cleanStr(req.query?.email, 160).toLowerCase();
+    try {
+      const { db } = ensureFirebaseAdmin();
+      const usersCol = db.collection('hospitals').doc(hospitalId).collection('users');
+      const nowIso = new Date().toISOString();
+      if (uid) {
+        await usersCol.doc(uid).set(
+          { emailMarketingOptOut: true, emailUnsubscribedAt: nowIso },
+          { merge: true }
+        );
+      } else if (email && isValidEmail(email)) {
+        const snap = await usersCol.where('email', '==', email).limit(5).get();
+        const batch = db.batch();
+        snap.docs.forEach((d) =>
+          batch.update(d.ref, { emailMarketingOptOut: true, emailUnsubscribedAt: nowIso })
+        );
+        if (!snap.empty) await batch.commit();
+      }
+    } catch (err) {
+      console.warn('⚠️ Unsubscribe error:', err.message);
+    }
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    return res.status(200).send(`<!DOCTYPE html>
+<html lang="bn"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/><title>আনসাবস্ক্রাইব সম্পন্ন</title></head>
+<body style="margin:0;padding:40px 16px;background:#f1f5f9;font-family:system-ui,sans-serif;text-align:center;color:#0f172a;">
+  <div style="max-width:440px;margin:0 auto;background:#fff;border-radius:18px;padding:32px 24px;border:1px solid #e2e8f0;box-shadow:0 12px 30px rgba(15,41,66,0.08);">
+    <div style="font-size:40px;margin-bottom:10px;">✅</div>
+    <h2 style="margin:0 0 8px;color:#0F2942;">আনসাবস্ক্রাইব সম্পন্ন হয়েছে</h2>
+    <p style="margin:0 0 18px;font-size:14px;color:#475569;line-height:1.6;">আপনার ইমেইলটি আল-আফিয়াহ হসপিটালের প্রমোশনাল মেইলিং তালিকা থেকে সরিয়ে নেওয়া হয়েছে।</p>
+    <a href="https://doctors.alafiyahhospital.com" style="display:inline-block;background:#0D7C73;color:#fff;text-decoration:none;font-weight:700;padding:10px 20px;border-radius:999px;font-size:14px;">ওয়েবসাইটে ফিরে যান</a>
+  </div>
+</body></html>`);
+  }
+
+  // 1d) Email Marketing Audience + Config + Campaign Logs (Staff Protected)
+  if (action === 'email_audience') {
+    const authCheck = await verifyStaffRequest(req, { roles: STAFF_ROLES, hospitalId });
+    if (!authCheck.ok) {
+      return res.status(authCheck.status).json({ success: false, error: authCheck.error });
+    }
+    const { db } = ensureFirebaseAdmin();
+    const hRef = db.collection('hospitals').doc(hospitalId);
+    const [usersSnap, config, logsSnap] = await Promise.all([
+      hRef.collection('users').get(),
+      loadEmailMarketingConfig(db, hospitalId),
+      hRef.collection('emailCampaignLogs').orderBy('createdAt', 'desc').limit(25).get().catch(() => null),
+    ]);
+
+    const seenEmails = new Set();
+    const subscribers = [];
+    usersSnap.docs.forEach((docSnap) => {
+      const u = docSnap.data() || {};
+      const email = String(u.email || '').trim().toLowerCase();
+      if (!email || !isValidEmail(email)) return;
+      // Skip synthetic internal phone-only placeholders
+      if (email.endsWith('@phone.alafiyah.local') || email.endsWith('@alafiyah.local')) return;
+      if (seenEmails.has(email)) return;
+      seenEmails.add(email);
+      subscribers.push({
+        id: docSnap.id,
+        name: cleanStr(u.name || u.displayName || '', 80) || 'সম্মানিত গ্রাহক',
+        email,
+        phone: cleanStr(u.mobile || u.phone || '', 24),
+        role: cleanStr(u.role || 'patient', 30).toLowerCase(),
+        optedOut: Boolean(u.emailMarketingOptOut),
+        createdAt: toIsoDateOrder(u.createdAt),
+      });
+    });
+
+    subscribers.sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+
+    const logs = logsSnap ? logsSnap.docs.map((d) => ({ id: d.id, ...d.data() })) : [];
+
+    return res.status(200).json({
+      success: true,
+      subscribers,
+      config: {
+        configured: config.configured,
+        provider: config.provider,
+        fromName: config.fromName,
+        fromEmail: config.fromEmail,
+        hasApiKey: Boolean(config.apiKey),
+      },
+      logs,
+    });
   }
 
   // 2) Staff dashboard list_data (campaigns + leads/blood members + SMS logs + custom templates)
@@ -1325,6 +1594,169 @@ export default async function handler(req, res) {
       };
       const docRef = await hRef.collection('smsCampaignLogs').add(payload);
       return res.status(200).json({ success: true, log: { id: docRef.id, ...payload } });
+    }
+
+    // --------------------------------------------------
+    // 11. Save Email Marketing Provider Config (Admin Only)
+    // --------------------------------------------------
+    if (action === 'email_save_config') {
+      if (!ADMIN_ROLES.includes(authCheck.user.role)) {
+        return res.status(403).json({ success: false, error: 'শুধুমাত্র অ্যাডমিন ইমেইল সেটআপ পরিবর্তন করতে পারবেন।' });
+      }
+      const provider = body.provider === 'resend' ? 'resend' : 'brevo';
+      const fromName = cleanStr(body.fromName || 'আল-আফিয়াহ হসপিটাল', 80);
+      const fromEmail = cleanStr(body.fromEmail || '', 140).toLowerCase();
+      const apiKeyInput = cleanStr(body.apiKey || '', 240);
+
+      if (!isValidEmail(fromEmail)) {
+        return res.status(400).json({ success: false, error: 'সঠিক Sender Email দিন (যেমন: info@alafiyahhospital.com)।' });
+      }
+
+      const existing = await loadEmailMarketingConfig(db, hospitalId);
+      const finalApiKey = apiKeyInput || existing.apiKey;
+      if (!finalApiKey) {
+        return res.status(400).json({ success: false, error: 'অনুগ্রহ করে Brevo বা Resend API Key দিন।' });
+      }
+
+      await hRef.collection('settings').doc('emailMarketing').set(
+        {
+          provider,
+          apiKey: finalApiKey,
+          fromName,
+          fromEmail,
+          updatedAt: now,
+          updatedBy: authCheck.user.uid,
+        },
+        { merge: true }
+      );
+
+      return res.status(200).json({
+        success: true,
+        config: {
+          configured: true,
+          provider,
+          fromName,
+          fromEmail,
+          hasApiKey: true,
+        },
+      });
+    }
+
+    // --------------------------------------------------
+    // 12. Send Branded Marketing Email (Test or Bulk Campaign)
+    // --------------------------------------------------
+    if (action === 'email_send_campaign') {
+      const config = await loadEmailMarketingConfig(db, hospitalId);
+      if (!config.configured) {
+        return res.status(400).json({
+          success: false,
+          error: 'ইমেইল মার্কেটিং এখনো কনফিগার করা হয়নি। "সেটআপ ও হিস্ট্রি" ট্যাব থেকে Brevo/Resend API Key ও Sender Email সেভ করুন।',
+        });
+      }
+
+      const subject = cleanStr(body.subject, 160);
+      const emailBody = String(body.body || '').trim().slice(0, 4000);
+      const ctaText = cleanStr(body.ctaText || '', 60);
+      const ctaUrl = cleanStr(body.ctaUrl || 'https://doctors.alafiyahhospital.com/booking', 300);
+      const testEmail = cleanStr(body.testEmail || '', 160).toLowerCase();
+
+      if (!subject || !emailBody) {
+        return res.status(400).json({ success: false, error: 'ইমেইলের সাবজেক্ট এবং মূল বার্তা লিখুন।' });
+      }
+
+      // Mode A: Single Test Email
+      if (testEmail) {
+        if (!isValidEmail(testEmail)) {
+          return res.status(400).json({ success: false, error: 'সঠিক টেস্ট ইমেইল লিখুন।' });
+        }
+        const html = buildBrandedMarketingEmailHtml({
+          recipientName: staffName || 'অ্যাডমিন',
+          subject: `[TEST] ${subject}`,
+          bodyText: emailBody,
+          ctaText,
+          ctaUrl,
+          unsubscribeUrl: `https://doctors.alafiyahhospital.com/api/send-promo?action=email_unsubscribe&email=${encodeURIComponent(testEmail)}`,
+        });
+        const r = await sendMarketingEmailViaProvider(config, {
+          toEmail: testEmail,
+          toName: staffName || 'Admin',
+          subject: `[TEST] ${subject}`,
+          html,
+          text: emailBody,
+        });
+        if (!r.sent) {
+          return res.status(400).json({ success: false, error: `টেস্ট ইমেইল পাঠানো যায়নি: ${r.reason}` });
+        }
+        return res.status(200).json({ success: true, testSent: true, message: `✅ টেস্ট ইমেইল ${testEmail}-এ পাঠানো হয়েছে!` });
+      }
+
+      // Mode B: Bulk Campaign (max 150 per request for serverless timeout safety)
+      const rawRecipients = Array.isArray(body.recipients) ? body.recipients : [];
+      const validRecipients = [];
+      const dedupe = new Set();
+      rawRecipients.slice(0, 150).forEach((rec) => {
+        const email = cleanStr(rec?.email, 160).toLowerCase();
+        if (!email || !isValidEmail(email) || dedupe.has(email) || rec?.optedOut) return;
+        dedupe.add(email);
+        validRecipients.push({
+          id: cleanStr(rec?.id, 120),
+          name: cleanStr(rec?.name || 'সুধী', 80),
+          email,
+        });
+      });
+
+      if (validRecipients.length === 0) {
+        return res.status(400).json({ success: false, error: 'পাঠানোর মতো কোনো বৈধ ইমেইল পাওয়া যায়নি।' });
+      }
+
+      const sendResults = await runWithConcurrency(validRecipients, 5, async (rec) => {
+        const unsubUrl = `https://doctors.alafiyahhospital.com/api/send-promo?action=email_unsubscribe&uid=${encodeURIComponent(
+          rec.id
+        )}&email=${encodeURIComponent(rec.email)}`;
+        const personalizedSubject = subject.replace(/\{\{\s*name\s*\}\}/gi, rec.name || 'সুধী');
+        const html = buildBrandedMarketingEmailHtml({
+          recipientName: rec.name,
+          subject: personalizedSubject,
+          bodyText: emailBody,
+          ctaText,
+          ctaUrl,
+          unsubscribeUrl: unsubUrl,
+        });
+        const r = await sendMarketingEmailViaProvider(config, {
+          toEmail: rec.email,
+          toName: rec.name,
+          subject: personalizedSubject,
+          html,
+          text: emailBody.replace(/\{\{\s*name\s*\}\}/gi, rec.name || 'সুধী'),
+        });
+        return { email: rec.email, sent: r.sent, reason: r.reason || null };
+      });
+
+      const sentCount = sendResults.filter((x) => x.sent).length;
+      const failedCount = sendResults.length - sentCount;
+
+      const logPayload = {
+        subject,
+        ctaText,
+        ctaUrl,
+        provider: config.provider,
+        totalRecipients: validRecipients.length,
+        sentCount,
+        failedCount,
+        audienceLabel: cleanStr(body.audienceLabel || 'ইমেইল সাবস্ক্রাইবার', 80),
+        sentBy: authCheck.user.uid,
+        sentByName: staffName,
+        createdAt: now,
+      };
+      const logRef = await hRef.collection('emailCampaignLogs').add(logPayload);
+
+      return res.status(200).json({
+        success: true,
+        sentCount,
+        failedCount,
+        firstError: sendResults.find((x) => !x.sent)?.reason || null,
+        log: { id: logRef.id, ...logPayload },
+      });
     }
 
     return res.status(400).json({ success: false, error: `Unknown action: ${action}` });

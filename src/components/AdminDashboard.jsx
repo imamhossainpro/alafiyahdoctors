@@ -16,6 +16,7 @@ import {
   FlaskConical,
   Megaphone,
   MessageSquare,
+  Mail,
   Droplets,
   LayoutDashboard,
   ClipboardList,
@@ -70,6 +71,7 @@ const DiagnosticManager = lazy(() => import('./admin/DiagnosticManager'));
 const BlogManager = lazy(() => import('./admin/BlogManager'));
 const ChatbotAnalytics = lazy(() => import('./admin/ChatbotAnalytics'));
 const SmsCampaignManager = lazy(() => import('./admin/SmsCampaignManager'));
+const EmailMarketingManager = lazy(() => import('./admin/EmailMarketingManager'));
 const BloodCampManager = lazy(() => import('./admin/BloodCampManager'));
 const PregnancyCareManager = lazy(() => import('./admin/PregnancyCareManager'));
 
@@ -796,6 +798,7 @@ export default function AdminDashboard({ user: propUser }) {
         title: 'ক্যাম্পেইন ও গ্রোথ',
         items: [
           can('dashboard.view') && { id: 'sms_marketing', label: 'SMS মার্কেটিং', icon: MessageSquare },
+          can('dashboard.view') && { id: 'email_marketing', label: 'ইমেইল মার্কেটিং', icon: Mail },
           can('dashboard.view') && { id: 'blood_camp', label: 'ব্লাড ক্যাম্প', icon: Droplets, isBlood: true },
           can('marketing_report.view') && { id: 'marketing', label: 'মার্কেটিং রিপোর্ট', icon: TrendingUp },
         ].filter(Boolean),
@@ -1279,6 +1282,14 @@ export default function AdminDashboard({ user: propUser }) {
         <SafeArea>
           <Suspense fallback={<TabLoader />}>
             <SmsCampaignManager hospitalId={hospitalId} user={user} />
+          </Suspense>
+        </SafeArea>
+      )}
+
+      {tab === 'email_marketing' && can('dashboard.view') && (
+        <SafeArea>
+          <Suspense fallback={<TabLoader />}>
+            <EmailMarketingManager hospitalId={hospitalId} user={user} />
           </Suspense>
         </SafeArea>
       )}
