@@ -129,12 +129,23 @@ function safeJson(obj) {
 }
 
 const HOSPITAL_SCHEMA_BASE = {
-  '@type': 'DiagnosticLab',
-  name: 'Al-Afiyah Hospital & Diagnostic Centre',
-  alternateName: 'আল-আফিয়াহ হসপিটাল অ্যান্ড ডায়াগনস্টিক সেন্টার',
+  '@type': ['Hospital', 'DiagnosticLab', 'MedicalClinic'],
+  name: 'Al-Afiyah Hospital & Diagnostic Centre Limited',
+  alternateName: [
+    'আল-আফিয়াহ হসপিটাল অ্যান্ড ডায়াগনস্টিক সেন্টার লিঃ',
+    'Al-Afiyah Hospital Bakalia Chattogram',
+    'Al Afiyah Hospital Chittagong',
+  ],
   url: APP_PUBLIC_URL,
   telephone: '+8801886776512',
+  openingHours: 'Mo-Su 00:00-23:59',
   image: `${APP_PUBLIC_URL}/pwa-512x512.png`,
+  hasMap: 'https://maps.google.com/?cid=15020624792634552990',
+  geo: {
+    '@type': 'GeoCoordinates',
+    latitude: 22.360327,
+    longitude: 91.8411745,
+  },
   address: {
     '@type': 'PostalAddress',
     streetAddress: 'Bakalia Access Road, Bakalia',
@@ -143,11 +154,28 @@ const HOSPITAL_SCHEMA_BASE = {
     postalCode: '4000',
     addressCountry: 'BD',
   },
+  contactPoint: [
+    {
+      '@type': 'ContactPoint',
+      telephone: '+8801886776512',
+      contactType: 'appointments',
+      areaServed: 'BD',
+      availableLanguage: ['bn', 'en'],
+    },
+    {
+      '@type': 'ContactPoint',
+      telephone: '+8801898792305',
+      contactType: 'customer service',
+      areaServed: 'BD',
+      availableLanguage: ['bn', 'en'],
+    },
+  ],
   areaServed: {
     '@type': 'City',
     name: 'Chattogram',
   },
   sameAs: [
+    'https://maps.google.com/?cid=15020624792634552990',
     'https://www.facebook.com/profile.php?id=61575751396330',
     'https://www.youtube.com/@AL-AFIYAH-HOSPITAL',
     'https://alafiyahhospital.com',
@@ -202,6 +230,8 @@ function renderPage({ title, description, keywords, canonicalUrl, image, jsonLdL
       <a href="${APP_PUBLIC_URL}/physiotherapy-hijama">ফিজিওথেরাপি ও হিজামা</a> |
       <a href="${APP_PUBLIC_URL}/pharmacy">২৪/৭ ফার্মেসি</a> |
       <a href="${APP_PUBLIC_URL}/reviews">রোগীদের রিভিউ</a> |
+      <a href="${APP_PUBLIC_URL}/pregnancy-calculator">প্রেগন্যান্সি EDD ক্যালকুলেটর</a> |
+      <a href="${APP_PUBLIC_URL}/pregnancy-care">প্রেগন্যান্সি কেয়ার</a> |
       <a href="${APP_PUBLIC_URL}/services">২৪/৭ জরুরি ও NICU</a> |
       <a href="${APP_PUBLIC_URL}/diagnostics">ডায়াগনস্টিক সেবা</a> |
       <a href="${APP_PUBLIC_URL}/tests">পরীক্ষার তালিকা</a> |
@@ -1082,6 +1112,86 @@ export default async function handler(req, res) {
         'pregnancy edd calculator bangla, delivery date calculator chattogram, normal delivery hospital bakalia chattogram, female gynecologist chittagong, আল-আফিয়াহ হসপিটাল',
       canonicalUrl,
       jsonLdList: [breadcrumb, { '@context': 'https://schema.org', ...HOSPITAL_SCHEMA_BASE }, faqSchema],
+      bodyHtml,
+    });
+  }
+
+  if (!html && type === 'booking') {
+    const depts = await loadPublicDepartments();
+    const canonicalUrl = `${APP_PUBLIC_URL}/booking`;
+    const title = '১ মিনিটে ফ্রি অনলাইন ডাক্তার সিরিয়াল বুকিং | আল-আফিয়াহ হসপিটাল, বাকলিয়া, চট্টগ্রাম';
+    const description =
+      'আল-আফিয়াহ হসপিটাল, বাকলিয়া এক্সেস রোড, চট্টগ্রামে মেডিসিন, মহিলা গাইনি ও প্রসূতি, শিশু, হৃদরোগ, সার্জারি, অর্থোপেডিক, নাক-কান-গলা, চর্ম ও ডায়াবেটিস বিশেষজ্ঞ ডাক্তারের ফ্রি অনলাইন সিরিয়াল নিন ৩০ সেকেন্ডে। কল: ০১৮৮৬-৭৭৬৫১২।';
+    const bookingFaqs = [
+      {
+        q: 'আল-আফিয়াহ হসপিটালে অনলাইনে ডাক্তারের সিরিয়াল নিতে কি কোনো চার্জ লাগে?',
+        a: 'না, অনলাইনে ডাক্তারের সিরিয়াল বুকিং সম্পূর্ণ ফ্রি। বুকিং করার পর তাৎক্ষণিক SMS ও কল কনফার্মেশন পাবেন।',
+      },
+      {
+        q: 'আজ কোন কোন বিশেষজ্ঞ ডাক্তার চেম্বারে বসবেন তা কীভাবে জানবো?',
+        a: 'আমাদের ওয়েবসাইটে তারিখ নির্বাচন করলেই ওই নির্দিষ্ট দিনে যেসব ডাক্তার চেম্বার করবেন তাদের লাইভ সময়সূচি ও সিরিয়াল অপশন দেখতে পারবেন। জরুরি তথ্যের জন্য কল করুন: ০১৮৮৬-৭৭৬৫১২।',
+      },
+    ];
+    const bodyHtml = `
+      <h1>অনলাইন ডাক্তার সিরিয়াল বুকিং — আল-আফিয়াহ হসপিটাল, বাকলিয়া এক্সেস রোড, চট্টগ্রাম</h1>
+      <p>${esc(description)}</p>
+      <h2>উপলব্ধ বিভাগসমূহ (${depts.length}টি বিভাগ)</h2>
+      <ul>
+        ${depts
+          .map((d) => `<li><strong>${esc(d.name || d.id)}</strong> (${Array.isArray(d.doctors) ? d.doctors.length : 0} জন বিশেষজ্ঞ ডাক্তার)</li>`)
+          .join('\n')}
+      </ul>
+      <h2>সিরিয়াল হটলাইন</h2>
+      <p>চেম্বার সিরিয়াল: ০১৮৮৬-৭৭৬৫১২, ০১৮৮৬-৭৭৬৫১৩ | ল্যাব ও হোম স্যাম্পল: ০১৮৯৮-৭৯২৩০৫</p>
+      <h2>প্রশ্নোত্তর (FAQ)</h2>
+      ${bookingFaqs.map((f) => `<h3>${esc(f.q)}</h3><p>${esc(f.a)}</p>`).join('\n')}
+    `;
+    html = renderPage({
+      title,
+      description,
+      keywords:
+        'online doctor serial chattogram, bakalia doctor appointment, female gynecologist booking chittagong, আল-আফিয়াহ ডাক্তার সিরিয়াল, অনলাইন সিরিয়াল বুকিং চট্টগ্রাম',
+      canonicalUrl,
+      jsonLdList: [
+        { '@context': 'https://schema.org', ...HOSPITAL_SCHEMA_BASE },
+        {
+          '@context': 'https://schema.org',
+          '@type': 'FAQPage',
+          mainEntity: bookingFaqs.map((f) => ({
+            '@type': 'Question',
+            name: f.q,
+            acceptedAnswer: { '@type': 'Answer', text: f.a },
+          })),
+        },
+      ],
+      bodyHtml,
+    });
+  }
+
+  if (!html && type === 'pregnancy-care') {
+    const canonicalUrl = `${APP_PUBLIC_URL}/pregnancy-care`;
+    const title = 'আল-আফিয়াহ প্রেগন্যান্সি কেয়ার — গর্ভবতী মায়ের বাংলা গাইড, ডেলিভারি ও মাতৃসেবা | চট্টগ্রাম';
+    const description =
+      'সপ্তাহভিত্তিক গর্ভাবস্থার বাংলা গাইড, পুষ্টি ও সতর্কতা, কিক কাউন্টার, সম্ভাব্য ডেলিভারি তারিখ (EDD) ও চট্টগ্রাম বাকলিয়ায় ১০০% পর্দায় মহিলা গাইনি বিশেষজ্ঞ দ্বারা নিরাপদ নরমাল ও সিজারিয়ান ডেলিভারি এবং ২৪/৭ NICU সেবা।';
+    const bodyHtml = `
+      <h1>আল-আফিয়াহ প্রেগন্যান্সি কেয়ার — গর্ভবতী মা ও শিশুর সম্পূর্ণ বাংলা সঙ্গী</h1>
+      <p>${esc(description)}</p>
+      <h2>মূল বৈশিষ্ট্যসমূহ</h2>
+      <ul>
+        <li>৪০ সপ্তাহের বাংলা গর্ভাবস্থা ট্র্যাকার ও শিশুর সাপ্তাহিক বিকাশ</li>
+        <li>ফ্রি <a href="${APP_PUBLIC_URL}/pregnancy-calculator">প্রেগন্যান্সি EDD ক্যালকুলেটর ও মাসভিত্তিক USG গাইড</a></li>
+        <li>মহিলা গাইনি বিশেষজ্ঞ ও মহিলা সনোলজিস্টের মাধ্যমে ৪ডি (4D) আল্ট্রাসনোগ্রাফি</li>
+        <li>২৪/৭ নরমাল ও সিজারিয়ান ডেলিভারি এবং আধুনিক নবজাতক NICU সাপোর্ট</li>
+      </ul>
+      <p><a href="${APP_PUBLIC_URL}/department/gynecology">মহিলা গাইনি ডাক্তারের সিরিয়াল নিন</a> | সিরিয়াল হটলাইন: ০১৮৮৬-৭৭৬৫১২</p>
+    `;
+    html = renderPage({
+      title,
+      description,
+      keywords:
+        'bangla pregnancy care app, pregnancy tracker bangla, normal delivery hospital chattogram, maternity care bakalia chittagong, আল-আফিয়াহ প্রেগন্যান্সি কেয়ার',
+      canonicalUrl,
+      jsonLdList: [{ '@context': 'https://schema.org', ...HOSPITAL_SCHEMA_BASE }],
       bodyHtml,
     });
   }

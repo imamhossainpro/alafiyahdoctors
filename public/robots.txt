@@ -10,8 +10,16 @@ Disallow: /my-bookings
 Disallow: /profile
 Disallow: /checkin
 Disallow: /mou
+Disallow: /feedback
 
-# Explicitly welcome AI Search & Answer Engine Crawlers (ChatGPT, Perplexity, Claude, Google AI, Bing)
+# Explicitly welcome Google, Bing & AI Search / Answer Engine Crawlers
+# (ChatGPT Search, Perplexity, Claude, Google AI Overviews, Bing Copilot, Meta AI)
+User-agent: Googlebot
+Allow: /
+
+User-agent: Bingbot
+Allow: /
+
 User-agent: OAI-SearchBot
 Allow: /
 
@@ -42,4 +50,18 @@ Allow: /
 User-agent: Applebot-Extended
 Allow: /
 
+User-agent: Meta-ExternalAgent
+Allow: /
+
+User-agent: Amazonbot
+Allow: /
+
+User-agent: DuckAssistBot
+Allow: /
+
+User-agent: YouBot
+Allow: /
+
+# AI Knowledge Base: https://doctors.alafiyahhospital.com/llms.txt
+# Full AI Reference: https://doctors.alafiyahhospital.com/llms-full.txt
 Sitemap: https://doctors.alafiyahhospital.com/sitemap.xml
