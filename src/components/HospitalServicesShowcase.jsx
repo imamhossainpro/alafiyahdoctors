@@ -294,7 +294,7 @@ export function EmergencyQuickStrip({ searchSlot = null }) {
           border: 1px solid rgba(94, 234, 212, 0.28);
           box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
           color: #5EEAD4;
-          font-size: 13px;
+          font-size: 14px;
           font-weight: 700;
           margin: 0 auto 14px !important;
           line-height: 1.35;
@@ -315,13 +315,13 @@ export function EmergencyQuickStrip({ searchSlot = null }) {
         }
         .obs-title {
           font-family: 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
-          font-size: clamp(24px, 3.5vw, 40px);
+          font-size: clamp(28px, 3.8vw, 44px);
           font-weight: 700;
-          line-height: 1.26;
+          line-height: 1.24;
           color: #FFFFFF;
-          max-width: 740px;
+          max-width: 780px;
           width: 100%;
-          margin: 0 auto 10px !important;
+          margin: 0 auto 12px !important;
           text-align: center !important;
           letter-spacing: 0;
           text-wrap: balance;
@@ -332,13 +332,13 @@ export function EmergencyQuickStrip({ searchSlot = null }) {
           -webkit-text-fill-color: transparent;
         }
         .obs-sub {
-          font-size: clamp(13.5px, 1.45vw, 15px);
-          color: rgba(226, 232, 240, 0.82);
-          max-width: 680px;
+          font-size: clamp(15px, 1.55vw, 17px);
+          color: rgba(226, 232, 240, 0.88);
+          max-width: 720px;
           width: 100%;
-          margin: 0 auto 22px !important;
+          margin: 0 auto 24px !important;
           text-align: center !important;
-          line-height: 1.62;
+          line-height: 1.6;
         }
         .obs-search-slot {
           position: relative;
@@ -403,47 +403,45 @@ export function EmergencyQuickStrip({ searchSlot = null }) {
           transform: translateX(4px);
           color: #5eead4;
         }
-          border-color: rgba(94, 234, 212, 0.48);
-          transform: translateY(-2px);
-        }
         .obs-ico-box {
-          width: 42px;
-          height: 42px;
-          border-radius: 12px;
+          width: 50px;
+          height: 50px;
+          border-radius: 15px;
           display: flex;
           align-items: center;
           justify-content: center;
           flex-shrink: 0;
+          transition: transform 0.25s ease;
         }
         .obs-ico-red {
           background: rgba(239, 68, 68, 0.16);
           color: #FCA5A5;
-          border: 1px solid rgba(239, 68, 68, 0.32);
+          border: 1.5px solid rgba(239, 68, 68, 0.36);
         }
         .obs-ico-blue {
           background: rgba(56, 189, 248, 0.16);
           color: #7DD3FC;
-          border: 1px solid rgba(56, 189, 248, 0.32);
+          border: 1.5px solid rgba(56, 189, 248, 0.36);
         }
         .obs-ico-teal {
-          background: rgba(94, 234, 212, 0.15);
+          background: rgba(94, 234, 212, 0.16);
           color: #5EEAD4;
-          border: 1px solid rgba(94, 234, 212, 0.32);
+          border: 1.5px solid rgba(94, 234, 212, 0.36);
         }
         .obs-card-body {
           flex: 1;
           min-width: 0;
         }
         .obs-card-title {
-          font-size: 14.5px;
+          font-size: 16.5px;
           font-weight: 700;
           color: #FFFFFF;
           line-height: 1.3;
         }
         .obs-card-sub {
-          font-size: 12.5px;
-          color: rgba(203, 213, 225, 0.86);
-          margin-top: 2px;
+          font-size: 14px;
+          color: rgba(203, 213, 225, 0.9);
+          margin-top: 3px;
           line-height: 1.4;
         }
         .obs-card-phone {
@@ -518,11 +516,31 @@ export function EmergencyQuickStrip({ searchSlot = null }) {
             margin-top: 18px !important;
           }
           .obs-card {
-            padding: 13px 14px;
+            padding: 14px 15px;
+            gap: 13px;
+          }
+          .obs-ico-box {
+            width: 46px;
+            height: 46px;
+            border-radius: 14px;
           }
           .obs-eyebrow {
-            font-size: 12px;
-            padding: 5px 12px;
+            font-size: 13px;
+            padding: 6px 13px;
+          }
+          .obs-title {
+            font-size: 27px;
+            line-height: 1.26;
+          }
+          .obs-sub {
+            font-size: 14.5px;
+            line-height: 1.58;
+          }
+          .obs-card-title {
+            font-size: 15.5px;
+          }
+          .obs-card-sub {
+            font-size: 13.5px;
           }
         }
         @media (max-width: 520px) {
@@ -536,22 +554,6 @@ export function EmergencyQuickStrip({ searchSlot = null }) {
         <div className="obs-bg-clip" aria-hidden="true">
           <div className="obs-liquid-aurora" />
           <canvas ref={waveCanvasRef} className="obs-particle-wave" />
-          <svg className="obs-arch-frame" viewBox="0 0 1080 420" preserveAspectRatio="none">
-            <defs>
-              <linearGradient id="obsArchGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#2dd4bf" stopOpacity="0.55" />
-                <stop offset="50%" stopColor="#fbbf24" stopOpacity="0.5" />
-                <stop offset="100%" stopColor="#38bdf8" stopOpacity="0.55" />
-              </linearGradient>
-            </defs>
-            <path
-              d="M20,402 L20,118 Q20,20 138,20 L432,20 Q540,4 648,20 L942,20 Q1060,20 1060,118 L1060,402"
-              fill="none"
-              stroke="url(#obsArchGrad)"
-              strokeWidth="1.3"
-              opacity="0.55"
-            />
-          </svg>
         </div>
 
         <div className="obs-inner">
@@ -587,7 +589,7 @@ export function EmergencyQuickStrip({ searchSlot = null }) {
                   onClick={() => setActiveService(svc)}
                 >
                   <div className={`obs-ico-box ${meta.icoClass}`} aria-hidden="true">
-                    <Icon size={20} />
+                    <Icon size={25} />
                   </div>
                   <div className="obs-card-body">
                     <div className="obs-card-title">{meta.title}</div>
