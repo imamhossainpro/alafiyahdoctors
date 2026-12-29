@@ -1581,27 +1581,62 @@ function PreviewPanel({ panel, panels = [], departments, checkedIds, footer, onB
     }
   };
 
+  const [selectedDeptId, setSelectedDeptId] = useState('all');
+  const [mobileShowAll, setMobileShowAll] = useState(false);
+  const [isExportingPoster, setIsExportingPoster] = useState(false);
+  const [isMobileView, setIsMobileView] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth <= 768 : false
+  );
+
+  useEffect(() => {
+    setSelectedDeptId('all');
+    setMobileShowAll(false);
+  }, [panel?.id]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return undefined;
+    const mq = window.matchMedia('(max-width: 768px)');
+    const sync = () => setIsMobileView(mq.matches);
+    sync();
+    if (typeof mq.addEventListener === 'function') {
+      mq.addEventListener('change', sync);
+      return () => mq.removeEventListener('change', sync);
+    }
+    mq.addListener(sync);
+    return () => mq.removeListener(sync);
+  }, []);
+
   useEffect(() => {
     const onBeforePrint = () => {
-      if (canExportPoster) calibrateA4PrintScale();
+      if (canExportPoster) {
+        setIsExportingPoster(true);
+        calibrateA4PrintScale();
+      }
     };
+    const onAfterPrint = () => setIsExportingPoster(false);
     window.addEventListener('beforeprint', onBeforePrint);
-    return () => window.removeEventListener('beforeprint', onBeforePrint);
+    window.addEventListener('afterprint', onAfterPrint);
+    return () => {
+      window.removeEventListener('beforeprint', onBeforePrint);
+      window.removeEventListener('afterprint', onAfterPrint);
+    };
   }, [canExportPoster]);
-
-  const handlePrint = () => {
-    if (!canExportPoster) {
-      alert('❌ শুধুমাত্র অ্যাডমিন/স্টাফ প্রিন্ট করতে পারবেন।');
-      return;
-    }
-    calibrateA4PrintScale();
-    window.print();
-  };
 
   const waitForPosterLayout = () =>
     new Promise((resolve) =>
       requestAnimationFrame(() => requestAnimationFrame(resolve))
     );
+
+  const handlePrint = async () => {
+    if (!canExportPoster) {
+      alert('❌ শুধুমাত্র অ্যাডমিন/স্টাফ প্রিন্ট করতে পারবেন।');
+      return;
+    }
+    setIsExportingPoster(true);
+    await waitForPosterLayout();
+    calibrateA4PrintScale();
+    window.print();
+  };
 
   const downloadPNG = async () => {
     if (!canExportPoster) {
@@ -1611,6 +1646,8 @@ function PreviewPanel({ panel, panels = [], departments, checkedIds, footer, onB
     const element = printRef.current;
     if (!element) return;
     try {
+      setIsExportingPoster(true);
+      await waitForPosterLayout();
       calibrateA4PrintScale();
       document.body.classList.add('generating-poster');
       await waitForPosterLayout();
@@ -1632,6 +1669,7 @@ function PreviewPanel({ panel, panels = [], departments, checkedIds, footer, onB
       alert('PNG ডাউনলোড করতে সমস্যা হয়েছে।');
     } finally {
       document.body.classList.remove('generating-poster');
+      setIsExportingPoster(false);
     }
   };
 
@@ -1643,6 +1681,8 @@ function PreviewPanel({ panel, panels = [], departments, checkedIds, footer, onB
     const element = printRef.current;
     if (!element) return;
     try {
+      setIsExportingPoster(true);
+      await waitForPosterLayout();
       calibrateA4PrintScale();
       document.body.classList.add('generating-poster');
       await waitForPosterLayout();
@@ -1694,6 +1734,7 @@ function PreviewPanel({ panel, panels = [], departments, checkedIds, footer, onB
       alert('PDF ডাউনলোড করতে সমস্যা হয়েছে।');
     } finally {
       document.body.classList.remove('generating-poster');
+      setIsExportingPoster(false);
     }
   };
 
@@ -1746,6 +1787,55 @@ function PreviewPanel({ panel, panels = [], departments, checkedIds, footer, onB
 
     return merged;
   })();
+
+  const toBnDigits = (n) =>
+    String(n).replace(/[0-9]/g, (d) => '০১২৩৪৫৬৭৮৯'[Number(d)]);
+
+  const totalVisibleDoctors = visibleDepartments.reduce(
+    (sum, d) => sum + (d.doctors?.length || 0),
+    0
+  );
+
+  const activeDeptId =
+    !isExportingPoster &&
+    selectedDeptId !== 'all' &&
+    visibleDepartments.some((d) => d.id === selectedDeptId)
+      ? selectedDeptId
+      : 'all';
+
+  const deptFiltered =
+    activeDeptId === 'all'
+      ? visibleDepartments
+      : visibleDepartments.filter((d) => d.id === activeDeptId);
+
+  const MOBILE_INITIAL_DOCTOR_LIMIT = 6;
+  const shouldCompactMobile =
+    isMobileView && !isExportingPoster && activeDeptId === 'all' && !mobileShowAll && totalVisibleDoctors > MOBILE_INITIAL_DOCTOR_LIMIT;
+
+  const displayedDepartments = (() => {
+    if (!shouldCompactMobile) return deptFiltered;
+    const out = [];
+    let count = 0;
+    for (const dept of deptFiltered) {
+      if (count >= MOBILE_INITIAL_DOCTOR_LIMIT) break;
+      const remaining = MOBILE_INITIAL_DOCTOR_LIMIT - count;
+      if (dept.doctors.length <= remaining) {
+        out.push(dept);
+        count += dept.doctors.length;
+      } else {
+        out.push({ ...dept, doctors: dept.doctors.slice(0, remaining) });
+        count += remaining;
+      }
+    }
+    return out;
+  })();
+
+  const displayedDoctorCount = displayedDepartments.reduce(
+    (sum, d) => sum + (d.doctors?.length || 0),
+    0
+  );
+  const hiddenDoctorCount = Math.max(0, totalVisibleDoctors - displayedDoctorCount);
+  const isSingleDeptFiltered = !isExportingPoster && activeDeptId !== 'all' && displayedDepartments.length === 1;
 
   return (
     <main className="preview-wrap">
@@ -1802,15 +1892,68 @@ function PreviewPanel({ panel, panels = [], departments, checkedIds, footer, onB
       >
         <div className="poster-header">
           <h1>{panel?.title || panel?.name || 'ডক্টরস প্যানেল'}</h1>
+          {totalVisibleDoctors > 0 && (
+            <div className="poster-header-meta no-print" data-html2canvas-ignore="true">
+              <span className="poster-live-dot" aria-hidden="true" />
+              <span>
+                উপস্থিত বিশেষজ্ঞ: {toBnDigits(totalVisibleDoctors)} জন • {toBnDigits(visibleDepartments.length)}টি বিভাগ
+              </span>
+            </div>
+          )}
         </div>
 
-        {visibleDepartments.length === 0 ? (
+        {/* ✅ 1-Tap Department Quick Filter Bar (Mobile & Desktop, Hidden in Print/PNG/PDF) */}
+        {visibleDepartments.length > 1 && (
+          <div className="dept-filter-bar no-print" data-html2canvas-ignore="true" role="tablist" aria-label="বিভাগ অনুযায়ী ডাক্তার ফিল্টার">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeDeptId === 'all'}
+              className={`dept-filter-pill ${activeDeptId === 'all' ? 'active' : ''}`}
+              onClick={() => setSelectedDeptId('all')}
+            >
+              সব বিভাগ ({toBnDigits(totalVisibleDoctors)})
+            </button>
+            {visibleDepartments.map((dept) => (
+              <button
+                key={dept.id}
+                type="button"
+                role="tab"
+                aria-selected={activeDeptId === dept.id}
+                className={`dept-filter-pill ${activeDeptId === dept.id ? 'active' : ''}`}
+                onClick={() => {
+                  setSelectedDeptId(dept.id);
+                  setMobileShowAll(true);
+                }}
+              >
+                {dept.name} ({toBnDigits(dept.doctors.length)})
+              </button>
+            ))}
+          </div>
+        )}
+
+        {displayedDepartments.length === 0 ? (
           <div className="poster-empty-note" style={{ padding: '30px', textAlign: 'center', color: '#6b7280' }}>
             {panel?.name || 'এই প্যানেলে'} এর জন্য কোনো ডাক্তার নির্বাচন করা হয়নি।
           </div>
+        ) : isSingleDeptFiltered ? (
+          <div className="poster-single-dept-wrap">
+            <DeptHeader dept={displayedDepartments[0]} />
+            <div className="poster-single-dept-grid">
+              {displayedDepartments[0].doctors.map((doc) => (
+                <DoctorEntry
+                  key={doc.id}
+                  doc={doc}
+                  accentColor={displayedDepartments[0].color}
+                  isOffToday={offDoctorIds.has(doc.id)}
+                  dayName={panel?.name}
+                />
+              ))}
+            </div>
+          </div>
         ) : (
           <div className="poster-body">
-            {distributeDepartmentsIntoColumns(visibleDepartments, 3).map((colDepts, colIdx) => (
+            {distributeDepartmentsIntoColumns(displayedDepartments, 3).map((colDepts, colIdx) => (
               <div className="poster-column" key={colIdx}>
                 {colDepts.map((dept) => (
                   <div className="dept-block" key={dept.id}>
@@ -1828,6 +1971,36 @@ function PreviewPanel({ panel, panels = [], departments, checkedIds, footer, onB
                 ))}
               </div>
             ))}
+          </div>
+        )}
+
+        {/* ✅ Mobile Compact Expand / Collapse Bar (eliminates 22-doctor endless scroll wall) */}
+        {isMobileView && !isExportingPoster && activeDeptId === 'all' && totalVisibleDoctors > MOBILE_INITIAL_DOCTOR_LIMIT && (
+          <div className="mobile-expand-bar no-print" data-html2canvas-ignore="true">
+            {!mobileShowAll ? (
+              <button
+                type="button"
+                className="mobile-expand-btn"
+                onClick={() => setMobileShowAll(true)}
+              >
+                <span>
+                  আরও {toBnDigits(hiddenDoctorCount)} জন বিশেষজ্ঞ দেখুন (মোট {toBnDigits(totalVisibleDoctors)} জন)
+                </span>
+                <ChevronDown size={18} />
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="mobile-expand-btn is-collapse"
+                onClick={() => {
+                  setMobileShowAll(false);
+                  printRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }}
+              >
+                <span>সংক্ষিপ্ত তালিকা দেখুন</span>
+                <ChevronUp size={18} />
+              </button>
+            )}
           </div>
         )}
 

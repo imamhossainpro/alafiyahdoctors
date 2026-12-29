@@ -1355,27 +1355,46 @@
   position: relative;
   width: 100%;
   height: 360px;
+  min-height: 360px;
   overflow: hidden;
-  background: #EBF1F5;
+  background:
+    radial-gradient(circle at 65% 48%, rgba(13, 124, 115, 0.14), transparent 36%),
+    repeating-linear-gradient(0deg, rgba(15, 41, 66, 0.04) 0 1px, transparent 1px 32px),
+    repeating-linear-gradient(90deg, rgba(15, 41, 66, 0.04) 0 1px, transparent 1px 32px),
+    linear-gradient(135deg, #E7F3F1 0%, #EEF4F8 55%, #E1EFEA 100%);
 }
 
 .af-footer-map-embed {
   position: relative;
   width: 100%;
   height: 100%;
+  min-height: inherit;
 }
 
 .af-footer-map-placeholder {
   position: absolute;
   inset: 0;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  font-size: 14px;
+  padding: 16px;
+  font-size: 13.5px;
   font-weight: 600;
   color: #334155;
-  background: linear-gradient(135deg, #F3F7F9, #E2EDF2);
+  background: transparent;
+}
+
+.af-map-pin-badge {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #0D7C73, #0F2942);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 0 8px rgba(13, 124, 115, 0.15);
 }
 
 .af-map-card-container {
@@ -1486,8 +1505,8 @@
 
 .af-footer-grid {
   display: grid;
-  grid-template-columns: 1.35fr 1fr 1.2fr 1.15fr;
-  gap: 36px;
+  grid-template-columns: 1.15fr 1.55fr 1fr 1.1fr;
+  gap: 32px;
 }
 
 .af-footer h4,
@@ -1505,6 +1524,12 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+
+.af-footer ul.af-footer-quick-links {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px 14px;
 }
 
 .af-footer a {
@@ -1920,7 +1945,8 @@
     padding: 20px 16px;
   }
   .af-footer-map-stage {
-    height: 230px;
+    height: 240px;
+    min-height: 240px;
   }
   .af-map-card-container {
     position: static;
@@ -1934,11 +1960,19 @@
     box-shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
   }
   .af-footer-body {
-    padding: 36px 0 calc(92px + env(safe-area-inset-bottom, 0px));
+    padding: 32px 0 calc(88px + env(safe-area-inset-bottom, 0px));
   }
   .af-footer-grid {
     grid-template-columns: 1fr;
-    gap: 24px;
+    gap: 22px;
+  }
+  .af-footer ul.af-footer-quick-links {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 12px;
+  }
+  .af-footer ul.af-footer-quick-links a {
+    font-size: 13px;
+    line-height: 1.4;
   }
 }
 

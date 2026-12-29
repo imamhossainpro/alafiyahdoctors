@@ -253,31 +253,46 @@ export const DPB_CSS = `
 .dpb .toolbar-pill-btn:hover{border-color:#0D7C73;color:#0D7C73;background:#F0FAF9;transform:translateY(-1px);}
 .dpb .toolbar-pill-btn.is-fb{border-color:#bfdbfe;background:#eff6ff;color:#1d4ed8;}
 .dpb .toolbar-pill-btn.is-fb:hover{border-color:#1877f2;background:#1877f2;color:#ffffff;}
-.dpb .poster-page{background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 12px 32px rgba(15,23,42,0.06);border:1px solid #e2e6ee;}
-.dpb .poster-header{background:linear-gradient(120deg,#1e6bb8,#154a82);padding:20px 20px;text-align:center;}
-.dpb .poster-header h1{color:#fff;font-size:28px;font-weight:800;letter-spacing:0.3px;font-family:'Hind Siliguri','Noto Sans Bengali',Arial,sans-serif;}
-.dpb .poster-body{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;padding:20px;align-items:start;text-align:left;}
+.dpb .poster-page{background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 14px 36px rgba(15,41,66,0.08);border:1px solid #e2e8f0;}
+.dpb .poster-header{background:linear-gradient(135deg,#092032 0%,#0D6E66 58%,#0F2942 100%);padding:20px 20px;text-align:center;position:relative;}
+.dpb .poster-header h1{color:#fff;font-size:26px;font-weight:800;letter-spacing:0.2px;font-family:'Hind Siliguri','Noto Sans Bengali',Arial,sans-serif;}
+.dpb .poster-header-meta{display:inline-flex;align-items:center;justify-content:center;gap:7px;margin-top:8px;padding:4px 13px;border-radius:9999px;background:rgba(255,255,255,0.12);border:1px solid rgba(153,246,228,0.34);color:#ccfbf1;font-size:12.5px;font-weight:600;}
+.dpb .poster-live-dot{width:7px;height:7px;border-radius:50%;background:#34d399;box-shadow:0 0 0 4px rgba(52,211,153,0.24);flex-shrink:0;}
+.dpb .dept-filter-bar{display:flex;align-items:center;gap:6px;padding:12px 18px;background:#f8fafc;border-bottom:1px solid #e2e8f0;flex-wrap:wrap;}
+.dpb .dept-filter-pill{padding:6px 12px;border-radius:9999px;border:1px solid #cbd5e1;background:#ffffff;color:#1e293b;font-size:12.5px;font-weight:700;cursor:pointer;transition:all 0.16s ease;white-space:nowrap;flex-shrink:0;}
+.dpb .dept-filter-pill:hover{border-color:#0D7C73;color:#0D7C73;background:#f0fdfa;}
+.dpb .dept-filter-pill.active{background:linear-gradient(135deg,#0D7C73 0%,#0F2942 100%);border-color:#0D7C73;color:#ffffff;box-shadow:0 4px 12px rgba(13,124,115,0.25);}
+.dpb .poster-single-dept-wrap{padding:18px 20px 22px;text-align:left;}
+.dpb .poster-single-dept-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:10px;}
+.dpb .poster-single-dept-grid .doctor-entry{margin-bottom:0;}
+.dpb .mobile-expand-bar{padding:4px 14px 18px;display:flex;justify-content:center;}
+.dpb .mobile-expand-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;max-width:420px;padding:12px 18px;border-radius:13px;border:1.5px solid #0D7C73;background:linear-gradient(135deg,#f0fdfa 0%,#ecfdf5 100%);color:#0f5132;font-size:14px;font-weight:800;box-shadow:0 6px 16px rgba(13,124,115,0.12);transition:all 0.18s ease;}
+.dpb .mobile-expand-btn:active{transform:scale(0.98);}
+.dpb .mobile-expand-btn.is-collapse{border-color:#cbd5e1;background:#f8fafc;color:#334155;box-shadow:none;}
+.dpb .poster-body{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;padding:18px 20px;align-items:start;text-align:left;}
 .dpb .poster-column{display:flex;flex-direction:column;gap:14px;min-width:0;}
 .dpb .poster-end-line{display:none;}
-@media (max-width:768px){.dpb .poster-body{grid-template-columns:1fr;gap:14px;padding:14px;}.dpb .poster-header h1{font-size:20px;}}
+@media (max-width:960px){.dpb .poster-single-dept-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media (max-width:768px){.dpb .poster-body{grid-template-columns:1fr;gap:14px;padding:14px;}.dpb .poster-single-dept-wrap{padding:14px;}.dpb .poster-single-dept-grid{grid-template-columns:1fr;gap:12px;}.dpb .poster-header h1{font-size:20px;}}
 
 .dpb .dept-block{margin-bottom:0;display:block;width:100%;}
-.dpb .dept-header-wrap{display:flex;align-items:center;margin-bottom:8px;}
-.dpb .dept-icon-box{width:34px;height:34px;background:#fff;border:2px solid;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;position:relative;z-index:2;box-shadow:0 1px 3px rgba(0,0,0,0.15);}
-.dpb .dept-ribbon{flex:1;margin:0 0 0 -12px;padding:6px 14px 6px 22px;color:#fff;font-family:inherit;font-weight:700;font-size:17px;line-height:1.3;letter-spacing:normal;clip-path:polygon(0 0,94% 0,100% 50%,94% 100%,0 100%);min-height:34px;display:flex;align-items:center;}
+.dpb .dept-header-wrap{display:flex;align-items:center;margin-bottom:10px;}
+.dpb .dept-icon-box{width:34px;height:34px;background:#fff;border:2px solid;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;position:relative;z-index:2;box-shadow:0 2px 6px rgba(15,23,42,0.10);}
+.dpb .dept-ribbon{flex:1;margin:0 0 0 -10px;padding:6px 14px 6px 20px;color:#fff;font-family:inherit;font-weight:700;font-size:16px;line-height:1.3;letter-spacing:normal;border-radius:0 11px 11px 0;min-height:34px;display:flex;align-items:center;}
 
 /* ==================================================
-   ✅ DOCTOR ENTRY (Preview)
+   ✅ DOCTOR ENTRY (Modern Scannable Web Card)
    ================================================== */
-.dpb .doctor-entry{margin-bottom:14px;padding:1px 0 1px 10px;border-left:3px solid #ccc;text-align:left;}
+.dpb .doctor-entry{margin-bottom:12px;padding:12px 13px;background:#f8fafc;border:1px solid #e2e8f0;border-left:3.5px solid #0D7C73;border-radius:13px;text-align:left;transition:border-color 0.18s ease,box-shadow 0.18s ease;}
+.dpb .doctor-entry:hover{border-color:#99f6e4;box-shadow:0 6px 18px rgba(15,41,66,0.06);}
 .dpb .dept-block .doctor-entry:last-child{margin-bottom:0;}
-.dpb .doctor-name{color:#1c5fa8;font-family:inherit;font-weight:700;font-size:22px;line-height:1.3;margin:0 0 1px;}
-.dpb .doctor-quals{color:#333;font-size:12px;line-height:1.45;white-space:pre-line;}
-.dpb .doctor-specialty{color:#9c2a7e;font-weight:700;font-size:15px;white-space:pre-line;margin-top:2px;}
-.dpb .doctor-workplace{color:#333;font-size:12px;line-height:1.4;white-space:pre-line;margin-top:1px;}
-.dpb .doctor-time-slots{margin-top:6px;display:flex;flex-direction:column;gap:4px;}
-.dpb .doctor-time-slot-item{background:#fef3c7;padding:4px 16px;border-radius:20px;font-size:13px;color:#92400e;font-weight:600;display:inline-block;width:fit-content;}
-.dpb .doctor-time-label{font-weight:700;color:#92400e;font-size:13px;margin-right:2px;white-space:nowrap;}
+.dpb .doctor-name{color:#0F2942;font-family:inherit;font-weight:700;font-size:19px;line-height:1.32;margin:0 0 3px;}
+.dpb .doctor-quals{color:#475569;font-size:12.5px;line-height:1.48;white-space:pre-line;}
+.dpb .doctor-specialty{color:#0D7C73;font-weight:700;font-size:14px;white-space:pre-line;margin-top:4px;line-height:1.4;}
+.dpb .doctor-workplace{color:#64748b;font-size:12px;line-height:1.42;white-space:pre-line;margin-top:2px;}
+.dpb .doctor-time-slots{margin-top:8px;display:flex;flex-direction:column;gap:4px;}
+.dpb .doctor-time-slot-item{background:#fef3c7;border:1px solid #fde68a;padding:4px 12px;border-radius:9999px;font-size:12.5px;color:#92400e;font-weight:600;display:inline-block;width:fit-content;}
+.dpb .doctor-time-label{font-weight:700;color:#92400e;font-size:12.5px;margin-right:2px;white-space:nowrap;}
 .dpb .empty-dept-note{font-size:11.5px;color:#6b7280;font-style:italic;}
 
 /* ==================================================
@@ -373,8 +388,9 @@ export const DPB_CSS = `
    ✅ RESPONSIVE — Mobile (< 940px) Native App Shell
    ================================================== */
 @media (max-width: 940px) {
-  /* Bottom clearance so content never hides behind fixed 5-tab bar */
-  .dpb{padding-bottom:calc(82px + env(safe-area-inset-bottom, 0px));}
+  /* Bottom clearance handled by dark SiteFooter (.af-footer-body) so zero white gap appears below footer */
+  .dpb{padding-bottom:0;}
+  .dpb .edit-panel{padding-bottom:calc(88px + env(safe-area-inset-bottom, 0px));}
   /* Show mobile call pill & 5-tab bottom bar */
   .dpb .mobile-call-pill{display:inline-flex;}
   .dpb .mobile-app-bottom-nav{display:grid;}
@@ -392,30 +408,36 @@ export const DPB_CSS = `
   .dpb .topbar-inner{padding:10px 12px;gap:8px;}
   .dpb .hospital-brand-name{font-size:15px;}
   .dpb .hospital-brand-logo{width:36px;height:36px;}
-  .dpb .panel-switcher{padding:12px 12px 4px;justify-content:flex-start;}
-  .dpb .panel-switcher-scroll{padding:4px;gap:3px;width:100%;}
-  .dpb .panel-pill{font-size:13px;padding:7px 14px;flex-shrink:0;}
-  .dpb .panel-pill-label{font-size:13px;white-space:nowrap;}
+  /* ✅ Fix #2: Wrap all 7 day pills neatly on 2 centered rows so বৃহস্পতিবার & শুক্রবার never clip! */
+  .dpb .panel-switcher{padding:10px 4px 6px;justify-content:center;}
+  .dpb .panel-switcher-scroll{display:flex;flex-wrap:wrap;justify-content:center;padding:6px;gap:5px;width:100%;border-radius:18px;overflow-x:visible;}
+  .dpb .panel-pill{font-size:12.5px;padding:6px 11px;flex-shrink:0;border-radius:9999px;}
+  .dpb .panel-pill-label{font-size:12.5px;white-space:nowrap;}
   .dpb .panel-pill-icon{font-size:10px;padding:1px 4px;}
   .dpb .panel-add-btn{padding:7px 10px;font-size:12px;flex-shrink:0;}
+  /* ✅ Fix #1: Clean horizontally scrollable 1-tap department filter bar on mobile */
+  .dpb .dept-filter-bar{padding:10px 12px;gap:6px;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;}
+  .dpb .dept-filter-bar::-webkit-scrollbar{display:none;}
+  .dpb .dept-filter-pill{padding:6px 12px;font-size:12.5px;}
   .dpb .edit-panel{padding:12px;gap:12px;}
   .dpb .panel-section{padding:14px;}
   .dpb .doctor-row{flex-wrap:wrap;align-items:flex-start;}
   .dpb .doctor-row-specialty{max-width:100%;white-space:normal;}
-  .dpb .preview-wrap{padding:10px 12px 24px;}
+  .dpb .preview-wrap{padding:10px 10px 22px;}
   .dpb .preview-toolbar{gap:6px;justify-content:flex-start;}
   .dpb .toolbar-pill-btn{padding:5px 11px;font-size:12px;}
-  .dpb .poster-header{padding:15px 12px;}
-  .dpb .poster-header h1{font-size:22px;line-height:1.3;}
-  .dpb .dept-ribbon{font-size:18.5px;padding:7px 14px 7px 22px;min-height:36px;}
-  .dpb .dept-icon-box{width:36px;height:36px;}
-  .dpb .doctor-entry{margin-bottom:18px;padding:2px 0 2px 12px;}
-  .dpb .doctor-name{font-size:22.5px;line-height:1.32;}
-  .dpb .doctor-quals{font-size:14.5px;line-height:1.55;margin-top:3px;}
-  .dpb .doctor-specialty{font-size:16px;line-height:1.45;margin-top:4px;}
-  .dpb .doctor-workplace{font-size:14px;line-height:1.5;margin-top:3px;}
-  .dpb .doctor-time-slot-item{font-size:14px;padding:5px 14px;max-width:100%;}
-  .dpb .doctor-time-label{font-size:14px;}
+  .dpb .poster-header{padding:16px 12px;}
+  .dpb .poster-header h1{font-size:20px;line-height:1.3;}
+  .dpb .poster-header-meta{font-size:11.5px;padding:3px 10px;margin-top:6px;}
+  .dpb .dept-ribbon{font-size:16px;padding:6px 12px 6px 18px;min-height:34px;}
+  .dpb .dept-icon-box{width:34px;height:34px;}
+  .dpb .doctor-entry{margin-bottom:12px;padding:12px 12px 11px;border-radius:13px;}
+  .dpb .doctor-name{font-size:18.5px;line-height:1.32;}
+  .dpb .doctor-quals{font-size:13px;line-height:1.5;margin-top:2px;}
+  .dpb .doctor-specialty{font-size:14px;line-height:1.42;margin-top:4px;}
+  .dpb .doctor-workplace{font-size:12.5px;line-height:1.45;margin-top:2px;}
+  .dpb .doctor-time-slot-item{font-size:13px;padding:4px 12px;max-width:100%;}
+  .dpb .doctor-time-label{font-size:13px;}
   .dpb .poster-footer{padding:18px 14px 14px;gap:14px;}
   .dpb .footer-phone-btn{font-size:14.5px;padding:9px 14px;}
   .dpb .footer-social-btn{font-size:13px;padding:9px 14px;}
@@ -501,6 +523,7 @@ export const DPB_CSS = `
   }
 
   .dpb .poster-header {
+    background: linear-gradient(120deg, #1e6bb8, #154a82) !important;
     padding: calc(10px * var(--ps, 1)) calc(14px * var(--ps, 1)) !important;
     flex-shrink: 0 !important;
   }
@@ -546,6 +569,8 @@ export const DPB_CSS = `
     height: calc(14px * var(--ps, 1)) !important;
   }
   .dpb .dept-ribbon {
+    clip-path: polygon(0 0,94% 0,100% 50%,94% 100%,0 100%) !important;
+    border-radius: 0 !important;
     font-size: calc(12.8px * var(--ps, 1)) !important;
     padding: calc(3px * var(--ps, 1)) calc(10px * var(--ps, 1)) calc(3px * var(--ps, 1)) calc(15px * var(--ps, 1)) !important;
     min-height: calc(24px * var(--ps, 1)) !important;
@@ -554,7 +579,11 @@ export const DPB_CSS = `
   .dpb .doctor-entry {
     margin-bottom: calc(6px * var(--ps, 1)) !important;
     padding: 0 0 0 calc(7px * var(--ps, 1)) !important;
-    border-left-width: calc(2.5px * var(--ps, 1)) !important;
+    background: transparent !important;
+    border: none !important;
+    border-left: calc(2.5px * var(--ps, 1)) solid !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
     break-inside: avoid !important;
     page-break-inside: avoid !important;
   }
@@ -757,12 +786,17 @@ body.generating-poster #dpb-print-area {
 }
 
 body.generating-poster .dpb .poster-header {
+  background: linear-gradient(120deg, #1e6bb8, #154a82) !important;
   padding: calc(12.7px * var(--ps, 1)) calc(17.8px * var(--ps, 1)) !important;
   flex-shrink: 0 !important;
 }
 body.generating-poster .dpb .poster-header h1 {
   font-size: calc(25.4px * var(--ps, 1)) !important;
   line-height: 1.2 !important;
+}
+body.generating-poster .dpb .dept-ribbon {
+  clip-path: polygon(0 0,94% 0,100% 50%,94% 100%,0 100%) !important;
+  border-radius: 0 !important;
 }
 
 body.generating-poster .dpb .poster-body {
@@ -801,24 +835,32 @@ body.generating-poster .dpb .dept-icon-box svg {
 body.generating-poster .dpb .doctor-entry {
   margin-bottom: calc(7.6px * var(--ps, 1)) !important;
   padding: 0 0 0 calc(8.9px * var(--ps, 1)) !important;
-  border-left-width: calc(3.2px * var(--ps, 1)) !important;
+  background: transparent !important;
+  border: none !important;
+  border-left: calc(3.2px * var(--ps, 1)) solid !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
 }
 body.generating-poster .dpb .dept-block .doctor-entry:last-child {
   margin-bottom: 0 !important;
 }
 body.generating-poster .dpb .doctor-name {
+  color: #1c5fa8 !important;
   font-size: calc(18px * var(--ps, 1)) !important;
   line-height: 1.2 !important;
 }
 body.generating-poster .dpb .doctor-quals {
+  color: #333 !important;
   font-size: calc(12.1px * var(--ps, 1)) !important;
   line-height: 1.28 !important;
 }
 body.generating-poster .dpb .doctor-specialty {
+  color: #9c2a7e !important;
   font-size: calc(13.7px * var(--ps, 1)) !important;
   line-height: 1.22 !important;
 }
 body.generating-poster .dpb .doctor-workplace {
+  color: #333 !important;
   font-size: calc(11.9px * var(--ps, 1)) !important;
   line-height: 1.24 !important;
 }

@@ -587,7 +587,7 @@ export function SiteFooter({ services = DIAGNOSTIC_SERVICES }) {
 
           <div>
             <h4>দ্রুত লিংক</h4>
-            <ul>
+            <ul className="af-footer-quick-links">
               <li><Link to="/">আজকের ডক্টরস প্যানেল</Link></li>
               <li><Link to="/all-doctors">সকল বিশেষজ্ঞ ডাক্তার</Link></li>
               <li><Link to="/booking">অনলাইন সিরিয়াল বুকিং</Link></li>
