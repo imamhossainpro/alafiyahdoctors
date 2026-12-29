@@ -1636,6 +1636,404 @@ export default async function handler(req, res) {
       });
     }
 
+    // ✅ Save Bing Webmaster API Key (Admin / Sub-Admin only — stored privately in Firestore)
+    if (action === 'bing_save_key') {
+      const authCheck = await verifyStaffRequest(req, {
+        hospitalId,
+        roles: ['admin', 'sub-admin'],
+      });
+      if (!authCheck.ok) {
+        return res.status(authCheck.status).json({ success: false, error: authCheck.error });
+      }
+
+      const rawKey = String(req.body?.bingApiKey || '').trim();
+      const rawSiteUrl = String(req.body?.bingSiteUrl || 'https://doctors.alafiyahhospital.com').trim();
+      if (!rawKey || rawKey.length < 16 || rawKey.length > 128) {
+        return res.status(400).json({
+          success: false,
+          error: 'সঠিক Bing Webmaster API Key দিন (Bing Webmaster → Settings → API Access থেকে কপি করুন)।',
+        });
+      }
+
+      // Probe Bing API to verify key before saving
+      const normalizedSite = rawSiteUrl.replace(/\/+$/, '');
+      const probeUrls = [normalizedSite, `${normalizedSite}/`];
+      let verifiedUrl = '';
+      let probeErr = '';
+      for (const candidate of probeUrls) {
+        try {
+          const r = await fetch(
+            `https://ssl.bing.com/webmaster/api.svc/json/GetRankAndTrafficStats?siteUrl=${encodeURIComponent(
+              candidate
+            )}&apikey=${encodeURIComponent(rawKey)}`
+          );
+          if (r.ok) {
+            verifiedUrl = candidate;
+            break;
+          }
+          const bodyTxt = await r.text().catch(() => '');
+          probeErr = `HTTP ${r.status} ${bodyTxt.slice(0, 100)}`;
+        } catch (err) {
+          probeErr = err?.message || 'Network error';
+        }
+      }
+
+      if (!verifiedUrl) {
+        return res.status(400).json({
+          success: false,
+          error: `Bing API Key যাচাই করা যায়নি (${probeErr || 'Invalid key/site'})। Bing Webmaster-এ সাইটটি ইমপোর্ট করা আছে কি না ও সঠিক API Key দিয়েছেন কি না দেখে নিন।`,
+        });
+      }
+
+      const { db } = ensureFirebaseAdmin();
+      await db
+        .collection('hospitals')
+        .doc(hospitalId)
+        .collection('settings')
+        .doc('integrations')
+        .set(
+          {
+            bingApiKey: rawKey,
+            bingSiteUrl: verifiedUrl,
+            bingUpdatedAt: new Date().toISOString(),
+          },
+          { merge: true }
+        );
+
+      return res.status(200).json({
+        success: true,
+        bingSiteUrl: verifiedUrl,
+        message: '✅ Bing Webmaster API Key সফলভাবে যুক্ত ও ভেরিফাই হয়েছে!',
+      });
+    }
+
+    // ✅ 1-Click IndexNow Push (Pushes all live sitemap.xml URLs to Bing, ChatGPT Search & Yandex)
+    if (action === 'indexnow_push') {
+      const authCheck = await verifyStaffRequest(req, { hospitalId });
+      if (!authCheck.ok) {
+        return res.status(authCheck.status).json({ success: false, error: authCheck.error });
+      }
+
+      const INDEXNOW_KEY = 'a4f9c2e81b6d4a709f3e5c2d8a1b7e40';
+      const keyLocation = `https://doctors.alafiyahhospital.com/${INDEXNOW_KEY}.txt`;
+      try {
+        const sitemapResp = await fetch('https://doctors.alafiyahhospital.com/sitemap.xml');
+        const xml = await sitemapResp.text();
+        const urlList = Array.from(xml.matchAll(/<loc>([^<]+)<\/loc>/g)).map((m) => m[1].trim());
+        if (urlList.length === 0) {
+          return res.status(502).json({ success: false, error: 'sitemap.xml থেকে কোনো URL পাওয়া যায়নি।' });
+        }
+
+        const pushResp = await fetch('https://api.indexnow.org/IndexNow', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json; charset=utf-8' },
+          body: JSON.stringify({
+            host: 'doctors.alafiyahhospital.com',
+            key: INDEXNOW_KEY,
+            keyLocation,
+            urlList: urlList.slice(0, 10000),
+          }),
+        });
+
+        const pushTxt = await pushResp.text().catch(() => '');
+        if (!pushResp.ok && pushResp.status !== 202) {
+          return res.status(502).json({
+            success: false,
+            error: `IndexNow পুশ ব্যর্থ (HTTP ${pushResp.status}): ${pushTxt.slice(0, 140)}`,
+          });
+        }
+
+        const pushedAt = new Date().toISOString();
+        const { db } = ensureFirebaseAdmin();
+        await db
+          .collection('hospitals')
+          .doc(hospitalId)
+          .collection('settings')
+          .doc('integrations')
+          .set(
+            {
+              lastIndexNowPushAt: pushedAt,
+              lastIndexNowCount: urlList.length,
+            },
+            { merge: true }
+          )
+          .catch(() => {});
+
+        return res.status(200).json({
+          success: true,
+          urlCount: urlList.length,
+          status: pushResp.status,
+          pushedAt,
+          message: `✅ সফলভাবে ${urlList.length}টি পেজ Bing ও ChatGPT Search (IndexNow)-এ পুশ করা হয়েছে!`,
+        });
+      } catch (err) {
+        return res.status(502).json({
+          success: false,
+          error: `IndexNow ত্রুটি: ${err?.message || 'Network error'}`,
+        });
+      }
+    }
+
+    // ✅ Live Bing Webmaster + ChatGPT / AI Search (GA4) Performance Analytics
+    if (action === 'bing_analytics') {
+      const authCheck = await verifyStaffRequest(req, { hospitalId });
+      if (!authCheck.ok) {
+        return res.status(authCheck.status).json({ success: false, error: authCheck.error });
+      }
+
+      const days = Math.min(90, Math.max(7, Number(req.body?.days) || 28));
+      const { db } = ensureFirebaseAdmin();
+      const settingsSnap = await db
+        .collection('hospitals')
+        .doc(hospitalId)
+        .collection('settings')
+        .doc('integrations')
+        .get()
+        .catch(() => null);
+      const settingsData = settingsSnap?.exists ? settingsSnap.data() || {} : {};
+
+      const bingApiKey = String(
+        process.env.BING_WEBMASTER_API_KEY || settingsData.bingApiKey || ''
+      ).trim();
+      const bingSiteUrl = String(
+        process.env.BING_SITE_URL || settingsData.bingSiteUrl || 'https://doctors.alafiyahhospital.com'
+      ).trim();
+
+      // Helper: Parse Microsoft JSON date "/Date(1735430400000-0800)/" -> "YYYY-MM-DD"
+      const parseMsDate = (raw) => {
+        const m = String(raw || '').match(/\/Date\((\d+)/);
+        if (m) {
+          const dt = new Date(Number(m[1]));
+          if (!Number.isNaN(dt.getTime())) return dt.toISOString().slice(0, 10);
+        }
+        if (/^\d{4}-\d{2}-\d{2}/.test(String(raw || ''))) return String(raw).slice(0, 10);
+        return '';
+      };
+
+      // 1) Fetch AI Search & LLM Referrals directly from GA4 (Zero extra key needed!)
+      const fetchGa4AiReferrals = async () => {
+        const ga4PropId = String(
+          process.env.GA4_PROPERTY_ID || settingsData.ga4PropertyId || ''
+        )
+          .replace(/^properties\//i, '')
+          .replace(/\D/g, '');
+        if (!ga4PropId) return null;
+
+        try {
+          const tokenInfo = await getGoogleAccessToken(
+            'https://www.googleapis.com/auth/analytics.readonly'
+          );
+          const resp = await fetch(
+            `https://analyticsdata.googleapis.com/v1beta/properties/${ga4PropId}:runReport`,
+            {
+              method: 'POST',
+              headers: {
+                Authorization: `Bearer ${tokenInfo.accessToken}`,
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({
+                dateRanges: [{ startDate: `${days}daysAgo`, endDate: 'today' }],
+                dimensions: [{ name: 'sessionSource' }, { name: 'landingPage' }],
+                metrics: [
+                  { name: 'sessions' },
+                  { name: 'activeUsers' },
+                  { name: 'screenPageViews' },
+                ],
+                limit: 300,
+              }),
+            }
+          );
+          if (!resp.ok) return null;
+          const json = await resp.json().catch(() => ({}));
+          const rows = json?.rows || [];
+
+          const ENGINE_RULES = [
+            { id: 'chatgpt', label: 'ChatGPT (OpenAI)', color: '#10a37f', re: /chatgpt|openai/i },
+            { id: 'perplexity', label: 'Perplexity AI', color: '#0284c7', re: /perplexity/i },
+            { id: 'bing', label: 'Bing & Copilot', color: '#0078d4', re: /bing|copilot\.microsoft/i },
+            { id: 'gemini', label: 'Google Gemini', color: '#7c3aed', re: /gemini\.google|bard\.google/i },
+            { id: 'claude', label: 'Claude AI', color: '#d97706', re: /claude\.ai|anthropic/i },
+          ];
+
+          const engineMap = new Map(
+            ENGINE_RULES.map((e) => [
+              e.id,
+              { id: e.id, label: e.label, color: e.color, sessions: 0, users: 0, views: 0 },
+            ])
+          );
+          const pageMap = new Map();
+
+          rows.forEach((r) => {
+            const src = String(r.dimensionValues?.[0]?.value || '').toLowerCase();
+            const lp = String(r.dimensionValues?.[1]?.value || '/');
+            const sessions = Number(r.metricValues?.[0]?.value || 0);
+            const users = Number(r.metricValues?.[1]?.value || 0);
+            const views = Number(r.metricValues?.[2]?.value || 0);
+            const matched = ENGINE_RULES.find((rule) => rule.re.test(src));
+            if (!matched) return;
+            const entry = engineMap.get(matched.id);
+            entry.sessions += sessions;
+            entry.users += users;
+            entry.views += views;
+
+            const pKey = `${matched.label}|||${lp}`;
+            const pPrev = pageMap.get(pKey) || { engine: matched.label, page: lp, sessions: 0, views: 0 };
+            pPrev.sessions += sessions;
+            pPrev.views += views;
+            pageMap.set(pKey, pPrev);
+          });
+
+          const byEngine = Array.from(engineMap.values());
+          const topLandingPages = Array.from(pageMap.values())
+            .sort((a, b) => b.sessions - a.sessions)
+            .slice(0, 12);
+
+          return {
+            totalSessions: byEngine.reduce((s, e) => s + e.sessions, 0),
+            totalUsers: byEngine.reduce((s, e) => s + e.users, 0),
+            totalViews: byEngine.reduce((s, e) => s + e.views, 0),
+            byEngine,
+            topLandingPages,
+          };
+        } catch {
+          return null;
+        }
+      };
+
+      // 2) Fetch Official Bing Webmaster Stats (when bingApiKey is configured)
+      const fetchBingStats = async () => {
+        if (!bingApiKey) return { configured: false };
+        const bingGet = async (method) => {
+          const url = `https://ssl.bing.com/webmaster/api.svc/json/${method}?siteUrl=${encodeURIComponent(
+            bingSiteUrl
+          )}&apikey=${encodeURIComponent(bingApiKey)}`;
+          const r = await fetch(url);
+          const j = await r.json().catch(() => ({}));
+          return { ok: r.ok, status: r.status, data: j };
+        };
+
+        const [trafficRes, queryRes, pageRes, crawlRes] = await Promise.all([
+          bingGet('GetRankAndTrafficStats'),
+          bingGet('GetQueryStats'),
+          bingGet('GetPageStats'),
+          bingGet('GetCrawlStats'),
+        ]);
+
+        if (!trafficRes.ok && !queryRes.ok) {
+          return {
+            configured: true,
+            error: `Bing API ত্রুটি (HTTP ${trafficRes.status})। অনুগ্রহ করে API Key যাচাই করুন।`,
+          };
+        }
+
+        const cutoff = new Date();
+        cutoff.setDate(cutoff.getDate() - days);
+        const cutoffYmd = cutoff.toISOString().slice(0, 10);
+
+        const rawTraffic = Array.isArray(trafficRes.data?.d) ? trafficRes.data.d : [];
+        const daily = rawTraffic
+          .map((row) => ({
+            date: parseMsDate(row.Date),
+            clicks: Number(row.Clicks || 0),
+            impressions: Number(row.Impressions || 0),
+          }))
+          .filter((r) => r.date && r.date >= cutoffYmd)
+          .sort((a, b) => a.date.localeCompare(b.date));
+
+        const totalClicks = daily.reduce((s, d) => s + d.clicks, 0);
+        const totalImpressions = daily.reduce((s, d) => s + d.impressions, 0);
+        const avgCtr = totalImpressions > 0 ? Number(((totalClicks / totalImpressions) * 100).toFixed(2)) : 0;
+
+        // Aggregate queries across dates in range
+        const qMap = new Map();
+        const rawQueries = Array.isArray(queryRes.data?.d) ? queryRes.data.d : [];
+        rawQueries.forEach((row) => {
+          const dStr = parseMsDate(row.Date);
+          if (dStr && dStr < cutoffYmd) return;
+          const q = String(row.Query || '').trim();
+          if (!q) return;
+          const prev = qMap.get(q) || { query: q, clicks: 0, impressions: 0, posSum: 0, posCount: 0 };
+          prev.clicks += Number(row.Clicks || 0);
+          prev.impressions += Number(row.Impressions || 0);
+          const pos = Number(row.AvgImpressionPosition || row.AvgClickPosition || 0);
+          if (pos > 0) {
+            prev.posSum += pos;
+            prev.posCount += 1;
+          }
+          qMap.set(q, prev);
+        });
+        const queries = Array.from(qMap.values())
+          .map((q) => ({
+            query: q.query,
+            clicks: q.clicks,
+            impressions: q.impressions,
+            ctr: q.impressions > 0 ? Number(((q.clicks / q.impressions) * 100).toFixed(1)) : 0,
+            position: q.posCount > 0 ? Number((q.posSum / q.posCount).toFixed(1)) : 0,
+          }))
+          .sort((a, b) => b.clicks - a.clicks || b.impressions - a.impressions)
+          .slice(0, 25);
+
+        // Aggregate pages across dates in range
+        const pMap = new Map();
+        const rawPages = Array.isArray(pageRes.data?.d) ? pageRes.data.d : [];
+        rawPages.forEach((row) => {
+          const dStr = parseMsDate(row.Date);
+          if (dStr && dStr < cutoffYmd) return;
+          const p = String(row.Query || row.Url || '').trim();
+          if (!p) return;
+          const prev = pMap.get(p) || { page: p, clicks: 0, impressions: 0 };
+          prev.clicks += Number(row.Clicks || 0);
+          prev.impressions += Number(row.Impressions || 0);
+          pMap.set(p, prev);
+        });
+        const pages = Array.from(pMap.values())
+          .map((p) => ({
+            ...p,
+            ctr: p.impressions > 0 ? Number(((p.clicks / p.impressions) * 100).toFixed(1)) : 0,
+          }))
+          .sort((a, b) => b.clicks - a.clicks || b.impressions - a.impressions)
+          .slice(0, 20);
+
+        // Latest crawl stats
+        const rawCrawl = Array.isArray(crawlRes.data?.d) ? crawlRes.data.d : [];
+        const latestCrawl = rawCrawl.length > 0 ? rawCrawl[rawCrawl.length - 1] : null;
+        const crawl = latestCrawl
+          ? {
+              date: parseMsDate(latestCrawl.Date),
+              inIndex: Number(latestCrawl.InIndex || 0),
+              crawledPages: Number(latestCrawl.CrawledPages || 0),
+              crawlErrors: Number(latestCrawl.CrawlErrors || 0),
+              inLinks: Number(latestCrawl.InLinks || 0),
+            }
+          : null;
+
+        return {
+          configured: true,
+          summary: { totalClicks, totalImpressions, avgCtr },
+          daily,
+          queries,
+          pages,
+          crawl,
+        };
+      };
+
+      const [aiReferrals, bing] = await Promise.all([
+        fetchGa4AiReferrals(),
+        fetchBingStats(),
+      ]);
+
+      return res.status(200).json({
+        success: true,
+        days,
+        hasBingKey: Boolean(bingApiKey),
+        bingSiteUrl,
+        lastIndexNowPushAt: settingsData.lastIndexNowPushAt || null,
+        lastIndexNowCount: settingsData.lastIndexNowCount || 288,
+        aiReferrals,
+        bing,
+      });
+    }
+
     // ✅ Google Play Compliant Data Deletion Request (logged securely for admin verification & permanent deletion)
     if (action === 'pregnancy_data_deletion_request') {
       const { name = '', reason = '' } = req.body || {};

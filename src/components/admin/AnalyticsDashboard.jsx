@@ -32,6 +32,7 @@ import MarketingSources from './analytics/MarketingSources';
 import OfficerPerformance from './analytics/OfficerPerformance';
 import UserActivity from './analytics/UserActivity';
 import SearchConsolePanel from './analytics/SearchConsolePanel';
+import BingAiSearchPanel from './analytics/BingAiSearchPanel';
 
 // ==================================================
 // ✅ Format last updated time
@@ -379,6 +380,9 @@ export default function AnalyticsDashboard({ user }) {
 
       {/* 🔍 NEW: Live Google Search Console SEO Analytics */}
       <SearchConsolePanel hospitalId={hospitalId} />
+
+      {/* 🤖 NEW: Live ChatGPT / AI Search Traffic (GA4) + Bing Webmaster & IndexNow */}
+      <BingAiSearchPanel hospitalId={hospitalId} />
 
       {/* Spin animation */}
       <style>{`
