@@ -358,15 +358,17 @@ export function EmergencyQuickStrip({ searchSlot = null }) {
           text-align: left;
         }
         .obs-card {
+          position: relative;
+          overflow: hidden;
           display: flex;
           align-items: center;
           gap: 13px;
           padding: 15px 16px;
           border-radius: 18px;
-          background: rgba(255, 255, 255, 0.055);
+          background: rgba(10, 28, 48, 0.56);
           backdrop-filter: blur(16px);
           -webkit-backdrop-filter: blur(16px);
-          border: 1px solid rgba(255, 255, 255, 0.12);
+          border: 1px solid rgba(148, 163, 184, 0.22);
           box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
           color: #FFFFFF;
           text-align: left;
@@ -374,10 +376,35 @@ export function EmergencyQuickStrip({ searchSlot = null }) {
           font-family: inherit;
           width: 100%;
           box-sizing: border-box;
-          transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+          transition: background 0.25s ease, border-color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
+        }
+        .obs-card::before {
+          content: '';
+          position: absolute;
+          top: 0;
+          left: -100%;
+          width: 72%;
+          height: 1.5px;
+          background: linear-gradient(90deg, transparent, #2dd4bf, #38bdf8, transparent);
+          transition: left 0.55s ease;
+          pointer-events: none;
         }
         .obs-card:hover {
-          background: rgba(255, 255, 255, 0.11);
+          background: rgba(15, 39, 64, 0.72);
+          border-color: rgba(45, 212, 191, 0.55);
+          box-shadow: 0 14px 30px -10px rgba(45, 212, 191, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+          transform: translateY(-3px);
+        }
+        .obs-card:hover::before {
+          left: 125%;
+        }
+        .obs-card:hover .obs-ico-box {
+          transform: scale(1.08) rotate(-3deg);
+        }
+        .obs-card:hover .obs-arrow {
+          transform: translateX(4px);
+          color: #5eead4;
+        }
           border-color: rgba(94, 234, 212, 0.48);
           transform: translateY(-2px);
         }
@@ -530,10 +557,14 @@ export function EmergencyQuickStrip({ searchSlot = null }) {
             <path
               d="M30,396 L30,122 Q30,30 142,30 L436,30 Q540,16 644,30 L938,30 Q1050,30 1050,122 L1050,396"
               fill="none"
-              stroke="rgba(94, 234, 212, 0.18)"
+              stroke="rgba(94, 234, 212, 0.22)"
               strokeWidth="1"
               strokeDasharray="6 6"
             />
+            <g stroke="rgba(251, 191, 36, 0.42)" fill="none" strokeWidth="1">
+              <polygon points="84,74 92,92 110,100 92,108 84,126 76,108 58,100 76,92" />
+              <polygon points="996,74 1004,92 1022,100 1004,108 996,126 988,108 970,100 988,92" />
+            </g>
           </svg>
           <div className="obs-spotlight" />
         </div>

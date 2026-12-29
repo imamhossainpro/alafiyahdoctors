@@ -113,3 +113,36 @@ code {
   padding: 4px 8px;
   background: var(--code-bg);
 }
+
+/* ✨ Site-wide Flagship Micro-Interactions (Zero layout shift, motion-safe) */
+@media (prefers-reduced-motion: no-preference) {
+  .doctor-entry {
+    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, border-color 0.25s ease;
+  }
+  .doctor-entry:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 16px 32px -12px rgba(13, 124, 115, 0.22);
+  }
+  .book-btn,
+  .af-symptom-btn,
+  .submit-btn {
+    position: relative;
+    overflow: hidden;
+  }
+  .book-btn::after,
+  .af-symptom-btn::after,
+  .submit-btn::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(110deg, transparent 24%, rgba(255, 255, 255, 0.34) 50%, transparent 76%);
+    transform: translateX(-135%);
+    transition: transform 0.62s ease;
+    pointer-events: none;
+  }
+  .book-btn:hover::after,
+  .af-symptom-btn:hover::after,
+  .submit-btn:hover::after {
+    transform: translateX(135%);
+  }
+}

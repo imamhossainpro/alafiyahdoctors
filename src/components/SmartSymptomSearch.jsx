@@ -8,7 +8,7 @@
 // - Strictly hidden from print / PDF / PNG exports (.no-print + data-html2canvas-ignore)
 // ==================================================
 
-import { useState, useMemo, useRef } from 'react';
+import { useState, useMemo, useRef, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import {
   Search,
@@ -86,6 +86,61 @@ export default function SmartSymptomSearch({
   const navigate = useNavigate();
   const inputRef = useRef(null);
   const [query, setQuery] = useState('');
+  const [typedPlaceholder, setTypedPlaceholder] = useState(
+    'লক্ষণ বা ডাক্তারের নাম লিখুন (যেমন: জ্বর, গাইনী, মেডিসিন)...'
+  );
+
+  // ✅ Dynamic typing placeholder hint (pauses when user types or prefers-reduced-motion)
+  useEffect(() => {
+    if (query) return undefined;
+    if (
+      typeof window !== 'undefined' &&
+      window.matchMedia &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      return undefined;
+    }
+
+    const phrases = [
+      'লক্ষণ বা ডাক্তারের নাম লিখুন (যেমন: জ্বর, গাইনী)...',
+      'গাইনী ও প্রসূতি বিশেষজ্ঞ খুঁজুন...',
+      'জ্বর, সর্দি, কাশি বা গ্যাস্ট্রিক...',
+      'ডাঃ সুলতানা রওশন বা মেডিসিন ডাক্তার...',
+      'আল্ট্রাসনোগ্রাফি, ECG বা ডায়াগনস্টিক...',
+    ];
+
+    let pIdx = 0;
+    let cIdx = phrases[0].length;
+    let deleting = true;
+    let timer = null;
+
+    const step = () => {
+      const current = phrases[pIdx];
+      if (!deleting) {
+        cIdx += 1;
+        setTypedPlaceholder(current.slice(0, cIdx));
+        if (cIdx >= current.length) {
+          deleting = true;
+          timer = window.setTimeout(step, 1800);
+          return;
+        }
+        timer = window.setTimeout(step, 55);
+      } else {
+        cIdx -= 1;
+        setTypedPlaceholder(current.slice(0, Math.max(0, cIdx)) || 'খুঁজুন...');
+        if (cIdx <= 0) {
+          deleting = false;
+          pIdx = (pIdx + 1) % phrases.length;
+          timer = window.setTimeout(step, 260);
+          return;
+        }
+        timer = window.setTimeout(step, 24);
+      }
+    };
+
+    timer = window.setTimeout(step, 2200);
+    return () => window.clearTimeout(timer);
+  }, [query]);
 
   const todayWeekday = useMemo(() => getTodayBanglaDay(), []);
 
@@ -252,7 +307,7 @@ export default function SmartSymptomSearch({
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="লক্ষণ বা ডাক্তারের নাম লিখুন (যেমন: জ্বর, গাইনী, মেডিসিন)..."
+            placeholder={typedPlaceholder}
             aria-label="রোগের লক্ষণ বা ডাক্তারের নাম লিখুন"
             className="af-symptom-input"
           />
