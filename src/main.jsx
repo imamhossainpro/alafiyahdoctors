@@ -14,22 +14,18 @@ import { PermissionProvider } from './context/PermissionContext';
 
 // ✅ Auto-recover from stale lazy-loaded JS chunks after a fresh Vercel deployment
 if (typeof window !== 'undefined') {
-  const triggerSafeChunkReload = () => {
+  window.addEventListener('vite:preloadError', (event) => {
     try {
       const key = 'alafiyah_chunk_reload_ts';
       const last = Number(window.sessionStorage.getItem(key) || 0);
       if (Date.now() - last > 15000) {
+        event?.preventDefault?.();
         window.sessionStorage.setItem(key, String(Date.now()));
         window.location.reload();
       }
     } catch {
-      window.location.reload();
+      // Do not swallow the error if reload could not be triggered
     }
-  };
-
-  window.addEventListener('vite:preloadError', (event) => {
-    event?.preventDefault?.();
-    triggerSafeChunkReload();
   });
 }
 

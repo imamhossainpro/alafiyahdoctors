@@ -1,9 +1,31 @@
 // src/App.jsx
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { Component, lazy, Suspense, useEffect, useState } from 'react';
 import { Routes, Route, useLocation } from 'react-router-dom';
 import AnalyticsTracker from './components/AnalyticsTracker';
-const ChatbotWidget = lazy(() => import('./components/ChatbotWidget'));
-const PWAInstallBanner = lazy(() => import('./components/PWAInstallBanner'));
+
+// ✅ Safe lazy wrapper for non-critical floating widgets (never crashes main app on 404 deploy race)
+const safeWidgetLazy = (importer) =>
+  lazy(() =>
+    importer()
+      .then((mod) => (mod && mod.default ? mod : { default: () => null }))
+      .catch(() => ({ default: () => null }))
+  );
+
+class SilentWidgetBoundary extends Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false };
+  }
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+  render() {
+    return this.state.hasError ? null : this.props.children;
+  }
+}
+
+const ChatbotWidget = safeWidgetLazy(() => import('./components/ChatbotWidget'));
+const PWAInstallBanner = safeWidgetLazy(() => import('./components/PWAInstallBanner'));
 import DoctorPanelBuilder from './doctor-panel-builder';
 import { AppShellSkeleton } from './components/ui/SkeletonScreens';
 const NotFoundPage = lazy(() => import('./components/NotFoundPage'));
@@ -76,11 +98,13 @@ function App() {
     <>
       <AnalyticsTracker />
       {deferredReady && !isPregnancyCareRoute && (
-        <Suspense fallback={null}>
-          <PWAInstallBanner />
-          {/* 🤖 আল-আফিয়াহ বন্ধু — Lazy-loaded AI সহায়ক (প্রাথমিক লোড স্পিড অক্ষুণ্ণ রাখে) */}
-          <ChatbotWidget />
-        </Suspense>
+        <SilentWidgetBoundary>
+          <Suspense fallback={null}>
+            <PWAInstallBanner />
+            {/* 🤖 আল-আফিয়াহ বন্ধু — Lazy-loaded AI সহায়ক (প্রাথমিক লোড স্পিড অক্ষুণ্ণ রাখে) */}
+            <ChatbotWidget />
+          </Suspense>
+        </SilentWidgetBoundary>
       )}
 
       <Suspense fallback={<Loader />}>
