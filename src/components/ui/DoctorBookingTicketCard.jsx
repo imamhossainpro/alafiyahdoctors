@@ -385,25 +385,22 @@ const DoctorBookingTicketCard = forwardRef(function DoctorBookingTicketCard(
             </div>
             <div
               style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                flexWrap: 'wrap',
-                gap: '5px',
+                display: 'inline-block',
                 marginTop: '8px',
                 background: '#f4f9fb',
                 border: '1px solid #dfeaf0',
                 borderRadius: '9px',
-                padding: '6px 10px',
-                fontSize: '12px',
-                lineHeight: 1.4,
+                padding: '6px 11px',
+                fontSize: '12.5px',
+                lineHeight: 1.45,
+                color: '#04253e',
+                fontWeight: 700,
               }}
             >
-              <span style={{ color: '#0f766e', fontWeight: 700 }}>
+              <strong style={{ color: '#0f766e', fontWeight: 700 }}>
                 শিডিউল টাইম:
-              </span>
-              <span style={{ color: '#04253e', fontWeight: 700 }}>
-                {appointment.doctorTime || '-'}
-              </span>
+              </strong>{' '}
+              {appointment.doctorTime || '-'}
             </div>
           </div>
 
@@ -575,18 +572,29 @@ const DoctorBookingTicketCard = forwardRef(function DoctorBookingTicketCard(
             {remarksText && (
               <div
                 style={{
+                  position: 'relative',
+                  overflow: 'hidden',
                   marginTop: '12px',
                   background: '#f5f9fb',
                   border: '1px solid #dfeaf0',
-                  borderLeft: '3px solid #0d9488',
                   borderRadius: '8px',
-                  padding: '8px 10px',
+                  padding: '8px 11px 8px 14px',
                   fontSize: '12px',
                   color: '#1e293b',
                   lineHeight: 1.5,
                   wordBreak: 'break-word',
                 }}
               >
+                <span
+                  style={{
+                    position: 'absolute',
+                    left: 0,
+                    top: 0,
+                    bottom: 0,
+                    width: '3.5px',
+                    background: '#0d9488',
+                  }}
+                />
                 <strong style={{ color: '#04253e' }}>রিমার্কস:</strong>{' '}
                 {remarksText}
               </div>
