@@ -347,12 +347,10 @@ export default function TestDetailPage() {
                       আল-আফিয়াহ হসপিটাল, বাকলিয়া এক্সেস রোড, চট্টগ্রাম
                     </div>
                     <div style={{ fontSize: 22, fontWeight: 800, fontFamily: "'Tiro Bangla', 'Hind Siliguri', sans-serif" }}>
-                      {test.price ? `৳ ${test.price}` : 'সাশ্রয়ী ও ডিসকাউন্ট মূল্য'}
+                      সাশ্রয়ী ও ডিসকাউন্ট মূল্য
                     </div>
                     <div style={{ fontSize: 13, opacity: 0.92, marginTop: 4 }}>
-                      {test.price
-                        ? 'বর্তমান রেগুলার ফি · বিশেষ ডিসকাউন্টের জন্য কল করুন'
-                        : 'সঠিক টেস্ট ফি ও প্যাকেজ ডিসকাউন্ট জানতে কল বা WhatsApp করুন'}
+                      সঠিক টেস্ট ফি ও প্যাকেজ ডিসকাউন্ট জানতে কল বা WhatsApp করুন
                     </div>
                   </div>
 

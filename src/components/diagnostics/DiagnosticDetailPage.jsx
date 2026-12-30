@@ -454,7 +454,7 @@ export default function DiagnosticDetailPage() {
                         </div>
                       </div>
 
-                      {/* Right: Aligned Structured Pills (Sample, Report Time, Price, Select Button) */}
+                      {/* Right: Aligned Structured Pills (Sample, Report Time, Select Button — NO Public Price) */}
                       <div className="af-test-meta-right">
                         <span className="af-meta-pill">
                           <Droplets size={12} color="#64748b" /> {t.sample}
@@ -462,11 +462,6 @@ export default function DiagnosticDetailPage() {
                         <span className="af-meta-pill af-meta-pill--time">
                           <Clock size={12} color="#0f766e" /> {t.reportTime}
                         </span>
-                        {customPrice ? (
-                          <strong style={{ fontSize: 14.5, color: '#0f172a', padding: '0 4px' }}>
-                            ৳{customPrice}
-                          </strong>
-                        ) : null}
                         <span className="af-row-action">
                           {isPicked ? <Check size={13} strokeWidth={3} /> : <Plus size={13} />}
                           {isPicked ? 'যুক্ত' : 'যোগ'}
