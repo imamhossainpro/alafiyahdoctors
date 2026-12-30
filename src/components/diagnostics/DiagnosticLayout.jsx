@@ -185,7 +185,7 @@ function DiagnosticBookingModalContent({
           borderRadius: 22,
           overflow: 'hidden',
           boxShadow: '0 28px 64px -16px rgba(15, 23, 42, 0.42)',
-          fontFamily: "'Hind Siliguri', 'Noto Sans Bengali', sans-serif",
+          fontFamily: "'Tiro Bangla', 'Hind Siliguri', 'Noto Sans Bengali', sans-serif",
         }}
       >
         <div

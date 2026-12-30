@@ -55,7 +55,7 @@ const DASH_CSS = `
     display: flex;
     min-height: 100vh;
     background: #F8FAFC;
-    font-family: 'Hind Siliguri', 'Noto Sans Bengali', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family: "Tiro Bangla", 'Hind Siliguri', 'Noto Sans Bengali', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     color: #0F172A;
     overflow-x: hidden;
     box-sizing: border-box;
@@ -381,7 +381,7 @@ const DASH_CSS = `
     justify-content: center;
     background: #F8FAFC;
     padding: 20px;
-    font-family: 'Hind Siliguri', 'Noto Sans Bengali', -apple-system, sans-serif;
+    font-family: "Tiro Bangla", 'Hind Siliguri', 'Noto Sans Bengali', -apple-system, sans-serif;
   }
   .dd-access-card {
     background: #fff;

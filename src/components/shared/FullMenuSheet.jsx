@@ -88,7 +88,7 @@ export default function FullMenuSheet({ isOpen, onClose }) {
           boxShadow: '0 -16px 44px rgba(15, 23, 42, 0.22)',
           overflowY: 'auto',
           boxSizing: 'border-box',
-          fontFamily: "'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif",
+          fontFamily: "'Tiro Bangla', 'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif",
         }}
       >
         <div style={{ width: 42, height: 4, borderRadius: 999, background: '#cbd5e1', margin: '0 auto 12px' }} />

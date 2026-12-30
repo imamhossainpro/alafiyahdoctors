@@ -3,41 +3,41 @@
 // 🏥 Doctor Panel Builder — All CSS
 // ==================================================
 export const DPB_CSS = `
-.dpb{font-family:'Noto Sans Bengali','Inter','Hind Siliguri',Arial,sans-serif;background:#F3F7F9;color:#1f2937;min-height:100vh;width:100%;display:flex;flex-direction:column;}
+.dpb{font-family:"Tiro Bangla",'Noto Sans Bengali','Hind Siliguri',Georgia,serif;font-size:16.5px;background:#F3F7F9;color:#1f2937;min-height:100vh;width:100%;display:flex;flex-direction:column;font-synthesis:weight style;}
 .dpb *{box-sizing:border-box;}
 .dpb h1,.dpb h2,.dpb h3,.dpb p{margin:0;padding:0;}
-.dpb h1,.dpb h2,.dpb h3,.dpb h4{font-family:var(--heading, 'Tiro Bangla', 'Hind Siliguri', 'Noto Sans Bengali', Georgia, serif);}
-.dpb button{font-family:'Hind Siliguri','Noto Sans Bengali','Inter',Arial,sans-serif;cursor:pointer;}
+.dpb h1,.dpb h2,.dpb h3,.dpb h4{font-family:var(--heading, "Tiro Bangla", 'Noto Sans Bengali', Georgia, serif);}
+.dpb button{font-family:"Tiro Bangla",'Noto Sans Bengali','Hind Siliguri',Georgia,serif;cursor:pointer;}
 
 /* ==================================================
    ✅ HEADER — APPLE GLASSMORPHISM (HIGH-CONTRAST MEDICAL GLASS)
    ================================================== */
 .dpb .topbar{background:rgba(255,255,255,0.78);backdrop-filter:blur(22px) saturate(185%);-webkit-backdrop-filter:blur(22px) saturate(185%);border-bottom:1px solid rgba(226,232,240,0.78);box-shadow:0 8px 28px rgba(15,23,42,0.06),inset 0 1px 0 rgba(255,255,255,0.92);position:sticky;top:0;z-index:60;width:100%;transition:background-color 0.2s ease,box-shadow 0.2s ease;}
-.dpb .topbar-inner{max-width:1240px;margin:0 auto;padding:10px 24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:nowrap;gap:14px;width:100%;}
+.dpb .topbar-inner{max-width:1280px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:nowrap;gap:10px;width:100%;}
 
-.dpb .hospital-brand{display:flex;align-items:center;gap:11px;flex-shrink:0;min-width:0;cursor:pointer;text-decoration:none;background:none;border:none;padding:0;text-align:left;}
-.dpb .hospital-brand-logo{width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,0.94);border:1px solid rgba(226,232,240,0.9);box-shadow:0 3px 10px rgba(15,23,42,0.08);display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0;padding:3px;}
+.dpb .hospital-brand{display:flex;align-items:center;gap:9px;flex-shrink:0;min-width:0;cursor:pointer;text-decoration:none;background:none;border:none;padding:0;text-align:left;}
+.dpb .hospital-brand-logo{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,0.94);border:1px solid rgba(226,232,240,0.9);box-shadow:0 3px 10px rgba(15,23,42,0.08);display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0;padding:3px;}
 .dpb .hospital-brand-logo img{width:100%;height:100%;object-fit:contain;display:block;}
 .dpb .hospital-brand-text{display:flex;flex-direction:column;min-width:0;}
-.dpb .hospital-brand-name{font-size:17.5px;font-weight:700;color:#12366a;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.22;font-family:var(--heading, 'Tiro Bangla', 'Hind Siliguri', 'Noto Sans Bengali', Georgia, serif);}
-.dpb .hospital-brand-sub{font-size:12px;font-weight:700;color:#0d7c73;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2;margin-top:1px;}
+.dpb .hospital-brand-name{font-size:17.5px;font-weight:700;color:#12366a;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25;font-family:var(--heading, "Tiro Bangla", 'Noto Sans Bengali', Georgia, serif);}
+.dpb .hospital-brand-sub{font-size:12.5px;font-weight:700;color:#0d7c73;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25;margin-top:1px;}
 
 /* Center Frosted Glass Pill Nav Container (Exact Match with DiagnosticLayout .af-nav-pill) */
-.dpb .topbar-center-pill{display:inline-flex;align-items:center;gap:4px;padding:4px;background:rgba(15,23,42,0.045);border:1px solid rgba(255,255,255,0.78);border-radius:9999px;box-shadow:inset 0 1px 2px rgba(15,23,42,0.04);}
-.dpb .pill-nav-link{display:inline-flex;align-items:center;gap:5px;padding:7px 13px;border-radius:9999px;border:none;background:transparent;color:#1e293b;font-size:13.5px;font-weight:600;font-family:inherit;cursor:pointer;white-space:nowrap;text-decoration:none;transition:all 0.18s ease;}
+.dpb .topbar-center-pill{display:inline-flex;align-items:center;gap:2px;padding:3px;background:rgba(15,23,42,0.045);border:1px solid rgba(255,255,255,0.78);border-radius:9999px;box-shadow:inset 0 1px 2px rgba(15,23,42,0.04);}
+.dpb .pill-nav-link{display:inline-flex;align-items:center;gap:4px;height:34px;padding:0 9px;border-radius:9999px;border:none;background:transparent;color:#1e293b;font-size:14px;line-height:1.2;font-weight:600;font-family:inherit;cursor:pointer;white-space:nowrap;text-decoration:none;transition:all 0.18s ease;}
 .dpb .pill-nav-link:hover{color:#0d7c73;background:rgba(255,255,255,0.65);}
 .dpb .pill-nav-link.is-active{background:rgba(255,255,255,0.96);color:#0d7c73;font-weight:700;box-shadow:0 3px 10px rgba(15,23,42,0.08),inset 0 1px 0 #ffffff;}
 
 .dpb .topbar-right{display:flex;align-items:center;gap:8px;flex-shrink:0;}
 .dpb .topbar-actions{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;}
 
-.dpb .header-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:38px;padding:0 15px;border:1px solid transparent;border-radius:9999px;font-size:13.5px;font-weight:700;font-family:'Hind Siliguri','Noto Sans Bengali','Inter',sans-serif;cursor:pointer;transition:all 0.18s ease;white-space:nowrap;text-decoration:none;line-height:1;}
+.dpb .header-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:37px;padding:0 12px;border:1px solid transparent;border-radius:9999px;font-size:14px;font-weight:700;font-family:"Tiro Bangla",'Noto Sans Bengali',Georgia,serif;cursor:pointer;transition:all 0.18s ease;white-space:nowrap;text-decoration:none;line-height:1;}
 .dpb .header-btn svg{flex-shrink:0;}
 /* Liquid Glass Teal Hero CTA */
 .dpb .header-btn.btn-teal{background:linear-gradient(180deg,#109488 0%,#0D7C73 100%);color:#ffffff;border-color:rgba(255,255,255,0.28);box-shadow:0 8px 20px -4px rgba(13,124,115,0.42),inset 0 1px 0 rgba(255,255,255,0.42);}
 .dpb .header-btn.btn-teal:hover{background:linear-gradient(180deg,#0f8a7e 0%,#0a6860 100%);transform:translateY(-1px);box-shadow:0 10px 24px -4px rgba(13,124,115,0.52),inset 0 1px 0 rgba(255,255,255,0.55);}
 /* Frosted Glass Phone Pill */
-.dpb .desktop-phone-pill{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 14px;border-radius:9999px;background:rgba(255,255,255,0.72);border:1px solid rgba(203,213,225,0.82);color:#12366a;font-size:13px;font-weight:700;font-family:'Inter','Hind Siliguri',sans-serif;text-decoration:none;white-space:nowrap;box-shadow:inset 0 1px 0 rgba(255,255,255,0.95),0 2px 6px rgba(15,23,42,0.04);transition:all 0.18s ease;}
+.dpb .desktop-phone-pill{display:inline-flex;align-items:center;gap:5px;height:37px;padding:0 11px;border-radius:9999px;background:rgba(255,255,255,0.72);border:1px solid rgba(203,213,225,0.82);color:#12366a;font-size:13.5px;font-weight:700;font-family:"Tiro Bangla",'Inter',Georgia,serif;text-decoration:none;white-space:nowrap;box-shadow:inset 0 1px 0 rgba(255,255,255,0.95),0 2px 6px rgba(15,23,42,0.04);transition:all 0.18s ease;}
 .dpb .desktop-phone-pill svg{color:#0d7c73;flex-shrink:0;}
 .dpb .desktop-phone-pill:hover{background:rgba(255,255,255,0.96);border-color:#a7dfd8;color:#0d7c73;box-shadow:0 4px 12px rgba(13,124,115,0.12);}
 .dpb .header-btn.btn-blue-outline{background:rgba(255,255,255,0.72);color:#12366a;border-color:rgba(191,219,254,0.9);box-shadow:inset 0 1px 0 rgba(255,255,255,0.95);}
@@ -79,7 +79,7 @@ export const DPB_CSS = `
    Shows only on mobile (< 920px) · Hidden in print
    ================================================== */
 .dpb .mobile-app-bottom-nav{display:none;position:fixed;left:0;right:0;bottom:0;z-index:85;background:rgba(255,255,255,0.84);backdrop-filter:blur(20px) saturate(185%);-webkit-backdrop-filter:blur(20px) saturate(185%);border-top:1px solid rgba(226,232,240,0.82);box-shadow:0 -8px 28px rgba(15,23,42,0.08),inset 0 1px 0 rgba(255,255,255,0.9);padding:6px 6px calc(8px + env(safe-area-inset-bottom, 0px));grid-template-columns:repeat(5, minmax(0, 1fr));align-items:end;text-align:center;}
-.dpb .mnav-tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:4px 2px;border:none;background:transparent;color:#64748b;font-size:11px;font-weight:600;font-family:'Hind Siliguri','Noto Sans Bengali',Arial,sans-serif;cursor:pointer;text-decoration:none;transition:color 0.15s ease;}
+.dpb .mnav-tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:4px 2px;border:none;background:transparent;color:#64748b;font-size:12.5px;font-weight:600;font-family:"Tiro Bangla",'Noto Sans Bengali',Georgia,serif;cursor:pointer;text-decoration:none;transition:color 0.15s ease;}
 .dpb .mnav-tab.is-active{color:#1c5fa8;font-weight:800;}
 .dpb .mnav-center-wrap{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;margin-top:-22px;}
 .dpb .mnav-center-fab{width:48px;height:48px;border-radius:16px;border:3px solid #ffffff;background:linear-gradient(135deg,#0f766e 0%,#0d9488 100%);color:#ffffff;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 20px -4px rgba(13,148,136,0.55);cursor:pointer;transition:transform 0.15s ease;}
@@ -249,7 +249,7 @@ export const DPB_CSS = `
 .dpb .preview-wrap{max-width:1040px;margin:0 auto;padding:14px 20px 36px;width:100%;}
 .dpb .preview-toolbar{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-bottom:12px;flex-wrap:wrap;}
 .dpb .preview-toolbar-label{font-size:12.5px;font-weight:700;color:#64748b;margin-right:2px;white-space:nowrap;}
-.dpb .toolbar-pill-btn{display:inline-flex;align-items:center;gap:6px;padding:6px 13px;border-radius:9999px;border:1px solid #cbd5e1;background:#ffffff;color:#334155;font-size:12.5px;font-weight:700;font-family:'Hind Siliguri','Noto Sans Bengali','Inter',sans-serif;cursor:pointer;transition:all 0.16s ease;white-space:nowrap;box-shadow:0 1px 2px rgba(15,23,42,0.04);}
+.dpb .toolbar-pill-btn{display:inline-flex;align-items:center;gap:6px;padding:6px 13px;border-radius:9999px;border:1px solid #cbd5e1;background:#ffffff;color:#334155;font-size:13.8px;font-weight:700;font-family:"Tiro Bangla",'Noto Sans Bengali',Georgia,serif;cursor:pointer;transition:all 0.16s ease;white-space:nowrap;box-shadow:0 1px 2px rgba(15,23,42,0.04);}
 .dpb .toolbar-pill-btn:hover{border-color:#0D7C73;color:#0D7C73;background:#F0FAF9;transform:translateY(-1px);}
 .dpb .toolbar-pill-btn.is-fb{border-color:#bfdbfe;background:#eff6ff;color:#1d4ed8;}
 .dpb .toolbar-pill-btn.is-fb:hover{border-color:#1877f2;background:#1877f2;color:#ffffff;}
@@ -259,13 +259,13 @@ export const DPB_CSS = `
 .dpb .poster-page{background:#F4F9F9;border-radius:22px;overflow:hidden;box-shadow:0 18px 44px rgba(9,32,50,0.10);border:1px solid #CBE7E4;}
 .dpb .poster-header{background:linear-gradient(135deg,#081C2D 0%,#0D6B63 58%,#0E2B44 100%);padding:18px 24px;color:#fff;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;text-align:left;}
 .dpb .poster-header-copy{display:flex;flex-direction:column;gap:2px;}
-.dpb .poster-header h1{color:#fff;font-size:25px;font-weight:700;letter-spacing:0;font-family:var(--heading, 'Tiro Bangla', 'Hind Siliguri', 'Noto Sans Bengali', Georgia, serif);line-height:1.28;}
-.dpb .poster-header-sub{font-size:12.5px;color:#99F6E4;font-weight:500;}
-.dpb .poster-header-badge{display:inline-flex;align-items:center;gap:7px;background:rgba(255,255,255,0.14);border:1px solid rgba(153,246,228,0.42);color:#ffffff;padding:5px 13px;border-radius:9999px;font-size:12.5px;font-weight:700;white-space:nowrap;}
+.dpb .poster-header h1{color:#fff;font-size:28px;font-weight:700;letter-spacing:0;font-family:var(--heading, "Tiro Bangla", 'Noto Sans Bengali', Georgia, serif);line-height:1.3;}
+.dpb .poster-header-sub{font-size:14.5px;color:#99F6E4;font-weight:500;}
+.dpb .poster-header-badge{display:inline-flex;align-items:center;gap:7px;background:rgba(255,255,255,0.14);border:1px solid rgba(153,246,228,0.42);color:#ffffff;padding:5px 14px;border-radius:9999px;font-size:14px;font-weight:700;white-space:nowrap;}
 .dpb .poster-live-dot{width:7px;height:7px;border-radius:50%;background:#34D399;box-shadow:0 0 0 4px rgba(52,211,153,0.25);flex-shrink:0;}
 
 .dpb .dept-filter-bar{display:flex;align-items:center;gap:7px;padding:12px 18px;background:#ffffff;border-bottom:1px solid #E2ECEC;flex-wrap:wrap;}
-.dpb .dept-filter-pill{display:inline-flex;align-items:center;gap:6px;padding:6px 13px;border-radius:9999px;border:1px solid #CBD5E1;background:#F8FAFC;color:#1E293B;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap;flex-shrink:0;transition:all 0.16s ease;}
+.dpb .dept-filter-pill{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:9999px;border:1px solid #CBD5E1;background:#F8FAFC;color:#1E293B;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap;flex-shrink:0;transition:all 0.16s ease;}
 .dpb .dept-filter-pill:hover{border-color:#0D7C73;color:#0D7C73;background:#F0FDFA;}
 .dpb .dept-filter-pill.active{background:#0D7C73;border-color:#0D7C73;color:#ffffff;box-shadow:0 4px 12px rgba(13,124,115,0.28);}
 
@@ -276,15 +276,15 @@ export const DPB_CSS = `
 .dpb .dept-single-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));}
 .dpb .dept-single-grid .doctor-entry{border-right:1px solid #EEF3F6;border-bottom:1px solid #EEF3F6;}
 @media (max-width:960px){.dpb .dept-single-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
-@media (max-width:768px){.dpb .poster-body{grid-template-columns:1fr;gap:14px;padding:12px;}.dpb .dept-single-grid{grid-template-columns:1fr;}.dpb .dept-single-grid .doctor-entry{border-right:none;}.dpb .poster-header{padding:16px 16px;}.dpb .poster-header h1{font-size:20px;}}
+@media (max-width:768px){.dpb .poster-body{grid-template-columns:1fr;gap:14px;padding:12px;}.dpb .dept-single-grid{grid-template-columns:1fr;}.dpb .dept-single-grid .doctor-entry{border-right:none;}.dpb .poster-header{padding:16px 16px;}.dpb .poster-header h1{font-size:23px;}}
 
 /* Grouped White Department Card */
 .dpb .dept-block{margin-bottom:0;display:block;width:100%;background:#ffffff;border-radius:16px;border:1px solid #DCEAEA;overflow:hidden;box-shadow:0 6px 18px rgba(15,41,66,0.045);}
 .dpb .dept-header-wrap{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;background:var(--dept-bg,linear-gradient(95deg,#0F2942,#0D7C73));color:#ffffff;margin-bottom:0;}
 .dpb .dept-header-left{display:flex;align-items:center;gap:9px;min-width:0;flex:1;}
 .dpb .dept-icon-box{width:32px;height:32px;background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.32);border-radius:9px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;color:#ffffff;box-shadow:none;}
-.dpb .dept-ribbon{flex:1;margin:0;padding:0;background:transparent;color:#ffffff;font-family:var(--heading, 'Tiro Bangla', 'Hind Siliguri', 'Noto Sans Bengali', Georgia, serif);font-weight:700;font-size:16px;line-height:1.3;letter-spacing:normal;clip-path:none;min-height:auto;display:flex;align-items:center;}
-.dpb .dept-count-badge{font-size:11.5px;font-weight:700;color:#ffffff;background:rgba(255,255,255,0.16);border:1px solid rgba(255,255,255,0.24);padding:2px 9px;border-radius:9999px;white-space:nowrap;flex-shrink:0;}
+.dpb .dept-ribbon{flex:1;margin:0;padding:0;background:transparent;color:#ffffff;font-family:var(--heading, "Tiro Bangla", 'Noto Sans Bengali', Georgia, serif);font-weight:700;font-size:18px;line-height:1.3;letter-spacing:normal;clip-path:none;min-height:auto;display:flex;align-items:center;}
+.dpb .dept-count-badge{font-size:13px;font-weight:700;color:#ffffff;background:rgba(255,255,255,0.16);border:1px solid rgba(255,255,255,0.24);padding:2px 10px;border-radius:9999px;white-space:nowrap;flex-shrink:0;}
 
 /* ==================================================
    ✅ DOCTOR ENTRY (Design 12 Clean Row Inside Group Card)
@@ -292,30 +292,30 @@ export const DPB_CSS = `
 .dpb .doctor-entry{margin-bottom:0;padding:14px 15px;border-left-width:0;border-left-style:solid;border-bottom:1px solid #EEF3F6;background:#ffffff;text-align:left;transition:background-color 0.16s ease;}
 .dpb .doctor-entry:hover{background:#FAFDFD;}
 .dpb .dept-block .doctor-entry:last-child{border-bottom:none;margin-bottom:0;}
-.dpb .doctor-name{color:#0F2942;font-family:inherit;font-weight:700;font-size:18.5px;line-height:1.32;margin:0 0 3px;}
-.dpb .doctor-quals{color:#475569;font-size:12.5px;line-height:1.48;white-space:pre-line;}
-.dpb .doctor-specialty{color:#9C2A7E;font-weight:700;font-size:14px;white-space:pre-line;margin-top:3px;line-height:1.42;}
-.dpb .doctor-workplace{color:#64748B;font-size:12px;line-height:1.42;white-space:pre-line;margin-top:2px;}
-.dpb .doctor-time-slots{margin-top:8px;display:flex;flex-direction:column;gap:4px;}
-.dpb .doctor-time-slot-item{background:#FEF3C7;border:1px solid #FDE68A;padding:4px 12px;border-radius:9999px;font-size:12.5px;color:#92400E;font-weight:700;display:inline-block;width:fit-content;}
-.dpb .doctor-time-label{font-weight:700;color:#92400E;font-size:12.5px;margin-right:2px;white-space:nowrap;}
-.dpb .empty-dept-note{font-size:11.5px;color:#6b7280;font-style:italic;}
+.dpb .doctor-name{color:#0F2942;font-family:inherit;font-weight:700;font-size:21px;line-height:1.35;margin:0 0 4px;}
+.dpb .doctor-quals{color:#475569;font-size:14.5px;line-height:1.52;white-space:pre-line;}
+.dpb .doctor-specialty{color:#9C2A7E;font-weight:700;font-size:16px;white-space:pre-line;margin-top:4px;line-height:1.45;}
+.dpb .doctor-workplace{color:#64748B;font-size:14px;line-height:1.48;white-space:pre-line;margin-top:2px;}
+.dpb .doctor-time-slots{margin-top:9px;display:flex;flex-direction:column;gap:4px;}
+.dpb .doctor-time-slot-item{background:#FEF3C7;border:1px solid #FDE68A;padding:4px 12px;border-radius:9999px;font-size:14.2px;color:#92400E;font-weight:700;display:inline-block;width:fit-content;}
+.dpb .doctor-time-label{font-weight:700;color:#92400E;font-size:14.2px;margin-right:2px;white-space:nowrap;}
+.dpb .empty-dept-note{font-size:13.5px;color:#6b7280;font-style:italic;}
 
 /* ==================================================
    ✅ 24/7 HELP & HOME SAMPLE FILL CARD (Desktop Shortest Column)
    ================================================== */
 .dpb .panel-help-fill-card{background:linear-gradient(155deg,#082032 0%,#0D6B63 100%);color:#ffffff;border-radius:16px;padding:16px 15px;border:1px solid rgba(94,234,212,0.34);box-shadow:0 12px 28px rgba(13,124,115,0.18);display:flex;flex-direction:column;gap:9px;text-align:left;}
-.dpb .panel-help-pill{display:inline-flex;align-items:center;gap:6px;width:fit-content;background:rgba(255,255,255,0.13);border:1px solid rgba(153,246,228,0.4);color:#99F6E4;font-size:11.5px;font-weight:700;padding:3px 10px;border-radius:9999px;}
-.dpb .panel-help-title{color:#ffffff;font-size:17px;font-weight:700;line-height:1.3;margin:0;}
-.dpb .panel-help-desc{font-size:12.5px;color:#CCFBF1;line-height:1.55;margin:0;}
+.dpb .panel-help-pill{display:inline-flex;align-items:center;gap:6px;width:fit-content;background:rgba(255,255,255,0.13);border:1px solid rgba(153,246,228,0.4);color:#99F6E4;font-size:13px;font-weight:700;padding:3px 11px;border-radius:9999px;}
+.dpb .panel-help-title{color:#ffffff;font-size:19.5px;font-weight:700;line-height:1.34;margin:0;}
+.dpb .panel-help-desc{font-size:14.5px;color:#CCFBF1;line-height:1.58;margin:0;}
 .dpb .panel-help-actions{display:flex;flex-direction:column;gap:7px;margin-top:2px;}
-.dpb .panel-help-btn-main{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#ffffff;color:#0F2942 !important;text-decoration:none;padding:9px 12px;border-radius:10px;font-size:12.5px;font-weight:800;transition:transform 0.16s ease,box-shadow 0.16s ease;box-shadow:0 4px 12px rgba(0,0,0,0.14);}
+.dpb .panel-help-btn-main{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#ffffff;color:#0F2942 !important;text-decoration:none;padding:9px 12px;border-radius:10px;font-size:14.2px;font-weight:800;transition:transform 0.16s ease,box-shadow 0.16s ease;box-shadow:0 4px 12px rgba(0,0,0,0.14);}
 .dpb .panel-help-btn-main:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(0,0,0,0.2);}
-.dpb .panel-help-btn-sub{display:flex;align-items:center;justify-content:space-between;gap:8px;background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.24);color:#ffffff !important;text-decoration:none;padding:8px 12px;border-radius:10px;font-size:12.5px;font-weight:700;transition:background 0.16s ease;}
+.dpb .panel-help-btn-sub{display:flex;align-items:center;justify-content:space-between;gap:8px;background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.24);color:#ffffff !important;text-decoration:none;padding:8px 12px;border-radius:10px;font-size:14.2px;font-weight:700;transition:background 0.16s ease;}
 .dpb .panel-help-btn-sub:hover{background:rgba(255,255,255,0.2);}
 .dpb .panel-help-btn-left{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;}
-.dpb .panel-help-num{font-family:'Inter','Hind Siliguri',sans-serif;font-weight:700;white-space:nowrap;}
-.dpb .panel-help-link{display:inline-block;margin-top:2px;font-size:12px;font-weight:700;color:#99F6E4 !important;text-decoration:none;}
+.dpb .panel-help-num{font-family:"Tiro Bangla",'Inter',Georgia,serif;font-weight:700;white-space:nowrap;}
+.dpb .panel-help-link{display:inline-block;margin-top:2px;font-size:13.8px;font-weight:700;color:#99F6E4 !important;text-decoration:none;}
 .dpb .panel-help-link:hover{text-decoration:underline;color:#ffffff !important;}
 .dpb .panel-help-mobile-wrap{display:none;padding:0 12px 14px;}
 @media (max-width:768px){.dpb .panel-help-fill-card.is-desktop-col{display:none;}.dpb .panel-help-mobile-wrap{display:block;}}
@@ -324,7 +324,7 @@ export const DPB_CSS = `
    ✅ "সিরিয়াল নিন" (wider) + "প্রোফাইল" Side-by-Side Row
    ================================================== */
 .dpb .doctor-entry-actions{display:flex;align-items:stretch;gap:7px;margin-top:12px;width:100%;}
-.dpb .serial-booking-button{display:flex;align-items:center;justify-content:center;gap:6px;flex:1.85;min-width:0;margin-top:0;padding:10px 12px;background:linear-gradient(135deg,#0f766e 0%,#0d7d73 100%);color:#ffffff !important;font-size:13.5px;font-weight:700;font-family:'Hind Siliguri','Noto Sans Bengali',Arial,sans-serif;text-decoration:none;border:none;border-radius:10px;cursor:pointer;transition:all 0.25s cubic-bezier(0.4, 0, 0.2, 1);box-shadow:0 4px 12px rgba(15,118,110,0.28);letter-spacing:0.2px;position:relative;overflow:hidden;box-sizing:border-box;white-space:nowrap;}
+.dpb .serial-booking-button{display:flex;align-items:center;justify-content:center;gap:6px;flex:1.85;min-width:0;margin-top:0;padding:10px 12px;background:linear-gradient(135deg,#0f766e 0%,#0d7d73 100%);color:#ffffff !important;font-size:15.2px;font-weight:700;font-family:"Tiro Bangla",'Noto Sans Bengali',Georgia,serif;text-decoration:none;border:none;border-radius:10px;cursor:pointer;transition:all 0.25s cubic-bezier(0.4, 0, 0.2, 1);box-shadow:0 4px 12px rgba(15,118,110,0.28);letter-spacing:0;position:relative;overflow:hidden;box-sizing:border-box;white-space:nowrap;}
 .dpb .serial-booking-button::before{content:'';position:absolute;top:0;left:-100%;width:100%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,0.25),transparent);transition:left 0.5s ease;}
 .dpb .serial-booking-button:hover::before{left:100%;}
 .dpb .serial-booking-button:hover{background:linear-gradient(135deg,#115e59 0%,#0f766e 100%);transform:translateY(-1px);box-shadow:0 6px 18px rgba(15,118,110,0.40);}
@@ -334,11 +334,11 @@ export const DPB_CSS = `
 .dpb .serial-booking-button .btn-icon-right{flex-shrink:0;transition:transform 0.25s ease;}
 .dpb .serial-booking-button:hover .btn-icon-right{transform:translateX(3px);}
 .dpb .serial-booking-button:hover .btn-icon-left{transform:scale(1.05);}
-.dpb .doctor-profile-btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;flex:0 0 auto;padding:10px 10px;border-radius:10px;border:1.5px solid #cbd5e1;background:#ffffff;color:#1B365D !important;font-size:12.5px;font-weight:700;font-family:'Hind Siliguri','Noto Sans Bengali',Arial,sans-serif;text-decoration:none;white-space:nowrap;transition:all 0.16s ease;box-sizing:border-box;}
+.dpb .doctor-profile-btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;flex:0 0 auto;padding:10px 10px;border-radius:10px;border:1.5px solid #cbd5e1;background:#ffffff;color:#1B365D !important;font-size:14.2px;font-weight:700;font-family:"Tiro Bangla",'Noto Sans Bengali',Georgia,serif;text-decoration:none;white-space:nowrap;transition:all 0.16s ease;box-sizing:border-box;}
 .dpb .doctor-profile-btn:hover{background:#f1f5f9;border-color:#0D7C73;color:#0D7C73 !important;transform:translateY(-1px);}
 @media (max-width: 480px) {
-  .dpb .serial-booking-button{padding:11px 12px;font-size:14px;border-radius:10px;gap:6px;}
-  .dpb .doctor-profile-btn{padding:11px 12px;font-size:13px;border-radius:10px;}
+  .dpb .serial-booking-button{padding:11px 12px;font-size:15.5px;border-radius:10px;gap:6px;}
+  .dpb .doctor-profile-btn{padding:11px 12px;font-size:14.5px;border-radius:10px;}
 }
 
 /* ==================================================

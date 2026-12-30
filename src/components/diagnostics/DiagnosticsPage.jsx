@@ -231,9 +231,9 @@ export default function DiagnosticsPage() {
                   <Home size={20} />
                 </div>
                 <div>
-                  <div style={{ fontSize: 15, fontWeight: 700, color: '#0f172a' }}>হোম স্যাম্পল</div>
-                  <div style={{ fontSize: 12.5, color: '#475569', marginTop: 2 }}>
-                    বাসা থেকে রক্ত সংগ্রহ বুক করুন →
+                  <div style={{ fontSize: 16.5, fontWeight: 700, color: '#0f172a' }}>হোম স্যাম্পল</div>
+                  <div style={{ fontSize: 13.5, color: '#475569', marginTop: 2 }}>
+                    বাসা থেকে রক্ত সংগ্রহ{'\u00A0'}→
                   </div>
                 </div>
               </button>
@@ -259,9 +259,9 @@ export default function DiagnosticsPage() {
                   <MessageCircle size={20} />
                 </div>
                 <div>
-                  <div style={{ fontSize: 15, fontWeight: 700, color: '#0f172a' }}>প্রেসক্রিপশন পাঠান</div>
-                  <div style={{ fontSize: 12.5, color: '#475569', marginTop: 2 }}>
-                    WhatsApp-এ তাৎক্ষণিক দাম জানুন →
+                  <div style={{ fontSize: 16.5, fontWeight: 700, color: '#0f172a' }}>প্রেসক্রিপশন পাঠান</div>
+                  <div style={{ fontSize: 13.5, color: '#475569', marginTop: 2 }}>
+                    WhatsApp-এ দাম জানুন{'\u00A0'}→
                   </div>
                 </div>
               </a>

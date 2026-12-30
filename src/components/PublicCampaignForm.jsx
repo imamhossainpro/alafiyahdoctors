@@ -164,7 +164,7 @@ export default function PublicCampaignForm({ mode = 'general' }) {
         background: isBlood
           ? 'linear-gradient(180deg, #FFF1F2 0%, #F8FAFC 42%)'
           : 'linear-gradient(180deg, #F0FAF9 0%, #F8FAFC 42%)',
-        fontFamily: "'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif",
+        fontFamily: "'Tiro Bangla', 'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif",
         padding: '16px 14px 48px',
         color: '#0F172A',
       }}

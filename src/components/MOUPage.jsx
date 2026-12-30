@@ -23,7 +23,7 @@ const MouCSS = `
   .mou-wrapper {
     min-height: 100vh;
     background: linear-gradient(135deg, #f0f9ff 0%, #f0fdfa 100%);
-    font-family: 'Hind Siliguri', 'Noto Sans Bengali', Arial, sans-serif;
+    font-family: "Tiro Bangla", 'Hind Siliguri', 'Noto Sans Bengali', Arial, sans-serif;
     padding: 20px;
     box-sizing: border-box;
   }

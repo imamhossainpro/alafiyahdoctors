@@ -903,7 +903,7 @@ export default function BloodCampManager({ hospitalId = 'alafiyah_main', user })
     <div className="bcm-root">
       <style>{`
         .bcm-root {
-          font-family: 'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif;
+          font-family: "Tiro Bangla", 'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif;
           color: #0f172a;
         }
         .bcm-hero {

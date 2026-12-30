@@ -346,7 +346,7 @@ export default function TestDetailPage() {
                     <div style={{ fontSize: 13, opacity: 0.9, marginBottom: 4 }}>
                       আল-আফিয়াহ হসপিটাল, বাকলিয়া এক্সেস রোড, চট্টগ্রাম
                     </div>
-                    <div style={{ fontSize: 22, fontWeight: 800, fontFamily: "'Hind Siliguri', sans-serif" }}>
+                    <div style={{ fontSize: 22, fontWeight: 800, fontFamily: "'Tiro Bangla', 'Hind Siliguri', sans-serif" }}>
                       {test.price ? `৳ ${test.price}` : 'সাশ্রয়ী ও ডিসকাউন্ট মূল্য'}
                     </div>
                     <div style={{ fontSize: 13, opacity: 0.92, marginTop: 4 }}>

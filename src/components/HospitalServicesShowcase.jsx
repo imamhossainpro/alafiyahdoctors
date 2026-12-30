@@ -190,7 +190,7 @@ export function EmergencyQuickStrip({ searchSlot = null }) {
           margin: 0 0 20px !important;
           padding: 0 !important;
           box-sizing: border-box;
-          font-family: 'Hind Siliguri', 'Noto Sans Bengali', 'Inter', Arial, sans-serif;
+          font-family: "Tiro Bangla", 'Hind Siliguri', 'Noto Sans Bengali', 'Inter', Arial, sans-serif;
         }
         .obs-hero {
           position: relative;
@@ -314,7 +314,7 @@ export function EmergencyQuickStrip({ searchSlot = null }) {
           100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
         }
         .obs-title {
-          font-family: 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
+          font-family: "Tiro Bangla", 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
           font-size: clamp(28px, 3.8vw, 44px);
           font-weight: 700;
           line-height: 1.24;

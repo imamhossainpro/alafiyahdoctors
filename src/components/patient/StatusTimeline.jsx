@@ -134,7 +134,7 @@ export default function StatusTimeline({ status = 'pending' }) {
                   whiteSpace: 'nowrap',
                   letterSpacing: '0.2px',
                   fontFamily:
-                    "'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif",
+                    "'Tiro Bangla', 'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif",
                 }}
               >
                 {step.label}

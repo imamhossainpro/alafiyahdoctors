@@ -1015,7 +1015,7 @@ export default function PregnancyCareApp() {
           alignItems: 'center',
           justifyContent: 'center',
           padding: 16,
-          fontFamily: "'Hind Siliguri', 'Noto Sans Bengali', sans-serif",
+          fontFamily: "'Tiro Bangla', 'Hind Siliguri', 'Noto Sans Bengali', sans-serif",
         }}
       >
         <form
@@ -1506,7 +1506,7 @@ export default function PregnancyCareApp() {
           min-height: 100vh;
           background: #F5F7F9;
           padding: 0 0 98px;
-          font-family: 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
+          font-family: "Tiro Bangla", 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
           color: #0F172A;
           overflow-x: hidden;
         }

@@ -1642,7 +1642,7 @@ export default function HealthCalculatorsPage() {
           min-height: auto;
           background: #F8FAFC;
           color: #1E293B;
-          font-family: 'Hind Siliguri', 'Noto Sans Bengali', system-ui, -apple-system, sans-serif;
+          font-family: "Tiro Bangla", 'Hind Siliguri', 'Noto Sans Bengali', system-ui, -apple-system, sans-serif;
           line-height: 1.6;
         }
         .hc-container {

@@ -293,7 +293,7 @@ export default function LogEntry({ log }) {
         borderRadius: '12px',
         padding: '16px 18px',
         transition: 'all 0.2s ease',
-        fontFamily: "'Hind Siliguri', 'Noto Sans Bengali', Arial, sans-serif",
+        fontFamily: "'Tiro Bangla', 'Hind Siliguri', 'Noto Sans Bengali', Arial, sans-serif",
       }}
       onMouseEnter={(e) => {
         e.currentTarget.style.boxShadow = '0 4px 12px rgba(15, 23, 42, 0.06)';

@@ -387,7 +387,7 @@ export default function PregnancyCalculatorPage() {
         style={{
           background: 'linear-gradient(180deg, #fdf2f8 0%, #f0fdfa 45%, #f8fafc 100%)',
           padding: '28px 16px 56px',
-          fontFamily: "'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif",
+          fontFamily: "'Tiro Bangla', 'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif",
         }}
       >
         <div style={{ maxWidth: 1120, margin: '0 auto' }}>

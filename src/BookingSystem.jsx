@@ -259,7 +259,7 @@ function CustomCalendar({ selectedDate, onDateChange, allowedDays }) {
 // ✅ CSS (আগের মতোই আছে, কোনো পরিবর্তন নেই)
 // ==================================================
 const BookingCSS = `
-  .booking-wrapper { max-width: 650px; margin: 40px auto; padding: 20px; font-family: 'Hind Siliguri', 'Noto Sans Bengali', Arial, sans-serif; background: #f4f7f6; border-radius: 20px; }
+  .booking-wrapper { max-width: 650px; margin: 40px auto; padding: 20px; font-family: "Tiro Bangla", 'Hind Siliguri', 'Noto Sans Bengali', Arial, sans-serif; background: #f4f7f6; border-radius: 20px; }
   .booking-card { background: #fff; border-radius: 16px; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06); padding: 30px; border: 1px solid #e2e8f0; min-height: 500px; position: relative; }
   .booking-title { text-align: center; color: #0f766e; font-size: 25px; font-weight: 700; margin-bottom: 25px!important; font-family: var(--heading, 'Tiro Bangla', 'Hind Siliguri', 'Noto Sans Bengali', Georgia, serif);}
 
@@ -293,7 +293,7 @@ const BookingCSS = `
   }
   .loc-soft-title {
     margin: 0 0 4px;
-    font-family: 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
+    font-family: "Tiro Bangla", 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
     font-size: 15.5px;
     font-weight: 700;
     color: #1B365D;
@@ -322,7 +322,7 @@ const BookingCSS = `
     border: none;
     background: #0D7C73;
     color: #FFFFFF;
-    font-family: 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
+    font-family: "Tiro Bangla", 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
     font-size: 13.5px;
     font-weight: 700;
     cursor: pointer;
@@ -342,7 +342,7 @@ const BookingCSS = `
     border: 1px solid #CBD5E1;
     background: #FFFFFF;
     color: #334155;
-    font-family: 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
+    font-family: "Tiro Bangla", 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
@@ -501,7 +501,7 @@ const BookingCSS = `
   .lightbox-close-btn { position: absolute; top: -50px; right: -10px; width: 42px; height: 42px; border-radius: 50%; background: rgba(255,255,255,0.95); color: #1e293b; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(0,0,0,0.3); transition: all 0.2s ease; z-index: 1; }
   .lightbox-close-btn:hover { background: #dc2626; color: #fff; transform: rotate(90deg) scale(1.08); box-shadow: 0 6px 20px rgba(220,38,38,0.5); }
   .lightbox-close-btn:active { transform: rotate(90deg) scale(0.95); }
-  .lightbox-caption { color: #fff; font-size: 16px; font-weight: 700; text-align: center; font-family: 'Hind Siliguri','Noto Sans Bengali',Arial,sans-serif; text-shadow: 0 2px 8px rgba(0,0,0,0.5); padding: 0 20px; line-height: 1.4; }
+  .lightbox-caption { color: #fff; font-size: 16px; font-weight: 700; text-align: center; font-family: "Tiro Bangla", 'Hind Siliguri','Noto Sans Bengali',Arial,sans-serif; text-shadow: 0 2px 8px rgba(0,0,0,0.5); padding: 0 20px; line-height: 1.4; }
   .lightbox-caption-sub { font-size: 13px; font-weight: 500; opacity: 0.85; margin-top: 4px; font-style: italic; }
 
   @keyframes locationFadeIn { from { opacity: 0; } to { opacity: 1; } }
@@ -2234,7 +2234,7 @@ export default function BookingSystem({
               width: '100%',
               textAlign: 'center',
               boxShadow: '0 20px 50px rgba(15, 23, 42, 0.25)',
-              fontFamily: "'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif",
+              fontFamily: "'Tiro Bangla', 'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif",
             }}
           >
             <div

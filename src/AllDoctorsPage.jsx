@@ -51,7 +51,7 @@ const ALL_DOCTORS_CSS = `
 .ad-btn,
 .ad-state,
 .ad-hero-sub {
-  font-family: 'Hind Siliguri', 'Noto Sans Bengali', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  font-family: "Tiro Bangla", 'Noto Sans Bengali', 'Hind Siliguri', Georgia, serif;
 }
 
 .ad-page h1,
@@ -60,7 +60,7 @@ const ALL_DOCTORS_CSS = `
 .ad-page h4,
 .ad-section-title,
 .ad-hero-title {
-  font-family: var(--heading, 'Tiro Bangla', 'Hind Siliguri', 'Noto Sans Bengali', Georgia, serif);
+  font-family: var(--heading, "Tiro Bangla", 'Noto Sans Bengali', Georgia, serif);
 }
 
 /* ===== Page shell ===== */
@@ -68,6 +68,7 @@ const ALL_DOCTORS_CSS = `
   min-height:auto;
   background:#f4f7fb;
   color:#0f172a;
+  font-size:16.5px;
   padding-bottom:64px;
 }
 .ad-page *{box-sizing:border-box;}

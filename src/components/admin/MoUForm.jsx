@@ -41,7 +41,7 @@ const FormCSS = `
   display: flex; flex-direction: column;
   overflow: hidden;
   box-shadow: 0 25px 70px rgba(0,0,0,0.35);
-  font-family: 'Hind Siliguri', 'Noto Sans Bengali', Arial, sans-serif;
+  font-family: "Tiro Bangla", 'Hind Siliguri', 'Noto Sans Bengali', Arial, sans-serif;
 }
 
 /* Header */

@@ -48,7 +48,7 @@ export default class DoctorErrorBoundary extends React.Component {
               textAlign: 'center',
               boxShadow: '0 10px 30px rgba(0,0,0,0.06)',
               fontFamily:
-                "'Hind Siliguri', 'Noto Sans Bengali', -apple-system, sans-serif",
+                "'Tiro Bangla', 'Hind Siliguri', 'Noto Sans Bengali', -apple-system, sans-serif",
             }}
           >
             <div style={{ fontSize: 48, marginBottom: 12 }}>⚠️</div>

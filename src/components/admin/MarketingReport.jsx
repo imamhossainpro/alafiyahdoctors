@@ -228,7 +228,7 @@ const exportOfficerPDF = async (officer, filteredBookings, dateRange) => {
     container.style.top = '0';
     container.style.background = '#ffffff';
     container.style.padding = '20px';
-    container.style.fontFamily = "'Hind Siliguri', 'Noto Sans Bengali', Arial, sans-serif";
+    container.style.fontFamily = "'Tiro Bangla', 'Hind Siliguri', 'Noto Sans Bengali', Arial, sans-serif";
     container.style.width = '1200px';
     document.body.appendChild(container);
 

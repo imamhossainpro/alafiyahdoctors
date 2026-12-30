@@ -152,7 +152,7 @@ export default function BookingCard({ booking, onShowQR }) {
         boxShadow: style.shadow,
         transition: 'all 0.2s ease',
         fontFamily:
-          "'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif",
+          "'Tiro Bangla', 'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif",
       }}
     >
       {/* ==================================================

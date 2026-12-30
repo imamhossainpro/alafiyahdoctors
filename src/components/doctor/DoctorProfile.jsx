@@ -51,7 +51,7 @@ const CSS = `
     min-height: 100%;
     width: 100%;
     max-width: 100%;
-    font-family: 'Hind Siliguri', 'Noto Sans Bengali', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family: "Tiro Bangla", 'Hind Siliguri', 'Noto Sans Bengali', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     color: #0F172A;
     box-sizing: border-box;
     overflow-x: hidden;

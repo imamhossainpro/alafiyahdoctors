@@ -66,7 +66,7 @@ export const toDisplayFormat = (input) => {
 const CSS = `
   .bd-mobile-field {
     margin-bottom: 15px;
-    font-family: 'Hind Siliguri', 'Noto Sans Bengali', Arial, sans-serif;
+    font-family: "Tiro Bangla", 'Hind Siliguri', 'Noto Sans Bengali', Arial, sans-serif;
   }
 
   .bd-mobile-label {

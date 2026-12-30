@@ -435,7 +435,7 @@ export default function AuthPage({ onClose, stayOnPage = false, subtitle = '' })
     boxShadow: '0 25px 60px rgba(0,0,0,0.3)',
     overflow: 'hidden',
     fontFamily:
-      "'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif",
+      "'Tiro Bangla', 'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif",
     maxHeight: 'calc(100vh - 40px)',
     overflowY: 'auto',
   };

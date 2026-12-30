@@ -11,13 +11,13 @@
   --shadow:
     rgba(0, 0, 0, 0.05) 0 4px 6px -1px, rgba(0, 0, 0, 0.03) 0 2px 4px -1px;
 
-  --sans: 'Noto Sans Bengali', 'Hind Siliguri', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --heading: "Tiro Bangla", 'Hind Siliguri', 'Noto Sans Bengali', Georgia, serif;
+  --sans: "Tiro Bangla", 'Noto Sans Bengali', 'Hind Siliguri', Georgia, serif;
+  --heading: "Tiro Bangla", 'Noto Sans Bengali', 'Hind Siliguri', Georgia, serif;
   --mono: ui-monospace, Consolas, monospace;
 
   font-family: var(--sans);
-  font-size: 17px;
-  line-height: 1.68;
+  font-size: 18px;
+  line-height: 1.66;
   letter-spacing: 0; /* বাংলা মাত্রা ও যুক্তাক্ষর অক্ষুণ্ণ রাখতে সর্বদা 0 */
 
   color-scheme: light;

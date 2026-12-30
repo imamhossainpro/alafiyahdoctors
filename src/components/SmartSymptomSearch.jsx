@@ -475,7 +475,7 @@ export default function SmartSymptomSearch({
           max-width: 100%;
           margin: 0 auto 18px;
           padding: 0;
-          font-family: 'Hind Siliguri', 'Noto Sans Bengali', 'Inter', system-ui, sans-serif;
+          font-family: "Tiro Bangla", 'Hind Siliguri', 'Noto Sans Bengali', 'Inter', system-ui, sans-serif;
         }
         .af-symptom-card {
           background: transparent;
@@ -555,7 +555,7 @@ export default function SmartSymptomSearch({
           color: #FFFFFF;
           font-size: 14px;
           font-weight: 700;
-          font-family: 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
+          font-family: "Tiro Bangla", 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
           cursor: pointer;
           flex-shrink: 0;
           white-space: nowrap;
@@ -755,7 +755,7 @@ export default function SmartSymptomSearch({
         /* 3. Card Body Typography Hierarchy */
         .af-symptom-doc-name {
           margin: 0 0 6px;
-          font-family: 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
+          font-family: "Tiro Bangla", 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
           font-size: 18.5px;
           font-weight: 700;
           color: #1B365D;
@@ -811,7 +811,7 @@ export default function SmartSymptomSearch({
           border-radius: 10px;
           background: #1B365D;
           color: #FFFFFF;
-          font-family: 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
+          font-family: "Tiro Bangla", 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
           font-size: 14px;
           font-weight: 700;
           text-decoration: none;
@@ -832,7 +832,7 @@ export default function SmartSymptomSearch({
           background: #FFFFFF;
           border: 1px solid #CBD5E1;
           color: #1E293B;
-          font-family: 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
+          font-family: "Tiro Bangla", 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
           font-size: 13.5px;
           font-weight: 700;
           text-decoration: none;

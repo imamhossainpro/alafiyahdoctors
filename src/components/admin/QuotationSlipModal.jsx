@@ -276,7 +276,7 @@ export default function QuotationSlipModal({
   <style>
     @page { size: A5 portrait; margin: 5mm; }
     * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-    body { margin: 0; padding: 0; background: #ffffff; font-family: 'Noto Sans Bengali', 'Segoe UI', Arial, sans-serif; }
+    body { margin: 0; padding: 0; background: #ffffff; font-family: "Tiro Bangla", 'Noto Sans Bengali', 'Segoe UI', Arial, sans-serif; }
     #afiyah-quote-sheet { width: 100% !important; max-width: 100% !important; min-width: 0 !important; box-shadow: none !important; border: 1px solid #dbe4ee !important; border-radius: 0 !important; margin: 0 !important; }
   </style>
 </head>
@@ -464,7 +464,8 @@ export default function QuotationSlipModal({
             display: 'flex',
             flexDirection: 'column',
             overflow: 'hidden',
-            fontFamily: "'Noto Sans Bengali', 'Hind Siliguri', 'Segoe UI', Arial, sans-serif",
+            fontFamily: '"Tiro Bangla", "Noto Sans Bengali", "Hind Siliguri", Georgia, serif',
+            fontSynthesis: 'weight style',
             color: '#1e293b',
           }}
         >
@@ -585,10 +586,10 @@ export default function QuotationSlipModal({
                 <span
                   style={{
                     display: 'inline-block',
-                    fontFamily: "var(--heading, 'Tiro Bangla', 'Hind Siliguri', Georgia, serif)",
-                    fontSize: 18,
-                    fontWeight: 800,
-                    letterSpacing: '0.6px',
+                    fontFamily: 'var(--heading, "Tiro Bangla", Georgia, serif)',
+                    fontSize: 19.5,
+                    fontWeight: 700,
+                    letterSpacing: '0.4px',
                     color: '#1e3a5f',
                     borderBottom: '2px solid #0d7c73',
                     paddingBottom: 2,
@@ -722,11 +723,11 @@ export default function QuotationSlipModal({
                       </td>
                       <td
                         style={{
-                          padding: it.isConsumable ? '5px 6px' : '6px 6px',
-                          fontSize: it.isConsumable ? 11.5 : 12,
+                          padding: it.isConsumable ? '5.5px 6px' : '6.5px 6px',
+                          fontSize: it.isConsumable ? 12.2 : 13,
                           fontWeight: it.isConsumable ? 600 : 700,
                           color: it.isConsumable ? '#475569' : '#1e293b',
-                          lineHeight: 1.3,
+                          lineHeight: 1.32,
                         }}
                       >
                         <span>{it.name}</span>
@@ -769,9 +770,9 @@ export default function QuotationSlipModal({
                       </td>
                       <td
                         style={{
-                          padding: it.isConsumable ? '5px 6px' : '6px 6px',
+                          padding: it.isConsumable ? '5.5px 6px' : '6.5px 6px',
                           textAlign: 'right',
-                          fontSize: it.isConsumable ? 11.5 : 12,
+                          fontSize: it.isConsumable ? 12.2 : 13,
                           fontVariantNumeric: 'tabular-nums',
                           color: it.isConsumable ? '#475569' : '#1e293b',
                           fontWeight: it.isConsumable ? 600 : 700,
@@ -839,9 +840,9 @@ export default function QuotationSlipModal({
                       <tr style={{ background: '#eef7f6' }}>
                         <td
                           style={{
-                            padding: '7.5px 6px',
-                            fontSize: 13.5,
-                            fontWeight: 800,
+                            padding: '8px 6px',
+                            fontSize: 15,
+                            fontWeight: 700,
                             color: '#1e3a5f',
                             borderTop: '1.5px solid #0d7c73',
                             borderBottom: '1.5px solid #0d7c73',
@@ -851,10 +852,10 @@ export default function QuotationSlipModal({
                         </td>
                         <td
                           style={{
-                            padding: '7.5px 6px',
+                            padding: '8px 6px',
                             textAlign: 'right',
-                            fontSize: 15.5,
-                            fontWeight: 800,
+                            fontSize: 16.5,
+                            fontWeight: 700,
                             color: '#0d7c73',
                             fontVariantNumeric: 'tabular-nums',
                             borderTop: '1.5px solid #0d7c73',

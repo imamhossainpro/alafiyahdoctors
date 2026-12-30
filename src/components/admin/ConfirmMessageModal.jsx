@@ -421,7 +421,7 @@ Please arrive on time. Contact: 01886-776512`;
                 color: '#1e293b',
                 whiteSpace: 'pre-wrap',
                 fontFamily:
-                  "'Hind Siliguri', 'Noto Sans Bengali', Arial, sans-serif",
+                  "'Tiro Bangla', 'Hind Siliguri', 'Noto Sans Bengali', Arial, sans-serif",
                 lineHeight: '1.7',
               }}
             >

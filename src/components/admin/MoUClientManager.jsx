@@ -69,7 +69,7 @@ const ManagerCSS = `
   padding: 20px;
   border-radius: 12px;
   border: 1px solid #e2e8f0;
-  font-family: 'Hind Siliguri', 'Noto Sans Bengali', Arial, sans-serif;
+  font-family: "Tiro Bangla", 'Hind Siliguri', 'Noto Sans Bengali', Arial, sans-serif;
 }
 
 /* Header */

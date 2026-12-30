@@ -162,7 +162,7 @@ export default function AddMobilePage() {
           justifyContent: 'center',
           background: '#f4f6fa',
           fontFamily:
-            "'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif",
+            "'Tiro Bangla', 'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif",
         }}
       >
         <div style={{ textAlign: 'center' }}>
@@ -229,7 +229,7 @@ export default function AddMobilePage() {
         background:
           'linear-gradient(135deg, #eff6ff 0%, #dbeafe 50%, #eff6ff 100%)',
         fontFamily:
-          "'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif",
+          "'Tiro Bangla', 'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif",
         padding: '20px',
         display: 'flex',
         alignItems: 'center',

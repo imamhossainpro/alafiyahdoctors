@@ -840,7 +840,7 @@ export default function SmsCampaignManager({ hospitalId = 'alafiyah_main', user 
     <div className="smc-root">
       <style>{`
         .smc-root {
-          font-family: 'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif;
+          font-family: "Tiro Bangla", 'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif;
           color: #0f172a;
         }
         .smc-hero {

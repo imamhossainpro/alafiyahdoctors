@@ -87,7 +87,7 @@ export default function DataDeletionPage() {
           background: #F8FAFC;
           min-height: calc(100vh - 140px);
           padding: clamp(22px, 4vw, 42px) clamp(14px, 3vw, 24px) 76px;
-          font-family: 'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif;
+          font-family: "Tiro Bangla", 'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif;
           color: #1E293B;
         }
         .del-container {

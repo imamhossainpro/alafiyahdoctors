@@ -12,7 +12,7 @@ export function AppShellSkeleton() {
       style={{
         minHeight: '100vh',
         background: '#F3F7F9',
-        fontFamily: "'Hind Siliguri', 'Noto Sans Bengali', Arial, sans-serif",
+        fontFamily: "'Tiro Bangla', 'Hind Siliguri', 'Noto Sans Bengali', Arial, sans-serif",
       }}
     >
       {/* Medical Teal Utility Ribbon */}

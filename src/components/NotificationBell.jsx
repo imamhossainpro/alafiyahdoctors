@@ -88,7 +88,7 @@ const BellCSS = `
   box-shadow: 0 20px 48px rgba(15, 23, 42, 0.16), inset 0 1px 0 #ffffff;
   z-index: 120;
   overflow: hidden;
-  font-family: 'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif;
+  font-family: "Tiro Bangla", 'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif;
 }
 @media (max-width: 640px) {
   .notification-dropdown {

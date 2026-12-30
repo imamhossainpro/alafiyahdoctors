@@ -183,7 +183,7 @@ export default function FeedbackBoosterPage() {
         minHeight: '100vh',
         background: 'linear-gradient(160deg, #f0fdfa 0%, #f8fafc 45%, #eff6ff 100%)',
         padding: '24px 16px 48px',
-        fontFamily: "'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif",
+        fontFamily: "'Tiro Bangla', 'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif",
       }}
     >
       <div style={{ maxWidth: 560, margin: '0 auto' }}>

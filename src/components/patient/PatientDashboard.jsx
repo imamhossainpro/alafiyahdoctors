@@ -270,7 +270,7 @@ export default function PatientDashboard() {
           background: '#f4f6fa',
           padding: '20px',
           fontFamily:
-            "'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif",
+            "'Tiro Bangla', 'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif",
         }}
       >
         <div
@@ -337,7 +337,7 @@ export default function PatientDashboard() {
         minHeight: '100vh',
         background: '#f4f6fa',
         fontFamily:
-          "'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif",
+          "'Tiro Bangla', 'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif",
         paddingBottom: '88px',
       }}
     >

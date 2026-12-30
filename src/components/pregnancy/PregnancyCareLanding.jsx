@@ -139,7 +139,7 @@ export default function PregnancyCareLanding() {
         .pcl-page {
           background: #F3F7F9;
           color: #0F172A;
-          font-family: 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
+          font-family: "Tiro Bangla", 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
           overflow-x: hidden;
         }
         .pcl-wrap {
@@ -943,7 +943,7 @@ export default function PregnancyCareLanding() {
           onClick={() => setShowInstallHelp(false)}
           style={{ position: 'fixed', inset: 0, zIndex: 9999, background: 'rgba(15, 23, 42, 0.65)', backdropFilter: 'blur(6px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 14, overflowY: 'auto' }}
         >
-          <div onClick={(e) => e.stopPropagation()} style={{ background: '#FFFFFF', borderRadius: 24, maxWidth: 490, width: '100%', overflow: 'hidden', boxShadow: '0 28px 64px rgba(0,0,0,0.38)', fontFamily: "'Hind Siliguri', 'Noto Sans Bengali', sans-serif" }}>
+          <div onClick={(e) => e.stopPropagation()} style={{ background: '#FFFFFF', borderRadius: 24, maxWidth: 490, width: '100%', overflow: 'hidden', boxShadow: '0 28px 64px rgba(0,0,0,0.38)', fontFamily: "'Tiro Bangla', 'Hind Siliguri', 'Noto Sans Bengali', sans-serif" }}>
             {/* Modal Header */}
             <div style={{ background: 'linear-gradient(135deg, #0F2942 0%, #0D7C73 100%)', color: '#FFFFFF', padding: '18px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
               <div>

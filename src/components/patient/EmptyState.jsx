@@ -31,7 +31,7 @@ export default function EmptyState({ isFiltered = false, onReset }) {
           padding: '60px 24px',
           textAlign: 'center',
           fontFamily:
-            "'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif",
+            "'Tiro Bangla', 'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif",
         }}
       >
         <div
@@ -117,7 +117,7 @@ export default function EmptyState({ isFiltered = false, onReset }) {
         padding: '60px 24px',
         textAlign: 'center',
         fontFamily:
-          "'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif",
+          "'Tiro Bangla', 'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif",
       }}
     >
       {/* ============ Icon ============ */}

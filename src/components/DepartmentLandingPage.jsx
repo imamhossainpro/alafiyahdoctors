@@ -256,7 +256,7 @@ export default function DepartmentLandingPage() {
     <DiagnosticLayout hideMobileBottomNav>
     <div className="dlp-root">
       <style>{`
-        .dlp-root { min-height: auto; background: #f8fafc; color: #0f172a; font-family: 'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif; padding-bottom: 56px; letter-spacing: 0; }
+        .dlp-root { min-height: auto; background: #f8fafc; color: #0f172a; font-family: "Tiro Bangla", 'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif; padding-bottom: 56px; letter-spacing: 0; }
         .dlp-hero-actions-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
         .dlp-back-btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 9px; border: 1px solid #cbd5e1; background: #fff; color: #1e293b; font-size: 13.5px; font-weight: 700; cursor: pointer; font-family: inherit; text-decoration: none; }
         .dlp-back-btn:hover { background: #f1f5f9; }

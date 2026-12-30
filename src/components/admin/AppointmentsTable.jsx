@@ -1123,7 +1123,7 @@ const handleConfirmSuccess = async () => {
           <title>${doctorName} - রোগীর তালিকা</title>
           <style>
             * { margin: 0; padding: 0; box-sizing: border-box; }
-            body { font-family: 'Hind Siliguri', 'Noto Sans Bengali', Arial, sans-serif; padding: 30px; background: #fff; color: #1e293b; }
+            body { font-family: "Tiro Bangla", 'Hind Siliguri', 'Noto Sans Bengali', Arial, sans-serif; padding: 30px; background: #fff; color: #1e293b; }
             .print-header { text-align: center; margin-bottom: 25px; border-bottom: 2px solid #1c5fa8; padding-bottom: 15px; }
             .print-header h1 { color: #1c5fa8; font-size: 24px; margin-bottom: 5px; }
             .print-header .sub { color: #475569; font-size: 14px; }

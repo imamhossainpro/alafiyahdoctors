@@ -259,7 +259,7 @@ export default function UserProfile() {
           justifyContent: 'center',
           background: '#f4f6fa',
           fontFamily:
-            "'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif",
+            "'Tiro Bangla', 'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif",
         }}
       >
         <div style={{ textAlign: 'center' }}>
@@ -310,7 +310,7 @@ export default function UserProfile() {
         minHeight: '100vh',
         background: '#f4f6fa',
         fontFamily:
-          "'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif",
+          "'Tiro Bangla', 'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif",
         paddingBottom: '60px',
       }}
     >

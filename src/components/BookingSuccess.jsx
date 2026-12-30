@@ -29,7 +29,7 @@ const SuccessCSS = `
     justify-content: center;
     background: linear-gradient(135deg, #f0fdf4, #ecfdf5);
     padding: 20px;
-    font-family: 'Hind Siliguri', 'Noto Sans Bengali', Arial, sans-serif;
+    font-family: "Tiro Bangla", 'Hind Siliguri', 'Noto Sans Bengali', Arial, sans-serif;
   }
 
   .booking-success-card {

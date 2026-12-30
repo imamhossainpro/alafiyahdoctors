@@ -9,7 +9,7 @@ const NotFoundCSS = `
     justify-content: center;
     min-height: 100vh;
     background: #f8fafc;
-    font-family: 'Hind Siliguri', 'Noto Sans Bengali', Arial, sans-serif;
+    font-family: "Tiro Bangla", 'Hind Siliguri', 'Noto Sans Bengali', Arial, sans-serif;
     padding: 20px;
     box-sizing: border-box;
   }

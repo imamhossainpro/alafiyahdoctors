@@ -181,7 +181,7 @@ export default function PatientReviewsPage() {
             margin-top: 10px;
           }
           .rev-hero-title {
-            font-family: 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
+            font-family: "Tiro Bangla", 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
             font-size: clamp(28px, 3.6vw, 42px);
             font-weight: 800;
             line-height: 1.24;
@@ -298,7 +298,7 @@ export default function PatientReviewsPage() {
             line-height: 1;
           }
           .rev-score-num {
-            font-family: 'Hind Siliguri', sans-serif;
+            font-family: "Tiro Bangla", 'Hind Siliguri', sans-serif;
             font-size: 46px;
             font-weight: 800;
             color: #0F172A;

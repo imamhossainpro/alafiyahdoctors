@@ -496,7 +496,7 @@ export default function DoctorProfilePage() {
   if (loading) {
     return (
       <DiagnosticLayout>
-        <div style={{ minHeight: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f8fafc', fontFamily: "'Hind Siliguri', sans-serif", color: '#475569', gap: 10 }}>
+        <div style={{ minHeight: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f8fafc', fontFamily: "'Tiro Bangla', 'Hind Siliguri', sans-serif", color: '#475569', gap: 10 }}>
           <Loader2 size={22} style={{ animation: 'spin 1s linear infinite' }} />
           <span>ডাক্তারের প্রোফাইল লোড হচ্ছে...</span>
           <style>{`@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`}</style>
@@ -508,7 +508,7 @@ export default function DoctorProfilePage() {
   if (notFound || !doctor) {
     return (
       <DiagnosticLayout>
-        <div style={{ minHeight: '60vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 24, background: '#f8fafc', fontFamily: "'Hind Siliguri', sans-serif", textAlign: 'center' }}>
+        <div style={{ minHeight: '60vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 24, background: '#f8fafc', fontFamily: "'Tiro Bangla', 'Hind Siliguri', sans-serif", textAlign: 'center' }}>
           <h2 style={{ color: '#0f172a', marginBottom: 8 }}>ডাক্তারের প্রোফাইল পাওয়া যায়নি</h2>
           <p style={{ color: '#64748b', marginBottom: 20 }}>লিংকটি সঠিক কি না যাচাই করুন অথবা সকল ডাক্তারের তালিকা দেখুন।</p>
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
@@ -524,7 +524,7 @@ export default function DoctorProfilePage() {
     <DiagnosticLayout hideMobileBottomNav>
     <div className="dp-page">
       <style>{`
-        .dp-page { min-height: auto; background: linear-gradient(180deg, #eff6ff 0%, #f8fafc 260px); font-family: 'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif; color: #0f172a; padding-bottom: 64px; }
+        .dp-page { min-height: auto; background: linear-gradient(180deg, #eff6ff 0%, #f8fafc 260px); font-family: "Tiro Bangla", 'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif; color: #0f172a; padding-bottom: 64px; }
         .dp-subbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
         .dp-nav-btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 10px; border: 1px solid #e2e8f0; background: #fff; color: #1e293b; font-size: 13.5px; font-weight: 700; cursor: pointer; font-family: inherit; }
         .dp-nav-btn:hover { background: #f1f5f9; }
