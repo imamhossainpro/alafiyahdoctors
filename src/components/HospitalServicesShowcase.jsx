@@ -52,7 +52,12 @@ const OBSIDIAN_CARD_META = {
   },
 };
 
-export function EmergencyQuickStrip({ searchSlot = null }) {
+const BN_DIGITS = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+function toBnNumber(n) {
+  return String(n ?? 0).replace(/\d/g, (d) => BN_DIGITS[Number(d)] || d);
+}
+
+export function EmergencyQuickStrip({ searchSlot = null, doctorCount = 0 }) {
   const [activeService, setActiveService] = useState(null);
   const heroRef = useRef(null);
   const waveCanvasRef = useRef(null);
@@ -187,7 +192,7 @@ export function EmergencyQuickStrip({ searchSlot = null }) {
       <style>{`
         .obs-hero-root {
           width: 100%;
-          margin: 0 0 20px !important;
+          margin: 0 !important;
           padding: 0 !important;
           box-sizing: border-box;
           font-family: "Tiro Bangla", 'Hind Siliguri', 'Noto Sans Bengali', 'Inter', Arial, sans-serif;
@@ -195,19 +200,22 @@ export function EmergencyQuickStrip({ searchSlot = null }) {
         .obs-hero {
           position: relative;
           overflow: visible;
-          background: radial-gradient(circle at 75% 15%, rgba(88, 189, 209, 0.34), transparent 46%), linear-gradient(180deg, #07547b 0%, #052e47 48%, #031526 100%);
+          background:
+            radial-gradient(circle at 76% 18%, rgba(88, 189, 209, 0.30), transparent 46%),
+            linear-gradient(180deg, #07547b 0%, #052e47 48%, #031526 100%);
           color: #FFFFFF;
-          border-radius: 26px;
-          padding: 38px 32px 34px;
-          box-shadow: 0 26px 60px -18px rgba(3, 21, 38, 0.42);
-          border: 1px solid rgba(255, 255, 255, 0.12);
+          border-radius: 0;
+          margin-top: -76px;
+          padding: 112px 32px 52px;
+          box-shadow: 0 22px 54px -18px rgba(3, 21, 38, 0.36);
+          border: none;
           width: 100%;
           box-sizing: border-box;
         }
         .obs-bg-clip {
           position: absolute;
           inset: 0;
-          border-radius: 24px;
+          border-radius: 0;
           overflow: hidden;
           pointer-events: none;
           z-index: 0;
@@ -276,27 +284,92 @@ export function EmergencyQuickStrip({ searchSlot = null }) {
           position: relative;
           z-index: 2;
           width: 100%;
-          max-width: 920px;
+          max-width: 1408px;
           margin: 0 auto !important;
+          display: grid;
+          grid-template-columns: minmax(0, 1.24fr) minmax(350px, 0.84fr);
+          gap: 44px;
+          align-items: center;
+          text-align: left !important;
+        }
+        .obs-left-col {
+          min-width: 0;
           display: flex;
           flex-direction: column;
+          align-items: flex-start;
+          text-align: left !important;
+        }
+        .obs-right-col {
+          min-width: 0;
+          border-radius: 22px;
+          padding: 20px;
+          background: rgba(255, 255, 255, 0.055);
+          backdrop-filter: blur(18px);
+          -webkit-backdrop-filter: blur(18px);
+          border: 1px solid rgba(255, 255, 255, 0.13);
+          box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 22px 48px rgba(2, 16, 31, 0.34);
+        }
+        .obs-status-head {
+          display: flex;
           align-items: center;
-          text-align: center !important;
+          justify-content: space-between;
+          gap: 10px;
+          margin-bottom: 14px;
+        }
+        .obs-status-kicker {
+          font-family: Inter, system-ui, sans-serif;
+          font-size: 11.5px;
+          font-weight: 700;
+          letter-spacing: 0.11em;
+          color: #9ec6d1;
+          text-transform: uppercase;
+        }
+        .obs-open-badge {
+          font-family: Inter, system-ui, sans-serif;
+          font-size: 11px;
+          font-weight: 800;
+          padding: 4px 11px;
+          border-radius: 999px;
+          background: #d3f498;
+          color: #06202f;
+        }
+        .obs-stat-grid {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 10px;
+          margin-bottom: 12px;
+        }
+        .obs-stat-tile {
+          padding: 12px 14px;
+          border-radius: 14px;
+          background: rgba(255, 255, 255, 0.05);
+          border: 1px solid rgba(255, 255, 255, 0.09);
+        }
+        .obs-stat-val {
+          font-size: 26px;
+          font-weight: 700;
+          color: #d3f498;
+          line-height: 1.1;
+        }
+        .obs-stat-lbl {
+          font-size: 13px;
+          color: #cfe6ea;
+          margin-top: 3px;
         }
         .obs-eyebrow {
           display: inline-flex;
           align-items: center;
-          justify-content: center;
+          justify-content: flex-start;
           gap: 8px;
-          padding: 6px 16px;
+          padding: 6px 15px;
           border-radius: 999px;
-          background: rgba(238, 248, 247, 0.10);
-          border: 1px solid rgba(238, 248, 247, 0.24);
-          box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
-          color: #d3f498;
+          background: rgba(238, 248, 247, 0.09);
+          border: 1px solid rgba(238, 248, 247, 0.22);
+          box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+          color: #e4f4f2;
           font-size: 14px;
-          font-weight: 700;
-          margin: 0 auto 14px !important;
+          font-weight: 600;
+          margin: 0 0 16px !important;
           line-height: 1.35;
         }
         .obs-dot {
@@ -315,14 +388,14 @@ export function EmergencyQuickStrip({ searchSlot = null }) {
         }
         .obs-title {
           font-family: "Tiro Bangla", 'Noto Sans Bengali', 'Hind Siliguri', Georgia, serif;
-          font-size: clamp(28px, 3.8vw, 44px);
+          font-size: clamp(32px, 3.8vw, 50px);
           font-weight: 700;
-          line-height: 1.42;
+          line-height: 1.32;
           color: #FFFFFF;
-          max-width: 780px;
+          max-width: 720px;
           width: 100%;
-          margin: 0 auto 14px !important;
-          text-align: center !important;
+          margin: 0 0 14px !important;
+          text-align: left !important;
           letter-spacing: 0;
           text-wrap: balance;
         }
@@ -331,34 +404,34 @@ export function EmergencyQuickStrip({ searchSlot = null }) {
           padding-top: 0.24em;
           padding-bottom: 0.14em;
           margin-top: -0.18em;
-          background: linear-gradient(90deg, #e4fbbd 0%, #d3f498 48%, #58bdd1 100%);
+          background: linear-gradient(90deg, #e4fbbd 0%, #d3f498 52%, #8edae8 100%);
           -webkit-background-clip: text;
           background-clip: text;
           -webkit-text-fill-color: transparent;
-          line-height: 1.38;
+          line-height: 1.36;
         }
         .obs-sub {
-          font-size: clamp(15px, 1.55vw, 17px);
-          color: rgba(226, 232, 240, 0.88);
-          max-width: 720px;
+          font-size: clamp(15.5px, 1.45vw, 17.5px);
+          color: rgba(219, 236, 240, 0.88);
+          max-width: 640px;
           width: 100%;
-          margin: 0 auto 24px !important;
-          text-align: center !important;
-          line-height: 1.6;
+          margin: 0 0 22px !important;
+          text-align: left !important;
+          line-height: 1.65;
         }
         .obs-search-slot {
           position: relative;
           z-index: 15;
           width: 100%;
-          max-width: 920px;
-          margin: 0 auto !important;
+          max-width: 640px;
+          margin: 0 !important;
         }
         .obs-cards {
-          display: grid;
-          grid-template-columns: repeat(3, minmax(0, 1fr));
-          gap: 12px;
+          display: flex;
+          flex-direction: column;
+          gap: 9px;
           width: 100%;
-          margin: 24px 0 0 !important;
+          margin: 0 !important;
           text-align: left;
         }
         .obs-card {
@@ -366,21 +439,19 @@ export function EmergencyQuickStrip({ searchSlot = null }) {
           overflow: hidden;
           display: flex;
           align-items: center;
-          gap: 13px;
-          padding: 15px 16px;
-          border-radius: 18px;
-          background: rgba(10, 28, 48, 0.56);
-          backdrop-filter: blur(16px);
-          -webkit-backdrop-filter: blur(16px);
-          border: 1px solid rgba(148, 163, 184, 0.22);
-          box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+          gap: 12px;
+          padding: 11px 14px;
+          border-radius: 14px;
+          background: rgba(4, 24, 38, 0.45);
+          border: 1px solid rgba(255, 255, 255, 0.11);
+          box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
           color: #FFFFFF;
           text-align: left;
           cursor: pointer;
           font-family: inherit;
           width: 100%;
           box-sizing: border-box;
-          transition: background 0.25s ease, border-color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
+          transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
         }
         .obs-card::before {
           content: '';
@@ -504,42 +575,58 @@ export function EmergencyQuickStrip({ searchSlot = null }) {
           margin-bottom: 16px;
         }
 
+        @media (max-width: 1040px) {
+          .obs-inner {
+            grid-template-columns: 1fr;
+            gap: 24px;
+          }
+          .obs-cards {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+          }
+        }
+        @media (max-width: 940px) {
+          .obs-hero {
+            margin-top: 0;
+            padding: 26px 18px 28px;
+          }
+        }
         @media (max-width: 820px) {
           .obs-hero-root {
             padding: 0 !important;
-            margin-bottom: 14px !important;
+            margin-bottom: 0 !important;
           }
           .obs-hero {
-            padding: 24px 16px 20px;
-            border-radius: 18px;
+            padding: 22px 16px 24px;
+            border-radius: 0;
           }
-          .obs-bg-clip {
-            border-radius: 18px;
+          .obs-right-col {
+            padding: 14px;
+            border-radius: 16px;
           }
           .obs-cards {
             grid-template-columns: 1fr;
-            gap: 9px;
-            margin-top: 18px !important;
+            gap: 8px;
           }
           .obs-card {
-            padding: 14px 15px;
-            gap: 13px;
+            padding: 12px 13px;
+            gap: 11px;
           }
           .obs-ico-box {
-            width: 46px;
-            height: 46px;
-            border-radius: 14px;
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
           }
           .obs-eyebrow {
             font-size: 13px;
-            padding: 6px 13px;
+            padding: 5px 12px;
           }
           .obs-title {
-            font-size: 27px;
-            line-height: 1.42;
+            font-size: 28px;
+            line-height: 1.38;
           }
           .obs-sub {
-            font-size: 14.5px;
+            font-size: 14.8px;
             line-height: 1.58;
           }
           .obs-card-title {
@@ -558,57 +645,79 @@ export function EmergencyQuickStrip({ searchSlot = null }) {
 
       <section className="obs-hero" ref={heroRef} onMouseMove={handleMouseMove}>
         <div className="obs-bg-clip" aria-hidden="true">
-          <div className="obs-liquid-aurora" />
-          <canvas ref={waveCanvasRef} className="obs-particle-wave" />
+          <div className="obs-liquid-aurora" style={{ opacity: 0.24 }} />
+          <canvas ref={waveCanvasRef} className="obs-particle-wave" style={{ opacity: 0.22 }} />
         </div>
 
         <div className="obs-inner">
-          <div className="obs-eyebrow">
-            <span className="obs-dot" aria-hidden="true" />
-            <span>আল-আফিয়াহ হসপিটাল, বাকলিয়া এক্সেস রোড, চট্টগ্রাম</span>
+          <div className="obs-left-col">
+            <div className="obs-eyebrow">
+              <span className="obs-dot" aria-hidden="true" />
+              <span>আল-আফিয়াহ হসপিটাল, বাকলিয়া এক্সেস রোড, চট্টগ্রাম</span>
+            </div>
+
+            <h2 className="obs-title">
+              বিশেষজ্ঞ ডাক্তারের চেম্বার{' '}
+              <span className="obs-title-accent">সিরিয়াল নিন সহজেই</span>
+            </h2>
+
+            <p className="obs-sub">
+              নির্ভুল{' '}
+              <strong style={{ color: '#d3f498', fontWeight: 700 }}>
+                প্যাথলজি, ডিজিটাল এক্স-রে, ইসিজি (ECG), ইকোকার্ডিওগ্রাফি ও আল্ট্রাসনোগ্রাফিসহ
+              </strong>{' '}
+              সকল ডায়াগনস্টিক সেবা।
+            </p>
+
+            {searchSlot && <div className="obs-search-slot">{searchSlot}</div>}
           </div>
 
-          <h2 className="obs-title">
-            বিশেষজ্ঞ ডাক্তারের চেম্বার{' '}
-            <span className="obs-title-accent">সিরিয়াল নিন সহজেই</span>
-          </h2>
+          <aside className="obs-right-col" aria-label="লাইভ চেম্বার ও জরুরি সেবা">
+            <div className="obs-status-head">
+              <span className="obs-status-kicker">LIVE CHAMBER STATUS</span>
+              <span className="obs-open-badge">OPEN 24/7</span>
+            </div>
 
-          <p className="obs-sub">
-            নির্ভুল{' '}
-            <strong style={{ color: '#d3f498', fontWeight: 700 }}>
-              প্যাথলজি, ডিজিটাল এক্স-রে, ইসিজি (ECG), ইকোকার্ডিওগ্রাফি ও আল্ট্রাসনোগ্রাফিসহ
-            </strong>{' '}
-            সকল ডায়াগনস্টিক সেবা।
-          </p>
+            <div className="obs-stat-grid">
+              <div className="obs-stat-tile">
+                <div className="obs-stat-val">
+                  {doctorCount > 0 ? `${toBnNumber(doctorCount)}+` : '১৮+'}
+                </div>
+                <div className="obs-stat-lbl">আজকের বিশেষজ্ঞ</div>
+              </div>
+              <div className="obs-stat-tile">
+                <div className="obs-stat-val">৮টা</div>
+                <div className="obs-stat-lbl">একই দিন ল্যাব রিপোর্ট</div>
+              </div>
+            </div>
 
-          {searchSlot && <div className="obs-search-slot">{searchSlot}</div>}
-
-          <div className="obs-cards">
-            {SIGNATURE_HOSPITAL_SERVICES.map((svc) => {
-              const meta = OBSIDIAN_CARD_META[svc.id] || OBSIDIAN_CARD_META['emergency-24-7'];
-              const Icon = meta.Icon;
-              return (
-                <button
-                  key={svc.id}
-                  type="button"
-                  className="obs-card"
-                  onClick={() => setActiveService(svc)}
-                >
-                  <div className={`obs-ico-box ${meta.icoClass}`} aria-hidden="true">
-                    <Icon size={25} />
-                  </div>
-                  <div className="obs-card-body">
-                    <div className="obs-card-title">{meta.title}</div>
-                    <div className="obs-card-sub">
-                      {meta.subPrefix}
-                      {meta.highlight && <span className="obs-card-phone">{meta.highlight}</span>}
+            <div className="obs-cards">
+              {SIGNATURE_HOSPITAL_SERVICES.map((svc) => {
+                const meta = OBSIDIAN_CARD_META[svc.id] || OBSIDIAN_CARD_META['emergency-24-7'];
+                const Icon = meta.Icon;
+                return (
+                  <button
+                    key={svc.id}
+                    type="button"
+                    className="obs-card"
+                    onClick={() => setActiveService(svc)}
+                  >
+                    <div className={`obs-ico-box ${meta.icoClass}`} aria-hidden="true">
+                      <Icon size={21} />
                     </div>
-                  </div>
-                  <ChevronRight size={17} className="obs-arrow" aria-hidden="true" />
-                </button>
-              );
-            })}
-          </div>
+                    <div className="obs-card-body">
+                      <div className="obs-card-title">{meta.title}</div>
+                      <div className="obs-card-sub">
+                        {meta.subPrefix}
+                        {meta.highlight && <span className="obs-card-phone">{meta.highlight}</span>}
+                      </div>
+                    </div>
+                    <ChevronRight size={16} className="obs-arrow" aria-hidden="true" />
+                  </button>
+                );
+              })}
+            </div>
+          </aside>
         </div>
       </section>
 

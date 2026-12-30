@@ -71,9 +71,9 @@
 
 .af-wrap {
   width: 100%;
-  max-width: 1220px;
+  max-width: 1408px;
   margin: 0 auto;
-  padding: 0 24px;
+  padding: 0 28px;
 }
 
 /* ==================================================
@@ -88,9 +88,9 @@
 }
 
 .af-ribbon-inner {
-  max-width: 1220px;
+  max-width: 1408px;
   margin: 0 auto;
-  padding: 7px 24px;
+  padding: 7px 28px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -134,7 +134,7 @@
 
 .af-header-inner {
   position: relative;
-  max-width: 1248px;
+  max-width: 1408px;
   margin: 0 auto;
   padding: 8px 14px;
   display: flex;
@@ -1532,9 +1532,9 @@
 .af-map-card-container {
   position: absolute;
   inset: 0;
-  max-width: 1220px;
+  max-width: 1408px;
   margin: 0 auto;
-  padding: 24px;
+  padding: 24px 28px;
   display: flex;
   align-items: center;
   pointer-events: none;
@@ -1636,8 +1636,14 @@
 
 .af-footer-grid {
   display: grid;
-  grid-template-columns: 1.35fr 1fr 1.2fr 1.15fr;
+  grid-template-columns: 1.15fr 1.65fr 1fr 1.15fr;
   gap: 36px;
+}
+
+.af-footer-grid > div:nth-child(2) ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 18px;
 }
 
 .af-footer h4,
@@ -1676,7 +1682,7 @@
 /* ==================================================
    RESPONSIVE
    ================================================== */
-@media (max-width: 1280px) {
+@media (max-width: 1440px) {
   .af-desktop-phone-pill {
     display: none;
   }

@@ -1901,8 +1901,10 @@ function PreviewPanel({ panel, panels = [], departments, checkedIds, footer, onB
     !isExportingPoster && activeDeptId !== 'all' && displayedDepartments.length === 1;
 
   return (
-    <main className="preview-wrap">
+    <>
       <EmergencyQuickStrip
+        doctorCount={totalVisibleDoctors}
+        activeDayName={panel?.name || ''}
         searchSlot={
           <SmartSymptomSearch
             departments={departments}
@@ -1915,38 +1917,41 @@ function PreviewPanel({ panel, panels = [], departments, checkedIds, footer, onB
         }
       />
 
-      {panelSwitcherSlot}
+      <main className="preview-wrap">
+        <div className="preview-controls-row no-print" data-html2canvas-ignore="true">
+          {panelSwitcherSlot}
 
-      {canExportPoster && (
-        <div className="preview-toolbar no-print" data-html2canvas-ignore="true">
-          {onBack && (
-            <button type="button" className="toolbar-pill-btn" onClick={onBack} style={{ marginRight: 'auto' }}>
-              <ChevronLeft size={15} /> ব্যাক টু এডিট
-            </button>
+          {canExportPoster && (
+            <div className="preview-toolbar no-print" data-html2canvas-ignore="true">
+              {onBack && (
+                <button type="button" className="toolbar-pill-btn" onClick={onBack} style={{ marginRight: 'auto' }}>
+                  <ChevronLeft size={15} /> ব্যাক টু এডিট
+                </button>
+              )}
+              <span className="preview-toolbar-label">ডাউনলোড ও শেয়ার:</span>
+              <button type="button" className="toolbar-pill-btn" onClick={handlePrint}>
+                <Printer size={14} /> প্রিন্ট
+              </button>
+              <button type="button" className="toolbar-pill-btn" onClick={downloadPNG}>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+                  <circle cx="8.5" cy="8.5" r="1.5" />
+                  <polyline points="21 15 16 10 5 21" />
+                </svg>
+                PNG
+              </button>
+              <button type="button" className="toolbar-pill-btn" onClick={downloadPDF}>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                  <polyline points="14 2 14 8 20 8" />
+                  <line x1="16" y1="13" x2="8" y2="13" />
+                  <line x1="16" y1="17" x2="8" y2="17" />
+                </svg>
+                PDF
+              </button>
+            </div>
           )}
-          <span className="preview-toolbar-label">ডাউনলোড ও শেয়ার:</span>
-          <button type="button" className="toolbar-pill-btn" onClick={handlePrint}>
-            <Printer size={14} /> প্রিন্ট
-          </button>
-          <button type="button" className="toolbar-pill-btn" onClick={downloadPNG}>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
-              <circle cx="8.5" cy="8.5" r="1.5" />
-              <polyline points="21 15 16 10 5 21" />
-            </svg>
-            PNG
-          </button>
-          <button type="button" className="toolbar-pill-btn" onClick={downloadPDF}>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-              <polyline points="14 2 14 8 20 8" />
-              <line x1="16" y1="13" x2="8" y2="13" />
-              <line x1="16" y1="17" x2="8" y2="17" />
-            </svg>
-            PDF
-          </button>
         </div>
-      )}
 
       <div
         id="dpb-print-area"
@@ -2153,7 +2158,8 @@ function PreviewPanel({ panel, panels = [], departments, checkedIds, footer, onB
         {/* ✅ প্রিন্ট, PNG ও PDF-এর নিচে পরিচ্ছন্ন এন্ডিং দাগ */}
         <div className="poster-end-line" aria-hidden="true" />
       </div>
-    </main>
+      </main>
+    </>
   );
 }
 

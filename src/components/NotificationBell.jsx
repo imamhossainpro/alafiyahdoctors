@@ -25,34 +25,34 @@ const HOSPITAL_PATH = `hospitals/${HOSPITAL_ID}`;
 const STAFF_ROLES = ['admin', 'sub-admin', 'editor', 'moderator', 'super-admin', 'super_admin'];
 
 const BellCSS = `
-.notification-bell-wrapper { position: relative; display: flex; align-items: center; }
+.notification-bell-wrapper { position: relative; display: flex; align-items: center; flex-shrink: 0; }
 .notification-bell-btn {
-  width: 38px;
-  height: 38px;
-  background: rgba(255, 255, 255, 0.72);
-  border: 1px solid rgba(203, 213, 225, 0.82);
+  width: 37px;
+  height: 37px;
+  background: rgba(255, 255, 255, 0.10);
+  border: 1px solid rgba(255, 255, 255, 0.22);
   border-radius: 50%;
   cursor: pointer;
   position: relative;
-  color: #12366a;
+  color: #eef8f7;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 2px 6px rgba(15, 23, 42, 0.04);
+  box-shadow: none;
   transition: all 0.18s ease;
   flex-shrink: 0;
   padding: 0;
 }
 .notification-bell-btn:hover {
-  background: rgba(255, 255, 255, 0.96);
-  border-color: #a7dfd8;
-  color: #0d7c73;
-  box-shadow: 0 4px 12px rgba(13, 124, 115, 0.12);
+  background: rgba(255, 255, 255, 0.18);
+  border-color: #d3f498;
+  color: #d3f498;
+  box-shadow: 0 4px 12px rgba(2, 16, 31, 0.24);
 }
 .notification-bell-btn.has-unread {
-  background: rgba(236, 250, 248, 0.92);
-  border-color: #a7dfd8;
-  color: #0d7c73;
+  background: rgba(211, 244, 152, 0.16);
+  border-color: rgba(211, 244, 152, 0.55);
+  color: #d3f498;
 }
 .bell-badge {
   position: absolute;
@@ -67,7 +67,7 @@ const BellCSS = `
   font-weight: 800;
   line-height: 14px;
   border-radius: 999px;
-  border: 2px solid #ffffff;
+  border: 2px solid #041a29;
   display: inline-flex;
   align-items: center;
   justify-content: center;

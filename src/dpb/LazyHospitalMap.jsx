@@ -51,8 +51,9 @@ export default function LazyHospitalMap({ variant = 'default' }) {
   const fracY = (tileY - centerY) * TILE_SIZE;
 
   // On desktop footer, shift pin slightly right (63%) so it sits cleanly beside the left white info card
+  // Wide tile coverage [-5..4] prevents left blank strip on 1440px–2560px desktop screens
   const pinLeftPct = isFooter && !isMobile ? 63 : 50;
-  const colRange = isMobile ? [-2, -1, 0, 1, 2] : [-3, -2, -1, 0, 1, 2, 3];
+  const colRange = isMobile ? [-2, -1, 0, 1, 2] : [-5, -4, -3, -2, -1, 0, 1, 2, 3, 4];
   const rowRange = [-1, 0, 1];
 
   return (

@@ -40,21 +40,34 @@ export const html2canvasIgnoreElements = (el) => {
   );
 };
 
+// ✅ Helper: count wrapped visual lines accurately (respects explicit newlines)
+function countWrappedLines(text, charsPerLine = 40) {
+  if (!text) return 0;
+  return String(text)
+    .split(/\r?\n/)
+    .reduce((sum, part) => sum + Math.max(1, Math.ceil(part.trim().length / charsPerLine)), 0);
+}
+
 // ✅ Estimate realistic visual height weight for a department block
 function estimateDepartmentWeight(dept, includeWebButtons = true) {
   const docs = Array.isArray(dept?.doctors) ? dept.doctors : [];
-  let weight = includeWebButtons ? 1.85 : 1.45;
+  let weight = includeWebButtons ? 2.1 : 1.45;
+  const charsMain = includeWebButtons ? 42 : 34;
+  const charsWide = includeWebButtons ? 34 : 26;
   docs.forEach((doc) => {
-    const nameLines = Math.max(1, Math.ceil(String(doc.name || '').length / 26));
-    const qualsLines = doc.quals ? Math.ceil(String(doc.quals).length / 36) : 0;
-    const specLines = (doc.specialty || doc.spec)
-      ? Math.ceil(String(doc.specialty || doc.spec).length / 26)
-      : 0;
-    const workLines = (doc.workplace || doc.inst)
-      ? Math.ceil(String(doc.workplace || doc.inst).length / 36)
-      : 0;
-    const baseDoc = includeWebButtons ? 2.55 : 1.35;
-    weight += baseDoc + nameLines * 0.45 + (qualsLines + specLines + workLines) * 0.46;
+    const nameLines = Math.max(1, countWrappedLines(doc.name, charsWide));
+    const qualsLines = countWrappedLines(doc.quals, charsMain);
+    const specLines = countWrappedLines(doc.specialty || doc.spec, charsWide);
+    const workLines = countWrappedLines(doc.workplace || doc.inst, charsMain);
+    const slotCount = Array.isArray(doc.timeSlots) && doc.timeSlots.length > 0
+      ? doc.timeSlots.length
+      : (doc.time ? 1 : 0);
+    const baseDoc = includeWebButtons ? 2.75 : 1.35;
+    weight +=
+      baseDoc +
+      nameLines * 0.55 +
+      (qualsLines + specLines + workLines) * 0.48 +
+      slotCount * (includeWebButtons ? 0.85 : 0.45);
   });
   return weight;
 }
@@ -185,7 +198,8 @@ export const distributeDepartmentsWithMetrics = (
   let shortestColIdx = 0;
   let tallestColIdx = 0;
   for (let i = 1; i < columnCount; i++) {
-    if (orderedHeights[i] < orderedHeights[shortestColIdx]) shortestColIdx = i;
+    // Prefer rightmost column on near-ties so the desktop help card anchors cleanly bottom-right
+    if (orderedHeights[i] <= orderedHeights[shortestColIdx] + 0.35) shortestColIdx = i;
     if (orderedHeights[i] > orderedHeights[tallestColIdx]) tallestColIdx = i;
   }
 
