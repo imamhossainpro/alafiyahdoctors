@@ -1320,20 +1320,16 @@
 }
 
 .af-pkg-card.popular {
-  border: 2px solid var(--af-blue);
   box-shadow: var(--af-shadow-md);
 }
 
 .af-pkg-top {
-  padding: 24px 24px 20px;
+  padding: 22px 24px 20px;
   border-bottom: 1px solid #f1f5f9;
 }
 
-/* ==================================================
-   CALLOUT & MINIMALIST FOOTER
-   ================================================== */
 .af-callout {
-  background: linear-gradient(135deg, #0f172a 0%, #1c5fa8 58%, #0d9488 100%);
+  background: linear-gradient(135deg, #031526 0%, #07547b 62%, #052e47 100%);
   color: #ffffff;
   border-radius: 26px;
   padding: 36px 40px;
