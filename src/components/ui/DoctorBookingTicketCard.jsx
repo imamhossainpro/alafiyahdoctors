@@ -399,7 +399,7 @@ const DoctorBookingTicketCard = forwardRef(function DoctorBookingTicketCard(
               }}
             >
               <span style={{ color: '#0f766e', fontWeight: 700 }}>
-                সাক্ষাতের সময়:
+                শিডিউল টাইম:
               </span>
               <span style={{ color: '#04253e', fontWeight: 700 }}>
                 {appointment.doctorTime || '-'}
