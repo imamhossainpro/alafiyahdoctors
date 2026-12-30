@@ -38,6 +38,10 @@ import {
   LayoutDashboard,
   Ticket,
   Shield,
+  Navigation,
+  Copy,
+  Check,
+  LocateFixed,
 } from 'lucide-react';
 import { DIAGNOSTIC_SERVICES } from '../../data/diagnosticsData';
 import { CHATTOGRAM_LOCAL_AREAS } from '../../data/seoGrowthData';
@@ -515,11 +519,89 @@ function DiagnosticBookingModalContent({
   );
 }
 
+const HOSPITAL_MAP_LAT = 22.3508119;
+const HOSPITAL_MAP_LON = 91.8475064;
+const HOSPITAL_MAPS_CID_URL = 'https://maps.google.com/?cid=15020624792634552990';
+const HOSPITAL_FULL_ADDR = 'আল-আফিয়াহ হসপিটাল অ্যান্ড ডায়াগনস্টিক সেন্টার লিঃ, বাকলিয়া এক্সেস রোড, বাকলিয়া, চট্টগ্রাম';
+
+const CHATTOGRAM_LANDMARK_ROUTES = [
+  { label: 'চকবাজার', eta: '৫ মি.', origin: 'Chawkbazar,Chattogram' },
+  { label: 'নতুন ব্রিজ', eta: '৮ মি.', origin: 'Shah+Amanat+Bridge,Chattogram' },
+  { label: 'বহদ্দারহাট', eta: '১০ মি.', origin: 'Bahaddarhat,Chattogram' },
+  { label: 'মুরাদপুর', eta: '১২ মি.', origin: 'Muradpur,Chattogram' },
+];
+
+const BN_NUMS = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+function toBnDigitsFooter(v) {
+  return String(v).replace(/\d/g, (d) => BN_NUMS[Number(d)] || d);
+}
+
+function haversineKm(lat1, lon1, lat2, lon2) {
+  const R = 6371;
+  const dLat = ((lat2 - lat1) * Math.PI) / 180;
+  const dLon = ((lon2 - lon1) * Math.PI) / 180;
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos((lat1 * Math.PI) / 180) *
+      Math.cos((lat2 * Math.PI) / 180) *
+      Math.sin(dLon / 2) *
+      Math.sin(dLon / 2);
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
 export function SiteFooter({ services = DIAGNOSTIC_SERVICES }) {
   const list = Array.isArray(services) && services.length > 0 ? services : DIAGNOSTIC_SERVICES;
+  const [gpsState, setGpsState] = useState({ status: 'idle', km: null, mins: null, origin: null });
+  const [addrCopied, setAddrCopied] = useState(false);
+
+  const handleCheckDistance = () => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      setGpsState({ status: 'error', km: null, mins: null, origin: null });
+      return;
+    }
+    setGpsState({ status: 'loading', km: null, mins: null, origin: null });
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const { latitude, longitude } = pos.coords;
+        const rawKm = haversineKm(latitude, longitude, HOSPITAL_MAP_LAT, HOSPITAL_MAP_LON);
+        const roadKm = Math.max(0.2, rawKm * 1.28);
+        const mins = Math.max(2, Math.round((roadKm / 22) * 60));
+        setGpsState({
+          status: 'ready',
+          km: roadKm.toFixed(1),
+          mins,
+          origin: `${latitude.toFixed(6)},${longitude.toFixed(6)}`,
+        });
+      },
+      () => {
+        setGpsState({ status: 'denied', km: null, mins: null, origin: null });
+      },
+      { enableHighAccuracy: false, timeout: 8000, maximumAge: 60000 }
+    );
+  };
+
+  const handleCopyAddress = async () => {
+    const text = `${HOSPITAL_FULL_ADDR}\nহটলাইন: 01886-776512, 01898-792305\nম্যাপ লিংক: ${HOSPITAL_MAPS_CID_URL}`;
+    try {
+      await navigator.clipboard.writeText(text);
+      setAddrCopied(true);
+      setTimeout(() => setAddrCopied(false), 2200);
+    } catch {
+      window.prompt('ঠিকানা কপি করুন:', text);
+    }
+  };
+
+  const directionHref = gpsState.origin
+    ? `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(gpsState.origin)}&destination=${HOSPITAL_MAP_LAT},${HOSPITAL_MAP_LON}&travelmode=driving`
+    : HOSPITAL_MAPS_CID_URL;
+
+  const whatsappLocationHref = `https://wa.me/?text=${encodeURIComponent(
+    `🏥 ${HOSPITAL_FULL_ADDR}\n📞 সিরিয়াল: 01886-776512 | ল্যাব/জরুরি: 01898-792305\n📍 গুগল ম্যাপ লোকেশন: ${HOSPITAL_MAPS_CID_URL}`
+  )}`;
+
   return (
     <footer className="af-footer no-print" data-html2canvas-ignore="true">
-      {/* Clean Light-Mode Google Map + Floating Left White Info Card */}
+      {/* Interactive Street/Satellite Map + Upgraded Branded Info Card */}
       <div className="af-footer-map-band">
         <div className="af-footer-map-stage">
           <LazyHospitalMap variant="footer" />
@@ -527,41 +609,138 @@ export function SiteFooter({ services = DIAGNOSTIC_SERVICES }) {
 
         <div className="af-map-card-container">
           <div className="af-map-info-card">
-            <div className="af-map-card-kicker">
-              <MapPin size={13} /> আমাদের অবস্থান
-            </div>
-            <h3 className="af-map-card-title">
-              আল-আফিয়াহ হসপিটাল অ্যান্ড ডায়াগনস্টিক সেন্টার
-            </h3>
-            <p className="af-map-card-addr">
-              বাকলিয়া এক্সেস রোড, বাকলিয়া, চট্টগ্রাম
-            </p>
-            <div className="af-map-card-phones" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 5 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-                <PhoneCall size={14} color="#0D7C73" style={{ flexShrink: 0 }} />
-                <span>
-                  <span style={{ fontSize: 12.5, color: '#64748b', fontWeight: 600 }}>চেম্বার: </span>
-                  <a href="tel:01886776512">০১৮৮৬-৭৭৬৫১২</a> ·{' '}
-                  <a href="tel:01886776513">০১৮৮৬-৭৭৬৫১৩</a>
-                </span>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-                <FlaskConical size={14} color="#0D7C73" style={{ flexShrink: 0 }} />
-                <span>
-                  <span style={{ fontSize: 12.5, color: '#64748b', fontWeight: 600 }}>রিসিপশন, ডায়াগনস্টিক ও ল্যাব: </span>
-                  <a href="tel:01898792305">০১৮৯৮-৭৯২৩০৫</a>
-                </span>
+            {/* Real Hospital Building Preview Header */}
+            <div className="af-map-photo-head">
+              <img
+                src="/images/al-afiyah-hospital-bakalia-chattogram.jpg"
+                alt="আল-আফিয়াহ হসপিটাল অ্যান্ড ডায়াগনস্টিক সেন্টার, বাকলিয়া এক্সেস রোড, চট্টগ্রাম"
+                loading="lazy"
+                decoding="async"
+              />
+              <div className="af-map-photo-overlay">
+                <span className="af-map-open-tag">২৪/৭ খোলা · নারী-পুরুষ পৃথক ইমার্জেন্সি</span>
               </div>
             </div>
-            <a
-              href="https://maps.google.com/?cid=15020624792634552990"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="af-map-dir-btn"
-            >
-              <span>Google Maps-এ ডিরেকশন দেখুন</span>
-              <ArrowRight size={15} />
-            </a>
+
+            <div className="af-map-card-body">
+              <div className="af-map-head-row">
+                <div className="af-map-card-kicker">
+                  <MapPin size={13} aria-hidden="true" /> আমাদের অবস্থান
+                </div>
+                <button
+                  type="button"
+                  className="af-map-gps-btn"
+                  onClick={handleCheckDistance}
+                  disabled={gpsState.status === 'loading'}
+                >
+                  {gpsState.status === 'loading' ? (
+                    <Loader2 size={12} className="af-spin" aria-hidden="true" />
+                  ) : (
+                    <LocateFixed size={12} aria-hidden="true" />
+                  )}
+                  <span>
+                    {gpsState.status === 'loading'
+                      ? 'হিসাব হচ্ছে...'
+                      : gpsState.status === 'ready'
+                      ? 'আবার দেখুন'
+                      : 'আমার দূরত্ব দেখুন'}
+                  </span>
+                </button>
+              </div>
+
+              <h3 className="af-map-card-title">
+                আল-আফিয়াহ হসপিটাল অ্যান্ড ডায়াগনস্টিক সেন্টার
+              </h3>
+              <p className="af-map-card-addr">
+                বাকলিয়া এক্সেস রোড, বাকলিয়া, চট্টগ্রাম
+              </p>
+
+              {/* Live GPS Distance Result Pill */}
+              {gpsState.status === 'ready' && (
+                <div className="af-map-gps-result">
+                  <Navigation size={13} aria-hidden="true" />
+                  <span>
+                    আপনার অবস্থান থেকে <strong>{toBnDigitsFooter(gpsState.km)} কিমি</strong> · গাড়িতে ~
+                    <strong>{toBnDigitsFooter(gpsState.mins)} মিনিট</strong>
+                  </span>
+                </div>
+              )}
+              {gpsState.status === 'denied' && (
+                <div className="af-map-gps-note">
+                  লোকেশন পারমিশন চালু করলে দূরত্ব দেখাবে — নিচের যেকোনো মোড় থেকে রুট দেখুন।
+                </div>
+              )}
+
+              {/* Quick Chattogram Landmark Route Chips */}
+              <div className="af-map-landmarks" aria-label="প্রধান মোড় থেকে আসার রুট">
+                {CHATTOGRAM_LANDMARK_ROUTES.map((lm) => (
+                  <a
+                    key={lm.label}
+                    href={`https://www.google.com/maps/dir/?api=1&origin=${lm.origin}&destination=${HOSPITAL_MAP_LAT},${HOSPITAL_MAP_LON}&travelmode=driving`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="af-map-landmark-chip"
+                    title={`${lm.label} থেকে আল-আফিয়াহ হসপিটালের গুগল ম্যাপ রুট`}
+                  >
+                    <span>{lm.label}</span>
+                    <span className="af-map-landmark-eta">{lm.eta}</span>
+                  </a>
+                ))}
+              </div>
+
+              <div className="af-map-card-phones" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 4 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+                  <PhoneCall size={14} color="#0D7C73" style={{ flexShrink: 0 }} />
+                  <span>
+                    <span style={{ fontSize: 12.5, color: '#475569', fontWeight: 600 }}>চেম্বার: </span>
+                    <a href="tel:01886776512">০১৮৮৬-৭৭৬৫১২</a> ·{' '}
+                    <a href="tel:01886776513">০১৮৮৬-৭৭৬৫১৩</a>
+                  </span>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+                  <FlaskConical size={14} color="#0D7C73" style={{ flexShrink: 0 }} />
+                  <span>
+                    <span style={{ fontSize: 12.5, color: '#475569', fontWeight: 600 }}>রিসিপশন ও ল্যাব: </span>
+                    <a href="tel:01898792305">০১৮৯৮-৭৯২৩০৫</a>
+                  </span>
+                </div>
+              </div>
+
+              <a
+                href={directionHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="af-map-dir-btn"
+              >
+                <Navigation size={15} aria-hidden="true" />
+                <span>
+                  {gpsState.origin
+                    ? 'আপনার লোকেশন থেকে লাইভ রুট চালু করুন'
+                    : 'Google Maps-এ ডিরেকশন দেখুন'}
+                </span>
+                <ArrowRight size={15} aria-hidden="true" />
+              </a>
+
+              <div className="af-map-quick-row">
+                <button
+                  type="button"
+                  className="af-map-quick-btn"
+                  onClick={handleCopyAddress}
+                >
+                  {addrCopied ? <Check size={13} aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />}
+                  <span>{addrCopied ? 'ঠিকানা কপি হয়েছে' : 'ঠিকানা কপি'}</span>
+                </button>
+                <a
+                  href={whatsappLocationHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="af-map-quick-btn is-wa"
+                >
+                  <MessageCircle size={13} aria-hidden="true" />
+                  <span>WhatsApp লোকেশন</span>
+                </a>
+              </div>
+            </div>
           </div>
         </div>
       </div>
