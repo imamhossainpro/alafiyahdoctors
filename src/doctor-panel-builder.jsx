@@ -88,7 +88,7 @@ const MoUClientManager = lazy(() => import('./components/admin/MoUClientManager'
 // ✅ DPB modules
 import { DPB_CSS } from './dpb/dpb.css.js';
 import Header from './dpb/Header';
-import { getDepartmentIcon, MedicalKitIcon } from './dpb/DepartmentIcons';
+import { getDepartmentIcon, getDepartmentPsychologyTheme, MedicalKitIcon } from './dpb/DepartmentIcons';
 import DoctorEntry from './dpb/DoctorEntry';
 import { EmergencyQuickStrip } from './components/HospitalServicesShowcase';
 import {
@@ -1513,14 +1513,24 @@ function DeptHeader({ dept, doctorCount, isPosterExport = false }) {
     );
   }
 
+  const psyTheme = getDepartmentPsychologyTheme(dept);
+
   return (
     <div
       className="dept-header-wrap"
-      style={{ '--dept-bg': proGradient, '--dept-solid': printColor }}
+      style={{
+        '--dept-bg': proGradient,
+        '--dept-solid': printColor,
+        '--dept-psy': psyTheme.primary,
+        '--dept-psy-bg': psyTheme.gradient,
+        '--dept-psy-soft': psyTheme.softBg,
+        '--dept-psy-border': psyTheme.softBorder,
+        '--dept-psy-shadow': psyTheme.shadow,
+      }}
     >
       <div className="dept-header-left">
         <span className="dept-icon-box" aria-hidden="true">
-          <Icon size={18} color="currentColor" />
+          <Icon size={25} color="currentColor" />
         </span>
         <h2 className="dept-ribbon">
           <span>{dept.name}</span>
@@ -1992,6 +2002,7 @@ function PreviewPanel({ panel, panels = [], departments, checkedIds, footer, onB
             </button>
             {visibleDepartments.map((dept) => {
               const FilterIcon = getDepartmentIcon(dept);
+              const deptPsy = getDepartmentPsychologyTheme(dept);
               const isSelected = activeDeptId === dept.id;
               return (
                 <button
@@ -2002,7 +2013,7 @@ function PreviewPanel({ panel, panels = [], departments, checkedIds, footer, onB
                   className={`dept-filter-pill ${isSelected ? 'active' : ''}`}
                   onClick={() => setSelectedDeptId(dept.id)}
                 >
-                  <FilterIcon size={14} color="currentColor" />
+                  <FilterIcon size={17} color={isSelected ? '#06202f' : deptPsy.primary} />
                   <span>{dept.name}</span>
                 </button>
               );
@@ -2015,22 +2026,37 @@ function PreviewPanel({ panel, panels = [], departments, checkedIds, footer, onB
             {panel?.name || 'এই প্যানেলে'} এর জন্য কোনো ডাক্তার নির্বাচন করা হয়নি।
           </div>
         ) : isSingleDeptFiltered ? (
-          <div className="poster-body is-single-dept">
-            <div className="dept-block is-single-dept-card">
-              <DeptHeader dept={displayedDepartments[0]} doctorCount={displayedDepartments[0].doctors.length} />
-              <div className="dept-single-grid">
-                {displayedDepartments[0].doctors.map((doc) => (
-                  <DoctorEntry
-                    key={doc.id}
-                    doc={doc}
-                    accentColor={displayedDepartments[0].color}
-                    isOffToday={offDoctorIds.has(doc.id)}
-                    dayName={panel?.name}
-                  />
-                ))}
+          (() => {
+            const singleDept = displayedDepartments[0];
+            const singlePsy = getDepartmentPsychologyTheme(singleDept);
+            return (
+              <div className="poster-body is-single-dept">
+                <div
+                  className="dept-block is-single-dept-card"
+                  style={{
+                    '--dept-psy': singlePsy.primary,
+                    '--dept-psy-bg': singlePsy.gradient,
+                    '--dept-psy-soft': singlePsy.softBg,
+                    '--dept-psy-border': singlePsy.softBorder,
+                    '--dept-psy-shadow': singlePsy.shadow,
+                  }}
+                >
+                  <DeptHeader dept={singleDept} doctorCount={singleDept.doctors.length} />
+                  <div className="dept-single-grid">
+                    {singleDept.doctors.map((doc) => (
+                      <DoctorEntry
+                        key={doc.id}
+                        doc={doc}
+                        accentColor={singleDept.color}
+                        isOffToday={offDoctorIds.has(doc.id)}
+                        dayName={panel?.name}
+                      />
+                    ))}
+                  </div>
+                </div>
               </div>
-            </div>
-          </div>
+            );
+          })()
         ) : (
           (() => {
             const { cols, shortestColIdx, maxGap } = distributeDepartmentsWithMetrics(
@@ -2049,11 +2075,19 @@ function PreviewPanel({ panel, panels = [], departments, checkedIds, footer, onB
                   <div className="poster-column" key={colIdx}>
                     {colDepts.map((dept) => {
                       const deptPrintColor = toCmykSafePrintColor(getAccessibleRibbonColor(dept.color));
+                      const deptPsy = getDepartmentPsychologyTheme(dept);
                       return (
                         <div
                           className="dept-block"
                           key={dept.id}
-                          style={{ '--dept-solid': deptPrintColor }}
+                          style={{
+                            '--dept-solid': deptPrintColor,
+                            '--dept-psy': deptPsy.primary,
+                            '--dept-psy-bg': deptPsy.gradient,
+                            '--dept-psy-soft': deptPsy.softBg,
+                            '--dept-psy-border': deptPsy.softBorder,
+                            '--dept-psy-shadow': deptPsy.shadow,
+                          }}
                         >
                           <DeptHeader
                             dept={dept}

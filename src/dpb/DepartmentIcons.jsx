@@ -13,7 +13,7 @@ const svgProps = (size = 18, color = 'currentColor') => ({
   viewBox: '0 0 24 24',
   fill: 'none',
   stroke: color,
-  strokeWidth: 1.9,
+  strokeWidth: 2.05,
   strokeLinecap: 'round',
   strokeLinejoin: 'round',
   'aria-hidden': true,
@@ -226,6 +226,19 @@ export function SyringeCareIcon({ size = 18, color = 'currentColor' }) {
   );
 }
 
+// 🍃 খাদ্য ও পুষ্টি বিভাগ — Custom Botanical Leaf & Bowl (ZERO face)
+export function NutritionIcon({ size = 18, color = 'currentColor' }) {
+  return (
+    <svg {...svgProps(size, color)}>
+      <path d="M5 12h14a7 7 0 0 1-14 0Z" />
+      <path d="M9 19.5h6" />
+      <path d="M12 12V6.5" />
+      <path d="M12 7c2.5-3 6-3 6.5-3 0 3.5-2 6-6.5 6" />
+      <path d="M12 9c-1.8-2.2-4.2-2.4-5-2.3.2 2.5 1.8 4.3 5 4.3" />
+    </svg>
+  );
+}
+
 export const CUSTOM_DEPT_ICONS = {
   Stethoscope: MedicineIcon,
   Scissors: SurgeryIcon,
@@ -237,7 +250,7 @@ export const CUSTOM_DEPT_ICONS = {
   Activity: PhysioIcon,
   Brain: NeuroIcon,
   Eye: OpticalIcon,
-  Utensils: MedicalKitIcon,
+  Utensils: NutritionIcon,
   Smile: DentalIcon,
   Sparkles: GynaeIcon,
   User: MedicalKitIcon,
@@ -247,6 +260,7 @@ export const CUSTOM_DEPT_ICONS = {
   Chest: ChestIcon,
   Dental: DentalIcon,
   Gynae: GynaeIcon,
+  Nutrition: NutritionIcon,
 };
 
 // ✅ Smartly picks the exact bespoke faceless medical icon by department name first, then icon key
@@ -265,9 +279,154 @@ export function getDepartmentIcon(dept = {}) {
   if (/চক্ষু|অপটিক|ophtha|eye/.test(name)) return OpticalIcon;
   if (/নিউরো|স্নায়ু|মস্তিষ্ক|neuro/.test(name)) return NeuroIcon;
   if (/বক্ষ|শ্বাস|ফুসফুস|অ্যাজমা|chest|pulmo|respir/.test(name)) return ChestIcon;
+  if (/খাদ্য|পুষ্টি|ডায়েট|ডায়েট|nutrition|diet/.test(name)) return NutritionIcon;
   if (/মেডিসিন|medicine|internal/.test(name)) return MedicineIcon;
   if (/ডায়াবেটিস|ডায়াবেটিস|হরমোন|থাইরয়েড|diabet|endocrin/.test(name)) return PillCareIcon;
   if (/গ্যাস্ট্রো|লিভার|কিডনি|ইউরো|gastro|liver|nephro|uro/.test(name)) return MedicalKitIcon;
 
   return CUSTOM_DEPT_ICONS[dept?.icon] || MedicineIcon;
+}
+
+// 🎨 Clinical Color Psychology Palette per Medical Department (Harmonized Editorial Tones)
+export function getDepartmentPsychologyTheme(dept = {}) {
+  const name = String(dept?.name || '').toLowerCase();
+
+  // 🌸 গাইনী ও প্রসূতি — Warm Rose-Magenta (মাতৃত্ব, যত্ন ও নিরাপদ আস্থা)
+  if (/গাইনী|গাইনি|প্রসূতি|স্ত্রী|মাতৃ|gynae|gynec|obs/.test(name)) {
+    return {
+      primary: '#be185d',
+      gradient: 'linear-gradient(135deg, #9d174d 0%, #db2777 100%)',
+      softBg: '#fdf2f8',
+      softBorder: '#fbcfe8',
+      shadow: 'rgba(190, 24, 93, 0.34)',
+    };
+  }
+  // 🩺 মেডিসিন — Clinical Trust Blue (বিশ্বাস, স্থিরতা ও নির্ভুল চিকিৎসা)
+  if (/মেডিসিন|medicine|internal/.test(name)) {
+    return {
+      primary: '#1d4ed8',
+      gradient: 'linear-gradient(135deg, #1e40af 0%, #2563eb 100%)',
+      softBg: '#eff6ff',
+      softBorder: '#bfdbfe',
+      shadow: 'rgba(29, 78, 216, 0.34)',
+    };
+  }
+  // 🍼 শিশু ও নবজাতক / NICU — Gentle Emerald-Teal (নবজাতকের সতেজতা ও সুরক্ষা)
+  if (/শিশু|নবজাতক|পেডিয়াট্রিক|পেডিয়াট্রিক|child|pediatric|nicu/.test(name)) {
+    return {
+      primary: '#0f766e',
+      gradient: 'linear-gradient(135deg, #115e59 0%, #0d9488 100%)',
+      softBg: '#f0fdfa',
+      softBorder: '#99f6e4',
+      shadow: 'rgba(15, 118, 110, 0.34)',
+    };
+  }
+  // ❤️ হৃদরোগ — Vital Crimson Red (হৃদস্পন্দন ও প্রাণশক্তি)
+  if (/হৃদ|কার্ডি|হার্ট|cardio|heart/.test(name)) {
+    return {
+      primary: '#dc2626',
+      gradient: 'linear-gradient(135deg, #b91c1c 0%, #ef4444 100%)',
+      softBg: '#fef2f2',
+      softBorder: '#fecaca',
+      shadow: 'rgba(220, 38, 38, 0.34)',
+    };
+  }
+  // ✂️ সার্জারী — Deep Surgical Indigo (সূক্ষ্ম দক্ষতা ও জীবাণুমুক্ত আস্থা)
+  if (/সার্জারী|সার্জারি|অপারেশন|ল্যাপারো|surgery/.test(name)) {
+    return {
+      primary: '#4338ca',
+      gradient: 'linear-gradient(135deg, #312e81 0%, #4f46e5 100%)',
+      softBg: '#eef2ff',
+      softBorder: '#c7d2fe',
+      shadow: 'rgba(67, 56, 202, 0.34)',
+    };
+  }
+  // 🦷 ডেন্টাল — Sparkling Sky-Cyan (পরিচ্ছন্নতা ও উজ্জ্বল হাসি)
+  if (/ডেন্টাল|দন্ত|দাঁত|dental|tooth|oral/.test(name)) {
+    return {
+      primary: '#0891b2',
+      gradient: 'linear-gradient(135deg, #0e7490 0%, #06b6d4 100%)',
+      softBg: '#ecfeff',
+      softBorder: '#a5f3fc',
+      shadow: 'rgba(8, 145, 178, 0.34)',
+    };
+  }
+  // 🦴 অর্থোপেডিক্স — Structural Ocean-Steel (দৃঢ়তা ও হাড়ের শক্তি)
+  if (/অর্থো|হাড়|হাড়|জয়েন্ট|ট্রমা|ortho|bone/.test(name)) {
+    return {
+      primary: '#0369a1',
+      gradient: 'linear-gradient(135deg, #075985 0%, #0284c7 100%)',
+      softBg: '#f0f9ff',
+      softBorder: '#bae6fd',
+      shadow: 'rgba(3, 105, 161, 0.34)',
+    };
+  }
+  // 💧 চর্মরোগ ও স্কিন — Soothing Botanical Violet (ত্বকের প্রশান্তি ও সতেজতা)
+  if (/চর্ম|যৌন|এলার্জি|স্কিন|derma|skin/.test(name)) {
+    return {
+      primary: '#7e22ce',
+      gradient: 'linear-gradient(135deg, #6b21a8 0%, #9333ea 100%)',
+      softBg: '#faf5ff',
+      softBorder: '#e9d5ff',
+      shadow: 'rgba(126, 34, 206, 0.34)',
+    };
+  }
+  // 🔊 নাক-কান-গলা (ENT) — Warm Sensory Amber (স্পষ্টতা ও সংবেদনশীল যত্ন)
+  if (/নাক|কান|গলা|ent|অটোল্যারিং/.test(name)) {
+    return {
+      primary: '#b45309',
+      gradient: 'linear-gradient(135deg, #92400e 0%, #d97706 100%)',
+      softBg: '#fffbeb',
+      softBorder: '#fde68a',
+      shadow: 'rgba(180, 83, 9, 0.34)',
+    };
+  }
+  // 🍃 খাদ্য ও পুষ্টি — Fresh Vitality Green (প্রাকৃতিক পুষ্টি ও সুষম স্বাস্থ্য)
+  if (/খাদ্য|পুষ্টি|ডায়েট|ডায়েট|nutrition|diet/.test(name)) {
+    return {
+      primary: '#15803d',
+      gradient: 'linear-gradient(135deg, #166534 0%, #16a34a 100%)',
+      softBg: '#f0fdf4',
+      softBorder: '#bbf7d0',
+      shadow: 'rgba(21, 128, 61, 0.34)',
+    };
+  }
+  // 🧪 গ্যাস্ট্রো / লিভার / ডায়াবেটিস / কিডনি — Balancing Emerald-Forest
+  if (/গ্যাস্ট্রো|লিভার|ডায়াবেটিস|ডায়াবেটিস|হরমোন|থাইরয়েড|কিডনি|ইউরো|gastro|liver|diabet|nephro|uro/.test(name)) {
+    return {
+      primary: '#047857',
+      gradient: 'linear-gradient(135deg, #065f46 0%, #10b981 100%)',
+      softBg: '#ecfdf5',
+      softBorder: '#a7f3d0',
+      shadow: 'rgba(4, 120, 87, 0.34)',
+    };
+  }
+  // 🧠 নিউরোলজি — Royal Purple (স্নায়বিক প্রশান্তি ও মনোযোগ)
+  if (/নিউরো|স্নায়ু|মস্তিষ্ক|neuro/.test(name)) {
+    return {
+      primary: '#6d28d9',
+      gradient: 'linear-gradient(135deg, #5b21b6 0%, #7c3aed 100%)',
+      softBg: '#f5f3ff',
+      softBorder: '#ddd6fe',
+      shadow: 'rgba(109, 40, 217, 0.34)',
+    };
+  }
+  // 🫁 বক্ষব্যাধি / চক্ষু / ফিজিও — Airy Sky-Teal
+  if (/বক্ষ|শ্বাস|ফুসফুস|অ্যাজমা|চক্ষু|ফিজিও|হিজামা|chest|pulmo|ophtha|physio/.test(name)) {
+    return {
+      primary: '#0284c7',
+      gradient: 'linear-gradient(135deg, #0369a1 0%, #0ea5e9 100%)',
+      softBg: '#f0f9ff',
+      softBorder: '#bae6fd',
+      shadow: 'rgba(2, 132, 199, 0.34)',
+    };
+  }
+
+  return {
+    primary: '#07547b',
+    gradient: 'linear-gradient(135deg, #052e47 0%, #07547b 100%)',
+    softBg: '#eef8f7',
+    softBorder: '#bde3e0',
+    shadow: 'rgba(7, 84, 123, 0.32)',
+  };
 }

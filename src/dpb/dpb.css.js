@@ -281,13 +281,13 @@ export const DPB_CSS = `
 @media (max-width:1100px){.dpb .poster-body{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;}.dpb .dept-single-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
 @media (max-width:768px){.dpb .poster-body{grid-template-columns:1fr;gap:14px;padding:0;}.dpb .dept-single-grid{grid-template-columns:1fr;}.dpb .dept-single-grid .doctor-entry{border-right:none;}.dpb .poster-header{padding:2px 0 12px;}.dpb .poster-header h1{font-size:24px;}}
 
-/* Editorial Classic Clean White Department Card + Dark Custom SVG Icon Badge */
-.dpb .dept-block{margin-bottom:0;display:block;width:100%;background:#ffffff;border-radius:20px;border:1px solid rgba(6,32,47,0.08);overflow:hidden;box-shadow:0 8px 26px rgba(3,21,38,0.038);}
-.dpb .dept-header-wrap{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:15px 20px;background:#ffffff;border-bottom:1px solid rgba(6,32,47,0.08);color:#06202f;margin-bottom:0;}
-.dpb .dept-header-left{display:flex;align-items:center;gap:11px;min-width:0;flex:1;}
-.dpb .dept-icon-box{width:34px;height:34px;background:#06202f;border:none;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;color:#d3f498;box-shadow:none;}
-.dpb .dept-ribbon{flex:1;margin:0;padding:0;background:transparent;color:#06202f;font-family:var(--heading, "Tiro Bangla", 'Noto Sans Bengali', Georgia, serif);font-weight:700;font-size:18.5px;line-height:1.3;letter-spacing:normal;clip-path:none;min-height:auto;display:flex;align-items:center;}
-.dpb .dept-count-badge{font-size:13px;font-weight:700;color:#436270;background:#eef8f7;border:1px solid rgba(6,32,47,0.08);padding:3px 11px;border-radius:9999px;white-space:nowrap;flex-shrink:0;}
+/* Editorial Classic Clean White Department Card + Color-Psychology Custom SVG Icon Badge */
+.dpb .dept-block{margin-bottom:0;display:block;width:100%;background:#ffffff;border-radius:20px;border:1px solid rgba(6,32,47,0.08);border-top:3.5px solid var(--dept-psy,#07547b);overflow:hidden;box-shadow:0 8px 26px rgba(3,21,38,0.042);}
+.dpb .dept-header-wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px;background:#ffffff;border-bottom:1px solid rgba(6,32,47,0.08);color:#06202f;margin-bottom:0;}
+.dpb .dept-header-left{display:flex;align-items:center;gap:13px;min-width:0;flex:1;}
+.dpb .dept-icon-box{width:46px;height:46px;background:var(--dept-psy-bg,linear-gradient(135deg,#052e47,#07547b));border:none;border-radius:14px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;color:#ffffff;box-shadow:0 8px 18px -5px var(--dept-psy-shadow,rgba(7,84,123,0.36));}
+.dpb .dept-ribbon{flex:1;margin:0;padding:0;background:transparent;color:#06202f;font-family:var(--heading, "Tiro Bangla", 'Noto Sans Bengali', Georgia, serif);font-weight:700;font-size:19.5px;line-height:1.28;letter-spacing:normal;clip-path:none;min-height:auto;display:flex;align-items:center;}
+.dpb .dept-count-badge{font-size:13.2px;font-weight:700;color:var(--dept-psy,#07547b);background:var(--dept-psy-soft,#eef8f7);border:1px solid var(--dept-psy-border,rgba(6,32,47,0.10));padding:4px 12px;border-radius:9999px;white-space:nowrap;flex-shrink:0;}
 
 /* ==================================================
    ✅ DOCTOR ENTRY (Design 12 Clean Row Inside Group Card)
@@ -461,8 +461,8 @@ export const DPB_CSS = `
   .dpb .poster-header-badge{font-size:12.5px;padding:4px 11px;}
   .dpb .dept-filter-bar{padding:0 0 14px;gap:6px;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;}
   .dpb .dept-filter-bar::-webkit-scrollbar{display:none;}
-  .dpb .dept-ribbon{font-size:16px;}
-  .dpb .dept-icon-box{width:32px;height:32px;}
+  .dpb .dept-ribbon{font-size:17.5px;}
+  .dpb .dept-icon-box{width:42px;height:42px;border-radius:12px;}
   .dpb .doctor-entry{padding:14px 14px;}
   .dpb .doctor-name{font-size:19px;line-height:1.32;}
   .dpb .doctor-quals{font-size:13.5px;line-height:1.5;margin-top:3px;}

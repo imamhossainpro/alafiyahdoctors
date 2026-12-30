@@ -349,7 +349,11 @@ export function EmergencyQuickStrip({ searchSlot = null, doctorCount = 0 }) {
           font-size: 26px;
           font-weight: 700;
           color: #d3f498;
-          line-height: 1.1;
+          line-height: 1.15;
+        }
+        .obs-stat-val--compact {
+          font-size: 19px;
+          line-height: 1.28;
         }
         .obs-stat-lbl {
           font-size: 13px;
@@ -686,8 +690,8 @@ export function EmergencyQuickStrip({ searchSlot = null, doctorCount = 0 }) {
                 <div className="obs-stat-lbl">আজকের বিশেষজ্ঞ</div>
               </div>
               <div className="obs-stat-tile">
-                <div className="obs-stat-val">৮টা</div>
-                <div className="obs-stat-lbl">একই দিন ল্যাব রিপোর্ট</div>
+                <div className="obs-stat-val obs-stat-val--compact">একই দিনে রাত ৮টায়</div>
+                <div className="obs-stat-lbl">ল্যাব রিপোর্ট</div>
               </div>
             </div>
 
