@@ -37,7 +37,7 @@ import {
   generateQuoteNo,
   saveLabQuotation,
 } from '../../services/labQuotationService';
-import { syncAutoConsumables } from '../../utils/labConsumables';
+import { syncAutoConsumables, isFastingTest } from '../../utils/labConsumables';
 
 const DEFAULT_DISCOUNT_PERCENT = 15;
 const QUICK_DISCOUNTS = [0, 5, 10, 15, 20, 25, 30];
@@ -540,7 +540,8 @@ export default function PrescriptionQuoteManager({
       const rowPct = it.govtFixed ? 0 : clampPct(it.discountPercent);
       const rowDiscount = Math.round((rate * rowPct) / 100);
       const rowNet = Math.max(0, rate - rowDiscount);
-      return { ...it, rate, rowPct, rowDiscount, rowNet };
+      const fasting = isFastingTest(it);
+      return { ...it, rate, rowPct, rowDiscount, rowNet, fasting };
     });
   }, [quoteItems]);
 
@@ -602,10 +603,11 @@ export default function PrescriptionQuoteManager({
         if (it.isAutoConsumable) {
           return `${i + 1}. ${it.name} — ${formatTaka(it.rate)}`;
         }
-        if (it.govtFixed) {
-          return `${i + 1}. ${it.name} _(Fixed)_ — ${formatTaka(it.rate)}`;
-        }
-        return `${i + 1}. ${it.name} — ${formatTaka(it.rate)}`;
+        const tags = [];
+        if (it.govtFixed) tags.push('Fixed');
+        if (it.fasting) tags.push('Fasting');
+        const tagStr = tags.length ? ` _(${tags.join(', ')})_` : '';
+        return `${i + 1}. ${it.name}${tagStr} — ${formatTaka(it.rate)}`;
       }),
       '',
       `মোট নিয়মিত মূল্য: ${formatTaka(totals.subtotal)}`,

@@ -68,6 +68,21 @@ export function isConsumableItem(item) {
   return false;
 }
 
+const FASTING_TEST_RE =
+  /\b(fbs|fasting|ogtt|gtt|lipid\s*profile|usg.*(whole\s*abdomen|upper\s*abdomen|hbs|hepatobiliary|gall\s*bladder)|iron\s*\(?serum|tibc|homocysteine|bile\s*acid)\b/i;
+
+const NON_FASTING_EXCLUDE_RE =
+  /\b(2\s*hrs?|after\s*(breakfast|lunch|dinner|meal|75|50|100)|postprandial|random|rbs|non-?fasting|lower\s*abdomen|kub|pregnancy|tvs|thyroid|breast|neck|pelvis|urine|stool|fluid)\b/i;
+
+export function isFastingTest(item) {
+  if (!item || isConsumableItem(item)) return false;
+  if (item.fasting) return true;
+  const name = String(item.name || '').trim();
+  if (!name) return false;
+  if (/\b(ogtt|fbs|fasting)\b/i.test(name)) return true;
+  return FASTING_TEST_RE.test(name) && !NON_FASTING_EXCLUDE_RE.test(name);
+}
+
 /**
  * Classifies a single diagnostic test into its required sample collection consumables.
  * Returns an object describing needed tubes, pots, and blood draw slot(s).

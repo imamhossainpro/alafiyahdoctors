@@ -21,6 +21,7 @@ import {
   Home,
   Stethoscope,
 } from 'lucide-react';
+import { isFastingTest } from '../../utils/labConsumables';
 
 function formatMoneyDecimal(n) {
   const num = Number(n) || 0;
@@ -626,6 +627,23 @@ export default function QuotationSlipModal({
                             }}
                           >
                             Fixed
+                          </span>
+                        )}
+                        {isFastingTest(it) && (
+                          <span
+                            style={{
+                              display: 'inline-block',
+                              marginLeft: 5,
+                              padding: '0.5px 5px',
+                              fontSize: 9.5,
+                              fontWeight: 800,
+                              color: '#b45309',
+                              background: '#fffbeb',
+                              border: '1px solid #fcd34d',
+                              borderRadius: 4,
+                            }}
+                          >
+                            Fasting
                           </span>
                         )}
                       </td>
