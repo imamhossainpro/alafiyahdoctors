@@ -1819,6 +1819,41 @@
   white-space: nowrap;
 }
 
+.af-mobile-auth-icon-btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  color: #eef8f7;
+  padding: 0;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.18s ease;
+}
+
+.af-mobile-auth-icon-btn:hover,
+.af-mobile-auth-icon-btn:active {
+  background: rgba(255, 255, 255, 0.20);
+  border-color: #d3f498;
+  color: #d3f498;
+}
+
+.af-mobile-auth-icon-btn.is-profile {
+  background: rgba(211, 244, 152, 0.16);
+  border-color: rgba(211, 244, 152, 0.55);
+  color: #d3f498;
+}
+
+.af-header-bell-slot {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
 .af-sheet-overlay {
   position: fixed;
   inset: 0;
@@ -1884,6 +1919,12 @@
   }
   .af-mobile-call-pill {
     display: inline-flex;
+  }
+  .af-mobile-auth-icon-btn {
+    display: inline-flex;
+  }
+  .af-desktop-only-bell {
+    display: none !important;
   }
   .af-mobile-bottom-nav {
     display: grid;
@@ -1982,6 +2023,10 @@
     padding: 6px 10px;
     font-size: 12px;
     flex-shrink: 0;
+  }
+  .af-mobile-auth-icon-btn {
+    width: 34px;
+    height: 34px;
   }
   .af-ribbon {
     display: none;

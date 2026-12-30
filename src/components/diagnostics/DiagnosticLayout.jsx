@@ -29,6 +29,7 @@ import {
   CalendarPlus,
   CalendarCheck,
   Users,
+  User,
   MessageCircle,
   CheckCircle2,
   Loader2,
@@ -765,9 +766,9 @@ export default function DiagnosticLayout({ children, hideMobileBottomNav = false
   const megaRef = useRef(null);
 
   const isGuest = !user;
-  const role = user?.role || '';
+  const role = String(user?.role || '').toLowerCase();
   const isStaff = !isGuest && ['super-admin', 'super_admin', 'admin', 'sub-admin', 'editor', 'moderator', 'receptionist'].includes(role);
-  const isDoctor = !isGuest && role === 'doctor';
+  const isDoctor = !isGuest && !isStaff && (role === 'doctor' || user?.designation === 'Doctor');
 
   useEffect(() => {
     getDiagnosticSettings()
@@ -1093,7 +1094,7 @@ export default function DiagnosticLayout({ children, hideMobileBottomNav = false
                   onClick={() => navigate('/dashboard')}
                   style={{ padding: '9px 13px', fontSize: 13.5 }}
                 >
-                  <Shield size={15} color="#1c5fa8" /> ড্যাশবোর্ড
+                  <Shield size={15} color="#d3f498" /> ড্যাশবোর্ড
                 </button>
                 <button
                   type="button"
@@ -1103,7 +1104,7 @@ export default function DiagnosticLayout({ children, hideMobileBottomNav = false
                     navigate('/');
                   }}
                   title="লগআউট"
-                  style={{ padding: '9px 10px', color: '#dc2626', borderColor: '#fecaca', background: '#fef2f2' }}
+                  style={{ padding: '9px 10px', color: '#fecaca', borderColor: 'rgba(248,113,113,0.45)', background: 'rgba(239,68,68,0.18)' }}
                 >
                   <LogOut size={15} />
                 </button>
@@ -1115,7 +1116,7 @@ export default function DiagnosticLayout({ children, hideMobileBottomNav = false
                 onClick={() => navigate('/doctor')}
                 style={{ padding: '9px 13px', fontSize: 13.5 }}
               >
-                <LayoutDashboard size={15} color="#1c5fa8" /> ড্যাশবোর্ড
+                <LayoutDashboard size={15} color="#d3f498" /> ড্যাশবোর্ড
               </button>
             ) : (
               <button
@@ -1124,7 +1125,7 @@ export default function DiagnosticLayout({ children, hideMobileBottomNav = false
                 onClick={() => navigate('/my-bookings')}
                 style={{ padding: '9px 13px', fontSize: 13.5 }}
               >
-                <Ticket size={15} color="#1c5fa8" /> আমার সিরিয়াল
+                <Ticket size={15} color="#d3f498" /> আমার সিরিয়াল
               </button>
             )}
 
@@ -1132,8 +1133,31 @@ export default function DiagnosticLayout({ children, hideMobileBottomNav = false
               <PhoneCall size={14} /> কল করুন
             </a>
 
+            {/* Mobile Right Role Icon: Guest -> Login, Patient/Doctor -> Profile, Staff/Admin -> Bell */}
+            {isGuest ? (
+              <button
+                type="button"
+                className="af-mobile-auth-icon-btn"
+                onClick={() => navigate('/login')}
+                title="লগইন করুন"
+                aria-label="লগইন করুন"
+              >
+                <LogIn size={17} />
+              </button>
+            ) : !isStaff ? (
+              <button
+                type="button"
+                className="af-mobile-auth-icon-btn is-profile"
+                onClick={() => navigate(isDoctor ? '/doctor' : '/my-bookings')}
+                title={isDoctor ? 'ডাক্তার প্রোফাইল ও ড্যাশবোর্ড' : 'আমার প্রোফাইল ও সিরিয়াল'}
+                aria-label={isDoctor ? 'ডাক্তার প্রোফাইল' : 'আমার প্রোফাইল'}
+              >
+                <User size={17} />
+              </button>
+            ) : null}
+
             {!isGuest && (
-              <div style={{ display: 'inline-flex', alignItems: 'center' }}>
+              <div className={isStaff ? 'af-header-bell-slot' : 'af-header-bell-slot af-desktop-only-bell'}>
                 <NotificationBell />
               </div>
             )}

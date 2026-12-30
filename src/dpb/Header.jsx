@@ -9,7 +9,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import {
-  CalendarPlus, CalendarCheck, Users, LayoutDashboard, Settings,
+  CalendarPlus, CalendarCheck, Users, User, LayoutDashboard, Settings,
   Shield, LogIn, LogOut, Menu, X, Stethoscope, Ticket,
   ClipboardList, ChevronDown, Ban, FlaskConical, Gift, PhoneCall, FileText, BookOpen, Siren, ShieldCheck, Baby, Clock, MapPin, ArrowRight,
 } from 'lucide-react';
@@ -59,7 +59,14 @@ export default function Header({
   }, []);
 
   const showAllDoctorsLink = isGuest || !isDoctorLoggedIn;
-  const isStaff = !isGuest && (isAdmin || isSubAdmin || isEditor || isModerator);
+  const userRole = String(user?.role || '').toLowerCase();
+  const isStaff = !isGuest && (
+    isAdmin ||
+    isSubAdmin ||
+    isEditor ||
+    isModerator ||
+    ['super-admin', 'super_admin', 'admin', 'sub-admin', 'editor', 'moderator', 'receptionist'].includes(userRole)
+  );
   const canManageChamber = isStaff;
 
   const handleGoAllDoctors = () => {
@@ -517,12 +524,37 @@ export default function Header({
             <PhoneCall size={14} /> কল করুন
           </a>
 
-          {/* Notification Bell */}
+          {/* Mobile Right Role Icon: Guest -> Login, Patient/Doctor -> Profile, Staff/Admin -> Bell */}
+          {isGuest ? (
+            <button
+              type="button"
+              className="mobile-auth-icon-btn"
+              onClick={onGoLogin}
+              title="লগইন করুন"
+              aria-label="লগইন করুন"
+            >
+              <LogIn size={17} />
+            </button>
+          ) : !isStaff ? (
+            <button
+              type="button"
+              className="mobile-auth-icon-btn is-profile"
+              onClick={() => (isDoctorLoggedIn ? onGoDoctorDashboard() : onGoMyBookings())}
+              title={isDoctorLoggedIn ? 'ডাক্তার প্রোফাইল ও ড্যাশবোর্ড' : 'আমার প্রোফাইল ও সিরিয়াল'}
+              aria-label={isDoctorLoggedIn ? 'ডাক্তার প্রোফাইল' : 'আমার প্রোফাইল'}
+            >
+              <User size={17} />
+            </button>
+          ) : null}
+
+          {/* Notification Bell: Staff/Admin visible everywhere; Patient/Doctor desktop only */}
           {!isGuest && user && (
-            <NotificationBell
-              user={user}
-              onOpenDashboard={() => onSetView('dashboard')}
-            />
+            <div className={isStaff ? 'header-bell-slot' : 'header-bell-slot desktop-only-bell'}>
+              <NotificationBell
+                user={user}
+                onOpenDashboard={() => onSetView('dashboard')}
+              />
+            </div>
           )}
         </div>
         </div>

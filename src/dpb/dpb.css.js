@@ -71,9 +71,13 @@ export const DPB_CSS = `
 .dpb .save-indicator{font-size:12.5px;color:#6b7280;white-space:nowrap;}
 
 /* ==================================================
-   ✅ MOBILE APP CALL PILL (Top Header Right on Mobile)
+   ✅ MOBILE APP CALL PILL & ROLE ICON (Top Header Right on Mobile)
    ================================================== */
 .dpb .mobile-call-pill{display:none;align-items:center;gap:5px;padding:7px 12px;border-radius:10px;background:linear-gradient(180deg,#e4fbbd 0%,#d3f498 100%);border:1px solid rgba(255,255,255,0.65);color:#06202f;font-size:12.5px;font-weight:700;text-decoration:none;white-space:nowrap;flex-shrink:0;}
+.dpb .mobile-auth-icon-btn{display:none;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.24);color:#eef8f7;padding:0;cursor:pointer;flex-shrink:0;transition:all 0.18s ease;}
+.dpb .mobile-auth-icon-btn:hover,.dpb .mobile-auth-icon-btn:active{background:rgba(255,255,255,0.20);border-color:#d3f498;color:#d3f498;}
+.dpb .mobile-auth-icon-btn.is-profile{background:rgba(211,244,152,0.16);border-color:rgba(211,244,152,0.55);color:#d3f498;}
+.dpb .header-bell-slot{display:inline-flex;align-items:center;flex-shrink:0;}
 
 /* ==================================================
    ✅ NATIVE APP-STYLE 5-TAB BOTTOM NAVIGATION BAR
@@ -421,8 +425,10 @@ export const DPB_CSS = `
 @media (max-width: 1120px) {
   /* Bottom clearance so content never hides behind fixed 5-tab bar */
   .dpb{padding-bottom:calc(82px + env(safe-area-inset-bottom, 0px));}
-  /* Show mobile call pill & 5-tab bottom bar */
+  /* Show mobile call pill, mobile role icon & 5-tab bottom bar */
   .dpb .mobile-call-pill{display:inline-flex;}
+  .dpb .mobile-auth-icon-btn{display:inline-flex;}
+  .dpb .desktop-only-bell{display:none !important;}
   .dpb .mobile-app-bottom-nav{display:grid;}
   /* Hide desktop center pill & desktop actions */
   .dpb .topbar-center-pill,.dpb .topbar-actions{display:none;}
@@ -488,6 +494,7 @@ export const DPB_CSS = `
   .dpb .hospital-brand-logo{width:34px;height:34px;}
   .dpb .topbar-right{gap:6px;}
   .dpb .mobile-call-pill{padding:6px 9px;font-size:11.5px;gap:4px;}
+  .dpb .mobile-auth-icon-btn{width:34px;height:34px;}
   .dpb .mobile-menu-btn{width:38px;height:38px;}
   .dpb .mobile-sheet-grid{gap:7px;}
   .dpb .mobile-sheet-tile{padding:10px 9px;font-size:12.5px;gap:6px;}
