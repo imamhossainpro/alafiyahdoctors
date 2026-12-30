@@ -317,7 +317,7 @@ export default function DiagnosticsPage() {
               </p>
             </div>
             <Link to="/tests" className="af-btn-outline">
-              সকল ৬৫+ পরীক্ষার তালিকা <ArrowRight size={15} />
+              সকল ২,০০০+ পরীক্ষার তালিকা <ArrowRight size={15} />
             </Link>
           </div>
 

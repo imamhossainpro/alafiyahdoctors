@@ -409,7 +409,7 @@ export default function OnlineReportsPage() {
                 <strong style={{ fontSize: 15.5, color: '#0f172a' }}>নতুন পরীক্ষা করাতে চান?</strong>
               </div>
               <p style={{ fontSize: 13.5, color: '#64748b', lineHeight: 1.55, marginBottom: 14 }}>
-                আমাদের ১৪টি ডায়াগনস্টিক বিভাগ, ৬৫+ টেস্ট ও হোম স্যাম্পল কালেকশন দেখুন।
+                আমাদের ১৪টি ডায়াগনস্টিক বিভাগ, ২,০০০+ টেস্ট ও হোম স্যাম্পল কালেকশন দেখুন।
               </p>
               <Link to="/diagnostics" className="af-btn-outline" style={{ width: '100%' }}>
                 ডায়াগনস্টিক সেবা দেখুন <ArrowRight size={15} />

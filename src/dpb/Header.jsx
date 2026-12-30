@@ -217,7 +217,7 @@ export default function Header({
                       রুটিন রিপোর্ট একই দিনে রাত ৮টায়
                     </div>
                     <p style={{ fontSize: 13, color: '#475569', lineHeight: 1.6, margin: 0 }}>
-                      বাসা থেকে স্যাম্পল কালেকশন অথবা ৬৫+ পরীক্ষার পূর্ণাঙ্গ তালিকা এক ক্লিকে দেখুন।
+                      বাসা থেকে স্যাম্পল কালেকশন অথবা ২,০০০+ পরীক্ষার পূর্ণাঙ্গ তালিকা এক ক্লিকে দেখুন।
                     </p>
                   </div>
 
@@ -236,7 +236,7 @@ export default function Header({
                       onClick={() => setDiagMenuOpen(false)}
                       style={{ width: '100%', padding: '8px 12px', fontSize: 13.5 }}
                     >
-                      ৬৫+ পরীক্ষার তালিকা
+                      ২,০০০+ পরীক্ষার তালিকা
                     </Link>
                     <Link to="/packages" onClick={() => setDiagMenuOpen(false)} style={{ textAlign: 'center', fontSize: 13, fontWeight: 700, color: '#0f766e', textDecoration: 'none', paddingTop: 4 }}>
                       হেলথ চেকআপ প্যাকেজ

@@ -900,7 +900,7 @@ export default function DiagnosticLayout({ children, hideMobileBottomNav = false
                         {catalog.settings.reportBannerTitle || 'রুটিন রিপোর্ট একই দিনে রাত ৮টায়'}
                       </div>
                       <p style={{ fontSize: 13, color: '#475569', lineHeight: 1.6 }}>
-                        বাসা থেকে স্যাম্পল কালেকশন অথবা ৬৫+ পরীক্ষার পূর্ণাঙ্গ তালিকা এক ক্লিকে দেখুন।
+                        বাসা থেকে স্যাম্পল কালেকশন অথবা ২,০০০+ পরীক্ষার পূর্ণাঙ্গ তালিকা এক ক্লিকে দেখুন।
                       </p>
                     </div>
 
@@ -919,7 +919,7 @@ export default function DiagnosticLayout({ children, hideMobileBottomNav = false
                         onClick={() => setMegaOpen(false)}
                         style={{ width: '100%', padding: '8px 12px', fontSize: 13.5 }}
                       >
-                        ৬৫+ পরীক্ষার তালিকা
+                        ২,০০০+ পরীক্ষার তালিকা
                       </Link>
                       <Link
                         to="/packages"
