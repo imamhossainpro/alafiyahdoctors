@@ -1,11 +1,13 @@
 // src/components/admin/QuotationSlipModal.jsx
 // ==================================================
-// 🧾 Official Al-Afiyah Lab Quotation Slip Preview & Export Modal
+// 🧾 Official Al-Afiyah Classic Soft Royal Lab Quotation Slip
 // ==================================================
-// ✅ 1-Click Copy Image (Ctrl+V directly into WhatsApp Web!)
-// ✅ 1-Click Download PNG (2x Retina Crisp)
-// ✅ 1-Click Save PDF (Direct A5 Download via jsPDF)
-// ✅ 1-Click Print (Official A5 Color Letterhead)
+// ✅ Classic 1: Soft Royal Letterhead (Eye-comfortable palette & balanced spacing)
+// ✅ Auto-height by test count (zero empty white space)
+// ✅ Unclipped 2.5x Retina Offscreen Capture (PNG / Copy Image / PDF never cut off!)
+// ✅ Continuous table (tubes/needles unnumbered; tests numbered 01, 02...)
+// ✅ Big single-line LAB QUOTATION + single-line Patient Name & Quote ID
+// ✅ Fixed & Fasting pills, zero discount %, Home Sample + Online Doctor Booking cards
 // ==================================================
 import React, { useMemo, useRef, useState } from 'react';
 import {
@@ -21,7 +23,7 @@ import {
   Home,
   Stethoscope,
 } from 'lucide-react';
-import { isFastingTest } from '../../utils/labConsumables';
+import { isConsumableItem, isFastingTest } from '../../utils/labConsumables';
 
 function formatMoneyDecimal(n) {
   const num = Number(n) || 0;
@@ -31,29 +33,29 @@ function formatMoneyDecimal(n) {
   });
 }
 
-// Deterministic vector barcode bars for crisp 600-DPI print & PNG
-function getBarcodeBars(code = 'QT2612290001') {
+// Deterministic crisp SVG barcode for high-DPI PNG & Print
+function getBarcodeBars(code = 'QT2612300001') {
   const text = String(code || 'AL-AFIYAH').toUpperCase();
   const bars = [];
-  let x = 4;
-  bars.push({ x, w: 2 }); x += 4;
-  bars.push({ x, w: 1 }); x += 2.5;
-  bars.push({ x, w: 2 }); x += 4;
+  let x = 3;
+  bars.push({ x, w: 2 }); x += 3.8;
+  bars.push({ x, w: 1 }); x += 2.3;
+  bars.push({ x, w: 2 }); x += 3.8;
 
   for (let i = 0; i < text.length; i += 1) {
     const ch = text.charCodeAt(i);
     for (let b = 0; b < 5; b += 1) {
       const bit = (ch >> b) & 1;
-      const w = bit ? 2.2 : 1.1;
-      const gap = (ch + b) % 2 === 0 ? 1.4 : 2.1;
+      const w = bit ? 2.1 : 1.05;
+      const gap = (ch + b) % 2 === 0 ? 1.35 : 2.0;
       bars.push({ x, w });
       x += w + gap;
     }
   }
 
-  bars.push({ x, w: 2 }); x += 3.5;
-  bars.push({ x, w: 1 }); x += 2.5;
-  bars.push({ x, w: 2.2 }); x += 6;
+  bars.push({ x, w: 2 }); x += 3.4;
+  bars.push({ x, w: 1 }); x += 2.3;
+  bars.push({ x, w: 2.1 }); x += 5;
 
   return { bars, totalWidth: Math.ceil(x) };
 }
@@ -85,12 +87,27 @@ export default function QuotationSlipModal({
     const monthsShort = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
     const dateDdMmYyyy = `${dd}/${mm}/${yyyy}`;
     const timeStr = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
-    const stampDateTime = `${dd}-${monthsShort[now.getMonth()]}-${yy} ${timeStr}`;
+    const stampDateTime = `${dd}-${monthsShort[now.getMonth()]}-${yy} • ${timeStr}`;
     const quoteNo =
       String(propQuoteNo || '').trim() ||
       `QT${yy}${mm}${dd}${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}${String(now.getSeconds()).padStart(2, '0')}`;
     return { dateDdMmYyyy, stampDateTime, quoteNo, barcode: getBarcodeBars(quoteNo) };
   }, [open, propQuoteNo]);
+
+  // Precompute display rows: tests numbered 01, 02...; tubes/needles/pots left unnumbered
+  const displayRows = useMemo(() => {
+    let sn = 0;
+    return (computedRows || []).map((it) => {
+      const consumable = isConsumableItem(it);
+      if (!consumable) sn += 1;
+      return {
+        ...it,
+        isConsumable: consumable,
+        displaySn: consumable ? '' : String(sn).padStart(2, '0'),
+        isFasting: isFastingTest(it),
+      };
+    });
+  }, [computedRows]);
 
   if (!open || !meta) return null;
 
@@ -101,24 +118,75 @@ export default function QuotationSlipModal({
     }, 3500);
   };
 
+  // ✅ Bulletproof Offscreen Unclipped Capture (never cuts off on scrolled modal or mobile!)
   const captureSheetCanvas = async () => {
     const el = sheetRef.current;
     if (!el) throw new Error('স্লিপ পাওয়া যায়নি');
     const { default: html2canvas } = await import('html2canvas');
-    // Ensure fonts & images are ready
     if (document.fonts?.ready) {
       await document.fonts.ready.catch(() => {});
     }
-    return html2canvas(el, {
-      scale: 2,
-      useCORS: true,
-      allowTaint: false,
-      backgroundColor: '#ffffff',
-      logging: false,
-      width: el.offsetWidth,
-      height: el.offsetHeight,
-      windowWidth: Math.max(el.offsetWidth + 40, 640),
-    });
+
+    const sheetWidth = 540;
+    const host = document.createElement('div');
+    host.style.position = 'fixed';
+    host.style.top = '0';
+    host.style.left = '-12000px';
+    host.style.width = `${sheetWidth}px`;
+    host.style.margin = '0';
+    host.style.padding = '0';
+    host.style.background = '#ffffff';
+    host.style.zIndex = '-1';
+    host.style.pointerEvents = 'none';
+
+    const clone = el.cloneNode(true);
+    clone.style.width = `${sheetWidth}px`;
+    clone.style.minWidth = `${sheetWidth}px`;
+    clone.style.maxWidth = `${sheetWidth}px`;
+    clone.style.height = 'auto';
+    clone.style.minHeight = '0';
+    clone.style.margin = '0';
+    clone.style.boxShadow = 'none';
+    clone.style.borderRadius = '0';
+    clone.style.overflow = 'visible';
+    host.appendChild(clone);
+    document.body.appendChild(host);
+
+    try {
+      const imgs = Array.from(clone.querySelectorAll('img'));
+      await Promise.all(
+        imgs.map((img) =>
+          img.complete
+            ? img.decode?.().catch(() => {})
+            : new Promise((resolve) => {
+                img.onload = resolve;
+                img.onerror = resolve;
+              })
+        )
+      );
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+      const fullW = Math.ceil(clone.scrollWidth || sheetWidth);
+      const fullH = Math.ceil(clone.scrollHeight || clone.offsetHeight);
+
+      return await html2canvas(clone, {
+        scale: 2.5,
+        useCORS: true,
+        allowTaint: false,
+        backgroundColor: '#ffffff',
+        logging: false,
+        x: 0,
+        y: 0,
+        scrollX: 0,
+        scrollY: 0,
+        width: fullW,
+        height: fullH,
+        windowWidth: fullW + 40,
+        windowHeight: fullH + 40,
+      });
+    } finally {
+      host.remove();
+    }
   };
 
   const handleCopyImage = async () => {
@@ -130,16 +198,15 @@ export default function QuotationSlipModal({
 
       if (navigator.clipboard && typeof window.ClipboardItem !== 'undefined') {
         await navigator.clipboard.write([new window.ClipboardItem({ 'image/png': blob })]);
-        showToast('ok', '✅ ইমেজ কপি হয়েছে! এখন WhatsApp-এ গিয়ে Ctrl+V করে পাঠিয়ে দিন।');
+        showToast('ok', '✅ সম্পূর্ণ ইমেজ কপি হয়েছে! এখন WhatsApp-এ গিয়ে Ctrl+V করে পাঠিয়ে দিন।');
       } else {
-        // Fallback: auto-download PNG if browser doesn't support ClipboardItem
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
         a.download = `Al-Afiyah-Quotation-${meta.quoteNo}.png`;
         a.click();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
-        showToast('ok', 'আপনার ব্রাউজারে সরাসরি ইমেজ কপি সাপোর্ট নেই — PNG ফাইল ডাউনলোড করা হয়েছে।');
+        showToast('ok', 'ব্রাউজারে সরাসরি ইমেজ কপি সাপোর্ট নেই — সম্পূর্ণ PNG ফাইল ডাউনলোড করা হয়েছে।');
       }
     } catch (err) {
       showToast('err', err?.message || 'ইমেজ কপি করা যায়নি। PNG ডাউনলোড চেষ্টা করুন।');
@@ -159,7 +226,7 @@ export default function QuotationSlipModal({
       document.body.appendChild(a);
       a.click();
       a.remove();
-      showToast('ok', '✅ PNG ইমেজ ডাউনলোড হয়েছে!');
+      showToast('ok', '✅ সম্পূর্ণ HD PNG ইমেজ ডাউনলোড হয়েছে!');
     } catch (err) {
       showToast('err', err?.message || 'PNG ডাউনলোড করা যায়নি।');
     } finally {
@@ -182,7 +249,7 @@ export default function QuotationSlipModal({
       const imgData = canvas.toDataURL('image/png', 1.0);
       pdf.addImage(imgData, 'PNG', margin, margin, drawW, drawH, undefined, 'FAST');
       pdf.save(`Al-Afiyah-Quotation-${meta.quoteNo}.pdf`);
-      showToast('ok', '✅ PDF ফাইল সেভ হয়েছে!');
+      showToast('ok', '✅ ১-পেইজের সম্পূর্ণ PDF সেভ হয়েছে!');
     } catch (err) {
       showToast('err', err?.message || 'PDF তৈরি করা যায়নি।');
     } finally {
@@ -193,7 +260,7 @@ export default function QuotationSlipModal({
   const handlePrint = () => {
     const el = sheetRef.current;
     if (!el) return;
-    const win = window.open('', '_blank', 'width=640,height=880');
+    const win = window.open('', '_blank', 'width=620,height=840');
     if (!win) {
       showToast('err', 'পপ-আপ ব্লক করা আছে — অনুগ্রহ করে ব্রাউজারে পপ-আপ অ্যালাউ করুন।');
       return;
@@ -204,19 +271,20 @@ export default function QuotationSlipModal({
 <html lang="bn">
 <head>
   <meta charset="UTF-8" />
-  <title>Al-Afiyah Lab Quotation (A5) ${meta.quoteNo}</title>
+  <title>Al-Afiyah Lab Quotation ${meta.quoteNo}</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;600;700&family=Tiro+Bangla&display=swap" rel="stylesheet" />
   <style>
     @page { size: A5 portrait; margin: 5mm; }
     * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-    body { margin: 0; padding: 0; background: #ffffff; font-family: 'Segoe UI', 'Noto Sans Bengali', 'Hind Siliguri', Arial, sans-serif; }
-    #afiyah-quote-sheet { width: 100% !important; max-width: 100% !important; min-width: 0 !important; box-shadow: none !important; border: none !important; }
+    body { margin: 0; padding: 0; background: #ffffff; font-family: 'Noto Sans Bengali', 'Segoe UI', Arial, sans-serif; }
+    #afiyah-quote-sheet { width: 100% !important; max-width: 100% !important; min-width: 0 !important; box-shadow: none !important; border: 1px solid #dbe4ee !important; border-radius: 0 !important; margin: 0 !important; }
   </style>
 </head>
 <body>
   ${clonedHtml}
   <script>
     window.onload = function () {
-      setTimeout(function () { window.print(); }, 250);
+      setTimeout(function () { window.print(); }, 300);
     };
   </script>
 </body>
@@ -225,6 +293,9 @@ export default function QuotationSlipModal({
   };
 
   const isBusy = Boolean(busyAction);
+  const cleanPatient = patientName.trim();
+  const cleanPhone = patientPhone.trim();
+  const cleanDoctor = doctorName.trim();
 
   return (
     <div
@@ -250,22 +321,22 @@ export default function QuotationSlipModal({
           top: 0,
           zIndex: 10,
           width: '100%',
-          maxWidth: 640,
+          maxWidth: 600,
           background: '#0f2942',
           color: '#fff',
           borderRadius: 14,
-          padding: '11px 14px',
+          padding: '10px 14px',
           marginBottom: 14,
           boxShadow: '0 10px 28px rgba(0,0,0,0.3)',
           display: 'flex',
           flexWrap: 'wrap',
           alignItems: 'center',
           justifyContent: 'space-between',
-          gap: 10,
+          gap: 8,
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13.5, fontWeight: 800 }}>
-          <span>🧾 Al-Afiyah Official Lab Quotation</span>
+          <span>🧾 Al-Afiyah Lab Quotation</span>
           <span
             style={{
               fontSize: 11,
@@ -280,7 +351,7 @@ export default function QuotationSlipModal({
           </span>
         </div>
 
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 7, alignItems: 'center' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
           <button
             type="button"
             disabled={isBusy}
@@ -325,8 +396,8 @@ export default function QuotationSlipModal({
             onClick={onClose}
             aria-label="বন্ধ করুন"
             style={{
-              width: 32,
-              height: 32,
+              width: 31,
+              height: 31,
               borderRadius: 999,
               border: '1px solid rgba(255,255,255,0.25)',
               background: 'rgba(255,255,255,0.1)',
@@ -348,7 +419,7 @@ export default function QuotationSlipModal({
           onClick={(e) => e.stopPropagation()}
           style={{
             width: '100%',
-            maxWidth: 640,
+            maxWidth: 600,
             marginBottom: 12,
             padding: '10px 14px',
             borderRadius: 10,
@@ -367,84 +438,85 @@ export default function QuotationSlipModal({
         </div>
       )}
 
-      {/* Horizontally scrollable frame so A5 sheet stays crisp on all screens */}
+      {/* Horizontally scrollable frame (block + margin auto prevents left-edge clip on phones!) */}
       <div
         onClick={(e) => e.stopPropagation()}
         style={{
           width: '100%',
-          maxWidth: 640,
+          maxWidth: 600,
           overflowX: 'auto',
-          display: 'flex',
-          justifyContent: 'center',
+          paddingBottom: 6,
         }}
       >
-        {/* OFFICIAL AL-AFIYAH COMPACT AUTO-HEIGHT QUOTATION SHEET (A5 width 560px, dynamic height by test count) */}
+        {/* CLASSIC 1: SOFT ROYAL LETTERHEAD PRO — AUTO-HEIGHT DIGITAL QUOTATION SLIP */}
         <div
           id="afiyah-quote-sheet"
           ref={sheetRef}
           style={{
             position: 'relative',
-            width: 560,
-            minWidth: 560,
+            width: 540,
+            minWidth: 540,
+            margin: '0 auto',
             background: '#ffffff',
-            border: '1px solid #cbd5e1',
-            boxShadow: '0 14px 36px rgba(15, 23, 42, 0.22)',
+            border: '1px solid #dbe4ee',
+            borderRadius: 10,
+            boxShadow: '0 14px 34px rgba(15, 23, 42, 0.16)',
             display: 'flex',
             flexDirection: 'column',
             overflow: 'hidden',
-            fontFamily: "'Segoe UI', 'Noto Sans Bengali', 'Hind Siliguri', Arial, sans-serif",
-            color: '#0f172a',
+            fontFamily: "'Noto Sans Bengali', 'Hind Siliguri', 'Segoe UI', Arial, sans-serif",
+            color: '#1e293b',
           }}
         >
-          {/* Top Official Dual-Tone Angled Ribbon */}
+          {/* Top Subtle Dual-Tone Royal Ribbon */}
           <svg
-            viewBox="0 0 800 16"
+            viewBox="0 0 800 12"
             preserveAspectRatio="none"
-            style={{ width: '100%', height: 9, display: 'block', flexShrink: 0 }}
+            style={{ width: '100%', height: 7, display: 'block', flexShrink: 0 }}
           >
-            <rect x="0" y="0" width="800" height="16" fill="#0099d8" />
-            <polygon points="0,0 512,0 492,16 0,16" fill="#22356b" />
+            <rect x="0" y="0" width="800" height="12" fill="#0ea5e9" />
+            <polygon points="0,0 520,0 502,12 0,12" fill="#1e3a5f" />
           </svg>
 
-          {/* Compact High-Contrast Official Letterhead */}
+          {/* Airy Soft-Royal Official Letterhead */}
           <div
             style={{
-              background: 'linear-gradient(180deg, #edf5fa 0%, #f5f9fc 100%)',
-              borderBottom: '1.5px solid #cbd5e1',
-              padding: '9px 16px 8px',
+              background: 'linear-gradient(180deg, #f2f7fc 0%, #ffffff 100%)',
+              borderBottom: '1px solid #e2e8f0',
+              padding: '12px 20px 10px',
               display: 'flex',
               justifyContent: 'space-between',
               alignItems: 'center',
-              gap: 10,
+              gap: 12,
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 9, minWidth: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
               <img
                 src="/logo.png"
                 alt="Al-Afiyah Hospital Logo"
                 crossOrigin="anonymous"
-                style={{ width: 46, height: 46, objectFit: 'contain', flexShrink: 0 }}
+                style={{ width: 44, height: 44, objectFit: 'contain', flexShrink: 0 }}
               />
               <div>
                 <div
                   style={{
                     fontFamily: "Georgia, 'Times New Roman', serif",
-                    fontSize: 22,
+                    fontSize: 21,
                     fontWeight: 800,
                     letterSpacing: '0.7px',
                     lineHeight: 1.05,
-                    color: '#22356b',
+                    color: '#1e3a5f',
                   }}
                 >
                   AL-AFIYAH
                 </div>
                 <div
                   style={{
-                    fontSize: 9.2,
+                    fontSize: 8.9,
                     fontWeight: 800,
-                    letterSpacing: '0.35px',
+                    letterSpacing: '0.45px',
                     color: '#0284c7',
-                    marginTop: 1.5,
+                    marginTop: 2,
                     textTransform: 'uppercase',
                   }}
                 >
@@ -459,19 +531,19 @@ export default function QuotationSlipModal({
                 flexDirection: 'column',
                 gap: 3,
                 fontSize: 10.8,
-                color: '#0f172a',
-                fontWeight: 700,
+                color: '#475569',
+                fontWeight: 600,
                 flexShrink: 0,
                 textAlign: 'right',
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 4 }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 5, color: '#1e293b', fontWeight: 700 }}>
                 <span style={iconBoxStyle}>
                   <Phone size={9} color="#fff" />
                 </span>
                 <span>01898-792305, 01886-776512</span>
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 4 }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 5 }}>
                 <span style={iconBoxStyle}>
                   <MapPin size={9} color="#fff" />
                 </span>
@@ -480,11 +552,11 @@ export default function QuotationSlipModal({
             </div>
           </div>
 
-          {/* Body with Official Center Logo Watermark */}
+          {/* Body with Subtle Official Center Logo Watermark */}
           <div
             style={{
               position: 'relative',
-              padding: '9px 16px 10px',
+              padding: '11px 20px 14px',
               display: 'flex',
               flexDirection: 'column',
             }}
@@ -501,153 +573,210 @@ export default function QuotationSlipModal({
                 width: 210,
                 height: 210,
                 objectFit: 'contain',
-                opacity: 0.045,
+                opacity: 0.04,
                 pointerEvents: 'none',
                 zIndex: 0,
               }}
             />
 
             <div style={{ position: 'relative', zIndex: 1, display: 'flex', flexDirection: 'column' }}>
-              {/* Clean Centered Title */}
-              <div style={{ textAlign: 'center', marginBottom: 7 }}>
+              {/* Big Prominent Single-Line LAB QUOTATION Title */}
+              <div style={{ textAlign: 'center', marginBottom: 9 }}>
                 <span
                   style={{
                     display: 'inline-block',
-                    fontSize: 14,
+                    fontFamily: "var(--heading, 'Tiro Bangla', 'Hind Siliguri', Georgia, serif)",
+                    fontSize: 18,
                     fontWeight: 800,
-                    letterSpacing: '0.9px',
-                    color: '#0f172a',
-                    textTransform: 'uppercase',
-                    borderBottom: '2px solid #22356b',
-                    paddingBottom: 1.5,
+                    letterSpacing: '0.6px',
+                    color: '#1e3a5f',
+                    borderBottom: '2px solid #0d7c73',
+                    paddingBottom: 2,
+                    lineHeight: 1.25,
                   }}
                 >
-                  LAB QUOTATION
+                  ল্যাব কোটেশন (LAB QUOTATION)
                 </span>
               </div>
 
-              {/* Clean Essential Metadata & Barcode */}
+              {/* Single-Line Patient Name & ID + Compact Barcode */}
               <div
                 style={{
                   display: 'flex',
                   justifyContent: 'space-between',
-                  alignItems: 'flex-start',
+                  alignItems: 'center',
                   gap: 10,
-                  paddingBottom: 6,
-                  borderBottom: '1.5px solid #94a3b8',
-                  marginBottom: 7,
+                  padding: '6px 10px',
+                  background: '#f8fafc',
+                  border: '1px solid #e2e8f0',
+                  borderRadius: 7,
+                  marginBottom: 10,
                 }}
               >
-                <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 2.5, fontSize: 12 }}>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
+                <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2.5 }}>
+                  {/* Patient Name & Quote ID on ONE crisp line */}
+                  <div
+                    style={{
+                      display: 'flex',
+                      flexWrap: 'wrap',
+                      alignItems: 'center',
+                      gap: '4px 12px',
+                      fontSize: 11.8,
+                      color: '#334155',
+                      lineHeight: 1.35,
+                    }}
+                  >
                     <span>
-                      <strong style={{ color: '#334155' }}>Quote No:</strong>{' '}
-                      <strong style={{ color: '#22356b' }}>{meta.quoteNo}</strong>
+                      <strong style={{ color: '#475569' }}>Name:</strong>{' '}
+                      <strong style={{ color: '#0f172a' }}>{cleanPatient || 'Walk-in Patient'}</strong>
                     </span>
+                    <span style={{ color: '#cbd5e1' }}>|</span>
                     <span>
-                      <strong style={{ color: '#334155' }}>Date:</strong>{' '}
-                      <strong>{meta.dateDdMmYyyy}</strong>
+                      <strong style={{ color: '#475569' }}>ID:</strong>{' '}
+                      <strong style={{ color: '#1e3a5f' }}>{meta.quoteNo}</strong>
                     </span>
                   </div>
-                  {(patientName.trim() || patientPhone.trim()) && (
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
-                      {patientName.trim() && (
-                        <span>
-                          <strong style={{ color: '#334155' }}>Name:</strong>{' '}
-                          <strong>{patientName.trim()}</strong>
-                        </span>
-                      )}
-                      {patientPhone.trim() && (
-                        <span>
-                          <strong style={{ color: '#334155' }}>Mobile:</strong>{' '}
-                          <strong>{patientPhone.trim()}</strong>
-                        </span>
-                      )}
-                    </div>
-                  )}
-                  {doctorName.trim() && (
-                    <div>
-                      <strong style={{ color: '#334155' }}>Refd. By:</strong>{' '}
-                      <strong>{doctorName.trim()}</strong>
-                    </div>
-                  )}
+
+                  {/* Secondary compact line (Date + optional Mobile / Refd. By) */}
+                  <div
+                    style={{
+                      display: 'flex',
+                      flexWrap: 'wrap',
+                      alignItems: 'center',
+                      gap: '2px 10px',
+                      fontSize: 10.6,
+                      color: '#64748b',
+                      fontWeight: 600,
+                    }}
+                  >
+                    <span>Date: <strong style={{ color: '#334155' }}>{meta.dateDdMmYyyy}</strong></span>
+                    {cleanPhone && (
+                      <span>• Mobile: <strong style={{ color: '#334155' }}>{cleanPhone}</strong></span>
+                    )}
+                    {cleanDoctor && (
+                      <span>• Refd: <strong style={{ color: '#334155' }}>{cleanDoctor}</strong></span>
+                    )}
+                  </div>
                 </div>
 
                 <div style={{ textAlign: 'right', flexShrink: 0 }}>
                   <svg
-                    viewBox={`0 0 ${meta.barcode.totalWidth} 28`}
-                    width="120"
-                    height="22"
+                    viewBox={`0 0 ${meta.barcode.totalWidth} 22`}
+                    width="102"
+                    height="19"
                     preserveAspectRatio="none"
                     style={{ display: 'block', marginLeft: 'auto' }}
                   >
                     {meta.barcode.bars.map((b, idx) => (
-                      <rect key={idx} x={b.x} y={0} width={b.w} height={28} fill="#0f172a" />
+                      <rect key={idx} x={b.x} y={0} width={b.w} height={22} fill="#334155" />
                     ))}
                   </svg>
-                  <div style={{ fontSize: 9.5, fontWeight: 700, color: '#334155', marginTop: 1.5 }}>
+                  <div style={{ fontSize: 8.8, fontWeight: 600, color: '#64748b', marginTop: 1.5 }}>
                     {meta.stampDateTime}
                   </div>
                 </div>
               </div>
 
-              {/* Compact Crisp Single-Page Tests Table (No Discount % Column) */}
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12.5, marginBottom: 9 }}>
+              {/* Continuous Eye-Comfortable Table (Tests numbered 01..N; Tubes/Needles/Pots unnumbered, no divider!) */}
+              <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                 <thead>
-                  <tr style={{ background: '#edf5fa', borderBottom: '1.5px solid #22356b' }}>
-                    <th style={{ textAlign: 'center', padding: '5.5px 4px', width: 34, fontSize: 11.5, fontWeight: 800, color: '#0f172a' }}>S.N</th>
-                    <th style={{ textAlign: 'left', padding: '5.5px 5px', width: 70, fontSize: 11.5, fontWeight: 800, color: '#0f172a' }}>Code</th>
-                    <th style={{ textAlign: 'left', padding: '5.5px 5px', fontSize: 11.5, fontWeight: 800, color: '#0f172a' }}>Test Name</th>
-                    <th style={{ textAlign: 'right', padding: '5.5px 5px', width: 84, fontSize: 11.5, fontWeight: 800, color: '#0f172a' }}>Price (৳)</th>
+                  <tr style={{ background: '#f1f6fb', borderTop: '1px solid #d8e3ee', borderBottom: '1.5px solid #1e3a5f' }}>
+                    <th style={{ textAlign: 'center', padding: '6.5px 5px', width: 34, fontSize: 10.8, fontWeight: 800, color: '#1e3a5f' }}>S.N</th>
+                    <th style={{ textAlign: 'left', padding: '6.5px 6px', width: 66, fontSize: 10.8, fontWeight: 800, color: '#1e3a5f' }}>Code</th>
+                    <th style={{ textAlign: 'left', padding: '6.5px 6px', fontSize: 10.8, fontWeight: 800, color: '#1e3a5f' }}>Test Name</th>
+                    <th style={{ textAlign: 'right', padding: '6.5px 6px', width: 84, fontSize: 10.8, fontWeight: 800, color: '#1e3a5f' }}>Price (৳)</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {computedRows.map((it, i) => (
-                    <tr key={it.uid || i} style={{ borderBottom: '1px solid #e2e8f0' }}>
-                      <td style={{ padding: '4.8px 4px', textAlign: 'center', fontSize: 12, color: '#334155', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
-                        {String(i + 1).padStart(2, '0')}
+                  {displayRows.map((it, idx) => (
+                    <tr
+                      key={it.uid || idx}
+                      style={{
+                        borderBottom: '1px solid #edf2f7',
+                        background: idx % 2 === 1 ? '#fafcfe' : '#ffffff',
+                      }}
+                    >
+                      <td
+                        style={{
+                          padding: it.isConsumable ? '5px 5px' : '6px 5px',
+                          textAlign: 'center',
+                          fontSize: 11.2,
+                          color: '#64748b',
+                          fontWeight: 600,
+                          fontVariantNumeric: 'tabular-nums',
+                        }}
+                      >
+                        {it.displaySn}
                       </td>
-                      <td style={{ padding: '4.8px 5px', fontFamily: "Consolas, 'Courier New', monospace", fontSize: 11.5, color: '#0f172a', fontWeight: 700, whiteSpace: 'nowrap' }}>
+                      <td
+                        style={{
+                          padding: it.isConsumable ? '5px 6px' : '6px 6px',
+                          fontFamily: "Consolas, 'Courier New', monospace",
+                          fontSize: it.isConsumable ? 10.8 : 11.2,
+                          color: it.isConsumable ? '#64748b' : '#334155',
+                          fontWeight: it.isConsumable ? 600 : 700,
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
                         {it.code || '—'}
                       </td>
-                      <td style={{ padding: '4.8px 5px', fontSize: 12.5, fontWeight: 700, color: '#0f172a', lineHeight: 1.25 }}>
+                      <td
+                        style={{
+                          padding: it.isConsumable ? '5px 6px' : '6px 6px',
+                          fontSize: it.isConsumable ? 11.5 : 12,
+                          fontWeight: it.isConsumable ? 600 : 700,
+                          color: it.isConsumable ? '#475569' : '#1e293b',
+                          lineHeight: 1.3,
+                        }}
+                      >
                         <span>{it.name}</span>
-                        {it.govtFixed && !it.isAutoConsumable && (
+                        {it.govtFixed && !it.isConsumable && (
                           <span
                             style={{
                               display: 'inline-block',
-                              marginLeft: 5,
-                              padding: '0.5px 5px',
+                              marginLeft: 6,
+                              padding: '1px 6px',
                               fontSize: 9.5,
-                              fontWeight: 800,
-                              color: '#334155',
+                              fontWeight: 700,
+                              color: '#475569',
                               background: '#f1f5f9',
                               border: '1px solid #cbd5e1',
                               borderRadius: 4,
+                              verticalAlign: 'middle',
                             }}
                           >
                             Fixed
                           </span>
                         )}
-                        {isFastingTest(it) && (
+                        {it.isFasting && (
                           <span
                             style={{
                               display: 'inline-block',
-                              marginLeft: 5,
-                              padding: '0.5px 5px',
+                              marginLeft: 6,
+                              padding: '1px 6px',
                               fontSize: 9.5,
-                              fontWeight: 800,
+                              fontWeight: 700,
                               color: '#b45309',
                               background: '#fffbeb',
-                              border: '1px solid #fcd34d',
+                              border: '1px solid #fde68a',
                               borderRadius: 4,
+                              verticalAlign: 'middle',
                             }}
                           >
                             Fasting
                           </span>
                         )}
                       </td>
-                      <td style={{ padding: '4.8px 5px', textAlign: 'right', fontSize: 12.5, fontVariantNumeric: 'tabular-nums', color: '#0f172a', fontWeight: 800 }}>
+                      <td
+                        style={{
+                          padding: it.isConsumable ? '5px 6px' : '6px 6px',
+                          textAlign: 'right',
+                          fontSize: it.isConsumable ? 11.5 : 12,
+                          fontVariantNumeric: 'tabular-nums',
+                          color: it.isConsumable ? '#475569' : '#1e293b',
+                          fontWeight: it.isConsumable ? 600 : 700,
+                        }}
+                      >
                         {formatMoneyDecimal(it.rate)}
                       </td>
                     </tr>
@@ -655,80 +784,81 @@ export default function QuotationSlipModal({
                 </tbody>
               </table>
 
-              {/* Clean Essential Summary (No % Shown Anywhere) */}
+              {/* Prep Note + Balanced Totals Block (Zero % Shown) */}
               <div
                 style={{
                   display: 'grid',
-                  gridTemplateColumns: prepNote ? '1fr 0.95fr' : '1fr',
-                  gap: 10,
+                  gridTemplateColumns: prepNote ? '1fr 228px' : '1fr',
+                  gap: 14,
                   alignItems: 'start',
-                  borderTop: '1.5px solid #94a3b8',
-                  paddingTop: 8,
+                  marginTop: 11,
+                  paddingTop: 10,
+                  borderTop: '1px solid #cbd5e1',
                 }}
               >
                 {prepNote && (
                   <div
                     style={{
-                      padding: '7px 10px',
-                      background: '#f8fafc',
-                      border: '1px solid #cbd5e1',
-                      borderLeft: '3px solid #0284c7',
-                      borderRadius: 6,
-                      fontSize: 11,
-                      lineHeight: 1.45,
-                      color: '#0f172a',
+                      padding: '8px 10px',
+                      background: '#fffdf5',
+                      border: '1px solid #f3e4b8',
+                      borderLeft: '3px solid #d97706',
+                      borderRadius: 7,
+                      fontSize: 10.8,
+                      lineHeight: 1.5,
+                      color: '#475569',
                     }}
                   >
-                    <strong style={{ color: '#22356b' }}>প্রস্তুতি:</strong> {prepNote}
+                    <strong style={{ color: '#92400e' }}>প্রস্তুতি:</strong> {prepNote}
                   </div>
                 )}
 
-                <div style={{ width: prepNote ? '100%' : 245, marginLeft: 'auto' }}>
-                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12.5 }}>
+                <div style={{ width: prepNote ? '100%' : 240, marginLeft: 'auto' }}>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
                     <tbody>
                       {Number(totals.totalDiscount) > 0 && (
                         <>
                           <tr>
-                            <td style={{ padding: '4.5px 5px', borderBottom: '1px solid #cbd5e1', fontWeight: 700, color: '#334155' }}>
+                            <td style={{ padding: '4.5px 6px', color: '#475569', fontWeight: 600, borderBottom: '1px solid #e2e8f0' }}>
                               Sub Total Tk.
                             </td>
-                            <td style={{ padding: '4.5px 5px', borderBottom: '1px solid #cbd5e1', textAlign: 'right', fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>
+                            <td style={{ padding: '4.5px 6px', textAlign: 'right', fontWeight: 700, color: '#1e293b', fontVariantNumeric: 'tabular-nums', borderBottom: '1px solid #e2e8f0' }}>
                               {formatMoneyDecimal(totals.subtotal)}
                             </td>
                           </tr>
                           <tr>
-                            <td style={{ padding: '4.5px 5px', borderBottom: '1px solid #cbd5e1', fontWeight: 700, color: '#334155' }}>
+                            <td style={{ padding: '4.5px 6px', color: '#475569', fontWeight: 600, borderBottom: '1px solid #e2e8f0' }}>
                               (-) Discount Tk.
                             </td>
-                            <td style={{ padding: '4.5px 5px', borderBottom: '1px solid #cbd5e1', textAlign: 'right', fontWeight: 800, color: '#b45309', fontVariantNumeric: 'tabular-nums' }}>
+                            <td style={{ padding: '4.5px 6px', textAlign: 'right', fontWeight: 700, color: '#b45309', fontVariantNumeric: 'tabular-nums', borderBottom: '1px solid #e2e8f0' }}>
                               {formatMoneyDecimal(totals.totalDiscount)}
                             </td>
                           </tr>
                         </>
                       )}
-                      <tr style={{ background: '#edf5fa' }}>
+                      <tr style={{ background: '#eef7f6' }}>
                         <td
                           style={{
-                            padding: '6.5px 6px',
-                            fontSize: 14.5,
+                            padding: '7.5px 6px',
+                            fontSize: 13.5,
                             fontWeight: 800,
-                            color: '#22356b',
-                            borderTop: '2px solid #22356b',
-                            borderBottom: '2px solid #22356b',
+                            color: '#1e3a5f',
+                            borderTop: '1.5px solid #0d7c73',
+                            borderBottom: '1.5px solid #0d7c73',
                           }}
                         >
                           সর্বমোট মূল্য (৳)
                         </td>
                         <td
                           style={{
-                            padding: '6.5px 6px',
+                            padding: '7.5px 6px',
                             textAlign: 'right',
-                            fontSize: 16,
+                            fontSize: 15.5,
                             fontWeight: 800,
                             color: '#0d7c73',
                             fontVariantNumeric: 'tabular-nums',
-                            borderTop: '2px solid #22356b',
-                            borderBottom: '2px solid #22356b',
+                            borderTop: '1.5px solid #0d7c73',
+                            borderBottom: '1.5px solid #0d7c73',
                           }}
                         >
                           {formatMoneyDecimal(totals.netPayable)}
@@ -739,33 +869,34 @@ export default function QuotationSlipModal({
                 </div>
               </div>
 
-              {/* 2-Column Highlight Cards: Home Sample Collection + Online Doctor Booking */}
+              {/* Soothing 2-Column Service Highlight Cards */}
               <div
                 style={{
-                  marginTop: 11,
+                  marginTop: 12,
                   display: 'grid',
                   gridTemplateColumns: '1fr 1fr',
-                  gap: 8,
+                  gap: 10,
                 }}
               >
                 {/* Home Sample Collection Card */}
                 <div
                   style={{
-                    background: 'linear-gradient(135deg, #f0fdfa 0%, #e6f7f5 100%)',
-                    border: '1px solid #99f6e4',
+                    background: '#f4fbfa',
+                    border: '1px solid #ccebe7',
                     borderLeft: '3.5px solid #0d7c73',
                     borderRadius: 8,
-                    padding: '7px 9px',
+                    padding: '8px 10px',
                   }}
                 >
                   <div
                     style={{
                       display: 'flex',
                       alignItems: 'center',
-                      gap: 5,
+                      gap: 6,
                       fontSize: 11.8,
                       fontWeight: 800,
                       color: '#0f766e',
+                      fontFamily: "var(--heading, 'Tiro Bangla', 'Hind Siliguri', Georgia, serif)",
                       marginBottom: 2,
                     }}
                   >
@@ -786,13 +917,13 @@ export default function QuotationSlipModal({
                     </span>
                     <span>ঘরে বসেই হোম স্যাম্পল কালেকশন</span>
                   </div>
-                  <div style={{ fontSize: 10.5, color: '#1e293b', lineHeight: 1.35, fontWeight: 600 }}>
+                  <div style={{ fontSize: 10.2, color: '#475569', lineHeight: 1.4, fontWeight: 600 }}>
                     বাসা থেকেই রক্ত ও ল্যাব পরীক্ষার স্যাম্পল কালেকশন সেবা।
                   </div>
-                  <div style={{ marginTop: 3, fontSize: 11.2, fontWeight: 800, color: '#0f2942' }}>
+                  <div style={{ marginTop: 3, fontSize: 11, fontWeight: 800, color: '#1e293b' }}>
                     📞 ০১৮৯৮-৭৯২৩০৫
                   </div>
-                  <div style={{ fontSize: 9.8, fontWeight: 700, color: '#0d7c73', marginTop: 0.5 }}>
+                  <div style={{ fontSize: 9.5, fontWeight: 700, color: '#0d7c73', marginTop: 0.5 }}>
                     doctors.alafiyahhospital.com/home-sample
                   </div>
                 </div>
@@ -800,21 +931,22 @@ export default function QuotationSlipModal({
                 {/* Online Doctor Booking Card */}
                 <div
                   style={{
-                    background: 'linear-gradient(135deg, #eff6ff 0%, #e8f1fb 100%)',
-                    border: '1px solid #bfdbfe',
-                    borderLeft: '3.5px solid #22356b',
+                    background: '#f5f9fe',
+                    border: '1px solid #d4e3f8',
+                    borderLeft: '3.5px solid #1e3a5f',
                     borderRadius: 8,
-                    padding: '7px 9px',
+                    padding: '8px 10px',
                   }}
                 >
                   <div
                     style={{
                       display: 'flex',
                       alignItems: 'center',
-                      gap: 5,
+                      gap: 6,
                       fontSize: 11.8,
                       fontWeight: 800,
-                      color: '#22356b',
+                      color: '#1e3a5f',
+                      fontFamily: "var(--heading, 'Tiro Bangla', 'Hind Siliguri', Georgia, serif)",
                       marginBottom: 2,
                     }}
                   >
@@ -823,7 +955,7 @@ export default function QuotationSlipModal({
                         width: 18,
                         height: 18,
                         borderRadius: 5,
-                        background: '#22356b',
+                        background: '#1e3a5f',
                         color: '#fff',
                         display: 'inline-flex',
                         alignItems: 'center',
@@ -835,63 +967,40 @@ export default function QuotationSlipModal({
                     </span>
                     <span>অনলাইনে ডাক্তার সিরিয়াল বুকিং</span>
                   </div>
-                  <div style={{ fontSize: 10.5, color: '#1e293b', lineHeight: 1.35, fontWeight: 600 }}>
+                  <div style={{ fontSize: 10.2, color: '#475569', lineHeight: 1.4, fontWeight: 600 }}>
                     ঘরে বসেই পছন্দের বিশেষজ্ঞ ডাক্তারের চেম্বার সিরিয়াল নিন।
                   </div>
-                  <div style={{ marginTop: 3, fontSize: 11.2, fontWeight: 800, color: '#0f2942' }}>
+                  <div style={{ marginTop: 3, fontSize: 11, fontWeight: 800, color: '#1e293b' }}>
                     📞 ০১৮৮৬-৭৭৬৫১২
                   </div>
-                  <div style={{ fontSize: 9.8, fontWeight: 700, color: '#0284c7', marginTop: 0.5 }}>
+                  <div style={{ fontSize: 9.5, fontWeight: 700, color: '#0284c7', marginTop: 0.5 }}>
                     doctors.alafiyahhospital.com
                   </div>
                 </div>
               </div>
-
-              {/* Minimal Prepared By Row */}
-              <div
-                style={{
-                  paddingTop: 7,
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  fontSize: 10.5,
-                  color: '#334155',
-                  fontWeight: 600,
-                }}
-              >
-                <span>
-                  Prepared By: <strong style={{ color: '#0f172a' }}>{preparedBy}</strong>
-                </span>
-                <span>Printed: {meta.stampDateTime}</span>
-              </div>
             </div>
           </div>
 
-          {/* Crisp Short Delivery Footer */}
+          {/* Calm Bottom Footer */}
           <div
             style={{
               background: '#f8fafc',
-              borderTop: '1px solid #cbd5e1',
-              padding: '6px 14px',
-              fontSize: 10.5,
-              lineHeight: 1.4,
-              color: '#1e293b',
-              fontWeight: 700,
-              textAlign: 'center',
+              borderTop: '1px solid #e2e8f0',
+              padding: '7px 20px',
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              gap: 8,
+              fontSize: 10,
+              color: '#64748b',
+              fontWeight: 600,
             }}
           >
-            দুপুর ১টার মধ্যে স্যাম্পল দিলে একই দিন রাত ৮টায় রিপোর্ট পাওয়া যাবে • doctors.alafiyahhospital.com
+            <span>দুপুর ১টার মধ্যে স্যাম্পল দিলে একই দিন রাত ৮টায় রিপোর্ট</span>
+            <span>
+              Prepared By: <strong style={{ color: '#334155' }}>{preparedBy}</strong>
+            </span>
           </div>
-
-          {/* Bottom Official Dual-Tone Angled Ribbon */}
-          <svg
-            viewBox="0 0 800 12"
-            preserveAspectRatio="none"
-            style={{ width: '100%', height: 8, display: 'block', flexShrink: 0 }}
-          >
-            <rect x="0" y="0" width="800" height="12" fill="#22356b" />
-            <polygon points="0,0 280,0 264,12 0,12" fill="#0099d8" />
-          </svg>
         </div>
       </div>
     </div>
@@ -899,10 +1008,10 @@ export default function QuotationSlipModal({
 }
 
 const iconBoxStyle = {
-  width: 16,
-  height: 16,
+  width: 15,
+  height: 15,
   borderRadius: 3,
-  background: '#22356b',
+  background: '#1e3a5f',
   display: 'inline-flex',
   alignItems: 'center',
   justifyContent: 'center',
