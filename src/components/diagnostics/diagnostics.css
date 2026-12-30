@@ -5,21 +5,21 @@
  * ================================================== */
 
 .af-shell {
-  --af-blue: #1c5fa8;
-  --af-blue-dark: #154a85;
-  --af-blue-soft: #eef5fc;
-  --af-blue-border: #c8def5;
-  --af-emerald: #0d9488;
-  --af-emerald-dark: #0f766e;
-  --af-emerald-soft: #ecfdf8;
-  --af-emerald-border: #b8ece0;
-  --af-bg: #F3F7F9;
+  --af-blue: #07547b;
+  --af-blue-dark: #031526;
+  --af-blue-soft: #eef8f7;
+  --af-blue-border: #bde3e0;
+  --af-emerald: #1a86a0;
+  --af-emerald-dark: #07547b;
+  --af-emerald-soft: #eef8f7;
+  --af-emerald-border: #bde3e0;
+  --af-bg: #eef8f7;
   --af-surface: #ffffff;
-  --af-ink: #0f172a;
-  --af-body: #475569;
-  --af-muted: #64748b;
-  --af-border: #e2e8f0;
-  --af-border-soft: #edf2f7;
+  --af-ink: #06202f;
+  --af-body: #3f6271;
+  --af-muted: #527180;
+  --af-border: rgba(6, 32, 47, 0.14);
+  --af-border-soft: rgba(6, 32, 47, 0.08);
   --af-shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
   --af-shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.04), 0 10px 26px -12px rgba(28, 95, 168, 0.12);
   --af-shadow-md: 0 8px 24px -8px rgba(15, 23, 42, 0.08), 0 20px 44px -16px rgba(28, 95, 168, 0.16);
@@ -80,9 +80,9 @@
    SOLID MEDICAL TEAL UTILITY RIBBON + STICKY PILL NAVBAR
    ================================================== */
 .af-ribbon {
-  background: #0D7C73;
-  border-bottom: 1px solid #0A635C;
-  color: rgba(255, 255, 255, 0.94);
+  background: #031526;
+  border-bottom: 1px solid rgba(88, 189, 209, 0.18);
+  color: #cfe6ea;
   font-size: 14.5px;
   font-family: "Tiro Bangla", 'Noto Sans Bengali', Georgia, serif;
 }
@@ -113,7 +113,7 @@
 }
 
 .af-ribbon a {
-  color: #FFFFFF;
+  color: #d3f498;
   font-weight: 700;
   text-decoration: none;
 }
@@ -124,24 +124,28 @@
 
 .af-header {
   position: sticky;
-  top: 0;
+  top: 8px;
   z-index: 60;
-  background: rgba(255, 255, 255, 0.78);
-  backdrop-filter: blur(22px) saturate(185%);
-  -webkit-backdrop-filter: blur(22px) saturate(185%);
-  border-bottom: 1px solid rgba(226, 232, 240, 0.78);
-  box-shadow: 0 8px 28px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  padding: 0 12px;
+  background: transparent;
+  border: none;
+  box-shadow: none;
 }
 
 .af-header-inner {
   position: relative;
-  max-width: 1280px;
+  max-width: 1248px;
   margin: 0 auto;
-  padding: 10px 16px;
+  padding: 8px 14px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+  border-radius: 20px;
+  background: linear-gradient(rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.02) 60%), rgba(4, 26, 41, 0.90);
+  backdrop-filter: blur(20px) saturate(1.5);
+  -webkit-backdrop-filter: blur(20px) saturate(1.5);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), inset 0 0 0 1px rgba(255, 255, 255, 0.10), 0 14px 34px rgba(2, 16, 31, 0.28);
 }
 
 .af-brand {
@@ -156,24 +160,24 @@
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  border: 1px solid rgba(226, 232, 240, 0.9);
-  background: rgba(255, 255, 255, 0.94);
-  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.08);
+  border: 2px solid rgba(211, 244, 152, 0.82);
+  background: #ffffff;
+  box-shadow: 0 3px 12px rgba(2, 16, 31, 0.35);
   object-fit: contain;
-  padding: 3px;
+  padding: 2px;
 }
 
 .af-brand-name {
   font-size: 17.5px;
   font-weight: 700;
-  color: #12366a;
+  color: #ffffff;
   line-height: 1.25;
 }
 
 .af-brand-sub {
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 700;
-  color: #0d7c73;
+  color: #8edae8;
   line-height: 1.25;
 }
 
@@ -182,20 +186,20 @@
   align-items: center;
   gap: 2px;
   padding: 3px;
-  background: rgba(15, 23, 42, 0.045);
-  border-radius: 9999px;
-  border: 1px solid rgba(255, 255, 255, 0.78);
-  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.04);
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.18);
 }
 
 .af-nav-link {
   height: 34px;
   padding: 0 9px;
-  border-radius: 9999px;
+  border-radius: 11px;
   font-size: 14px;
   line-height: 1.2;
   font-weight: 600;
-  color: #1e293b;
+  color: #d7edf0;
   text-decoration: none;
   border: none;
   background: transparent;
@@ -208,95 +212,95 @@
 }
 
 .af-nav-link:hover {
-  color: #0d7c73;
-  background: rgba(255, 255, 255, 0.65);
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.12);
 }
 
 .af-nav-link.active {
-  background: rgba(255, 255, 255, 0.96);
-  color: #0d7c73;
+  background: rgba(255, 255, 255, 0.17);
+  color: #ffffff;
   font-weight: 700;
-  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.08), inset 0 1px 0 #ffffff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 2px 8px rgba(0, 0, 0, 0.16);
 }
 
 .af-header-right {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
 }
 
 .af-desktop-phone-pill {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 38px;
-  padding: 0 14px;
-  border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.72);
-  border: 1px solid rgba(203, 213, 225, 0.82);
-  color: #12366a;
-  font-size: 14px;
+  height: 37px;
+  padding: 0 11px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.10);
+  border: 1px solid rgba(255, 255, 255, 0.20);
+  color: #eef8f7;
+  font-size: 13.5px;
   font-weight: 700;
   font-family: "Tiro Bangla", 'Inter', Georgia, serif;
   text-decoration: none;
   white-space: nowrap;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 2px 6px rgba(15, 23, 42, 0.04);
   transition: all 0.18s ease;
 }
 
 .af-desktop-phone-pill svg {
-  color: #0d7c73;
+  color: #d3f498;
   flex-shrink: 0;
 }
 
 .af-desktop-phone-pill:hover {
-  background: rgba(255, 255, 255, 0.96);
-  border-color: #a7dfd8;
-  color: #0d7c73;
-  box-shadow: 0 4px 12px rgba(13, 124, 115, 0.12);
+  background: rgba(255, 255, 255, 0.18);
+  border-color: rgba(211, 244, 152, 0.55);
+  color: #ffffff;
 }
 
-/* Primary & Secondary Signature Buttons */
+/* Primary Glossy Lime CTA & Dark-Glass Auth Button */
 .af-btn-primary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
   height: 37px;
-  padding: 0 13px;
-  border-radius: 9999px;
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  background: linear-gradient(180deg, #109488 0%, #0D7C73 100%);
-  color: #ffffff;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid #b7e26e;
+  background: linear-gradient(180deg, #e4fbbd 0%, #d3f498 55%, #c3ea80 100%);
+  color: #06202f;
   font-size: 14px;
   font-weight: 700;
   text-decoration: none;
   cursor: pointer;
-  box-shadow: 0 8px 20px -4px rgba(13, 124, 115, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.42);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 8px 20px -4px rgba(195, 234, 128, 0.42);
   transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
   white-space: nowrap;
 }
 
 .af-btn-primary:hover {
-  background: linear-gradient(180deg, #0f8a7e 0%, #0a6860 100%);
+  background: linear-gradient(180deg, #eefdd2 0%, #def8ab 55%, #cef08d 100%);
   transform: translateY(-1px);
-  box-shadow: 0 10px 24px -4px rgba(13, 124, 115, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 10px 24px -4px rgba(195, 234, 128, 0.55);
 }
 
+.af-header .af-desktop-auth-btn,
 .af-desktop-auth-btn {
   height: 37px;
   padding: 0 12px !important;
-  border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.72);
-  border: 1px solid rgba(203, 213, 225, 0.82);
-  color: #12366a;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 2px 6px rgba(15, 23, 42, 0.04);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.10) !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  color: #eef8f7 !important;
+  box-shadow: none;
 }
 
+.af-header .af-desktop-auth-btn:hover,
 .af-desktop-auth-btn:hover {
-  background: rgba(255, 255, 255, 0.96);
-  border-color: #a7dfd8;
-  color: #0d7c73;
+  background: rgba(255, 255, 255, 0.18) !important;
+  border-color: #d3f498 !important;
+  color: #ffffff !important;
 }
 
 .af-desktop-auth-btn[title="লগআউট"] {
@@ -440,9 +444,9 @@
   width: 42px;
   height: 42px;
   border-radius: 11px;
-  border: 1px solid var(--af-border);
-  background: #ffffff;
-  color: var(--af-ink);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.12);
+  color: #eef8f7;
   align-items: center;
   justify-content: center;
   cursor: pointer;
@@ -463,9 +467,9 @@
 .af-hero {
   position: relative;
   background:
-    radial-gradient(ellipse 65% 60% at 92% 10%, rgba(13, 148, 136, 0.13), transparent 65%),
-    radial-gradient(ellipse 60% 60% at 8% 20%, rgba(28, 95, 168, 0.12), transparent 65%),
-    linear-gradient(180deg, #eff6ff 0%, #f8fafc 72%, #ffffff 100%);
+    radial-gradient(ellipse 65% 60% at 92% 10%, rgba(88, 189, 209, 0.18), transparent 65%),
+    radial-gradient(ellipse 60% 60% at 8% 20%, rgba(7, 84, 123, 0.10), transparent 65%),
+    linear-gradient(180deg, #e2f4f2 0%, #eef8f7 72%, #ffffff 100%);
   border-bottom: 1px solid var(--af-border);
   padding: 44px 0 56px;
   overflow: hidden;
@@ -1608,25 +1612,25 @@
   width: 100%;
   padding: 11px 16px;
   border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  background: linear-gradient(180deg, #109488 0%, #0D7C73 100%);
+  border: 1px solid rgba(255, 255, 255, 0.20);
+  background: linear-gradient(180deg, #07547b 0%, #052e47 100%);
   color: #FFFFFF !important;
   font-size: 14px !important;
   font-weight: 700;
   text-decoration: none;
-  box-shadow: 0 8px 20px -5px rgba(13, 124, 115, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  box-shadow: 0 8px 20px -5px rgba(5, 46, 71, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.25);
   transition: background 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
 }
 
 .af-map-dir-btn:hover {
-  background: linear-gradient(180deg, #0f8a7e 0%, #0a6860 100%);
+  background: linear-gradient(180deg, #096491 0%, #07547b 100%);
   transform: translateY(-1px);
-  box-shadow: 0 10px 24px -5px rgba(13, 124, 115, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  box-shadow: 0 10px 24px -5px rgba(7, 84, 123, 0.54), inset 0 1px 0 rgba(255, 255, 255, 0.35);
   color: #FFFFFF !important;
 }
 
 .af-footer-body {
-  background: #0f172a;
+  background: #031526;
   padding: 52px 0 28px;
 }
 
@@ -1747,7 +1751,7 @@
 }
 
 .af-mnav-tab.active {
-  color: #1c5fa8;
+  color: #07547b;
   font-weight: 800;
 }
 
@@ -1763,12 +1767,12 @@
   height: 48px;
   border-radius: 16px;
   border: 3px solid #ffffff;
-  background: linear-gradient(135deg, #0f766e 0%, #0d9488 100%);
-  color: #ffffff;
+  background: linear-gradient(135deg, #031526 0%, #07547b 100%);
+  color: #d3f498;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 8px 20px -4px rgba(13, 148, 136, 0.55);
+  box-shadow: 0 8px 20px -4px rgba(5, 46, 71, 0.52);
   cursor: pointer;
   text-decoration: none;
 }
@@ -1776,7 +1780,7 @@
 .af-mnav-center-lbl {
   font-size: 11px;
   font-weight: 800;
-  color: #0f766e;
+  color: #06202f;
   margin-top: 2px;
   line-height: 1.1;
 }
@@ -1787,9 +1791,9 @@
   gap: 5px;
   padding: 7px 12px;
   border-radius: 10px;
-  background: #ecfdf8;
-  border: 1px solid #b8ece0;
-  color: #0f766e;
+  background: linear-gradient(180deg, #e4fbbd 0%, #d3f498 100%);
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  color: #06202f;
   font-size: 12.5px;
   font-weight: 700;
   text-decoration: none;
@@ -1901,15 +1905,20 @@
 }
 
 @media (max-width: 720px) {
+  .af-header {
+    top: 0;
+    padding: 0;
+  }
   .af-wrap,
   .af-header-inner {
-    padding-left: 16px;
-    padding-right: 16px;
+    padding-left: 14px;
+    padding-right: 14px;
   }
   .af-header-inner {
-    padding-top: 10px;
-    padding-bottom: 10px;
+    padding-top: 9px;
+    padding-bottom: 9px;
     gap: 10px;
+    border-radius: 0;
   }
   .af-brand {
     gap: 8px;

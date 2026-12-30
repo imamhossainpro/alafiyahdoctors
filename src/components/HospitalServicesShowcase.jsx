@@ -195,12 +195,12 @@ export function EmergencyQuickStrip({ searchSlot = null }) {
         .obs-hero {
           position: relative;
           overflow: visible;
-          background: radial-gradient(circle at 20% 10%, #0d3a46 0%, #07192f 52%, #030d1c 100%);
+          background: radial-gradient(circle at 75% 15%, rgba(88, 189, 209, 0.34), transparent 46%), linear-gradient(180deg, #07547b 0%, #052e47 48%, #031526 100%);
           color: #FFFFFF;
-          border-radius: 24px;
+          border-radius: 26px;
           padding: 38px 32px 34px;
-          box-shadow: 0 26px 60px -18px rgba(3, 13, 28, 0.36);
-          border: 1px solid rgba(255, 255, 255, 0.08);
+          box-shadow: 0 26px 60px -18px rgba(3, 21, 38, 0.42);
+          border: 1px solid rgba(255, 255, 255, 0.12);
           width: 100%;
           box-sizing: border-box;
         }
@@ -290,10 +290,10 @@ export function EmergencyQuickStrip({ searchSlot = null }) {
           gap: 8px;
           padding: 6px 16px;
           border-radius: 999px;
-          background: rgba(255, 255, 255, 0.06);
-          border: 1px solid rgba(94, 234, 212, 0.28);
-          box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
-          color: #5EEAD4;
+          background: rgba(238, 248, 247, 0.10);
+          border: 1px solid rgba(238, 248, 247, 0.24);
+          box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+          color: #d3f498;
           font-size: 14px;
           font-weight: 700;
           margin: 0 auto 14px !important;
@@ -303,15 +303,15 @@ export function EmergencyQuickStrip({ searchSlot = null }) {
           width: 8px;
           height: 8px;
           border-radius: 50%;
-          background: #34D399;
+          background: #d3f498;
           flex-shrink: 0;
-          box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.75);
+          box-shadow: 0 0 0 0 rgba(211, 244, 152, 0.75);
           animation: obsDotPulse 2s infinite;
         }
         @keyframes obsDotPulse {
-          0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.75); }
-          70% { box-shadow: 0 0 0 9px rgba(52, 211, 153, 0); }
-          100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
+          0% { box-shadow: 0 0 0 0 rgba(211, 244, 152, 0.75); }
+          70% { box-shadow: 0 0 0 9px rgba(211, 244, 152, 0); }
+          100% { box-shadow: 0 0 0 0 rgba(211, 244, 152, 0); }
         }
         .obs-title {
           font-family: "Tiro Bangla", 'Noto Sans Bengali', 'Hind Siliguri', Georgia, serif;
@@ -331,7 +331,7 @@ export function EmergencyQuickStrip({ searchSlot = null }) {
           padding-top: 0.24em;
           padding-bottom: 0.14em;
           margin-top: -0.18em;
-          background: linear-gradient(90deg, #5EEAD4 0%, #38BDF8 100%);
+          background: linear-gradient(90deg, #e4fbbd 0%, #d3f498 48%, #58bdd1 100%);
           -webkit-background-clip: text;
           background-clip: text;
           -webkit-text-fill-color: transparent;
@@ -575,7 +575,7 @@ export function EmergencyQuickStrip({ searchSlot = null }) {
 
           <p className="obs-sub">
             নির্ভুল{' '}
-            <strong style={{ color: '#5EEAD4', fontWeight: 700 }}>
+            <strong style={{ color: '#d3f498', fontWeight: 700 }}>
               প্যাথলজি, ডিজিটাল এক্স-রে, ইসিজি (ECG), ইকোকার্ডিওগ্রাফি ও আল্ট্রাসনোগ্রাফিসহ
             </strong>{' '}
             সকল ডায়াগনস্টিক সেবা।

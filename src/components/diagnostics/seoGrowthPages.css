@@ -7,8 +7,8 @@
 
 .sg-page {
   padding-bottom: 72px;
-  background: #F3F7F9;
-  color: #0F172A;
+  background: #eef8f7;
+  color: #06202f;
   font-family: "Tiro Bangla", 'Noto Sans Bengali', 'Hind Siliguri', Georgia, serif;
   font-size: 17px;
   line-height: 1.7;
@@ -28,8 +28,8 @@
 .sg-hero {
   position: relative;
   padding: 40px 0 44px;
-  background: linear-gradient(135deg, #EEF7F6 0%, #F7FBFC 52%, #FFFFFF 100%);
-  border-bottom: 1px solid #DCEBE9;
+  background: linear-gradient(135deg, #eef8f7 0%, #f5fbfb 52%, #ffffff 100%);
+  border-bottom: 1px solid #cde7e5;
   overflow: hidden;
 }
 
@@ -81,7 +81,7 @@
   box-shadow: 0 4px 16px rgba(13, 124, 115, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.95);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  color: #0D7C73;
+  color: #07547b;
   font-size: 14.5px;
   font-weight: 700;
   font-family: "Tiro Bangla", 'Noto Sans Bengali', Georgia, serif;
@@ -91,14 +91,14 @@
 .sg-hero-title {
   font-size: clamp(28px, 3.6vw, 40px);
   font-weight: 700;
-  color: #12366A;
+  color: #06202f;
   margin: 0 0 12px;
   line-height: 1.3;
 }
 
 .sg-hero-sub {
   font-size: 18px;
-  color: #475569;
+  color: #3f6271;
   max-width: 780px;
   line-height: 1.74;
   margin: 0 0 22px;

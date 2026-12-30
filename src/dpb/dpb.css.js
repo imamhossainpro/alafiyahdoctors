@@ -3,53 +3,53 @@
 // 🏥 Doctor Panel Builder — All CSS
 // ==================================================
 export const DPB_CSS = `
-.dpb{font-family:"Tiro Bangla",'Noto Sans Bengali','Hind Siliguri',Georgia,serif;font-size:16.5px;background:#F3F7F9;color:#1f2937;min-height:100vh;width:100%;display:flex;flex-direction:column;font-synthesis:weight style;}
+.dpb{font-family:"Tiro Bangla",'Noto Sans Bengali','Hind Siliguri',Georgia,serif;font-size:16.5px;background:#eef8f7;color:#06202f;min-height:100vh;width:100%;display:flex;flex-direction:column;font-synthesis:weight style;}
 .dpb *{box-sizing:border-box;}
 .dpb h1,.dpb h2,.dpb h3,.dpb p{margin:0;padding:0;}
 .dpb h1,.dpb h2,.dpb h3,.dpb h4{font-family:var(--heading, "Tiro Bangla", 'Noto Sans Bengali', Georgia, serif);}
 .dpb button{font-family:"Tiro Bangla",'Noto Sans Bengali','Hind Siliguri',Georgia,serif;cursor:pointer;}
 
 /* ==================================================
-   ✅ HEADER — APPLE GLASSMORPHISM (HIGH-CONTRAST MEDICAL GLASS)
+   ✅ HEADER — FLOATING OCEAN-GLASS PILL NAVBAR (BELOW THEME)
    ================================================== */
-.dpb .topbar{background:rgba(255,255,255,0.78);backdrop-filter:blur(22px) saturate(185%);-webkit-backdrop-filter:blur(22px) saturate(185%);border-bottom:1px solid rgba(226,232,240,0.78);box-shadow:0 8px 28px rgba(15,23,42,0.06),inset 0 1px 0 rgba(255,255,255,0.92);position:sticky;top:0;z-index:60;width:100%;transition:background-color 0.2s ease,box-shadow 0.2s ease;}
-.dpb .topbar-inner{max-width:1280px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:nowrap;gap:10px;width:100%;}
+.dpb .topbar{background:transparent;border:none;box-shadow:none;position:sticky;top:8px;z-index:60;width:100%;padding:0 12px;transition:all 0.2s ease;}
+.dpb .topbar-inner{max-width:1248px;margin:0 auto;padding:8px 14px;display:flex;align-items:center;justify-content:space-between;flex-wrap:nowrap;gap:10px;width:100%;border-radius:20px;background:linear-gradient(rgba(255,255,255,0.11),rgba(255,255,255,0.02) 60%),rgba(4,26,41,0.90);backdrop-filter:blur(20px) saturate(1.5);-webkit-backdrop-filter:blur(20px) saturate(1.5);box-shadow:inset 0 1px 0 rgba(255,255,255,0.24),inset 0 0 0 1px rgba(255,255,255,0.10),0 14px 34px rgba(2,16,31,0.28);}
 
 .dpb .hospital-brand{display:flex;align-items:center;gap:9px;flex-shrink:0;min-width:0;cursor:pointer;text-decoration:none;background:none;border:none;padding:0;text-align:left;}
-.dpb .hospital-brand-logo{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,0.94);border:1px solid rgba(226,232,240,0.9);box-shadow:0 3px 10px rgba(15,23,42,0.08);display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0;padding:3px;}
+.dpb .hospital-brand-logo{width:40px;height:40px;border-radius:50%;background:#ffffff;border:2px solid rgba(211,244,152,0.82);box-shadow:0 3px 12px rgba(2,16,31,0.35);display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0;padding:2px;}
 .dpb .hospital-brand-logo img{width:100%;height:100%;object-fit:contain;display:block;}
 .dpb .hospital-brand-text{display:flex;flex-direction:column;min-width:0;}
-.dpb .hospital-brand-name{font-size:17.5px;font-weight:700;color:#12366a;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25;font-family:var(--heading, "Tiro Bangla", 'Noto Sans Bengali', Georgia, serif);}
-.dpb .hospital-brand-sub{font-size:12.5px;font-weight:700;color:#0d7c73;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25;margin-top:1px;}
+.dpb .hospital-brand-name{font-size:17.5px;font-weight:700;color:#ffffff;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25;font-family:var(--heading, "Tiro Bangla", 'Noto Sans Bengali', Georgia, serif);}
+.dpb .hospital-brand-sub{font-size:12px;font-weight:700;color:#8edae8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25;margin-top:1px;}
 
-/* Center Frosted Glass Pill Nav Container (Exact Match with DiagnosticLayout .af-nav-pill) */
-.dpb .topbar-center-pill{display:inline-flex;align-items:center;gap:2px;padding:3px;background:rgba(15,23,42,0.045);border:1px solid rgba(255,255,255,0.78);border-radius:9999px;box-shadow:inset 0 1px 2px rgba(15,23,42,0.04);}
-.dpb .pill-nav-link{display:inline-flex;align-items:center;gap:4px;height:34px;padding:0 9px;border-radius:9999px;border:none;background:transparent;color:#1e293b;font-size:14px;line-height:1.2;font-weight:600;font-family:inherit;cursor:pointer;white-space:nowrap;text-decoration:none;transition:all 0.18s ease;}
-.dpb .pill-nav-link:hover{color:#0d7c73;background:rgba(255,255,255,0.65);}
-.dpb .pill-nav-link.is-active{background:rgba(255,255,255,0.96);color:#0d7c73;font-weight:700;box-shadow:0 3px 10px rgba(15,23,42,0.08),inset 0 1px 0 #ffffff;}
+/* Center Translucent Ocean-Glass Pill Nav Container */
+.dpb .topbar-center-pill{display:inline-flex;align-items:center;gap:2px;padding:3px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);border-radius:14px;box-shadow:inset 0 1px 2px rgba(0,0,0,0.18);}
+.dpb .pill-nav-link{display:inline-flex;align-items:center;gap:4px;height:34px;padding:0 9px;border-radius:11px;border:none;background:transparent;color:#d7edf0;font-size:14px;line-height:1.2;font-weight:600;font-family:inherit;cursor:pointer;white-space:nowrap;text-decoration:none;transition:all 0.18s ease;}
+.dpb .pill-nav-link:hover{color:#ffffff;background:rgba(255,255,255,0.12);}
+.dpb .pill-nav-link.is-active{background:rgba(255,255,255,0.17);color:#ffffff;font-weight:700;box-shadow:inset 0 1px 0 rgba(255,255,255,0.22),0 2px 8px rgba(0,0,0,0.16);}
 
-.dpb .topbar-right{display:flex;align-items:center;gap:8px;flex-shrink:0;}
-.dpb .topbar-actions{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;}
+.dpb .topbar-right{display:flex;align-items:center;gap:7px;flex-shrink:0;}
+.dpb .topbar-actions{display:flex;align-items:center;gap:7px;flex-wrap:nowrap;}
 
-.dpb .header-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:37px;padding:0 12px;border:1px solid transparent;border-radius:9999px;font-size:14px;font-weight:700;font-family:"Tiro Bangla",'Noto Sans Bengali',Georgia,serif;cursor:pointer;transition:all 0.18s ease;white-space:nowrap;text-decoration:none;line-height:1;}
+.dpb .header-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:37px;padding:0 12px;border:1px solid transparent;border-radius:12px;font-size:14px;font-weight:700;font-family:"Tiro Bangla",'Noto Sans Bengali',Georgia,serif;cursor:pointer;transition:all 0.18s ease;white-space:nowrap;text-decoration:none;line-height:1;}
 .dpb .header-btn svg{flex-shrink:0;}
-/* Liquid Glass Teal Hero CTA */
-.dpb .header-btn.btn-teal{background:linear-gradient(180deg,#109488 0%,#0D7C73 100%);color:#ffffff;border-color:rgba(255,255,255,0.28);box-shadow:0 8px 20px -4px rgba(13,124,115,0.42),inset 0 1px 0 rgba(255,255,255,0.42);}
-.dpb .header-btn.btn-teal:hover{background:linear-gradient(180deg,#0f8a7e 0%,#0a6860 100%);transform:translateY(-1px);box-shadow:0 10px 24px -4px rgba(13,124,115,0.52),inset 0 1px 0 rgba(255,255,255,0.55);}
-/* Frosted Glass Phone Pill */
-.dpb .desktop-phone-pill{display:inline-flex;align-items:center;gap:5px;height:37px;padding:0 11px;border-radius:9999px;background:rgba(255,255,255,0.72);border:1px solid rgba(203,213,225,0.82);color:#12366a;font-size:13.5px;font-weight:700;font-family:"Tiro Bangla",'Inter',Georgia,serif;text-decoration:none;white-space:nowrap;box-shadow:inset 0 1px 0 rgba(255,255,255,0.95),0 2px 6px rgba(15,23,42,0.04);transition:all 0.18s ease;}
-.dpb .desktop-phone-pill svg{color:#0d7c73;flex-shrink:0;}
-.dpb .desktop-phone-pill:hover{background:rgba(255,255,255,0.96);border-color:#a7dfd8;color:#0d7c73;box-shadow:0 4px 12px rgba(13,124,115,0.12);}
-.dpb .header-btn.btn-blue-outline{background:rgba(255,255,255,0.72);color:#12366a;border-color:rgba(191,219,254,0.9);box-shadow:inset 0 1px 0 rgba(255,255,255,0.95);}
-.dpb .header-btn.btn-blue-outline:hover{background:rgba(239,246,255,0.95);border-color:#93c5fd;}
-.dpb .header-btn.btn-gray-outline{background:rgba(255,255,255,0.72);color:#12366a;border-color:rgba(203,213,225,0.82);box-shadow:inset 0 1px 0 rgba(255,255,255,0.95),0 2px 6px rgba(15,23,42,0.04);}
-.dpb .header-btn.btn-gray-outline:hover{background:rgba(255,255,255,0.96);border-color:#94a3b8;color:#0f172a;}
-/* Sleek Frosted Glass Staff Chip (Clean Circular Icon Tint) */
-.dpb .header-btn.btn-manage{background:rgba(255,255,255,0.72);color:#12366a;border-color:rgba(203,213,225,0.82);padding:0 12px 0 7px;box-shadow:inset 0 1px 0 rgba(255,255,255,0.95),0 2px 6px rgba(15,23,42,0.04);}
-.dpb .header-btn.btn-manage:hover,.dpb .header-btn.btn-manage.is-open{background:rgba(255,255,255,0.96);border-color:#a7dfd8;color:#0d7c73;}
-.dpb .manage-avatar{width:24px;height:24px;border-radius:50%;background:rgba(13,124,115,0.12);color:#0d7c73;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;flex-shrink:0;}
-.dpb .header-btn.btn-red{background:rgba(254,242,242,0.86);color:#dc2626;border-color:#fecaca;}
-.dpb .header-btn.btn-red:hover{background:#fee2e2;color:#b91c1c;}
+/* Signature Glossy Seafoam-Lime Hero CTA */
+.dpb .header-btn.btn-teal{background:linear-gradient(180deg,#e4fbbd 0%,#d3f498 55%,#c3ea80 100%);color:#06202f;border-color:rgba(255,255,255,0.65);box-shadow:inset 0 1px 0 rgba(255,255,255,0.8),0 8px 20px -4px rgba(195,234,128,0.40);}
+.dpb .header-btn.btn-teal:hover{background:linear-gradient(180deg,#eefdd2 0%,#def8ab 55%,#cef08d 100%);transform:translateY(-1px);box-shadow:inset 0 1px 0 rgba(255,255,255,0.9),0 10px 24px -4px rgba(195,234,128,0.55);}
+/* Dark Ocean Glass Phone Pill */
+.dpb .desktop-phone-pill{display:inline-flex;align-items:center;gap:5px;height:37px;padding:0 11px;border-radius:12px;background:rgba(255,255,255,0.10);border:1px solid rgba(255,255,255,0.20);color:#eef8f7;font-size:13.5px;font-weight:700;font-family:"Tiro Bangla",'Inter',Georgia,serif;text-decoration:none;white-space:nowrap;transition:all 0.18s ease;}
+.dpb .desktop-phone-pill svg{color:#d3f498;flex-shrink:0;}
+.dpb .desktop-phone-pill:hover{background:rgba(255,255,255,0.18);border-color:rgba(211,244,152,0.55);color:#ffffff;}
+.dpb .header-btn.btn-blue-outline{background:rgba(255,255,255,0.10);color:#eef8f7;border-color:rgba(255,255,255,0.22);}
+.dpb .header-btn.btn-blue-outline:hover{background:rgba(255,255,255,0.18);border-color:#d3f498;color:#ffffff;}
+.dpb .header-btn.btn-gray-outline{background:rgba(255,255,255,0.10);color:#eef8f7;border-color:rgba(255,255,255,0.22);}
+.dpb .header-btn.btn-gray-outline:hover{background:rgba(255,255,255,0.18);border-color:#d3f498;color:#ffffff;}
+/* Dark Ocean Staff Chip */
+.dpb .header-btn.btn-manage{background:rgba(255,255,255,0.10);color:#eef8f7;border-color:rgba(255,255,255,0.22);padding:0 12px 0 7px;}
+.dpb .header-btn.btn-manage:hover,.dpb .header-btn.btn-manage.is-open{background:rgba(255,255,255,0.18);border-color:#d3f498;color:#ffffff;}
+.dpb .manage-avatar{width:24px;height:24px;border-radius:50%;background:#d3f498;color:#06202f;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;flex-shrink:0;}
+.dpb .header-btn.btn-red{background:rgba(239,68,68,0.18);color:#fecaca;border-color:rgba(248,113,113,0.4);}
+.dpb .header-btn.btn-red:hover{background:#dc2626;color:#ffffff;}
 
 /* Frosted Glass Dropdown Menus inside Topbar */
 .dpb .nav-dropdown-wrap{position:relative;}
@@ -72,7 +72,7 @@ export const DPB_CSS = `
 /* ==================================================
    ✅ MOBILE APP CALL PILL (Top Header Right on Mobile)
    ================================================== */
-.dpb .mobile-call-pill{display:none;align-items:center;gap:5px;padding:7px 12px;border-radius:10px;background:#ecfdf8;border:1px solid #b8ece0;color:#0f766e;font-size:12.5px;font-weight:700;text-decoration:none;white-space:nowrap;flex-shrink:0;}
+.dpb .mobile-call-pill{display:none;align-items:center;gap:5px;padding:7px 12px;border-radius:10px;background:linear-gradient(180deg,#e4fbbd 0%,#d3f498 100%);border:1px solid rgba(255,255,255,0.65);color:#06202f;font-size:12.5px;font-weight:700;text-decoration:none;white-space:nowrap;flex-shrink:0;}
 
 /* ==================================================
    ✅ NATIVE APP-STYLE 5-TAB BOTTOM NAVIGATION BAR
@@ -80,17 +80,17 @@ export const DPB_CSS = `
    ================================================== */
 .dpb .mobile-app-bottom-nav{display:none;position:fixed;left:0;right:0;bottom:0;z-index:85;background:rgba(255,255,255,0.84);backdrop-filter:blur(20px) saturate(185%);-webkit-backdrop-filter:blur(20px) saturate(185%);border-top:1px solid rgba(226,232,240,0.82);box-shadow:0 -8px 28px rgba(15,23,42,0.08),inset 0 1px 0 rgba(255,255,255,0.9);padding:6px 6px calc(8px + env(safe-area-inset-bottom, 0px));grid-template-columns:repeat(5, minmax(0, 1fr));align-items:end;text-align:center;}
 .dpb .mnav-tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:4px 2px;border:none;background:transparent;color:#64748b;font-size:12.5px;font-weight:600;font-family:"Tiro Bangla",'Noto Sans Bengali',Georgia,serif;cursor:pointer;text-decoration:none;transition:color 0.15s ease;}
-.dpb .mnav-tab.is-active{color:#1c5fa8;font-weight:800;}
+.dpb .mnav-tab.is-active{color:#07547b;font-weight:800;}
 .dpb .mnav-center-wrap{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;margin-top:-22px;}
-.dpb .mnav-center-fab{width:48px;height:48px;border-radius:16px;border:3px solid #ffffff;background:linear-gradient(135deg,#0f766e 0%,#0d9488 100%);color:#ffffff;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 20px -4px rgba(13,148,136,0.55);cursor:pointer;transition:transform 0.15s ease;}
+.dpb .mnav-center-fab{width:48px;height:48px;border-radius:16px;border:3px solid #ffffff;background:linear-gradient(135deg,#031526 0%,#07547b 100%);color:#d3f498;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 20px -4px rgba(5,46,71,0.52);cursor:pointer;transition:transform 0.15s ease;}
 .dpb .mnav-center-fab:active{transform:scale(0.94);}
-.dpb .mnav-center-label{font-size:11px;font-weight:800;color:#0f766e;margin-top:2px;line-height:1.1;}
+.dpb .mnav-center-label{font-size:11px;font-weight:800;color:#06202f;margin-top:2px;line-height:1.1;}
 
 /* ==================================================
    ✅ APP-STYLE SLIDE-UP BOTTOM SHEET MENU
    ================================================== */
-.dpb .mobile-menu-btn{display:none;align-items:center;justify-content:center;width:40px;height:40px;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:10px;cursor:pointer;color:#1c5fa8;transition:all 0.2s;flex-shrink:0;}
-.dpb .mobile-menu-btn:hover{background:#e2e8f0;}
+.dpb .mobile-menu-btn{display:none;align-items:center;justify-content:center;width:40px;height:40px;background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.22);border-radius:10px;cursor:pointer;color:#eef8f7;transition:all 0.2s;flex-shrink:0;}
+.dpb .mobile-menu-btn:hover{background:rgba(255,255,255,0.22);}
 
 .dpb .mobile-nav-overlay{display:none;position:fixed;inset:0;background:rgba(15,23,42,0.48);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);z-index:110;}
 .dpb .mobile-nav-overlay.is-open{display:block;}
@@ -120,9 +120,9 @@ export const DPB_CSS = `
 .dpb .panel-switcher-scroll{display:inline-flex;align-items:center;gap:4px;padding:5px;background:rgba(255,255,255,0.78);backdrop-filter:blur(20px) saturate(185%);-webkit-backdrop-filter:blur(20px) saturate(185%);border:1px solid rgba(255,255,255,0.92);border-radius:9999px;box-shadow:0 10px 28px -8px rgba(15,23,42,0.10),0 2px 6px rgba(15,23,42,0.04),inset 0 1px 0 #ffffff;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;}
 .dpb .panel-switcher-scroll::-webkit-scrollbar{display:none;}
 .dpb .panel-pill{display:inline-flex;align-items:center;justify-content:center;border:1px solid transparent;background:transparent;padding:8px 18px;border-radius:9999px;font-size:14px;font-weight:600;color:#334155;cursor:pointer;transition:all 0.18s ease;gap:5px;flex-shrink:0;white-space:nowrap;}
-.dpb .panel-pill:hover{background:rgba(240,250,249,0.85);color:#0D7C73;}
-.dpb .panel-pill.active{background:linear-gradient(180deg,#109488 0%,#0D7C73 100%);color:#ffffff;border-color:rgba(255,255,255,0.28);font-weight:700;box-shadow:0 6px 16px -3px rgba(13,124,115,0.44),inset 0 1px 0 rgba(255,255,255,0.42);}
-.dpb .panel-pill.active:hover{background:linear-gradient(180deg,#0f8a7e 0%,#0a6860 100%);color:#ffffff;}
+.dpb .panel-pill:hover{background:#dcefee;color:#06202f;}
+.dpb .panel-pill.active{background:linear-gradient(180deg,#e4fbbd 0%,#d3f498 55%,#c3ea80 100%);color:#06202f;border-color:#b7e26e;font-weight:700;box-shadow:0 6px 16px -3px rgba(195,234,128,0.55),inset 0 1px 0 rgba(255,255,255,0.75);}
+.dpb .panel-pill.active:hover{background:linear-gradient(180deg,#eefdd2 0%,#def8ab 100%);color:#06202f;}
 .dpb .panel-pill-actions{display:none;align-items:center;gap:3px;margin-left:2px;}
 .dpb .panel-pill.active .panel-pill-actions,.dpb .panel-pill:hover .panel-pill-actions{display:inline-flex;}
 .dpb .panel-pill-label{background:transparent;border:none;font-weight:inherit;font-size:inherit;color:inherit;cursor:pointer;white-space:nowrap;}
@@ -256,18 +256,18 @@ export const DPB_CSS = `
 /* ==================================================
    ✅ DESIGN 12: AL-AFIYAH PRO BOARD (Hero-Matched + Dept Filter + Grouped Cards)
    ================================================== */
-.dpb .poster-page{background:#F4F9F9;border-radius:22px;overflow:hidden;box-shadow:0 18px 44px rgba(9,32,50,0.10);border:1px solid #CBE7E4;}
-.dpb .poster-header{background:linear-gradient(135deg,#081C2D 0%,#0D6B63 58%,#0E2B44 100%);padding:18px 24px;color:#fff;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;text-align:left;}
+.dpb .poster-page{background:#eef8f7;border-radius:24px;overflow:hidden;box-shadow:0 18px 44px rgba(3,21,38,0.09);border:1px solid rgba(6,32,47,0.12);}
+.dpb .poster-header{background:linear-gradient(135deg,#031526 0%,#07547b 62%,#052e47 100%);padding:18px 24px;color:#fff;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;text-align:left;}
 .dpb .poster-header-copy{display:flex;flex-direction:column;gap:2px;}
 .dpb .poster-header h1{color:#fff;font-size:28px;font-weight:700;letter-spacing:0;font-family:var(--heading, "Tiro Bangla", 'Noto Sans Bengali', Georgia, serif);line-height:1.3;}
-.dpb .poster-header-sub{font-size:14.5px;color:#99F6E4;font-weight:500;}
-.dpb .poster-header-badge{display:inline-flex;align-items:center;gap:7px;background:rgba(255,255,255,0.14);border:1px solid rgba(153,246,228,0.42);color:#ffffff;padding:5px 14px;border-radius:9999px;font-size:14px;font-weight:700;white-space:nowrap;}
-.dpb .poster-live-dot{width:7px;height:7px;border-radius:50%;background:#34D399;box-shadow:0 0 0 4px rgba(52,211,153,0.25);flex-shrink:0;}
+.dpb .poster-header-sub{font-size:14.5px;color:#cfe6ea;font-weight:500;}
+.dpb .poster-header-badge{display:inline-flex;align-items:center;gap:7px;background:rgba(255,255,255,0.12);border:1px solid rgba(211,244,152,0.42);color:#ffffff;padding:5px 14px;border-radius:9999px;font-size:14px;font-weight:700;white-space:nowrap;}
+.dpb .poster-live-dot{width:7px;height:7px;border-radius:50%;background:#d3f498;box-shadow:0 0 0 4px rgba(211,244,152,0.28);flex-shrink:0;}
 
-.dpb .dept-filter-bar{display:flex;align-items:center;gap:7px;padding:12px 18px;background:#ffffff;border-bottom:1px solid #E2ECEC;flex-wrap:wrap;}
-.dpb .dept-filter-pill{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:9999px;border:1px solid #CBD5E1;background:#F8FAFC;color:#1E293B;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap;flex-shrink:0;transition:all 0.16s ease;}
-.dpb .dept-filter-pill:hover{border-color:#0D7C73;color:#0D7C73;background:#F0FDFA;}
-.dpb .dept-filter-pill.active{background:#0D7C73;border-color:#0D7C73;color:#ffffff;box-shadow:0 4px 12px rgba(13,124,115,0.28);}
+.dpb .dept-filter-bar{display:flex;align-items:center;gap:7px;padding:12px 18px;background:#ffffff;border-bottom:1px solid rgba(6,32,47,0.10);flex-wrap:wrap;}
+.dpb .dept-filter-pill{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:12px;border:1px solid transparent;background:#dcefee;color:#06202f;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap;flex-shrink:0;transition:all 0.16s ease;}
+.dpb .dept-filter-pill:hover{background:#cde7e5;color:#06202f;}
+.dpb .dept-filter-pill.active{background:linear-gradient(180deg,#e4fbbd 0%,#d3f498 55%,#c3ea80 100%);border-color:#b7e26e;color:#06202f;box-shadow:0 4px 12px rgba(195,234,128,0.42);}
 
 .dpb .poster-body{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;padding:18px;align-items:start;text-align:left;}
 .dpb .poster-body.is-single-dept{grid-template-columns:1fr;}
@@ -292,50 +292,50 @@ export const DPB_CSS = `
 .dpb .doctor-entry{margin-bottom:0;padding:14px 15px;border-left-width:0;border-left-style:solid;border-bottom:1px solid #EEF3F6;background:#ffffff;text-align:left;transition:background-color 0.16s ease;}
 .dpb .doctor-entry:hover{background:#FAFDFD;}
 .dpb .dept-block .doctor-entry:last-child{border-bottom:none;margin-bottom:0;}
-.dpb .doctor-name{color:#0F2942;font-family:inherit;font-weight:700;font-size:21px;line-height:1.35;margin:0 0 4px;}
-.dpb .doctor-quals{color:#475569;font-size:14.5px;line-height:1.52;white-space:pre-line;}
-.dpb .doctor-specialty{color:#9C2A7E;font-weight:700;font-size:16px;white-space:pre-line;margin-top:4px;line-height:1.45;}
-.dpb .doctor-workplace{color:#64748B;font-size:14px;line-height:1.48;white-space:pre-line;margin-top:2px;}
+.dpb .doctor-name{color:#06202f;font-family:inherit;font-weight:700;font-size:21px;line-height:1.35;margin:0 0 4px;}
+.dpb .doctor-quals{color:#3f6271;font-size:14.5px;line-height:1.52;white-space:pre-line;}
+.dpb .doctor-specialty{color:#07547b;font-weight:700;font-size:16px;white-space:pre-line;margin-top:4px;line-height:1.45;}
+.dpb .doctor-workplace{color:#527180;font-size:14px;line-height:1.48;white-space:pre-line;margin-top:2px;}
 .dpb .doctor-time-slots{margin-top:9px;display:flex;flex-direction:column;gap:4px;}
-.dpb .doctor-time-slot-item{background:#FEF3C7;border:1px solid #FDE68A;padding:4px 12px;border-radius:9999px;font-size:14.2px;color:#92400E;font-weight:700;display:inline-block;width:fit-content;}
-.dpb .doctor-time-label{font-weight:700;color:#92400E;font-size:14.2px;margin-right:2px;white-space:nowrap;}
+.dpb .doctor-time-slot-item{background:#eef8f7;border:1px solid #bde3e0;padding:4px 12px;border-radius:10px;font-size:14.2px;color:#07547b;font-weight:700;display:inline-block;width:fit-content;}
+.dpb .doctor-time-label{font-weight:700;color:#06202f;font-size:14.2px;margin-right:2px;white-space:nowrap;}
 .dpb .empty-dept-note{font-size:13.5px;color:#6b7280;font-style:italic;}
 
 /* ==================================================
    ✅ 24/7 HELP & HOME SAMPLE FILL CARD (Desktop Shortest Column)
    ================================================== */
-.dpb .panel-help-fill-card{background:linear-gradient(155deg,#082032 0%,#0D6B63 100%);color:#ffffff;border-radius:16px;padding:16px 15px;border:1px solid rgba(94,234,212,0.34);box-shadow:0 12px 28px rgba(13,124,115,0.18);display:flex;flex-direction:column;gap:9px;text-align:left;}
-.dpb .panel-help-pill{display:inline-flex;align-items:center;gap:6px;width:fit-content;background:rgba(255,255,255,0.13);border:1px solid rgba(153,246,228,0.4);color:#99F6E4;font-size:13px;font-weight:700;padding:3px 11px;border-radius:9999px;}
+.dpb .panel-help-fill-card{background:linear-gradient(155deg,#031526 0%,#07547b 100%);color:#ffffff;border-radius:18px;padding:16px 15px;border:1px solid rgba(88,189,209,0.34);box-shadow:0 14px 30px rgba(3,21,38,0.20);display:flex;flex-direction:column;gap:9px;text-align:left;}
+.dpb .panel-help-pill{display:inline-flex;align-items:center;gap:6px;width:fit-content;background:rgba(211,244,152,0.16);border:1px solid rgba(211,244,152,0.42);color:#d3f498;font-size:13px;font-weight:700;padding:3px 11px;border-radius:9999px;}
 .dpb .panel-help-title{color:#ffffff;font-size:19.5px;font-weight:700;line-height:1.34;margin:0;}
-.dpb .panel-help-desc{font-size:14.5px;color:#CCFBF1;line-height:1.58;margin:0;}
+.dpb .panel-help-desc{font-size:14.5px;color:#cfe6ea;line-height:1.58;margin:0;}
 .dpb .panel-help-actions{display:flex;flex-direction:column;gap:7px;margin-top:2px;}
-.dpb .panel-help-btn-main{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#ffffff;color:#0F2942 !important;text-decoration:none;padding:9px 12px;border-radius:10px;font-size:14.2px;font-weight:800;transition:transform 0.16s ease,box-shadow 0.16s ease;box-shadow:0 4px 12px rgba(0,0,0,0.14);}
+.dpb .panel-help-btn-main{display:flex;align-items:center;justify-content:space-between;gap:8px;background:linear-gradient(180deg,#e4fbbd 0%,#d3f498 100%);color:#06202f !important;text-decoration:none;padding:9px 12px;border-radius:10px;font-size:14.2px;font-weight:800;transition:transform 0.16s ease,box-shadow 0.16s ease;box-shadow:0 4px 12px rgba(0,0,0,0.14);}
 .dpb .panel-help-btn-main:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(0,0,0,0.2);}
 .dpb .panel-help-btn-sub{display:flex;align-items:center;justify-content:space-between;gap:8px;background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.24);color:#ffffff !important;text-decoration:none;padding:8px 12px;border-radius:10px;font-size:14.2px;font-weight:700;transition:background 0.16s ease;}
 .dpb .panel-help-btn-sub:hover{background:rgba(255,255,255,0.2);}
 .dpb .panel-help-btn-left{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;}
 .dpb .panel-help-num{font-family:"Tiro Bangla",'Inter',Georgia,serif;font-weight:700;white-space:nowrap;}
-.dpb .panel-help-link{display:inline-block;margin-top:2px;font-size:13.8px;font-weight:700;color:#99F6E4 !important;text-decoration:none;}
+.dpb .panel-help-link{display:inline-block;margin-top:2px;font-size:13.8px;font-weight:700;color:#d3f498 !important;text-decoration:none;}
 .dpb .panel-help-link:hover{text-decoration:underline;color:#ffffff !important;}
 .dpb .panel-help-mobile-wrap{display:none;padding:0 12px 14px;}
 @media (max-width:768px){.dpb .panel-help-fill-card.is-desktop-col{display:none;}.dpb .panel-help-mobile-wrap{display:block;}}
 
 /* ==================================================
-   ✅ "সিরিয়াল নিন" (wider) + "প্রোফাইল" Side-by-Side Row
+   ✅ "সিরিয়াল নিন" (Deep Ocean) + "প্রোফাইল" Side-by-Side Row
    ================================================== */
 .dpb .doctor-entry-actions{display:flex;align-items:stretch;gap:7px;margin-top:12px;width:100%;}
-.dpb .serial-booking-button{display:flex;align-items:center;justify-content:center;gap:6px;flex:1.85;min-width:0;margin-top:0;padding:10px 12px;background:linear-gradient(135deg,#0f766e 0%,#0d7d73 100%);color:#ffffff !important;font-size:15.2px;font-weight:700;font-family:"Tiro Bangla",'Noto Sans Bengali',Georgia,serif;text-decoration:none;border:none;border-radius:10px;cursor:pointer;transition:all 0.25s cubic-bezier(0.4, 0, 0.2, 1);box-shadow:0 4px 12px rgba(15,118,110,0.28);letter-spacing:0;position:relative;overflow:hidden;box-sizing:border-box;white-space:nowrap;}
-.dpb .serial-booking-button::before{content:'';position:absolute;top:0;left:-100%;width:100%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,0.25),transparent);transition:left 0.5s ease;}
+.dpb .serial-booking-button{display:flex;align-items:center;justify-content:center;gap:6px;flex:1.85;min-width:0;margin-top:0;padding:10px 12px;background:#06202f;color:#eef8f7 !important;font-size:15.2px;font-weight:700;font-family:"Tiro Bangla",'Noto Sans Bengali',Georgia,serif;text-decoration:none;border:none;border-radius:11px;cursor:pointer;transition:all 0.22s ease;box-shadow:0 4px 12px rgba(6,32,47,0.20);letter-spacing:0;position:relative;overflow:hidden;box-sizing:border-box;white-space:nowrap;}
+.dpb .serial-booking-button::before{content:'';position:absolute;top:0;left:-100%;width:100%;height:100%;background:linear-gradient(90deg,transparent,rgba(211,244,152,0.22),transparent);transition:left 0.5s ease;}
 .dpb .serial-booking-button:hover::before{left:100%;}
-.dpb .serial-booking-button:hover{background:linear-gradient(135deg,#115e59 0%,#0f766e 100%);transform:translateY(-1px);box-shadow:0 6px 18px rgba(15,118,110,0.40);}
-.dpb .serial-booking-button:active{transform:translateY(0);box-shadow:0 3px 10px rgba(13,148,136,0.30);}
-.dpb .serial-booking-button:focus-visible{outline:3px solid rgba(13,148,136,0.35);outline-offset:2px;}
-.dpb .serial-booking-button .btn-icon-left{flex-shrink:0;transition:transform 0.2s ease;}
-.dpb .serial-booking-button .btn-icon-right{flex-shrink:0;transition:transform 0.25s ease;}
+.dpb .serial-booking-button:hover{background:#07547b;transform:translateY(-1px);box-shadow:0 6px 18px rgba(7,84,123,0.34);}
+.dpb .serial-booking-button:active{transform:translateY(0);box-shadow:0 3px 10px rgba(7,84,123,0.28);}
+.dpb .serial-booking-button:focus-visible{outline:3px solid rgba(211,244,152,0.65);outline-offset:2px;}
+.dpb .serial-booking-button .btn-icon-left{flex-shrink:0;color:#d3f498;transition:transform 0.2s ease;}
+.dpb .serial-booking-button .btn-icon-right{flex-shrink:0;color:#d3f498;transition:transform 0.25s ease;}
 .dpb .serial-booking-button:hover .btn-icon-right{transform:translateX(3px);}
 .dpb .serial-booking-button:hover .btn-icon-left{transform:scale(1.05);}
-.dpb .doctor-profile-btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;flex:0 0 auto;padding:10px 10px;border-radius:10px;border:1.5px solid #cbd5e1;background:#ffffff;color:#1B365D !important;font-size:14.2px;font-weight:700;font-family:"Tiro Bangla",'Noto Sans Bengali',Georgia,serif;text-decoration:none;white-space:nowrap;transition:all 0.16s ease;box-sizing:border-box;}
-.dpb .doctor-profile-btn:hover{background:#f1f5f9;border-color:#0D7C73;color:#0D7C73 !important;transform:translateY(-1px);}
+.dpb .doctor-profile-btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;flex:0 0 auto;padding:10px 10px;border-radius:11px;border:1.5px solid rgba(6,32,47,0.18);background:#ffffff;color:#06202f !important;font-size:14.2px;font-weight:700;font-family:"Tiro Bangla",'Noto Sans Bengali',Georgia,serif;text-decoration:none;white-space:nowrap;transition:all 0.16s ease;box-sizing:border-box;}
+.dpb .doctor-profile-btn:hover{background:#eef8f7;border-color:#07547b;color:#07547b !important;transform:translateY(-1px);}
 @media (max-width: 480px) {
   .dpb .serial-booking-button{padding:11px 12px;font-size:15.5px;border-radius:10px;gap:6px;}
   .dpb .doctor-profile-btn{padding:11px 12px;font-size:14.5px;border-radius:10px;}
@@ -344,7 +344,7 @@ export const DPB_CSS = `
 /* ==================================================
    ✅ POSTER FOOTER (Modern, Clickable, Mobile-first)
    ================================================== */
-.dpb .poster-footer{display:flex;flex-direction:column;align-items:center;gap:16px;background:linear-gradient(180deg,#f0f6fc 0%,#e7f1fb 100%);padding:22px 18px 16px;border-top:3px solid #1c5fa8;text-align:center;}
+.dpb .poster-footer{display:flex;flex-direction:column;align-items:center;gap:16px;background:linear-gradient(180deg,#eef8f7 0%,#e0f1ef 100%);padding:22px 18px 16px;border-top:3px solid #07547b;text-align:center;}
 .dpb .footer-section{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%;max-width:560px;}
 .dpb .footer-line{display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:pre-line;font-size:15px;color:#1e293b;font-weight:500;text-decoration:none;}
 .dpb .footer-website-link{color:#1c5fa8;font-weight:600;}
@@ -356,8 +356,8 @@ export const DPB_CSS = `
 .dpb .footer-contact-box{padding-top:12px;border-top:1px solid #cbd5e1;}
 .dpb .footer-contact-label{font-weight:700;color:#1c5fa8;font-size:15.5px;}
 .dpb .footer-phone-list{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;width:100%;}
-.dpb .footer-phone-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 18px;border-radius:10px;background:#0f766e;color:#ffffff;font-weight:700;font-size:16px;text-decoration:none;box-shadow:0 4px 12px rgba(15,118,110,0.22);transition:transform 0.15s,background 0.15s;}
-.dpb .footer-phone-btn:hover{background:#115e59;transform:translateY(-1px);}
+.dpb .footer-phone-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 18px;border-radius:10px;background:#06202f;color:#eef8f7;font-weight:700;font-size:16px;text-decoration:none;box-shadow:0 4px 12px rgba(6,32,47,0.22);transition:transform 0.15s,background 0.15s;}
+.dpb .footer-phone-btn:hover{background:#07547b;transform:translateY(-1px);}
 .dpb .footer-social-box{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:10px;padding-top:12px;border-top:1px solid #cbd5e1;}
 .dpb .footer-social-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 16px;border-radius:10px;color:#ffffff;font-size:14px;font-weight:700;text-decoration:none;transition:transform 0.15s,opacity 0.15s;}
 .dpb .footer-social-btn:hover{opacity:0.92;transform:translateY(-1px);}
@@ -429,7 +429,8 @@ export const DPB_CSS = `
 }
 
 @media (max-width: 640px) {
-  .dpb .topbar-inner{padding:10px 12px;gap:8px;}
+  .dpb .topbar{top:0;padding:0;}
+  .dpb .topbar-inner{padding:9px 12px;gap:8px;border-radius:0;}
   .dpb .hospital-brand-name{font-size:15px;}
   .dpb .hospital-brand-logo{width:36px;height:36px;}
   .dpb .panel-switcher{padding:12px 6px 6px;justify-content:center;}
