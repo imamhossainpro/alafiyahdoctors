@@ -84,6 +84,7 @@ const AuthPage = lazyWithRetry(() => import('./components/AuthPage'));
 const DoctorOverrideModal = lazy(() => import('./components/admin/DoctorOverrideModal'));
 const NotFoundPage = lazy(() => import('./components/NotFoundPage'));
 const MoUClientManager = lazy(() => import('./components/admin/MoUClientManager'));
+const HomeLatestBlogSection = lazyWithRetry(() => import('./components/HomeLatestBlogSection'));
 
 // ✅ DPB modules
 import { DPB_CSS } from './dpb/dpb.css.js';
@@ -3058,28 +3059,33 @@ export default function DoctorPanelBuilder() {
       )}
 
       {activeView === 'preview' && (
-        <PreviewPanel
-          panel={activePanel}
-          panels={panels}
-          departments={departments}
-          checkedIds={checkedIds}
-          footer={footer}
-          user={user}
-          panelSwitcherSlot={
-            !isDirectBookingView ? (
-              <PanelSwitcher
-                panels={panels}
-                activePanelId={activePanelId}
-                onSwitch={handleSwitchPanel}
-                onAdd={canManagePanels ? () => setPanelModal({ mode: 'add', departments }) : () => {}}
-                onRename={canManagePanels ? (panel) => setPanelModal({ mode: 'rename', panel }) : () => {}}
-                onDelete={isAdmin ? handleDeletePanel : () => {}}
-                isReadOnly={isGuest}
-                canManagePanels={canManagePanels}
-              />
-            ) : null
-          }
-        />
+        <>
+          <PreviewPanel
+            panel={activePanel}
+            panels={panels}
+            departments={departments}
+            checkedIds={checkedIds}
+            footer={footer}
+            user={user}
+            panelSwitcherSlot={
+              !isDirectBookingView ? (
+                <PanelSwitcher
+                  panels={panels}
+                  activePanelId={activePanelId}
+                  onSwitch={handleSwitchPanel}
+                  onAdd={canManagePanels ? () => setPanelModal({ mode: 'add', departments }) : () => {}}
+                  onRename={canManagePanels ? (panel) => setPanelModal({ mode: 'rename', panel }) : () => {}}
+                  onDelete={isAdmin ? handleDeletePanel : () => {}}
+                  isReadOnly={isGuest}
+                  canManagePanels={canManagePanels}
+                />
+              ) : null
+            }
+          />
+          <Suspense fallback={null}>
+            <HomeLatestBlogSection />
+          </Suspense>
+        </>
       )}
 
             {activeView === 'edit' && !isGuest && can('booking.edit') && (
