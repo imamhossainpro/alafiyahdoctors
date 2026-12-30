@@ -26,6 +26,7 @@ class SilentWidgetBoundary extends Component {
 
 const ChatbotWidget = safeWidgetLazy(() => import('./components/ChatbotWidget'));
 const PWAInstallBanner = safeWidgetLazy(() => import('./components/PWAInstallBanner'));
+const EcgHeartbeatCursor = safeWidgetLazy(() => import('./components/ui/EcgHeartbeatCursor'));
 import DoctorPanelBuilder from './doctor-panel-builder';
 import { AppShellSkeleton } from './components/ui/SkeletonScreens';
 const NotFoundPage = lazy(() => import('./components/NotFoundPage'));
@@ -103,6 +104,7 @@ function App() {
         <SilentWidgetBoundary>
           <Suspense fallback={null}>
             <PWAInstallBanner />
+            <EcgHeartbeatCursor />
             {/* 🤖 আল-আফিয়াহ বন্ধু — Lazy-loaded AI সহায়ক (প্রাথমিক লোড স্পিড অক্ষুণ্ণ রাখে) */}
             <ChatbotWidget />
           </Suspense>
