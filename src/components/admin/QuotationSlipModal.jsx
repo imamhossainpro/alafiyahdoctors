@@ -622,7 +622,7 @@ export default function QuotationSlipModal({
                       </td>
                       <td style={{ padding: '7.5px 5px', fontSize: 13.5, fontWeight: 700, color: '#0f172a', lineHeight: 1.3 }}>
                         <span>{it.name}</span>
-                        {it.govtFixed && (
+                        {it.govtFixed && !it.isAutoConsumable && (
                           <span
                             style={{
                               display: 'inline-block',

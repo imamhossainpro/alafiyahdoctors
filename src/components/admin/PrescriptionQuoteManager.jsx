@@ -37,6 +37,7 @@ import {
   generateQuoteNo,
   saveLabQuotation,
 } from '../../services/labQuotationService';
+import { syncAutoConsumables } from '../../utils/labConsumables';
 
 const DEFAULT_DISCOUNT_PERCENT = 15;
 const QUICK_DISCOUNTS = [0, 5, 10, 15, 20, 25, 30];
@@ -170,6 +171,8 @@ export default function PrescriptionQuoteManager({
   const [slipModalOpen, setSlipModalOpen] = useState(false);
   const [activeQuoteNo, setActiveQuoteNo] = useState('');
   const [savingQuote, setSavingQuote] = useState(false);
+  const [autoConsumables, setAutoConsumables] = useState(true);
+  const [dismissedConsumables, setDismissedConsumables] = useState(() => new Set());
 
   // Manual search / add test
   const [testSearch, setTestSearch] = useState('');
@@ -336,6 +339,7 @@ export default function PrescriptionQuoteManager({
           uid: `ocr_${Date.now()}_${idx}`,
           rateId: resolvedId,
           code: matched?.code || t.code || '',
+          category: matched?.category || t.category || '',
           name: matched?.name || t.suggestedName || t.writtenText || 'Unknown Test',
           writtenText: t.writtenText || '',
           rate: matchedRate,
@@ -353,13 +357,22 @@ export default function PrescriptionQuoteManager({
           text: 'এই ছবিতে কোনো ডায়াগনস্টিক টেস্ট শনাক্ত হয়নি। নিচে থেকে ম্যানুয়ালি টেস্ট সার্চ করে যোগ করুন।',
         });
       } else {
-        setQuoteItems(extracted);
+        const freshDismissed = new Set();
+        setDismissedConsumables(freshDismissed);
+        const withConsumables = syncAutoConsumables(
+          extracted,
+          rateChart,
+          autoConsumables,
+          freshDismissed
+        );
+        const addedConsumableCount = withConsumables.filter((x) => x.isAutoConsumable).length;
+        setQuoteItems(withConsumables);
         const unmatchedCount = extracted.filter((x) => x.unmatched).length;
         setStatusBanner({
           type: 'success',
-          text: `✅ AI সফলভাবে ${extracted.length}টি টেস্ট পড়েছে!${
-            unmatchedCount > 0 ? ` (${unmatchedCount}টি টেস্টের রেট পাশে বসিয়ে দিন)` : ''
-          }`,
+          text: `✅ AI সফলভাবে ${extracted.length}টি টেস্ট পড়েছে${
+            addedConsumableCount > 0 ? ` (+ ${addedConsumableCount}টি টিউব/নিডল/পট স্বয়ংক্রিয়ভাবে যোগ হয়েছে)` : ''
+          }!${unmatchedCount > 0 ? ` (${unmatchedCount}টি টেস্টের রেট পাশে বসিয়ে দিন)` : ''}`,
         });
       }
     } catch {
@@ -372,49 +385,76 @@ export default function PrescriptionQuoteManager({
   const addTestFromChart = (item) => {
     const isFixed = Boolean(item.govtFixed);
     const rateVal = Number(item.rate) || 0;
-    setQuoteItems((prev) => [
-      ...prev,
-      {
-        uid: `man_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-        rateId: item.id,
-        code: item.code || '',
-        name: item.name,
-        writtenText: '',
-        rate: rateVal,
-        discountPercent: isFixed ? 0 : clampPct(discountPercent),
-        govtFixed: isFixed,
-        fasting: Boolean(item.fasting),
-        confidence: 'high',
-        unmatched: rateVal <= 0,
-      },
-    ]);
+    setQuoteItems((prev) =>
+      syncAutoConsumables(
+        [
+          ...prev,
+          {
+            uid: `man_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            rateId: item.id,
+            code: item.code || '',
+            category: item.category || '',
+            name: item.name,
+            writtenText: '',
+            rate: rateVal,
+            discountPercent: isFixed ? 0 : clampPct(discountPercent),
+            govtFixed: isFixed,
+            fasting: Boolean(item.fasting),
+            confidence: 'high',
+            unmatched: rateVal <= 0,
+          },
+        ],
+        rateChart,
+        autoConsumables,
+        dismissedConsumables
+      )
+    );
     setTestSearch('');
   };
 
   const addCustomAdHocTest = () => {
     if (!customTestName.trim()) return;
-    setQuoteItems((prev) => [
-      ...prev,
-      {
-        uid: `adhoc_${Date.now()}`,
-        rateId: '',
-        code: '',
-        name: customTestName.trim(),
-        writtenText: '',
-        rate: Math.max(0, Number(customTestRate) || 0),
-        discountPercent: clampPct(discountPercent),
-        govtFixed: false,
-        fasting: false,
-        confidence: 'high',
-        unmatched: false,
-      },
-    ]);
+    setQuoteItems((prev) =>
+      syncAutoConsumables(
+        [
+          ...prev,
+          {
+            uid: `adhoc_${Date.now()}`,
+            rateId: '',
+            code: '',
+            category: '',
+            name: customTestName.trim(),
+            writtenText: '',
+            rate: Math.max(0, Number(customTestRate) || 0),
+            discountPercent: clampPct(discountPercent),
+            govtFixed: false,
+            fasting: false,
+            confidence: 'high',
+            unmatched: false,
+          },
+        ],
+        rateChart,
+        autoConsumables,
+        dismissedConsumables
+      )
+    );
     setCustomTestName('');
     setCustomTestRate('');
   };
 
   const updateQuoteItem = (uid, patch) => {
-    setQuoteItems((prev) => prev.map((it) => (it.uid === uid ? { ...it, ...patch } : it)));
+    setQuoteItems((prev) => {
+      const target = prev.find((it) => it.uid === uid);
+      const next = prev.map((it) =>
+        it.uid === uid
+          ? { ...it, ...patch, ...(it.isAutoConsumable ? { userEdited: true } : {}) }
+          : it
+      );
+      if (target && !target.isAutoConsumable && 'name' in patch) {
+        return syncAutoConsumables(next, rateChart, autoConsumables, dismissedConsumables);
+      }
+      return next;
+    });
   };
 
   const handleRowDiscountChange = (uid, rawVal) => {
@@ -426,6 +466,7 @@ export default function PrescriptionQuoteManager({
               ...it,
               discountPercent: pct,
               govtFixed: pct > 0 ? false : it.govtFixed,
+              ...(it.isAutoConsumable ? { userEdited: true } : {}),
             }
           : it
       )
@@ -440,6 +481,7 @@ export default function PrescriptionQuoteManager({
               ...it,
               govtFixed: checked,
               discountPercent: checked ? 0 : clampPct(discountPercent),
+              ...(it.isAutoConsumable ? { userEdited: true } : {}),
             }
           : it
       )
@@ -447,11 +489,37 @@ export default function PrescriptionQuoteManager({
   };
 
   const removeQuoteItem = (uid) => {
-    setQuoteItems((prev) => prev.filter((it) => it.uid !== uid));
+    const removed = quoteItems.find((it) => it.uid === uid);
+    if (removed?.isAutoConsumable && removed?.consumableKey) {
+      const nextDismissed = new Set(dismissedConsumables);
+      nextDismissed.add(removed.consumableKey);
+      setDismissedConsumables(nextDismissed);
+      setQuoteItems((prev) => prev.filter((it) => it.uid !== uid));
+      return;
+    }
+    setQuoteItems((prev) =>
+      syncAutoConsumables(
+        prev.filter((it) => it.uid !== uid),
+        rateChart,
+        autoConsumables,
+        dismissedConsumables
+      )
+    );
+  };
+
+  const toggleAutoConsumables = () => {
+    const nextEnabled = !autoConsumables;
+    setAutoConsumables(nextEnabled);
+    const freshDismissed = new Set();
+    if (nextEnabled) setDismissedConsumables(freshDismissed);
+    setQuoteItems((prev) =>
+      syncAutoConsumables(prev, rateChart, nextEnabled, nextEnabled ? freshDismissed : dismissedConsumables)
+    );
   };
 
   const clearQuote = () => {
     setQuoteItems([]);
+    setDismissedConsumables(new Set());
     setPreviewUrl('');
     setImagePayload(null);
     setOcrMeta(null);
@@ -531,6 +599,9 @@ export default function PrescriptionQuoteManager({
       '',
       '🧪 *পরীক্ষার তালিকা ও সম্ভাব্য বিল:*',
       ...computedRows.map((it, i) => {
+        if (it.isAutoConsumable) {
+          return `${i + 1}. ${it.name} — ${formatTaka(it.rate)}`;
+        }
         if (it.govtFixed) {
           return `${i + 1}. ${it.name} _(Govt. Fixed)_ — ${formatTaka(it.rate)}`;
         }
@@ -1141,18 +1212,22 @@ export default function PrescriptionQuoteManager({
           <div style={cardStyle}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, flexWrap: 'wrap', gap: 8 }}>
               <div style={{ fontSize: 15, fontWeight: 800, color: '#0F2942' }}>
-                🧾 ধাপ ২: লাইভ কোটেশন ({quoteItems.length}টি টেস্ট)
+                🧾 ধাপ ২: লাইভ কোটেশন ({quoteItems.filter((x) => !x.isAutoConsumable).length}টি টেস্ট
+                {quoteItems.some((x) => x.isAutoConsumable)
+                  ? ` + ${quoteItems.filter((x) => x.isAutoConsumable).length}টি টিউব/নিডল`
+                  : ''})
               </div>
-              {quoteItems.length > 0 && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                 <button
                   type="button"
-                  onClick={clearQuote}
+                  onClick={toggleAutoConsumables}
+                  title="প্রতিটি টেস্ট অনুযায়ী প্রয়োজনীয় Vacuette টিউব, নিডল ও ইউরিন/স্টুল পট স্বয়ংক্রিয়ভাবে যোগ করবে"
                   style={{
                     padding: '4px 10px',
                     borderRadius: 7,
-                    border: '1px solid #fecaca',
-                    background: '#fef2f2',
-                    color: '#b91c1c',
+                    border: `1px solid ${autoConsumables ? '#7dd3fc' : '#cbd5e1'}`,
+                    background: autoConsumables ? '#f0f9ff' : '#f8fafc',
+                    color: autoConsumables ? '#0369a1' : '#64748b',
                     fontSize: 11.5,
                     fontWeight: 700,
                     cursor: 'pointer',
@@ -1162,9 +1237,31 @@ export default function PrescriptionQuoteManager({
                     fontFamily: 'inherit',
                   }}
                 >
-                  <RotateCcw size={12} /> নতুন কোটেশন
+                  🧪 অটো টিউব/নিডল: {autoConsumables ? 'চালু' : 'বন্ধ'}
                 </button>
-              )}
+                {quoteItems.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={clearQuote}
+                    style={{
+                      padding: '4px 10px',
+                      borderRadius: 7,
+                      border: '1px solid #fecaca',
+                      background: '#fef2f2',
+                      color: '#b91c1c',
+                      fontSize: 11.5,
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 4,
+                      fontFamily: 'inherit',
+                    }}
+                  >
+                    <RotateCcw size={12} /> নতুন কোটেশন
+                  </button>
+                )}
+              </div>
             </div>
 
             {/* Patient & Doctor Optional Info */}
@@ -1214,7 +1311,17 @@ export default function PrescriptionQuoteManager({
                   </thead>
                   <tbody>
                     {computedRows.map((it, idx) => (
-                      <tr key={it.uid} style={{ borderBottom: '1px solid #f1f5f9', background: it.unmatched ? '#fffbeb' : 'transparent' }}>
+                      <tr
+                        key={it.uid}
+                        style={{
+                          borderBottom: '1px solid #f1f5f9',
+                          background: it.unmatched
+                            ? '#fffbeb'
+                            : it.isAutoConsumable
+                            ? '#f0f9ff'
+                            : 'transparent',
+                        }}
+                      >
                         <td style={{ padding: '6px 4px', textAlign: 'center', fontWeight: 700, color: '#64748b', fontSize: 11.5 }}>
                           {String(idx + 1).padStart(2, '0')}
                         </td>
@@ -1228,6 +1335,11 @@ export default function PrescriptionQuoteManager({
                             onChange={(e) => updateQuoteItem(it.uid, { name: e.target.value })}
                             style={{ ...inputStyle, padding: '4px 6px', fontSize: 12, fontWeight: 700 }}
                           />
+                          {it.isAutoConsumable && (
+                            <div style={{ fontSize: 10.5, color: '#0369a1', fontWeight: 700, marginTop: 2 }}>
+                              🧪 অটো স্যাম্পল কালেকশন (চাইলে রেট বদলাতে বা বাদ দিতে পারবেন)
+                            </div>
+                          )}
                           {it.writtenText && it.writtenText.toLowerCase() !== it.name.toLowerCase() && (
                             <div style={{ fontSize: 10.5, color: '#64748b', marginTop: 2 }}>
                               প্রেসক্রিপশন: “{it.writtenText}” {it.unmatched ? '⚠️ রেট বসান' : ''}
