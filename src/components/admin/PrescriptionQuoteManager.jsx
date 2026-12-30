@@ -377,6 +377,7 @@ export default function PrescriptionQuoteManager({
       {
         uid: `man_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
         rateId: item.id,
+        code: item.code || '',
         name: item.name,
         writtenText: '',
         rate: rateVal,
@@ -397,6 +398,7 @@ export default function PrescriptionQuoteManager({
       {
         uid: `adhoc_${Date.now()}`,
         rateId: '',
+        code: '',
         name: customTestName.trim(),
         writtenText: '',
         rate: Math.max(0, Number(customTestRate) || 0),
@@ -604,6 +606,7 @@ export default function PrescriptionQuoteManager({
       (rec.items || []).map((it, idx) => ({
         uid: `hist_${Date.now()}_${idx}`,
         rateId: '',
+        code: it.code || '',
         name: it.name || '',
         writtenText: '',
         rate: Number(it.rate) || 0,
@@ -1196,9 +1199,11 @@ export default function PrescriptionQuoteManager({
               </div>
             ) : (
               <div style={{ overflowX: 'auto', marginBottom: 12 }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12.5, minWidth: 480 }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12.5, minWidth: 540 }}>
                   <thead>
                     <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0', textAlign: 'left', color: '#475569' }}>
+                      <th style={{ padding: '7px 4px', width: 32, textAlign: 'center' }}>S.N</th>
+                      <th style={{ padding: '7px 4px', width: 66 }}>Code</th>
                       <th style={{ padding: '7px 5px' }}>টেস্ট</th>
                       <th style={{ padding: '7px 5px', width: 78, textAlign: 'right' }}>রেট (৳)</th>
                       <th style={{ padding: '7px 5px', width: 74, textAlign: 'center' }}>ছাড় (%)</th>
@@ -1208,8 +1213,14 @@ export default function PrescriptionQuoteManager({
                     </tr>
                   </thead>
                   <tbody>
-                    {computedRows.map((it) => (
+                    {computedRows.map((it, idx) => (
                       <tr key={it.uid} style={{ borderBottom: '1px solid #f1f5f9', background: it.unmatched ? '#fffbeb' : 'transparent' }}>
+                        <td style={{ padding: '6px 4px', textAlign: 'center', fontWeight: 700, color: '#64748b', fontSize: 11.5 }}>
+                          {String(idx + 1).padStart(2, '0')}
+                        </td>
+                        <td style={{ padding: '6px 4px', fontFamily: "Consolas, 'Courier New', monospace", fontSize: 11, fontWeight: 700, color: '#0F2942', whiteSpace: 'nowrap' }}>
+                          {it.code || '—'}
+                        </td>
                         <td style={{ padding: '6px 5px' }}>
                           <input
                             type="text"

@@ -629,19 +629,23 @@ export default function QuotationSlipModal({
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12.5, marginBottom: 14 }}>
                 <thead>
                   <tr style={{ background: 'rgba(237, 245, 250, 0.85)', borderBottom: '1.5px solid #22356b' }}>
-                    <th style={{ textAlign: 'left', padding: '7px 6px', width: 76, fontSize: 12, fontWeight: 800, color: '#1e293b' }}>Test ID</th>
+                    <th style={{ textAlign: 'center', padding: '7px 5px', width: 38, fontSize: 12, fontWeight: 800, color: '#1e293b' }}>S.N</th>
+                    <th style={{ textAlign: 'left', padding: '7px 6px', width: 78, fontSize: 12, fontWeight: 800, color: '#1e293b' }}>Code</th>
                     <th style={{ textAlign: 'left', padding: '7px 6px', fontSize: 12, fontWeight: 800, color: '#1e293b' }}>Test Name</th>
-                    <th style={{ textAlign: 'center', padding: '7px 6px', width: 38, fontSize: 12, fontWeight: 800, color: '#1e293b' }}>Qty</th>
-                    <th style={{ textAlign: 'right', padding: '7px 6px', width: 92, fontSize: 12, fontWeight: 800, color: '#1e293b' }}>Rate (TK.)</th>
-                    <th style={{ textAlign: 'center', padding: '7px 6px', width: 64, fontSize: 12, fontWeight: 800, color: '#1e293b' }}>Disc.</th>
-                    <th style={{ textAlign: 'right', padding: '7px 6px', width: 96, fontSize: 12, fontWeight: 800, color: '#1e293b' }}>Net (TK.)</th>
+                    <th style={{ textAlign: 'center', padding: '7px 5px', width: 36, fontSize: 12, fontWeight: 800, color: '#1e293b' }}>Qty</th>
+                    <th style={{ textAlign: 'right', padding: '7px 6px', width: 88, fontSize: 12, fontWeight: 800, color: '#1e293b' }}>Rate (TK.)</th>
+                    <th style={{ textAlign: 'center', padding: '7px 5px', width: 58, fontSize: 12, fontWeight: 800, color: '#1e293b' }}>Disc.</th>
+                    <th style={{ textAlign: 'right', padding: '7px 6px', width: 92, fontSize: 12, fontWeight: 800, color: '#1e293b' }}>Net (TK.)</th>
                   </tr>
                 </thead>
                 <tbody>
                   {computedRows.map((it, i) => (
                     <tr key={it.uid || i} style={{ borderBottom: '1px solid #e2e8f0' }}>
-                      <td style={{ padding: '6.5px 6px', fontFamily: "Consolas, 'Courier New', monospace", fontSize: 11.5, color: '#475569', fontWeight: 600 }}>
-                        {it.rateId || `T-${String(i + 1).padStart(2, '0')}`}
+                      <td style={{ padding: '6.5px 5px', textAlign: 'center', fontSize: 11.5, color: '#475569', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
+                        {String(i + 1).padStart(2, '0')}
+                      </td>
+                      <td style={{ padding: '6.5px 6px', fontFamily: "Consolas, 'Courier New', monospace", fontSize: 11.5, color: '#1e293b', fontWeight: 700 }}>
+                        {it.code || '—'}
                       </td>
                       <td style={{ padding: '6.5px 6px', fontWeight: 700, color: '#0f172a' }}>
                         <span>{it.name}</span>

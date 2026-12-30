@@ -95,6 +95,7 @@ export async function saveLabQuotation(
   }
 
   const sanitizedItems = computedRows.map((r) => ({
+    code: String(r.code || '').trim(),
     name: String(r.name || '').trim(),
     rate: Number(r.rate) || 0,
     rowPct: Number(r.rowPct) || 0,
