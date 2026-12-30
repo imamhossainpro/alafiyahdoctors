@@ -24,6 +24,11 @@ import {
   AlertCircle,
   CheckCircle2,
   ArchiveRestore,
+  CreditCard,
+  Download,
+  MessageCircle,
+  AlertTriangle,
+  Calendar,
 } from 'lucide-react';
 import { useHospital } from '../../context/HospitalContext';
 import { useAuth } from '../../context/AuthContext';
@@ -53,9 +58,13 @@ import {
   formatDateLong,
 } from '../../utils/mouDefaults';
 
-// ✅ CRITICAL: MoUForm and MoUPreviewModal imports
+// ✅ CRITICAL: MoUForm, MoUPreviewModal & MoUPrivilegeCardModal imports
 import MoUForm from './MoUForm';
 import MoUPreviewModal from './MoUPreviewModal';
+import MoUPrivilegeCardModal, {
+  buildMouBookingUrl,
+  computeMouExpiryInfo,
+} from './MoUPrivilegeCardModal';
 
 // ✅ LogoUploader import
 import LogoUploader from '../mou/LogoUploader';
@@ -281,10 +290,161 @@ const ManagerCSS = `
 
 .moum-card-actions {
   display: flex; gap: 6px;
-  justify-content: flex-end;
-  padding-top: 8px;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  padding-top: 10px;
   border-top: 1px solid #f1f5f9;
-  margin-top: 4px;
+  margin-top: auto;
+}
+.moum-card-actions-left,
+.moum-card-actions-right {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.moum-btn-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1px solid transparent;
+  font-family: inherit;
+  transition: all 0.18s;
+}
+.moum-btn-pill.card-btn {
+  background: #eff6ff;
+  color: #0b4f6c;
+  border-color: #bae6fd;
+}
+.moum-btn-pill.card-btn:hover {
+  background: #06283b;
+  color: #d6fb8e;
+  border-color: #06283b;
+}
+.moum-btn-pill.wa-btn {
+  background: #f0fdf4;
+  color: #15803d;
+  border-color: #bbf7d0;
+}
+.moum-btn-pill.wa-btn:hover {
+  background: #16a34a;
+  color: #fff;
+  border-color: #16a34a;
+}
+
+/* Pro Stats Strip */
+.moum-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+@media (max-width: 768px) {
+  .moum-stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.moum-stat-tile {
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  cursor: pointer;
+  transition: all 0.18s;
+  text-align: left;
+  font-family: inherit;
+}
+.moum-stat-tile:hover {
+  transform: translateY(-1px);
+  border-color: #94a3b8;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+}
+.moum-stat-tile.active-filter {
+  border-color: #0b4f6c;
+  box-shadow: 0 0 0 2px rgba(11, 79, 108, 0.14);
+}
+.moum-stat-tile.ocean {
+  background: linear-gradient(135deg, #06202f 0%, #0b4f6c 100%);
+  border-color: #0b4f6c;
+  color: #fff;
+}
+.moum-stat-tile.ocean .moum-stat-label { color: #bae6fd; }
+.moum-stat-tile.ocean .moum-stat-val { color: #d6fb8e; }
+.moum-stat-tile.warn {
+  background: #fffbeb;
+  border-color: #fde68a;
+}
+.moum-stat-tile.warn .moum-stat-val { color: #b45309; }
+.moum-stat-tile.danger {
+  background: #fef2f2;
+  border-color: #fecaca;
+}
+.moum-stat-tile.danger .moum-stat-val { color: #b91c1c; }
+.moum-stat-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: #64748b;
+}
+.moum-stat-val {
+  font-size: 22px;
+  font-weight: 800;
+  color: #0f172a;
+  line-height: 1.15;
+}
+
+/* Expiry Alert Banner */
+.moum-expiry-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 11px 14px;
+  margin-bottom: 14px;
+  border-radius: 10px;
+  background: linear-gradient(90deg, #fffbeb 0%, #fef2f2 100%);
+  border: 1px solid #fcd34d;
+  color: #78350f;
+  font-size: 13px;
+}
+.moum-expiry-banner-left {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 600;
+}
+
+/* Validity pill */
+.moum-validity-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+.moum-validity-pill.valid {
+  background: #f0f9ff;
+  color: #0369a1;
+  border: 1px solid #bae6fd;
+}
+.moum-validity-pill.expiring {
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fcd34d;
+}
+.moum-validity-pill.expired {
+  background: #fee2e2;
+  color: #b91c1c;
+  border: 1px solid #fca5a5;
 }
 
 /* Empty / loading */
@@ -428,8 +588,10 @@ export default function MoUClientManager({ user: propUser }) {
   // Modals
   const [formModal, setFormModal] = useState(null);
   const [previewModal, setPreviewModal] = useState(null);
+  const [cardModal, setCardModal] = useState(null);
   const [confirmModal, setConfirmModal] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [onlyRenewalAlert, setOnlyRenewalAlert] = useState(false);
 
   // Toast
   const [toast, setToast] = useState(null);
@@ -503,6 +665,13 @@ export default function MoUClientManager({ user: propUser }) {
       list = list.filter((c) => c.status === filterStatus);
     }
 
+    if (onlyRenewalAlert && !showArchived) {
+      list = list.filter((c) => {
+        const exp = computeMouExpiryInfo(c);
+        return exp.state === 'expiring' || exp.state === 'expired';
+      });
+    }
+
     if (searchTerm.trim()) {
       const term = searchTerm.toLowerCase().trim();
       list = list.filter((c) => {
@@ -518,20 +687,34 @@ export default function MoUClientManager({ user: propUser }) {
     }
 
     return list;
-  }, [clients, searchTerm, filterType, filterStatus, showArchived]);
+  }, [clients, searchTerm, filterType, filterStatus, showArchived, onlyRenewalAlert]);
 
   // ==================================================
-  // ✅ Stats
+  // ✅ Stats & Expiry Summary
   // ==================================================
   const stats = useMemo(() => {
-    const active = clients.filter(
-      (c) => c.isArchived !== true && c.status === 'active'
-    ).length;
-    const draft = clients.filter(
-      (c) => c.isArchived !== true && c.status === 'draft'
-    ).length;
+    const nonArchived = clients.filter((c) => c.isArchived !== true);
+    const active = nonArchived.filter((c) => c.status === 'active').length;
+    const draft = nonArchived.filter((c) => c.status === 'draft').length;
     const archived = clients.filter((c) => c.isArchived === true).length;
-    return { active, draft, archived, total: clients.length };
+
+    let expiringCount = 0;
+    let expiredCount = 0;
+    nonArchived.forEach((c) => {
+      const exp = computeMouExpiryInfo(c);
+      if (exp.state === 'expired') expiredCount += 1;
+      else if (exp.state === 'expiring') expiringCount += 1;
+    });
+
+    return {
+      active,
+      draft,
+      archived,
+      total: nonArchived.length,
+      expiringCount,
+      expiredCount,
+      renewalCount: expiringCount + expiredCount,
+    };
   }, [clients]);
 
   // ==================================================
@@ -691,6 +874,108 @@ export default function MoUClientManager({ user: propUser }) {
     setSearchTerm('');
     setFilterType('all');
     setFilterStatus('all');
+    setOnlyRenewalAlert(false);
+  };
+
+  // ==================================================
+  // ✅ 1-Click Excel / CSV Export
+  // ==================================================
+  const handleExportCSV = () => {
+    if (!filtered.length) {
+      showToast('error', 'এক্সপোর্ট করার মতো কোনো MoU ক্লায়েন্ট নেই।');
+      return;
+    }
+    const headers = [
+      'প্রতিষ্ঠানের নাম',
+      'সংক্ষিপ্ত নাম',
+      'ধরন',
+      'স্ট্যাটাস',
+      'যোগাযোগকারী',
+      'পদবি',
+      'মোবাইল',
+      'ইমেইল',
+      'ঠিকানা',
+      'চুক্তির তারিখ',
+      'মেয়াদ শেষ (আনুমানিক)',
+      'অবশিষ্ট দিন',
+      'প্যাথলজি ছাড় (%)',
+      'রেডিওলজি ছাড় (%)',
+      'বেড ছাড় (%)',
+      'বুকিং ট্র্যাকিং লিংক',
+    ];
+
+    const csvEscape = (val) => {
+      const s = String(val ?? '').replace(/\r?\n/g, ' ').trim();
+      return `"${s.replace(/"/g, '""')}"`;
+    };
+
+    const rows = filtered.map((c) => {
+      const typeInfo = getClientTypeInfo(c.clientType);
+      const statusInfo = getStatusInfo(c.status);
+      const exp = computeMouExpiryInfo(c);
+      return [
+        c.org2_name || '',
+        c.org2_short_name || '',
+        typeInfo.label || c.clientType || '',
+        statusInfo.label || c.status || '',
+        c.org2_contact_name || '',
+        c.org2_contact_designation || '',
+        c.org2_contact_phone || '',
+        c.org2_contact_email || '',
+        c.org2_address || '',
+        c.agreement_date || '',
+        exp.expiryIso || '',
+        exp.daysLeft !== null ? exp.daysLeft : '',
+        c.discount_pathology || '',
+        c.discount_radiology || '',
+        c.discount_bed || '',
+        buildMouBookingUrl(c),
+      ].map(csvEscape).join(',');
+    });
+
+    const csvContent = '\uFEFF' + [headers.map(csvEscape).join(','), ...rows].join('\r\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const todayIso = new Date().toISOString().slice(0, 10);
+    a.href = url;
+    a.download = `al-afiyah-mou-partners-${todayIso}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('success', `📊 ${filtered.length}টি MoU পার্টনার Excel/CSV ফাইলে ডাউনলোড হয়েছে!`);
+  };
+
+  // ==================================================
+  // ✅ 1-Click WhatsApp Renewal / Partner Check-in
+  // ==================================================
+  const handleWhatsAppFollowUp = (client) => {
+    const exp = computeMouExpiryInfo(client);
+    const bookingUrl = buildMouBookingUrl(client);
+    const contact = client.org2_contact_name ? `জনাব ${client.org2_contact_name}` : 'সম্মানিত পার্টনার';
+    const org = client.org2_name || 'আপনার প্রতিষ্ঠান';
+
+    let msg = '';
+    if (exp.state === 'expired') {
+      msg = `আসসালামু আলাইকুম ${contact},\n\nআল-আফিয়াহ হসপিটাল ও ডায়াগনস্টিক সেন্টার (বাকলিয়া এক্সেস রোড, চট্টগ্রাম) থেকে শুভেচ্ছা। ${org}-এর সাথে আমাদের কর্পোরেট MoU চুক্তির মেয়াদ (${exp.expiryDateStr}) অতিক্রান্ত হয়েছে।\n\nআপনাদের সদস্য/কর্মীদের জন্য বিশেষ ছাড় (প্যাথলজি ${client.discount_pathology || 20}%, রেডিওলজি ${client.discount_radiology || 15}%, বেড ${client.discount_bed || 10}%) অব্যাহত রাখতে চুক্তিটি রিনিউ করার বিষয়ে কথা বলতে চাচ্ছিলাম।\n\nজরুরি হটলাইন: 01886-776512`;
+    } else if (exp.state === 'expiring') {
+      msg = `আসসালামু আলাইকুম ${contact},\n\nআল-আফিয়াহ হসপিটাল (বাকলিয়া, চট্টগ্রাম) থেকে শুভেচ্ছা। ${org}-এর সাথে আমাদের MoU চুক্তির মেয়াদ আর মাত্র ${exp.daysLeft} দিন বাকি (${exp.expiryDateStr} পর্যন্ত)।\n\nনিরবচ্ছিন্ন কর্পোরেট ডিসকাউন্ট সুবিধা বজায় রাখতে রিনিউয়াল আপডেট করার অনুরোধ রইলো। ধন্যবাদ!`;
+    } else {
+      msg = `আসসালামু আলাইকুম ${contact},\n\nআল-আফিয়াহ হসপিটাল ও ডায়াগনস্টিক সেন্টার (বাকলিয়া এক্সেস রোড, চট্টগ্রাম) থেকে আন্তরিক শুভেচ্ছা। ${org}-এর সকল সদস্য ও পরিবারের জন্য আমাদের কর্পোরেট MoU সুবিধা সক্রিয় রয়েছে:\n• প্যাথলজি: ${client.discount_pathology || 20}% ছাড়\n• রেডিওলজি ও ইমেজিং: ${client.discount_radiology || 15}% ছাড়\n• ভর্তি বেড ভাড়া: ${client.discount_bed || 10}% ছাড়\n\nঅনলাইন সিরিয়াল ও হেলথ চেকআপ লিংক:\n${bookingUrl}`;
+    }
+
+    const rawPhone = String(client.org2_contact_phone || '').replace(/\D/g, '');
+    const waPhone = rawPhone
+      ? rawPhone.startsWith('88')
+        ? rawPhone
+        : `88${rawPhone}`
+      : '';
+    window.open(
+      waPhone
+        ? `https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`
+        : `https://wa.me/?text=${encodeURIComponent(msg)}`,
+      '_blank',
+      'noopener,noreferrer'
+    );
   };
 
   // ==================================================
@@ -748,7 +1033,18 @@ export default function MoUClientManager({ user: propUser }) {
 
             <button
               className="moum-btn moum-btn-secondary"
-              onClick={() => setShowArchived((v) => !v)}
+              onClick={handleExportCSV}
+              title="ফিল্টার করা পার্টনার লিস্ট Excel/CSV হিসেবে ডাউনলোড করুন"
+            >
+              <Download size={14} /> Excel / CSV
+            </button>
+
+            <button
+              className="moum-btn moum-btn-secondary"
+              onClick={() => {
+                setShowArchived((v) => !v);
+                setOnlyRenewalAlert(false);
+              }}
               title={showArchived ? 'Active দেখুন' : 'Archived দেখুন'}
             >
               {showArchived ? (
@@ -772,6 +1068,102 @@ export default function MoUClientManager({ user: propUser }) {
             )}
           </div>
         </div>
+
+        {/* ============ Pro Stats Summary Strip ============ */}
+        {!showArchived && (
+          <div className="moum-stats-grid">
+            <button
+              type="button"
+              className={`moum-stat-tile ocean ${
+                filterStatus === 'all' && !onlyRenewalAlert ? 'active-filter' : ''
+              }`}
+              onClick={() => {
+                setFilterStatus('all');
+                setOnlyRenewalAlert(false);
+              }}
+            >
+              <span className="moum-stat-label">মোট MoU পার্টনার</span>
+              <span className="moum-stat-val">{stats.total}</span>
+            </button>
+
+            <button
+              type="button"
+              className={`moum-stat-tile ${
+                filterStatus === 'active' && !onlyRenewalAlert ? 'active-filter' : ''
+              }`}
+              onClick={() => {
+                setFilterStatus('active');
+                setOnlyRenewalAlert(false);
+              }}
+            >
+              <span className="moum-stat-label">সক্রিয় (Active)</span>
+              <span className="moum-stat-val" style={{ color: '#0b4f6c' }}>
+                {stats.active}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              className={`moum-stat-tile ${
+                stats.expiredCount > 0 ? 'danger' : stats.expiringCount > 0 ? 'warn' : ''
+              } ${onlyRenewalAlert ? 'active-filter' : ''}`}
+              onClick={() => {
+                setFilterStatus('all');
+                setOnlyRenewalAlert((v) => !v);
+              }}
+            >
+              <span className="moum-stat-label">রিনিউয়াল অ্যালার্ট (৪৫ দিন)</span>
+              <span className="moum-stat-val">{stats.renewalCount}</span>
+            </button>
+
+            <button
+              type="button"
+              className={`moum-stat-tile ${
+                filterStatus === 'draft' && !onlyRenewalAlert ? 'active-filter' : ''
+              }`}
+              onClick={() => {
+                setFilterStatus('draft');
+                setOnlyRenewalAlert(false);
+              }}
+            >
+              <span className="moum-stat-label">ড্রাফট (Draft)</span>
+              <span className="moum-stat-val" style={{ color: '#64748b' }}>
+                {stats.draft}
+              </span>
+            </button>
+          </div>
+        )}
+
+        {/* ============ Auto Expiry & Renewal Alert Banner ============ */}
+        {!showArchived && stats.renewalCount > 0 && (
+          <div className="moum-expiry-banner">
+            <div className="moum-expiry-banner-left">
+              <AlertTriangle size={17} color="#d97706" />
+              <span>
+                {stats.expiredCount > 0 && (
+                  <>
+                    <b>{stats.expiredCount}টি</b> MoU মেয়াদোত্তীর্ণ
+                    {stats.expiringCount > 0 ? ' এবং ' : ''}
+                  </>
+                )}
+                {stats.expiringCount > 0 && (
+                  <>
+                    <b>{stats.expiringCount}টি</b> MoU আগামী ৪৫ দিনের মধ্যে মেয়াদ শেষ হবে
+                  </>
+                )}
+                । প্রতিটি কার্ডে ১-ক্লিক WhatsApp রিনিউয়াল মেসেজ পাঠাতে পারবেন।
+              </span>
+            </div>
+            <button
+              type="button"
+              className="moum-btn moum-btn-secondary"
+              style={{ padding: '6px 12px', fontSize: '12px', background: '#fff' }}
+              onClick={() => setOnlyRenewalAlert((v) => !v)}
+            >
+              {onlyRenewalAlert ? 'সব পার্টনার দেখুন' : 'শুধু রিনিউয়াল লিস্ট দেখুন'}
+            </button>
+          </div>
+        )}
 
         {/* ============ Filters ============ */}
         <div className="moum-filters">
@@ -826,7 +1218,7 @@ export default function MoUClientManager({ user: propUser }) {
             ))}
           </select>
 
-          {(searchTerm || filterType !== 'all' || filterStatus !== 'all') && (
+          {(searchTerm || filterType !== 'all' || filterStatus !== 'all' || onlyRenewalAlert) && (
             <button
               className="moum-btn moum-btn-secondary"
               onClick={resetFilters}
@@ -886,6 +1278,8 @@ export default function MoUClientManager({ user: propUser }) {
                 canEdit={canEdit}
                 canDelete={canDelete}
                 onPreview={() => handleOpenPreview(client)}
+                onPrivilegeCard={() => setCardModal(client)}
+                onWhatsApp={() => handleWhatsAppFollowUp(client)}
                 onEdit={() => handleOpenEdit(client)}
                 onDuplicate={() => handleDuplicate(client)}
                 onArchive={() => handleArchiveConfirm(client)}
@@ -913,6 +1307,13 @@ export default function MoUClientManager({ user: propUser }) {
           onClose={() => setPreviewModal(null)}
           canPrint={canPrint}
           canExportPDF={canExportPDF}
+        />
+      )}
+
+      {cardModal && (
+        <MoUPrivilegeCardModal
+          client={cardModal}
+          onClose={() => setCardModal(null)}
         />
       )}
 
@@ -1009,6 +1410,8 @@ function MoUCard({
   canEdit,
   canDelete,
   onPreview,
+  onPrivilegeCard,
+  onWhatsApp,
   onEdit,
   onDuplicate,
   onArchive,
@@ -1017,6 +1420,7 @@ function MoUCard({
 }) {
   const typeInfo = getClientTypeInfo(client.clientType);
   const statusInfo = getStatusInfo(client.status);
+  const expiry = computeMouExpiryInfo(client);
 
   return (
     <div className={`moum-card ${showArchived ? 'archived' : ''}`}>
@@ -1064,11 +1468,20 @@ function MoUCard({
           </div>
         )}
         {client.agreement_date && (
-          <div className="moum-card-info-row">
-            <Building2 size={13} />
-            <span style={{ color: '#94a3b8' }}>
+          <div className="moum-card-info-row" style={{ flexWrap: 'wrap', whiteSpace: 'normal' }}>
+            <Calendar size={13} />
+            <span style={{ color: '#64748b' }}>
               MoU: {formatDateLong(client.agreement_date)}
             </span>
+            {expiry.state !== 'unknown' && (
+              <span className={`moum-validity-pill ${expiry.state}`}>
+                {expiry.state === 'expired'
+                  ? `মেয়াদোত্তীর্ণ (${Math.abs(expiry.daysLeft)} দিন আগে)`
+                  : expiry.state === 'expiring'
+                  ? `⚠️ ${expiry.daysLeft} দিন বাকি`
+                  : `মেয়াদ: ${expiry.expiryDateStr}`}
+              </span>
+            )}
           </div>
         )}
       </div>
@@ -1091,63 +1504,89 @@ function MoUCard({
       </div>
 
       <div className="moum-card-actions">
-        <button
-          className="moum-btn-icon"
-          onClick={onPreview}
-          title="প্রিভিউ দেখুন"
-        >
-          <Eye size={14} />
-        </button>
+        <div className="moum-card-actions-left">
+          {!showArchived && (
+            <>
+              <button
+                className="moum-btn-pill card-btn"
+                onClick={onPrivilegeCard}
+                title="ডিজিটাল প্রিভিলেজ কার্ড ও ট্র্যাকড QR তৈরি করুন"
+              >
+                <CreditCard size={13} /> কার্ড ও QR
+              </button>
+              <button
+                className="moum-btn-pill wa-btn"
+                onClick={onWhatsApp}
+                title="WhatsApp-এ রিনিউয়াল / ফলো-আপ মেসেজ পাঠান"
+              >
+                <MessageCircle size={13} />
+                {expiry.state === 'expired' || expiry.state === 'expiring'
+                  ? 'রিনিউয়াল'
+                  : 'WhatsApp'}
+              </button>
+            </>
+          )}
+        </div>
 
-        {!showArchived && canEdit && (
+        <div className="moum-card-actions-right">
           <button
             className="moum-btn-icon"
-            onClick={onEdit}
-            title="এডিট করুন"
+            onClick={onPreview}
+            title="প্রিভিউ ও প্রিন্ট দেখুন (English / বাংলা)"
           >
-            <Edit2 size={14} />
+            <Eye size={14} />
           </button>
-        )}
 
-        {!showArchived && (
-          <button
-            className="moum-btn-icon"
-            onClick={onDuplicate}
-            title="ডুপ্লিকেট করুন"
-          >
-            <Copy size={14} />
-          </button>
-        )}
+          {!showArchived && canEdit && (
+            <button
+              className="moum-btn-icon"
+              onClick={onEdit}
+              title="এডিট করুন"
+            >
+              <Edit2 size={14} />
+            </button>
+          )}
 
-        {!showArchived && canEdit && (
-          <button
-            className="moum-btn-icon"
-            onClick={onArchive}
-            title="আর্কাইভ করুন"
-          >
-            <Archive size={14} />
-          </button>
-        )}
+          {!showArchived && (
+            <button
+              className="moum-btn-icon"
+              onClick={onDuplicate}
+              title="ডুপ্লিকেট করুন"
+            >
+              <Copy size={14} />
+            </button>
+          )}
 
-        {showArchived && canEdit && (
-          <button
-            className="moum-btn-icon success"
-            onClick={onRestore}
-            title="রিস্টোর করুন"
-          >
-            <ArchiveRestore size={14} />
-          </button>
-        )}
+          {!showArchived && canEdit && (
+            <button
+              className="moum-btn-icon"
+              onClick={onArchive}
+              title="আর্কাইভ করুন"
+            >
+              <Archive size={14} />
+            </button>
+          )}
 
-        {showArchived && canDelete && (
-          <button
-            className="moum-btn-icon danger"
-            onClick={onDelete}
-            title="স্থায়ীভাবে মুছুন"
-          >
-            <Trash2 size={14} />
-          </button>
-        )}
+          {showArchived && canEdit && (
+            <button
+              className="moum-btn-icon success"
+              onClick={onRestore}
+              title="রিস্টোর করুন"
+            >
+              <ArchiveRestore size={14} />
+            </button>
+          )}
+
+          {showArchived && canDelete && (
+            <button
+              className="moum-btn-icon danger"
+              onClick={onDelete}
+              title="স্থায়ীভাবে মুছুন"
+            >
+              <Trash2 size={14} />
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );

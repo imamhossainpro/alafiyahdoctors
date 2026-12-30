@@ -175,6 +175,115 @@ const PAGES = [
 ];
 
 // ==================================================
+// ✅ Bangla Official MoU Template Pages (3 Pages)
+// ==================================================
+const PAGES_BN = [
+  // ---------- Page 1 (Bangla) ----------
+  `
+  <div class="mou-title">
+    <p>সমঝোতা স্মারক (MoU)</p>
+    <p>ও</p>
+    <p>কর্পোরেট স্বাস্থ্যসেবা চুক্তি</p>
+  </div>
+  <p>এই সমঝোতা স্মারকটি {{agreement_place}}-এ ${B2} এবং ${B1}-এর মধ্যে সম্পাদিত হলো।</p>
+  <p class="mou-c mou-bi" style="margin-top:14pt">প্রথম পক্ষ ও দ্বিতীয় পক্ষের মধ্যে</p>
+  <p>${B2}, যার নিবন্ধিত ঠিকানা: {{org2_address}}।</p>
+  <p class="mou-c mou-bi">এবং</p>
+  <p>${B1}, যার নিবন্ধিত ঠিকানা: {{org1_address}}।</p>
+  <p style="margin-top:16pt">যেহেতু ${B2} — {{org2_description}}</p>
+  <p style="margin-top:10pt">এবং ${B1} — {{org1_description}}</p>
+  <p style="margin-top:12pt">অতএব, উভয় পক্ষ পারস্পরিক সহযোগিতা এবং সদস্য, কর্মকর্তা-কর্মচারী, শিক্ষার্থী ও তাঁদের পরিবারের উন্নত ও সাশ্রয়ী স্বাস্থ্যসেবা নিশ্চিত করার লক্ষ্যে নিম্নোক্ত শর্তাবলি সাপেক্ষে এই কর্পোরেট স্বাস্থ্যসেবা চুক্তিতে আবদ্ধ হলো:</p>
+  <p style="margin-top:14pt">${B2}, ${B1}-কে একটি অনুমোদিত কর্পোরেট স্বাস্থ্যসেবা ও ডায়াগনস্টিক প্রদানকারী প্রতিষ্ঠান হিসেবে স্বীকৃতি প্রদান করছে।</p>
+  <div class="mou-it" style="margin-top:16pt"><span class="mou-no">১.</span>${B2} এবং ${B1} স্বাস্থ্যসচেতনতা, সামাজিক কল্যাণ ও মানসম্মত চিকিৎসাসেবা প্রদানে পারস্পরিকভাবে সহযোগিতা করবে।</div>
+  <div class="mou-it"><span class="mou-no">২.</span>${B1} তার কর্পোরেট পার্টনার তালিকায় ${B2}-এর নাম অন্তর্ভুক্ত করতে পারবে।</div>
+  `,
+
+  // ---------- Page 2 (Bangla) ----------
+  `
+  <div class="mou-it" style="line-height:17.5pt"><span class="mou-no">৩.</span>${B1} কর্তৃক ${B2}-এর কর্মকর্তা-কর্মচারী, শিক্ষার্থী ও সদস্যবৃন্দ এবং তাঁদের পরিবারের জন্য নিম্নোক্ত বিশেষ ছাড় ও অগ্রাধিকারমূলক স্বাস্থ্যসেবা প্রদান করা হবে:</div>
+  <ul style="margin:15pt -20pt 0 0;line-height:18.5pt">
+    <li>সকল প্যাথলজিক্যাল পরীক্ষায় (রক্ত, প্রস্রাব, কফ ইত্যাদি) **{{discount_pathology}}%** বিশেষ ছাড়।</li>
+    <li>রেডিওলজি ও ইমেজিং পরীক্ষায় (ডিজিটাল এক্স-রে, ECG, ইকো ও আল্ট্রাসনোগ্রাফি ইত্যাদি) **{{discount_radiology}}%** বিশেষ ছাড়।</li>
+    <li>উক্ত ছাড়ের আওতায় কন্ট্রাস্ট (Contrast) বা বিশেষ কনজিউমেবলসের মূল্য অন্তর্ভুক্ত থাকবে না।</li>
+    <li>ভর্তিকৃত রোগীদের (IPD) জন্য হসপিটাল বেড ভাড়া ও সার্ভিস চার্জে **{{discount_bed}}%** বিশেষ ছাড় প্রদান করা হবে।</li>
+    <li>বৈধ পরিচয়পত্র প্রদর্শন সাপেক্ষে সদস্য ও তাঁর নিকটাত্মীয়দের জন্য এই ছাড় প্রযোজ্য হবে।</li>
+  </ul>
+  <p style="margin-top:14pt;text-align:left">**৪. পরিচয় যাচাইকরণ (Identification):**</p>
+  <p style="margin:8pt 0 0 10pt;text-align:left">বিশেষ ছাড় গ্রহণের জন্য নিম্নোক্ত যেকোনো একটি প্রমাণপত্র প্রদর্শন করতে হবে:</p>
+  <ul style="--t:72pt;margin-top:4pt;line-height:19.5pt">
+    <li>প্রতিষ্ঠানের বৈধ অফিসিয়াল আইডি কার্ড অথবা ডিজিটাল হেলথ প্রিভিলেজ কার্ড; অথবা</li>
+    <li>প্রতিষ্ঠানের অনুমোদিত কর্মকর্তার স্বাক্ষরযুক্ত প্রাতিষ্ঠানিক প্রত্যয়নপত্র।</li>
+  </ul>
+  <p style="margin-top:16pt;text-align:left">**৫. বিল পরিশোধ পদ্ধতি (Payment Terms):**</p>
+  <ul style="margin-top:2pt"><li>বহির্বিভাগ (OPD) ও অন্তর্বিভাগ (IPD) উভয় সেবার ক্ষেত্রে রোগী বা তাঁর অভিভাবক নগদ, কার্ড বা মোবাইল ব্যাংকিংয়ের মাধ্যমে বিল পরিশোধ করবেন।</li></ul>
+  <p style="margin-top:16pt;text-align:left">**৬. চুক্তি বাতিল ও মেয়াদ (Termination):**</p>
+  <ul style="margin-top:2pt">
+    <li>যেকোনো পক্ষ **{{notice_days}} দিনের** লিখিত পূর্বনোটিশ প্রদান করে এই চুক্তি বাতিল করতে পারবে; অথবা</li>
+    <li style="margin-top:2pt">উভয় পক্ষের পারস্পরিক সম্মতিক্রমে; অথবা</li>
+    <li style="margin-top:2pt">কোনো পক্ষ চুক্তির গুরুতর শর্ত ভঙ্গ করলে এবং লিখিত নোটিশ পাওয়ার **{{remedy_days}} দিনের** মধ্যে তা সংশোধনে ব্যর্থ হলে অপর পক্ষ তাৎক্ষণিকভাবে চুক্তি বাতিল করতে পারবে।</li>
+  </ul>
+  <p style="margin-top:14pt">**৭. চুক্তি সংশোধন:** উভয় পক্ষের অনুমোদিত প্রতিনিধির লিখিত সম্মতি ও স্বাক্ষর ব্যতীত এই চুক্তির কোনো সংশোধন বা সংযোজন কার্যকর হবে না।</p>
+  <p style="margin-top:14pt">**৮. চুক্তির মূল কপি:** এই সমঝোতা স্মারকটি ২ (দুই)টি অভিন্ন মূল কপিতে স্বাক্ষরিত হলো, যার একটি কপি ${B1} কর্তৃপক্ষ এবং অপর কপি ${B2} সংরক্ষণ করবে।</p>
+  `,
+
+  // ---------- Page 3 (Bangla) ----------
+  `
+  <p style="margin-top:16pt;text-align:left">**৯. যোগাযোগকারী প্রতিনিধি (Contact Person):**</p>
+  <table class="mou-ct">
+    <colgroup><col style="width:243pt"><col style="width:225pt"></colgroup>
+    <tr>
+      <th>{{org1_name_nodot}}-এর প্রতিনিধি</th>
+      <th>{{org2_name}}-এর প্রতিনিধি</th>
+    </tr>
+    <tr>
+      ${[1, 2]
+        .map(
+          (n) => `
+      <td>
+        **{{org${n}_contact_name}}**<br>
+        @@org${n}_contact_designation@@{{org${n}_name}}<br>
+        @@org${n}_contact_phone|মোবাইল: @@
+        @@org${n}_contact_email|ইমেইল: @@
+      </td>`
+        )
+        .join('')}
+    </tr>
+  </table>
+  <p style="line-height:17.5pt">উভয় পক্ষ সজ্ঞানে ও স্বেচ্ছায় নিম্নে উল্লিখিত তারিখে এই কর্পোরেট স্বাস্থ্যসেবা সমঝোতা স্মারকে স্বাক্ষর প্রদান করলো।</p>
+  <p style="line-height:17.5pt;text-align:left">তারিখ: {{agreement_date_fmt}}</p>
+
+  <div class="mou-sg" style="grid-template-columns:253.5pt 1fr;font-size:11pt;line-height:14.5pt;margin:4pt 0 0 1.4pt">
+    <span>**{{org1_short_name}}**-এর পক্ষে</span>
+    <span>**{{org2_short_name}}**-এর পক্ষে</span>
+  </div>
+
+  <div class="mou-sg" style="grid-template-columns:288pt 1fr;margin-top:58pt">
+    <span class="mou-d">${'…'.repeat(15)}</span>
+    <span class="mou-d">.${'…'.repeat(13)}</span>
+    <b>{{org1_signatory_name}}</b>
+    <b style="font-size:11pt">{{org2_signatory_name}}</b>
+    <span>@@org1_signatory_designation|@@</span>
+    <span>@@org2_signatory_designation|@@</span>
+    <span>{{org1_name}}</span>
+    <span>{{org2_name}}</span>
+  </div>
+
+  <p class="mou-c" style="font-size:12pt;line-height:14.5pt;margin-top:46pt">সাক্ষীগণের উপস্থিতিতে</p>
+
+  <div class="mou-sg" style="grid-template-columns:252pt 1fr;margin-top:60pt">
+    <span class="mou-d">${'…'.repeat(15)}</span>
+    <span class="mou-d">${'…'.repeat(13)}</span>
+    <b>{{org1_witness_name}}</b>
+    <b>{{org2_witness_name}}</b>
+    <span>@@org1_witness_designation|@@</span>
+    <span>@@org2_witness_designation|@@</span>
+    <span>{{org1_name}}</span>
+    <span>{{org2_name}}</span>
+  </div>
+  `,
+];
+
+// ==================================================
 // ✅ CSS (modal + A4 pages + watermark + print)
 // ==================================================
 const MoUCSS = `
@@ -197,6 +306,34 @@ const MoUCSS = `
   overflow: hidden;
   box-shadow: 0 25px 70px rgba(0,0,0,0.35);
   font-family: "Tiro Bangla", 'Hind Siliguri', 'Noto Sans Bengali', Arial, sans-serif;
+}
+.mou-lang-switch {
+  display: inline-flex;
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 2px;
+  gap: 2px;
+}
+.mou-lang-btn {
+  border: none;
+  background: transparent;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 5px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.15s;
+}
+.mou-lang-btn.active {
+  background: #06283b;
+  color: #d6fb8e;
+}
+.mou-page.mou-page-bn .mou-page-content {
+  font-family: "Tiro Bangla", 'Hind Siliguri', 'Noto Sans Bengali', serif;
+  line-height: 1.65;
 }
 
 /* ===== Header ===== */
@@ -502,6 +639,7 @@ export default function MoUPreviewModal({
   const [scale, setScale] = useState(1);
   const [busy, setBusy] = useState(null);
   const [logoUrl, setLogoUrl] = useState(null);
+  const [lang, setLang] = useState('en');
 
   // ✅ Subscribe to logo (real-time)
   useEffect(() => {
@@ -543,12 +681,13 @@ export default function MoUPreviewModal({
     return () => window.removeEventListener('resize', recalc);
   }, []);
 
-  // ✅ Build pages HTML
+  // ✅ Build pages HTML (English / Bangla)
   const pagesHTML = useMemo(() => {
     if (!client) return [];
     const get = buildGetter(client);
-    return PAGES.map((raw) => substitute(raw, get));
-  }, [client]);
+    const tpl = lang === 'bn' ? PAGES_BN : PAGES;
+    return tpl.map((raw) => substitute(raw, get));
+  }, [client, lang]);
 
   // ✅ Export handlers
   const handlePrint = () => {
@@ -567,7 +706,10 @@ export default function MoUPreviewModal({
           .replace(/[^\w\u0980-\u09FF\u0600-\u06FF\- ]/g, '')
           .trim()
           .replace(/\s+/g, '_') || 'MoU';
-      await downloadMoUAsPDF(pagesRef.current, `${safeName}_MoU.pdf`);
+      await downloadMoUAsPDF(
+        pagesRef.current,
+        `${safeName}_MoU${lang === 'bn' ? '_BN' : ''}.pdf`
+      );
     } catch (err) {
       console.error('PDF export failed:', err);
       alert('PDF তৈরি করতে সমস্যা হয়েছে। আবার চেষ্টা করুন।');
@@ -585,7 +727,10 @@ export default function MoUPreviewModal({
           .replace(/[^\w\u0980-\u09FF\u0600-\u06FF\- ]/g, '')
           .trim()
           .replace(/\s+/g, '_') || 'MoU';
-      await downloadMoUAsPNG(pagesRef.current, `${safeName}_MoU.png`);
+      await downloadMoUAsPNG(
+        pagesRef.current,
+        `${safeName}_MoU${lang === 'bn' ? '_BN' : ''}.png`
+      );
     } catch (err) {
       console.error('PNG export failed:', err);
       alert('PNG তৈরি করতে সমস্যা হয়েছে।');
@@ -626,6 +771,25 @@ export default function MoUPreviewModal({
             </div>
 
             <div className="mou-modal-actions">
+              <div className="mou-lang-switch" role="group" aria-label="MoU Language">
+                <button
+                  type="button"
+                  className={`mou-lang-btn ${lang === 'en' ? 'active' : ''}`}
+                  onClick={() => setLang('en')}
+                  disabled={!!busy}
+                >
+                  English
+                </button>
+                <button
+                  type="button"
+                  className={`mou-lang-btn ${lang === 'bn' ? 'active' : ''}`}
+                  onClick={() => setLang('bn')}
+                  disabled={!!busy}
+                >
+                  বাংলা
+                </button>
+              </div>
+
               {canPrint && (
                 <button
                   className="mou-btn mou-btn-primary"
@@ -697,8 +861,8 @@ export default function MoUPreviewModal({
               <div className="mou-pages" ref={pagesRef}>
                 {pagesHTML.map((html, i) => (
                   <section
-                    key={i}
-                    className="mou-page"
+                    key={`${lang}-${i}`}
+                    className={`mou-page ${lang === 'bn' ? 'mou-page-bn' : ''}`}
                     style={{ position: 'relative' }}
                   >
                     {/* ✅ WATERMARK — logo background */}
@@ -718,7 +882,9 @@ export default function MoUPreviewModal({
                       dangerouslySetInnerHTML={{
                         __html:
                           html +
-                          `<div class="mou-foot"><b>${i + 1}</b> <span class="mou-foot-g">| P a g e</span></div>`,
+                          (lang === 'bn'
+                            ? `<div class="mou-foot"><b>${i + 1}</b> <span class="mou-foot-g">| পৃষ্ঠা</span></div>`
+                            : `<div class="mou-foot"><b>${i + 1}</b> <span class="mou-foot-g">| P a g e</span></div>`),
                       }}
                     />
                   </section>
