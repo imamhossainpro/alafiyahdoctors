@@ -36,6 +36,7 @@ import {
   MapPin,
   Ban,
   Star,
+  Ticket,
 } from 'lucide-react';
 import { db, doc, getDoc, updateDoc } from '../../firebase';
 import {
@@ -58,6 +59,7 @@ import {
 } from '../../services/activityLogService';
 import ConfirmMessageModal from './ConfirmMessageModal';
 import EditBookingModal from '../EditBookingModal';
+import AppointmentTicketModal from './AppointmentTicketModal';
 import { buildBestMapLink } from '../../utils/mapsLink';
 import { subscribeToOffDoctors } from '../../services/doctorOverrideService';
 import { openReviewRequestWhatsApp } from '../../services/reviewBoosterService';
@@ -563,6 +565,7 @@ export default function AppointmentsTable({
 
   const [confirmModalAppt, setConfirmModalAppt] = useState(null);
   const [editBookingModalAppt, setEditBookingModalAppt] = useState(null);
+  const [ticketModalAppt, setTicketModalAppt] = useState(null);
 
   const userModifiedRef = useRef(new Set());
   const [initialLoadDone, setInitialLoadDone] = useState(false);
@@ -1203,6 +1206,16 @@ const handleConfirmSuccess = async () => {
         title="বিস্তারিত দেখুন"
         bg="#64748b"
         icon={<Eye size={13} />}
+      />
+    );
+
+    actions.push(
+      <ActionButton
+        key="ticket-png"
+        onClick={() => setTicketModalAppt(appt)}
+        title="ডাক্তার বুকিং টিকেট (PNG)"
+        bg="#064e73"
+        icon={<Ticket size={13} />}
       />
     );
 
@@ -2733,17 +2746,50 @@ const handleConfirmSuccess = async () => {
             >
               ✕
             </button>
-            <h3
+            <div
               style={{
-                marginTop: 0,
-                color: '#1c5fa8',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '10px',
                 borderBottom: '1px solid #e2e8f0',
                 paddingBottom: '10px',
-                fontSize: '16px',
+                marginBottom: '14px',
+                paddingRight: '38px',
+                flexWrap: 'wrap',
               }}
             >
-              {isArchivedView ? '📦 আর্কাইভকৃত বুকিং বিস্তারিত' : 'রোগীর বিস্তারিত তথ্য'}
-            </h3>
+              <h3
+                style={{
+                  margin: 0,
+                  color: '#1c5fa8',
+                  fontSize: '16px',
+                }}
+              >
+                {isArchivedView ? '📦 আর্কাইভকৃত বুকিং বিস্তারিত' : 'রোগীর বিস্তারিত তথ্য'}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setTicketModalAppt(viewDetails)}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  background: '#04253e',
+                  color: '#ffffff',
+                  border: 'none',
+                  borderRadius: '8px',
+                  padding: '7px 12px',
+                  fontSize: '12px',
+                  fontWeight: '700',
+                  cursor: 'pointer',
+                  boxShadow: '0 2px 8px rgba(4, 37, 62, 0.18)',
+                }}
+              >
+                <Ticket size={14} />
+                <span>বুকিং টিকেট (PNG)</span>
+              </button>
+            </div>
             <div
               style={{
                 display: 'grid',
@@ -3182,6 +3228,19 @@ const handleConfirmSuccess = async () => {
           panels={panels}
           onClose={() => setEditBookingModalAppt(null)}
           onSuccess={handleEditBookingSuccess}
+        />
+      )}
+
+      {/* Backend-Only Clean Doctor Booking Ticket Modal (PNG Export, No Serial) */}
+      {ticketModalAppt && (
+        <AppointmentTicketModal
+          appointment={ticketModalAppt}
+          patientTypeLabel={
+            ticketModalAppt.patientTypeOverride ||
+            patientTypes[ticketModalAppt.id] ||
+            'অজানা'
+          }
+          onClose={() => setTicketModalAppt(null)}
         />
       )}
     </div>
