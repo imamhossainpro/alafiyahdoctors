@@ -634,6 +634,24 @@ const DoctorBookingTicketCard = forwardRef(function DoctorBookingTicketCard(
                 </div>
               </div>
             )}
+
+            {/* SMS / Phone Call Notice (Always visible in Card, Print & HD PNG) */}
+            <div
+              style={{
+                marginTop: '12px',
+                background: '#f0fdfa',
+                border: '1px solid #ccfbf1',
+                borderRadius: '8px',
+                padding: '8px 11px',
+                fontSize: '12px',
+                fontWeight: 700,
+                color: '#0f766e',
+                lineHeight: 1.5,
+                textAlign: 'center',
+              }}
+            >
+              সাক্ষাতের সময় SMS/ ফোন Call এর মাধ্যমে জানিয়ে দেয়া হবে।
+            </div>
           </div>
 
           {/* Smart Barcode + Hotline Footer */}
