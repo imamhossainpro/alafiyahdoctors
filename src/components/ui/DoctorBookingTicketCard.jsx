@@ -150,7 +150,7 @@ const DoctorBookingTicketCard = forwardRef(function DoctorBookingTicketCard(
           boxShadow: '0 14px 34px rgba(4, 37, 62, 0.11)',
           overflow: 'hidden',
           display: 'grid',
-          gridTemplateColumns: '48px 1fr',
+          gridTemplateColumns: '54px 1fr',
           position: 'relative',
         }}
       >
@@ -158,27 +158,27 @@ const DoctorBookingTicketCard = forwardRef(function DoctorBookingTicketCard(
         <div
           style={{
             background:
-              'linear-gradient(180deg, #031c30 0%, #064a6f 58%, #0d9488 100%)',
+              'linear-gradient(180deg, #031728 0%, #053b5e 58%, #076674 100%)',
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
             justifyContent: 'space-between',
-            padding: '14px 4px',
+            padding: '16px 4px',
             color: '#ffffff',
           }}
         >
           {/* Al-Afiyah Brand Crest */}
           <div
             style={{
-              width: '32px',
-              height: '32px',
+              width: '34px',
+              height: '34px',
               borderRadius: '50%',
               background: '#ffffff',
               padding: '2.5px',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              boxShadow: '0 2px 8px rgba(0, 0, 0, 0.22)',
+              boxShadow: '0 2px 8px rgba(0, 0, 0, 0.24)',
               flexShrink: 0,
             }}
           >
@@ -196,30 +196,35 @@ const DoctorBookingTicketCard = forwardRef(function DoctorBookingTicketCard(
             />
           </div>
 
-          {/* html2canvas-safe SVG Rotated Spine Text */}
-          <svg
-            width="22"
-            height="204"
-            viewBox="0 0 22 204"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-            style={{ display: 'block', margin: '8px 0' }}
+          {/* High-Contrast Crisp Vertical Spine Label (html2canvas-safe) */}
+          <div
+            style={{
+              position: 'relative',
+              width: '46px',
+              height: '240px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexShrink: 0,
+            }}
           >
-            <text
-              x="11"
-              y="102"
-              fill="#e0f2fe"
-              fontSize="10"
-              fontWeight="700"
-              letterSpacing="2.6"
-              textAnchor="middle"
-              dominantBaseline="middle"
-              transform="rotate(-90 11 102)"
-              fontFamily="system-ui, -apple-system, sans-serif"
+            <span
+              style={{
+                display: 'inline-block',
+                transform: 'rotate(-90deg)',
+                whiteSpace: 'nowrap',
+                fontSize: '12px',
+                fontWeight: 800,
+                letterSpacing: '2px',
+                color: '#ffffff',
+                fontFamily: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
+                textShadow: '0 1px 2px rgba(0, 0, 0, 0.35)',
+                lineHeight: 1,
+              }}
             >
               AL-AFIYAH · BOOKING PASS
-            </text>
-          </svg>
+            </span>
+          </div>
 
           {/* 24/7 Indicator */}
           <div
@@ -232,8 +237,8 @@ const DoctorBookingTicketCard = forwardRef(function DoctorBookingTicketCard(
           >
             <span
               style={{
-                width: '8px',
-                height: '8px',
+                width: '9px',
+                height: '9px',
                 borderRadius: '50%',
                 background: '#d3f498',
                 boxShadow: '0 0 8px #d3f498',
@@ -242,10 +247,10 @@ const DoctorBookingTicketCard = forwardRef(function DoctorBookingTicketCard(
             />
             <span
               style={{
-                fontSize: '9.5px',
-                fontWeight: 700,
+                fontSize: '10.5px',
+                fontWeight: 800,
                 letterSpacing: '0.06em',
-                color: '#ccfbf1',
+                color: '#ffffff',
                 fontFamily: 'system-ui, sans-serif',
               }}
             >
