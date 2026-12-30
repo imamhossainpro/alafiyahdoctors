@@ -1420,11 +1420,15 @@ export default function BookingSystem({
         new Promise((r) => setTimeout(r, 450)),
       ]);
 
-      // 10) Instant redirect to success page
+      // 10) Instant redirect to success page (with instant ticket snapshot)
       navigate(`/booking-success/${docRef.id}`, {
         state: {
           fromDoctorLink: isDirectBooking,
           doctorId: selectedDoctor.id,
+          appointment: {
+            id: docRef.id,
+            ...appointmentData,
+          },
         },
       });
     } catch (error) {

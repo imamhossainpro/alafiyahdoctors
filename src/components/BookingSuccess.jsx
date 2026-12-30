@@ -7,16 +7,21 @@
 // ✅ Preserves direct doctor link flow
 // ✅ Contact info + action buttons
 // ==================================================
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import {
   PhoneCall,
   PlusCircle,
   ArrowLeft,
   Loader2,
+  Download,
+  Check,
 } from 'lucide-react';
 import { db, doc, getDoc } from '../firebase';
 import { useHospital } from '../context/HospitalContext';
+import DoctorBookingTicketCard, {
+  downloadTicketAsPng,
+} from './ui/DoctorBookingTicketCard';
 
 // ==================================================
 // ✅ CSS
@@ -35,13 +40,52 @@ const SuccessCSS = `
   .booking-success-card {
     background: #ffffff;
     border-radius: 24px;
-    padding: 40px 32px;
-    max-width: 560px;
+    padding: 34px 28px;
+    max-width: 600px;
     width: 100%;
     box-shadow: 0 20px 60px rgba(0,0,0,0.08);
     border: 1px solid #e2e8f0;
     text-align: center;
     animation: fadeIn 0.5s ease;
+  }
+
+  .success-ticket-section {
+    margin: 0 auto 22px;
+  }
+
+  .success-ticket-download-btn {
+    margin-top: 12px;
+    width: 100%;
+    max-width: 500px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 13px 22px;
+    border-radius: 12px;
+    border: none;
+    background: linear-gradient(135deg, #04253e 0%, #07547b 100%);
+    color: #ffffff;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+    box-shadow: 0 8px 20px rgba(4, 37, 62, 0.22);
+    transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+  }
+
+  .success-ticket-download-btn:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 24px rgba(4, 37, 62, 0.28);
+  }
+
+  .success-ticket-download-btn.is-done {
+    background: #0f766e;
+  }
+
+  .success-ticket-download-btn:disabled {
+    cursor: wait;
+    opacity: 0.85;
   }
 
   @keyframes fadeIn {
@@ -50,17 +94,17 @@ const SuccessCSS = `
   }
 
   .success-lottie {
-    width: 120px;
-    height: 120px;
-    margin: 0 auto 20px;
+    width: 84px;
+    height: 84px;
+    margin: 0 auto 14px;
     display: flex;
     align-items: center;
     justify-content: center;
   }
 
   .success-checkmark {
-    width: 100px;
-    height: 100px;
+    width: 78px;
+    height: 78px;
   }
 
   .success-checkmark circle {
@@ -249,7 +293,8 @@ const SuccessCSS = `
   }
 
   @media (max-width: 600px) {
-    .booking-success-card { padding: 30px 20px; }
+    .booking-success-wrapper { padding: 14px 10px; }
+    .booking-success-card { padding: 24px 14px; border-radius: 20px; }
     .success-title { font-size: 22px; }
     .success-info-box {
       flex-direction: column;
@@ -273,8 +318,26 @@ export default function BookingSuccess() {
   const { currentHospital } = useHospital();
   const hospitalId = currentHospital?.id || 'alafiyah_main';
 
-  const [appointment, setAppointment] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const initialAppt = location.state?.appointment || null;
+  const [appointment, setAppointment] = useState(initialAppt);
+  const [loading, setLoading] = useState(!initialAppt);
+  const [downloadingTicket, setDownloadingTicket] = useState(false);
+  const [ticketDownloaded, setTicketDownloaded] = useState(false);
+  const ticketRef = useRef(null);
+
+  const handleDownloadTicket = async () => {
+    if (!ticketRef.current || downloadingTicket) return;
+    setDownloadingTicket(true);
+    try {
+      await downloadTicketAsPng(ticketRef.current, appointment);
+      setTicketDownloaded(true);
+      setTimeout(() => setTicketDownloaded(false), 2600);
+    } catch (err) {
+      alert('টিকেট ডাউনলোড করা যায়নি: ' + (err?.message || ''));
+    } finally {
+      setDownloadingTicket(false);
+    }
+  };
 
   // ✅ Try to fetch appointment from Firestore (for reference)
   useEffect(() => {
@@ -370,6 +433,38 @@ export default function BookingSuccess() {
         <p className="success-sub">
           আপনার বুকিং রিকোয়েস্টটি সফলভাবে জমা হয়েছে
         </p>
+
+        {/* Creative Doctor Booking Ticket + 1-Click HD PNG Download */}
+        {appointment && (
+          <div className="success-ticket-section">
+            <DoctorBookingTicketCard
+              ref={ticketRef}
+              appointment={appointment}
+              includeExtraStaff={false}
+            />
+            <button
+              type="button"
+              onClick={handleDownloadTicket}
+              disabled={downloadingTicket}
+              className={`success-ticket-download-btn${ticketDownloaded ? ' is-done' : ''}`}
+            >
+              {downloadingTicket ? (
+                <Loader2 size={18} className="success-spin" />
+              ) : ticketDownloaded ? (
+                <Check size={18} />
+              ) : (
+                <Download size={18} />
+              )}
+              <span>
+                {downloadingTicket
+                  ? 'টিকেট তৈরি হচ্ছে...'
+                  : ticketDownloaded
+                    ? 'টিকেট PNG ডাউনলোড হয়েছে!'
+                    : 'বুকিং টিকেট ডাউনলোড করুন (PNG)'}
+              </span>
+            </button>
+          </div>
+        )}
 
         {/* Info Box */}
         <div className="success-info-box">
