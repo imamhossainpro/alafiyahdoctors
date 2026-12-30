@@ -314,22 +314,28 @@ export function EmergencyQuickStrip({ searchSlot = null }) {
           100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
         }
         .obs-title {
-          font-family: "Tiro Bangla", 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
+          font-family: "Tiro Bangla", 'Noto Sans Bengali', 'Hind Siliguri', Georgia, serif;
           font-size: clamp(28px, 3.8vw, 44px);
           font-weight: 700;
-          line-height: 1.24;
+          line-height: 1.42;
           color: #FFFFFF;
           max-width: 780px;
           width: 100%;
-          margin: 0 auto 12px !important;
+          margin: 0 auto 14px !important;
           text-align: center !important;
           letter-spacing: 0;
           text-wrap: balance;
         }
         .obs-title-accent {
+          display: inline-block;
+          padding-top: 0.24em;
+          padding-bottom: 0.14em;
+          margin-top: -0.18em;
           background: linear-gradient(90deg, #5EEAD4 0%, #38BDF8 100%);
           -webkit-background-clip: text;
+          background-clip: text;
           -webkit-text-fill-color: transparent;
+          line-height: 1.38;
         }
         .obs-sub {
           font-size: clamp(15px, 1.55vw, 17px);
@@ -530,7 +536,7 @@ export function EmergencyQuickStrip({ searchSlot = null }) {
           }
           .obs-title {
             font-size: 27px;
-            line-height: 1.26;
+            line-height: 1.42;
           }
           .obs-sub {
             font-size: 14.5px;
