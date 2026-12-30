@@ -666,11 +666,10 @@ export function EmergencyQuickStrip({ searchSlot = null, doctorCount = 0 }) {
             </h2>
 
             <p className="obs-sub">
-              নির্ভুল{' '}
               <strong style={{ color: '#d3f498', fontWeight: 700 }}>
-                প্যাথলজি, ডিজিটাল এক্স-রে, ইসিজি (ECG), ইকোকার্ডিওগ্রাফি ও আল্ট্রাসনোগ্রাফিসহ
+                ২৪/৭ জরুরি বিভাগ, পূর্ণ পর্দায় নরমাল ও সিজারিয়ান ডেলিভারি, আধুনিক NICU ও অপারেশন (OT)
               </strong>{' '}
-              সকল ডায়াগনস্টিক সেবা।
+              — সাথে নির্ভুল প্যাথলজি, ডিজিটাল এক্স-রে, ECG, ইকো ও আল্ট্রাসনোগ্রাফি সেবা।
             </p>
 
             {searchSlot && <div className="obs-search-slot">{searchSlot}</div>}
