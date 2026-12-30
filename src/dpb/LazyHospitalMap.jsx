@@ -28,7 +28,7 @@ function latLonToTile(lat, lon, zoom) {
 
 export default function LazyHospitalMap({ variant = 'default' }) {
   const [zoom, setZoom] = useState(16);
-  const [mapMode, setMapMode] = useState('street'); // 'street' | 'satellite'
+  const [mapMode, setMapMode] = useState('satellite'); // 'satellite' | 'street'
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [dragging, setDragging] = useState(false);
   const dragRef = useRef({ active: false, startX: 0, startY: 0, origX: 0, origY: 0 });
@@ -241,18 +241,18 @@ export default function LazyHospitalMap({ variant = 'default' }) {
         <div className="af-map-layer-toggle" role="group" aria-label="ম্যাপ ভিউ নির্বাচন">
           <button
             type="button"
-            className={`af-map-layer-btn ${mapMode === 'street' ? 'is-active' : ''}`}
-            onClick={() => setMapMode('street')}
-          >
-            <Layers size={12} aria-hidden="true" />
-            <span>রাস্তা</span>
-          </button>
-          <button
-            type="button"
             className={`af-map-layer-btn ${mapMode === 'satellite' ? 'is-active' : ''}`}
             onClick={() => setMapMode('satellite')}
           >
+            <Layers size={12} aria-hidden="true" />
             <span>স্যাটেলাইট</span>
+          </button>
+          <button
+            type="button"
+            className={`af-map-layer-btn ${mapMode === 'street' ? 'is-active' : ''}`}
+            onClick={() => setMapMode('street')}
+          >
+            <span>রাস্তা</span>
           </button>
         </div>
 
