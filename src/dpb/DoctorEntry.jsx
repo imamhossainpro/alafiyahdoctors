@@ -99,7 +99,7 @@ export default function DoctorEntry({ doc, accentColor, isOffToday = false, over
           : formatDayTimeTextBn(doc.timeSlots, dayName);
         if (!effectiveTimeBn && !override?.maxPatients) return null;
         return (
-          <div className="doctor-time-slots" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
+          <div className="doctor-time-slots" style={{ display: 'flex', flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-start', alignItems: 'center', gap: 6 }}>
             {effectiveTimeBn && (
               <span
                 className="doctor-time-slot-item"

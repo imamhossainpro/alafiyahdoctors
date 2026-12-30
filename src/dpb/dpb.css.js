@@ -304,7 +304,7 @@ export const DPB_CSS = `
 .dpb .doctor-quals{color:#3f6271;font-size:14.5px;line-height:1.52;white-space:pre-line;}
 .dpb .doctor-specialty{color:#07547b;font-weight:700;font-size:16px;white-space:pre-line;margin-top:4px;line-height:1.45;}
 .dpb .doctor-workplace{color:#527180;font-size:14px;line-height:1.48;white-space:pre-line;margin-top:2px;}
-.dpb .doctor-time-slots{margin-top:9px;display:flex;flex-direction:column;gap:4px;}
+.dpb .doctor-time-slots{margin-top:9px;display:flex;flex-direction:row;flex-wrap:wrap;justify-content:flex-start;align-items:center;gap:6px;}
 .dpb .doctor-time-slot-item{background:#eef8f7;border:1px solid #bde3e0;padding:4px 12px;border-radius:10px;font-size:14.2px;color:#07547b;font-weight:700;display:inline-block;width:fit-content;}
 .dpb .doctor-time-label{font-weight:700;color:#06202f;font-size:14.2px;margin-right:2px;white-space:nowrap;}
 .dpb .empty-dept-note{font-size:13.5px;color:#6b7280;font-style:italic;}
