@@ -4,8 +4,8 @@
 // ==================================================
 // ✅ 1-Click Copy Image (Ctrl+V directly into WhatsApp Web!)
 // ✅ 1-Click Download PNG (2x Retina Crisp)
-// ✅ 1-Click Save PDF (Direct A4 Download via jsPDF)
-// ✅ 1-Click Print (Official A4 Color Letterhead)
+// ✅ 1-Click Save PDF (Direct A5 Download via jsPDF)
+// ✅ 1-Click Print (Official A5 Color Letterhead)
 // ==================================================
 import React, { useMemo, useRef, useState } from 'react';
 import {
@@ -17,7 +17,6 @@ import {
   Check,
   Loader2,
   Phone,
-  Mail,
   MapPin,
 } from 'lucide-react';
 
@@ -115,7 +114,7 @@ export default function QuotationSlipModal({
       logging: false,
       width: el.offsetWidth,
       height: el.offsetHeight,
-      windowWidth: Math.max(el.offsetWidth + 40, 860),
+      windowWidth: Math.max(el.offsetWidth + 40, 640),
     });
   };
 
@@ -170,10 +169,10 @@ export default function QuotationSlipModal({
     try {
       const canvas = await captureSheetCanvas();
       const { jsPDF } = await import('jspdf');
-      const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+      const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a5' });
       const pageW = pdf.internal.pageSize.getWidth();
       const pageH = pdf.internal.pageSize.getHeight();
-      const margin = 8;
+      const margin = 5;
       const availW = pageW - margin * 2;
       const availH = pageH - margin * 2;
 
@@ -188,8 +187,8 @@ export default function QuotationSlipModal({
 
       const imgData = canvas.toDataURL('image/png', 1.0);
       pdf.addImage(imgData, 'PNG', x, y, drawW, drawH, undefined, 'FAST');
-      pdf.save(`Al-Afiyah-Quotation-${meta.quoteNo}.pdf`);
-      showToast('ok', '✅ A4 PDF ফাইল সেভ হয়েছে!');
+      pdf.save(`Al-Afiyah-Quotation-A5-${meta.quoteNo}.pdf`);
+      showToast('ok', '✅ A5 PDF ফাইল সেভ হয়েছে!');
     } catch (err) {
       showToast('err', err?.message || 'PDF তৈরি করা যায়নি।');
     } finally {
@@ -200,7 +199,7 @@ export default function QuotationSlipModal({
   const handlePrint = () => {
     const el = sheetRef.current;
     if (!el) return;
-    const win = window.open('', '_blank', 'width=860,height=980');
+    const win = window.open('', '_blank', 'width=640,height=880');
     if (!win) {
       showToast('err', 'পপ-আপ ব্লক করা আছে — অনুগ্রহ করে ব্রাউজারে পপ-আপ অ্যালাউ করুন।');
       return;
@@ -211,12 +210,12 @@ export default function QuotationSlipModal({
 <html lang="bn">
 <head>
   <meta charset="UTF-8" />
-  <title>Al-Afiyah Lab Quotation ${meta.quoteNo}</title>
+  <title>Al-Afiyah Lab Quotation (A5) ${meta.quoteNo}</title>
   <style>
-    @page { size: A4 portrait; margin: 8mm; }
+    @page { size: A5 portrait; margin: 5mm; }
     * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
     body { margin: 0; padding: 0; background: #ffffff; font-family: 'Segoe UI', 'Noto Sans Bengali', 'Hind Siliguri', Arial, sans-serif; }
-    #afiyah-quote-sheet { width: 100% !important; max-width: 100% !important; box-shadow: none !important; border: none !important; min-height: 277mm !important; }
+    #afiyah-quote-sheet { width: 100% !important; max-width: 100% !important; min-width: 0 !important; box-shadow: none !important; border: none !important; min-height: 198mm !important; }
   </style>
 </head>
 <body>
@@ -257,7 +256,7 @@ export default function QuotationSlipModal({
           top: 0,
           zIndex: 10,
           width: '100%',
-          maxWidth: 820,
+          maxWidth: 640,
           background: '#0f2942',
           color: '#fff',
           borderRadius: 14,
@@ -355,7 +354,7 @@ export default function QuotationSlipModal({
           onClick={(e) => e.stopPropagation()}
           style={{
             width: '100%',
-            maxWidth: 820,
+            maxWidth: 640,
             marginBottom: 12,
             padding: '10px 14px',
             borderRadius: 10,
@@ -374,26 +373,26 @@ export default function QuotationSlipModal({
         </div>
       )}
 
-      {/* Horizontally scrollable frame so A4 sheet never squishes on small screens */}
+      {/* Horizontally scrollable frame so A5 sheet stays crisp on all screens */}
       <div
         onClick={(e) => e.stopPropagation()}
         style={{
           width: '100%',
-          maxWidth: 820,
+          maxWidth: 640,
           overflowX: 'auto',
           display: 'flex',
           justifyContent: 'center',
         }}
       >
-        {/* OFFICIAL AL-AFIYAH QUOTATION SHEET (Captured 1:1 by html2canvas, jsPDF, and Print) */}
+        {/* OFFICIAL AL-AFIYAH A5 QUOTATION SHEET (148mm × 210mm proportional — 580×820px) */}
         <div
           id="afiyah-quote-sheet"
           ref={sheetRef}
           style={{
             position: 'relative',
-            width: 790,
-            minWidth: 790,
-            minHeight: 980,
+            width: 580,
+            minWidth: 580,
+            minHeight: 820,
             background: '#ffffff',
             border: '1px solid #cbd5e1',
             boxShadow: '0 14px 36px rgba(15, 23, 42, 0.22)',
@@ -404,42 +403,42 @@ export default function QuotationSlipModal({
             color: '#0f172a',
           }}
         >
-          {/* Top Official Dual-Tone Angled Ribbon (SVG for 100% html2canvas & print fidelity) */}
+          {/* Top Official Dual-Tone Angled Ribbon */}
           <svg
             viewBox="0 0 800 16"
             preserveAspectRatio="none"
-            style={{ width: '100%', height: 15, display: 'block', flexShrink: 0 }}
+            style={{ width: '100%', height: 12, display: 'block', flexShrink: 0 }}
           >
             <rect x="0" y="0" width="800" height="16" fill="#0099d8" />
             <polygon points="0,0 512,0 492,16 0,16" fill="#22356b" />
           </svg>
 
-          {/* Official Letterhead */}
+          {/* Compact High-Contrast A5 Official Letterhead */}
           <div
             style={{
               background: 'linear-gradient(180deg, #edf5fa 0%, #f5f9fc 100%)',
               borderBottom: '1.5px solid #cbd5e1',
-              padding: '15px 26px 13px',
+              padding: '12px 18px 10px',
               display: 'flex',
               justifyContent: 'space-between',
               alignItems: 'center',
-              gap: 16,
+              gap: 10,
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 14, minWidth: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
               <img
                 src="/logo.png"
                 alt="Al-Afiyah Hospital Logo"
                 crossOrigin="anonymous"
-                style={{ width: 66, height: 66, objectFit: 'contain', flexShrink: 0 }}
+                style={{ width: 54, height: 54, objectFit: 'contain', flexShrink: 0 }}
               />
               <div>
                 <div
                   style={{
                     fontFamily: "Georgia, 'Times New Roman', serif",
-                    fontSize: 31,
+                    fontSize: 26,
                     fontWeight: 800,
-                    letterSpacing: '1.2px',
+                    letterSpacing: '0.8px',
                     lineHeight: 1.05,
                     color: '#22356b',
                   }}
@@ -448,15 +447,15 @@ export default function QuotationSlipModal({
                 </div>
                 <div
                   style={{
-                    fontSize: 11.5,
+                    fontSize: 10.2,
                     fontWeight: 800,
-                    letterSpacing: '0.75px',
+                    letterSpacing: '0.4px',
                     color: '#0284c7',
-                    marginTop: 3,
+                    marginTop: 2,
                     textTransform: 'uppercase',
                   }}
                 >
-                  HOSPITAL &amp; DIAGNOSTIC CENTRE LIMITED
+                  HOSPITAL &amp; DIAGNOSTIC CENTRE LTD.
                 </div>
               </div>
             </div>
@@ -465,34 +464,25 @@ export default function QuotationSlipModal({
               style={{
                 display: 'flex',
                 flexDirection: 'column',
-                gap: 5,
+                gap: 4,
                 fontSize: 11.5,
-                color: '#1e293b',
-                fontWeight: 600,
+                color: '#0f172a',
+                fontWeight: 700,
                 flexShrink: 0,
+                textAlign: 'right',
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 5 }}>
                 <span style={iconBoxStyle}>
                   <Phone size={10} color="#fff" />
                 </span>
-                <span>01898 792 305, 01886 776 512</span>
+                <span>01898-792305, 01886-776512</span>
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 5 }}>
                 <span style={iconBoxStyle}>
-                  <Mail size={10} color="#fff" />
-                </span>
-                <span>alafiyahhospital@gmail.com</span>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'flex-start', gap: 7 }}>
-                <span style={{ ...iconBoxStyle, marginTop: 1 }}>
                   <MapPin size={10} color="#fff" />
                 </span>
-                <span style={{ lineHeight: 1.35 }}>
-                  Bakolia Access Road,
-                  <br />
-                  Bakolia, Chattogram.
-                </span>
+                <span>Bakalia Access Road, Chattogram</span>
               </div>
             </div>
           </div>
@@ -502,7 +492,7 @@ export default function QuotationSlipModal({
             style={{
               position: 'relative',
               flex: 1,
-              padding: '14px 26px 18px',
+              padding: '12px 18px 14px',
               display: 'flex',
               flexDirection: 'column',
             }}
@@ -513,32 +503,25 @@ export default function QuotationSlipModal({
               crossOrigin="anonymous"
               style={{
                 position: 'absolute',
-                top: '52%',
+                top: '50%',
                 left: '50%',
                 transform: 'translate(-50%, -50%)',
-                width: 330,
-                height: 330,
+                width: 260,
+                height: 260,
                 objectFit: 'contain',
-                opacity: 0.055,
+                opacity: 0.05,
                 pointerEvents: 'none',
                 zIndex: 0,
               }}
             />
 
             <div style={{ position: 'relative', zIndex: 1, display: 'flex', flexDirection: 'column', flex: 1 }}>
-              {/* Title Bar */}
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: '1fr auto 1fr',
-                  alignItems: 'center',
-                  marginBottom: 10,
-                }}
-              >
-                <div
+              {/* Clean Centered Title */}
+              <div style={{ textAlign: 'center', marginBottom: 10 }}>
+                <span
                   style={{
-                    gridColumn: 2,
-                    fontSize: 15,
+                    display: 'inline-block',
+                    fontSize: 16,
                     fontWeight: 800,
                     letterSpacing: '1px',
                     color: '#0f172a',
@@ -547,61 +530,52 @@ export default function QuotationSlipModal({
                     paddingBottom: 2,
                   }}
                 >
-                  LAB QUOTATION / ESTIMATE
-                </div>
-                <div
-                  style={{
-                    gridColumn: 3,
-                    justifySelf: 'end',
-                    fontSize: 11,
-                    fontWeight: 700,
-                    color: '#475569',
-                    background: '#f1f5f9',
-                    border: '1px solid #cbd5e1',
-                    padding: '2px 9px',
-                    borderRadius: 999,
-                  }}
-                >
-                  PATIENT COPY
-                </div>
+                  LAB QUOTATION
+                </span>
               </div>
 
-              {/* Metadata & Vector Barcode */}
+              {/* Clean Essential Metadata & Barcode */}
               <div
                 style={{
                   display: 'flex',
                   justifyContent: 'space-between',
                   alignItems: 'flex-start',
-                  gap: 16,
-                  paddingBottom: 10,
+                  gap: 12,
+                  paddingBottom: 9,
                   borderBottom: '1.5px solid #94a3b8',
                   marginBottom: 10,
                 }}
               >
-                <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 5, fontSize: 12.5 }}>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 18 }}>
+                <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13.5 }}>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14 }}>
                     <span>
-                      <strong style={{ color: '#334155' }}>Quote No. :</strong>{' '}
-                      <strong style={{ color: '#22356b', letterSpacing: '0.3px' }}>{meta.quoteNo}</strong>
+                      <strong style={{ color: '#334155' }}>Quote No:</strong>{' '}
+                      <strong style={{ color: '#22356b' }}>{meta.quoteNo}</strong>
                     </span>
                     <span>
-                      <strong style={{ color: '#334155' }}>Date :</strong>{' '}
+                      <strong style={{ color: '#334155' }}>Date:</strong>{' '}
                       <strong>{meta.dateDdMmYyyy}</strong>
                     </span>
                   </div>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 18 }}>
-                    <span>
-                      <strong style={{ color: '#334155' }}>Name :</strong>{' '}
-                      <strong>{patientName.trim() || '—'}</strong>
-                    </span>
-                    <span>
-                      <strong style={{ color: '#334155' }}>Contact No. :</strong>{' '}
-                      <strong>{patientPhone.trim() || '—'}</strong>
-                    </span>
-                  </div>
+                  {(patientName.trim() || patientPhone.trim()) && (
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14 }}>
+                      {patientName.trim() && (
+                        <span>
+                          <strong style={{ color: '#334155' }}>Name:</strong>{' '}
+                          <strong>{patientName.trim()}</strong>
+                        </span>
+                      )}
+                      {patientPhone.trim() && (
+                        <span>
+                          <strong style={{ color: '#334155' }}>Mobile:</strong>{' '}
+                          <strong>{patientPhone.trim()}</strong>
+                        </span>
+                      )}
+                    </div>
+                  )}
                   {doctorName.trim() && (
                     <div>
-                      <strong style={{ color: '#334155' }}>Refd. By :</strong>{' '}
+                      <strong style={{ color: '#334155' }}>Refd. By:</strong>{' '}
                       <strong>{doctorName.trim()}</strong>
                     </div>
                   )}
@@ -609,89 +583,70 @@ export default function QuotationSlipModal({
 
                 <div style={{ textAlign: 'right', flexShrink: 0 }}>
                   <svg
-                    viewBox={`0 0 ${meta.barcode.totalWidth} 30`}
-                    width="175"
-                    height="30"
+                    viewBox={`0 0 ${meta.barcode.totalWidth} 28`}
+                    width="136"
+                    height="26"
                     preserveAspectRatio="none"
                     style={{ display: 'block', marginLeft: 'auto' }}
                   >
                     {meta.barcode.bars.map((b, idx) => (
-                      <rect key={idx} x={b.x} y={0} width={b.w} height={30} fill="#0f172a" />
+                      <rect key={idx} x={b.x} y={0} width={b.w} height={28} fill="#0f172a" />
                     ))}
                   </svg>
-                  <div style={{ fontSize: 10.5, fontWeight: 700, color: '#334155', marginTop: 3, letterSpacing: '0.3px' }}>
+                  <div style={{ fontSize: 10.5, fontWeight: 700, color: '#334155', marginTop: 2 }}>
                     {meta.stampDateTime}
                   </div>
                 </div>
               </div>
 
-              {/* Official Tests Table */}
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12.5, marginBottom: 14 }}>
+              {/* Large-Font Official A5 Tests Table */}
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13.5, marginBottom: 14 }}>
                 <thead>
-                  <tr style={{ background: 'rgba(237, 245, 250, 0.85)', borderBottom: '1.5px solid #22356b' }}>
-                    <th style={{ textAlign: 'center', padding: '7px 5px', width: 38, fontSize: 12, fontWeight: 800, color: '#1e293b' }}>S.N</th>
-                    <th style={{ textAlign: 'left', padding: '7px 6px', width: 78, fontSize: 12, fontWeight: 800, color: '#1e293b' }}>Code</th>
-                    <th style={{ textAlign: 'left', padding: '7px 6px', fontSize: 12, fontWeight: 800, color: '#1e293b' }}>Test Name</th>
-                    <th style={{ textAlign: 'center', padding: '7px 5px', width: 36, fontSize: 12, fontWeight: 800, color: '#1e293b' }}>Qty</th>
-                    <th style={{ textAlign: 'right', padding: '7px 6px', width: 88, fontSize: 12, fontWeight: 800, color: '#1e293b' }}>Rate (TK.)</th>
-                    <th style={{ textAlign: 'center', padding: '7px 5px', width: 58, fontSize: 12, fontWeight: 800, color: '#1e293b' }}>Disc.</th>
-                    <th style={{ textAlign: 'right', padding: '7px 6px', width: 92, fontSize: 12, fontWeight: 800, color: '#1e293b' }}>Net (TK.)</th>
+                  <tr style={{ background: '#edf5fa', borderBottom: '2px solid #22356b' }}>
+                    <th style={{ textAlign: 'center', padding: '7px 4px', width: 34, fontSize: 12.5, fontWeight: 800, color: '#0f172a' }}>S.N</th>
+                    <th style={{ textAlign: 'left', padding: '7px 5px', width: 66, fontSize: 12.5, fontWeight: 800, color: '#0f172a' }}>Code</th>
+                    <th style={{ textAlign: 'left', padding: '7px 5px', fontSize: 12.5, fontWeight: 800, color: '#0f172a' }}>Test Name</th>
+                    <th style={{ textAlign: 'right', padding: '7px 5px', width: 76, fontSize: 12.5, fontWeight: 800, color: '#0f172a' }}>Rate</th>
+                    <th style={{ textAlign: 'center', padding: '7px 4px', width: 50, fontSize: 12.5, fontWeight: 800, color: '#0f172a' }}>Disc.</th>
+                    <th style={{ textAlign: 'right', padding: '7px 5px', width: 82, fontSize: 12.5, fontWeight: 800, color: '#0f172a' }}>Net (৳)</th>
                   </tr>
                 </thead>
                 <tbody>
                   {computedRows.map((it, i) => (
-                    <tr key={it.uid || i} style={{ borderBottom: '1px solid #e2e8f0' }}>
-                      <td style={{ padding: '6.5px 5px', textAlign: 'center', fontSize: 11.5, color: '#475569', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
+                    <tr key={it.uid || i} style={{ borderBottom: '1px solid #cbd5e1' }}>
+                      <td style={{ padding: '7.5px 4px', textAlign: 'center', fontSize: 13, color: '#334155', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
                         {String(i + 1).padStart(2, '0')}
                       </td>
-                      <td style={{ padding: '6.5px 6px', fontFamily: "Consolas, 'Courier New', monospace", fontSize: 11.5, color: '#1e293b', fontWeight: 700 }}>
+                      <td style={{ padding: '7.5px 5px', fontFamily: "Consolas, 'Courier New', monospace", fontSize: 12.5, color: '#0f172a', fontWeight: 700, whiteSpace: 'nowrap' }}>
                         {it.code || '—'}
                       </td>
-                      <td style={{ padding: '6.5px 6px', fontWeight: 700, color: '#0f172a' }}>
+                      <td style={{ padding: '7.5px 5px', fontSize: 13.5, fontWeight: 700, color: '#0f172a', lineHeight: 1.3 }}>
                         <span>{it.name}</span>
                         {it.govtFixed && (
                           <span
                             style={{
                               display: 'inline-block',
-                              marginLeft: 6,
-                              padding: '1px 6px',
+                              marginLeft: 5,
+                              padding: '1px 5px',
                               fontSize: 10,
-                              fontWeight: 700,
-                              color: '#475569',
+                              fontWeight: 800,
+                              color: '#334155',
                               background: '#f1f5f9',
                               border: '1px solid #cbd5e1',
                               borderRadius: 4,
                             }}
                           >
-                            Govt. Fixed
-                          </span>
-                        )}
-                        {it.fasting && (
-                          <span
-                            style={{
-                              display: 'inline-block',
-                              marginLeft: 5,
-                              padding: '1px 6px',
-                              fontSize: 10,
-                              fontWeight: 700,
-                              color: '#92400e',
-                              background: '#fef3c7',
-                              border: '1px solid #fde68a',
-                              borderRadius: 4,
-                            }}
-                          >
-                            Fasting
+                            Fixed
                           </span>
                         )}
                       </td>
-                      <td style={{ padding: '6.5px 6px', textAlign: 'center', color: '#334155', fontWeight: 600 }}>1</td>
-                      <td style={{ padding: '6.5px 6px', textAlign: 'right', fontVariantNumeric: 'tabular-nums', color: '#334155', fontWeight: 600 }}>
+                      <td style={{ padding: '7.5px 5px', textAlign: 'right', fontSize: 13.5, fontVariantNumeric: 'tabular-nums', color: '#334155', fontWeight: 700 }}>
                         {formatMoneyDecimal(it.rate)}
                       </td>
-                      <td style={{ padding: '6.5px 6px', textAlign: 'center', fontWeight: 700, color: it.govtFixed ? '#64748b' : '#b45309' }}>
-                        {it.govtFixed ? 'Fixed' : `${it.rowPct}%`}
+                      <td style={{ padding: '7.5px 4px', textAlign: 'center', fontSize: 13, fontWeight: 800, color: it.govtFixed ? '#64748b' : '#b45309' }}>
+                        {it.govtFixed ? '0%' : `${it.rowPct}%`}
                       </td>
-                      <td style={{ padding: '6.5px 6px', textAlign: 'right', fontVariantNumeric: 'tabular-nums', fontWeight: 800, color: '#0f172a' }}>
+                      <td style={{ padding: '7.5px 5px', textAlign: 'right', fontSize: 14, fontVariantNumeric: 'tabular-nums', fontWeight: 800, color: '#0f172a' }}>
                         {formatMoneyDecimal(it.rowNet)}
                       </td>
                     </tr>
@@ -699,87 +654,50 @@ export default function QuotationSlipModal({
                 </tbody>
               </table>
 
-              {/* Split Summary Section */}
+              {/* Clean Essential Summary (No Discount Policy / No Clutter) */}
               <div
                 style={{
                   display: 'grid',
-                  gridTemplateColumns: '1.2fr 0.95fr',
-                  gap: 22,
+                  gridTemplateColumns: prepNote ? '1fr 1.05fr' : '1fr',
+                  gap: 14,
                   alignItems: 'start',
                   borderTop: '1.5px solid #94a3b8',
                   paddingTop: 12,
                 }}
               >
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 8, fontSize: 12 }}>
-                  <div>
-                    <strong style={{ color: '#334155' }}>Total Tests :</strong>{' '}
-                    <span style={{ fontWeight: 700 }}>{computedRows.length}টি পরীক্ষা</span>
+                {prepNote && (
+                  <div
+                    style={{
+                      padding: '10px 12px',
+                      background: '#f8fafc',
+                      border: '1px solid #cbd5e1',
+                      borderLeft: '3.5px solid #0284c7',
+                      borderRadius: 6,
+                      fontSize: 12.5,
+                      lineHeight: 1.55,
+                      color: '#0f172a',
+                    }}
+                  >
+                    <strong style={{ color: '#22356b' }}>প্রস্তুতি:</strong> {prepNote}
                   </div>
-                  <div>
-                    <strong style={{ color: '#334155' }}>Discount Policy :</strong>{' '}
-                    <span style={{ fontWeight: 700 }}>
-                      {totals.effectiveDiscountLabel}
-                      {totals.flatAmt > 0 ? ` + ৳${Math.round(totals.flatAmt)} অতিরিক্ত ছাড়` : ''}
-                    </span>
-                  </div>
-                  <div>
-                    <strong style={{ color: '#334155' }}>Home Sample :</strong>{' '}
-                    <span style={{ fontWeight: 700 }}>01898-792305 (বাসা থেকে নমুনা সংগ্রহ)</span>
-                  </div>
+                )}
 
-                  <div style={{ margin: '4px 0 2px' }}>
-                    <span
-                      style={{
-                        display: 'inline-block',
-                        padding: '5px 16px',
-                        border: '2px solid #22356b',
-                        background: '#eef5fa',
-                        color: '#22356b',
-                        fontSize: 13,
-                        fontWeight: 800,
-                        letterSpacing: '1.2px',
-                        textTransform: 'uppercase',
-                        borderRadius: 4,
-                      }}
-                    >
-                      LAB ESTIMATE
-                    </span>
-                  </div>
-
-                  {prepNote && (
-                    <div
-                      style={{
-                        padding: '9px 11px',
-                        background: '#f8fafc',
-                        border: '1px solid #cbd5e1',
-                        borderLeft: '3.5px solid #0284c7',
-                        borderRadius: 6,
-                        fontSize: 11.5,
-                        lineHeight: 1.55,
-                        color: '#1e293b',
-                      }}
-                    >
-                      <strong style={{ color: '#22356b' }}>পরীক্ষার প্রস্তুতি:</strong> {prepNote}
-                    </div>
-                  )}
-                </div>
-
-                <div>
-                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12.5 }}>
+                <div style={{ width: prepNote ? '100%' : 280, marginLeft: 'auto' }}>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14.5 }}>
                     <tbody>
                       <tr>
-                        <td style={{ padding: '6px 4px', borderBottom: '1px solid #cbd5e1', fontWeight: 700, color: '#334155' }}>
+                        <td style={{ padding: '6px 5px', borderBottom: '1px solid #cbd5e1', fontWeight: 700, color: '#334155' }}>
                           Sub Total Tk.
                         </td>
-                        <td style={{ padding: '6px 4px', borderBottom: '1px solid #cbd5e1', textAlign: 'right', fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>
+                        <td style={{ padding: '6px 5px', borderBottom: '1px solid #cbd5e1', textAlign: 'right', fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>
                           {formatMoneyDecimal(totals.subtotal)}
                         </td>
                       </tr>
                       <tr>
-                        <td style={{ padding: '6px 4px', borderBottom: '1px solid #cbd5e1', fontWeight: 700, color: '#334155' }}>
+                        <td style={{ padding: '6px 5px', borderBottom: '1px solid #cbd5e1', fontWeight: 700, color: '#334155' }}>
                           (-) Discount Tk.
                         </td>
-                        <td style={{ padding: '6px 4px', borderBottom: '1px solid #cbd5e1', textAlign: 'right', fontWeight: 800, color: '#b45309', fontVariantNumeric: 'tabular-nums' }}>
+                        <td style={{ padding: '6px 5px', borderBottom: '1px solid #cbd5e1', textAlign: 'right', fontWeight: 800, color: '#b45309', fontVariantNumeric: 'tabular-nums' }}>
                           {formatMoneyDecimal(totals.totalDiscount)}
                         </td>
                       </tr>
@@ -787,7 +705,7 @@ export default function QuotationSlipModal({
                         <td
                           style={{
                             padding: '9px 6px',
-                            fontSize: 15,
+                            fontSize: 16.5,
                             fontWeight: 800,
                             color: '#22356b',
                             borderTop: '2px solid #22356b',
@@ -800,7 +718,7 @@ export default function QuotationSlipModal({
                           style={{
                             padding: '9px 6px',
                             textAlign: 'right',
-                            fontSize: 16.5,
+                            fontSize: 18.5,
                             fontWeight: 800,
                             color: '#0d7c73',
                             fontVariantNumeric: 'tabular-nums',
@@ -813,72 +731,51 @@ export default function QuotationSlipModal({
                       </tr>
                     </tbody>
                   </table>
-                  <div style={{ marginTop: 6, fontSize: 11, color: '#64748b', textAlign: 'right', fontWeight: 600 }}>
-                    * এটি একটি সম্ভাব্য বিল কোটেশন (Final bill may vary if extra sample/tube is required)
-                  </div>
                 </div>
               </div>
 
-              {/* Signature & Print Meta Row */}
+              {/* Minimal Prepared By Row */}
               <div
                 style={{
                   marginTop: 'auto',
-                  paddingTop: 22,
+                  paddingTop: 18,
                   display: 'flex',
                   justifyContent: 'space-between',
-                  alignItems: 'flex-end',
-                  gap: 12,
-                  fontSize: 11,
-                  color: '#475569',
+                  alignItems: 'center',
+                  fontSize: 12,
+                  color: '#334155',
+                  fontWeight: 600,
                 }}
               >
-                <div>
-                  <div
-                    style={{
-                      display: 'inline-block',
-                      border: '1px solid #cbd5e1',
-                      borderRadius: 5,
-                      padding: '5px 10px',
-                      background: '#f8fafc',
-                      fontSize: 11.5,
-                    }}
-                  >
-                    Prepared By: <strong style={{ color: '#0f172a' }}>{preparedBy}</strong>
-                  </div>
-                  <div style={{ marginTop: 6, fontWeight: 700, color: '#1e293b' }}>
-                    Thank you for choosing Al-Afiyah Hospital
-                  </div>
-                  <div style={{ marginTop: 2 }}>Printed On: {meta.stampDateTime}</div>
-                </div>
-                <div style={{ textAlign: 'right' }}>
-                  <div style={{ fontWeight: 700, color: '#22356b' }}>Al-Afiyah Digital Lab Desk</div>
-                  <div>doctors.alafiyahhospital.com</div>
-                </div>
+                <span>
+                  Prepared By: <strong style={{ color: '#0f172a' }}>{preparedBy}</strong>
+                </span>
+                <span>Printed: {meta.stampDateTime}</span>
               </div>
             </div>
           </div>
 
-          {/* Official Bengali Delivery Notice */}
+          {/* Crisp Short Delivery Footer */}
           <div
             style={{
               background: '#f8fafc',
               borderTop: '1px solid #cbd5e1',
-              padding: '10px 26px 11px',
-              fontSize: 10.8,
-              lineHeight: 1.55,
-              color: '#334155',
+              padding: '8px 18px 9px',
+              fontSize: 11.5,
+              lineHeight: 1.5,
+              color: '#1e293b',
+              fontWeight: 600,
+              textAlign: 'center',
             }}
           >
-            রিপোর্ট ডেলিভারির সময় রাত ৮টা (দুপুর ১টার মধ্যে পরীক্ষার স্যাম্পল প্রদান করলে একই দিন রাত ৮টায় রিপোর্ট পাওয়া যাবে)। বিশেষ কিছু পরীক্ষার ক্ষেত্রে সময় আরো বেশি লাগতে পারে। যান্ত্রিক গোলযোগ এবং অনাকাঙ্ক্ষিত সমস্যার জন্য রিপোর্ট ডেলিভারির সময় পরিবর্তন হতে পারে।
-            <br />
-            অনলাইন সিরিয়াল ও তথ্যের জন্য ভিজিট করুন: <strong style={{ color: '#22356b' }}>doctors.alafiyahhospital.com</strong> • ওয়েবসাইট: <strong style={{ color: '#22356b' }}>www.alafiyahhospital.com</strong>
+            দুপুর ১টার মধ্যে স্যাম্পল দিলে একই দিন রাত ৮টায় রিপোর্ট পাওয়া যাবে • হোম স্যাম্পল: ০১৮৯৮-৭৯২৩০৫ • doctors.alafiyahhospital.com
           </div>
 
           {/* Bottom Official Dual-Tone Angled Ribbon */}
           <svg
             viewBox="0 0 800 12"
             preserveAspectRatio="none"
-            style={{ width: '100%', height: 11, display: 'block', flexShrink: 0 }}
+            style={{ width: '100%', height: 10, display: 'block', flexShrink: 0 }}
           >
             <rect x="0" y="0" width="800" height="12" fill="#22356b" />
             <polygon points="0,0 280,0 264,12 0,12" fill="#0099d8" />
