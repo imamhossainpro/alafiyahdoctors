@@ -18,6 +18,8 @@ import {
   Loader2,
   Phone,
   MapPin,
+  Home,
+  Stethoscope,
 } from 'lucide-react';
 
 function formatMoneyDecimal(n) {
@@ -599,36 +601,34 @@ export default function QuotationSlipModal({
                 </div>
               </div>
 
-              {/* Large-Font Official A5 Tests Table */}
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13.5, marginBottom: 14 }}>
+              {/* Large-Font Official A5 Tests Table (No Discount % Column) */}
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14, marginBottom: 14 }}>
                 <thead>
                   <tr style={{ background: '#edf5fa', borderBottom: '2px solid #22356b' }}>
-                    <th style={{ textAlign: 'center', padding: '7px 4px', width: 34, fontSize: 12.5, fontWeight: 800, color: '#0f172a' }}>S.N</th>
-                    <th style={{ textAlign: 'left', padding: '7px 5px', width: 66, fontSize: 12.5, fontWeight: 800, color: '#0f172a' }}>Code</th>
-                    <th style={{ textAlign: 'left', padding: '7px 5px', fontSize: 12.5, fontWeight: 800, color: '#0f172a' }}>Test Name</th>
-                    <th style={{ textAlign: 'right', padding: '7px 5px', width: 76, fontSize: 12.5, fontWeight: 800, color: '#0f172a' }}>Rate</th>
-                    <th style={{ textAlign: 'center', padding: '7px 4px', width: 50, fontSize: 12.5, fontWeight: 800, color: '#0f172a' }}>Disc.</th>
-                    <th style={{ textAlign: 'right', padding: '7px 5px', width: 82, fontSize: 12.5, fontWeight: 800, color: '#0f172a' }}>Net (৳)</th>
+                    <th style={{ textAlign: 'center', padding: '8px 5px', width: 38, fontSize: 13, fontWeight: 800, color: '#0f172a' }}>S.N</th>
+                    <th style={{ textAlign: 'left', padding: '8px 6px', width: 78, fontSize: 13, fontWeight: 800, color: '#0f172a' }}>Code</th>
+                    <th style={{ textAlign: 'left', padding: '8px 6px', fontSize: 13, fontWeight: 800, color: '#0f172a' }}>Test Name</th>
+                    <th style={{ textAlign: 'right', padding: '8px 6px', width: 96, fontSize: 13, fontWeight: 800, color: '#0f172a' }}>Price (৳)</th>
                   </tr>
                 </thead>
                 <tbody>
                   {computedRows.map((it, i) => (
                     <tr key={it.uid || i} style={{ borderBottom: '1px solid #cbd5e1' }}>
-                      <td style={{ padding: '7.5px 4px', textAlign: 'center', fontSize: 13, color: '#334155', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
+                      <td style={{ padding: '7.5px 5px', textAlign: 'center', fontSize: 13.5, color: '#334155', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
                         {String(i + 1).padStart(2, '0')}
                       </td>
-                      <td style={{ padding: '7.5px 5px', fontFamily: "Consolas, 'Courier New', monospace", fontSize: 12.5, color: '#0f172a', fontWeight: 700, whiteSpace: 'nowrap' }}>
+                      <td style={{ padding: '7.5px 6px', fontFamily: "Consolas, 'Courier New', monospace", fontSize: 13, color: '#0f172a', fontWeight: 700, whiteSpace: 'nowrap' }}>
                         {it.code || '—'}
                       </td>
-                      <td style={{ padding: '7.5px 5px', fontSize: 13.5, fontWeight: 700, color: '#0f172a', lineHeight: 1.3 }}>
+                      <td style={{ padding: '7.5px 6px', fontSize: 14.5, fontWeight: 700, color: '#0f172a', lineHeight: 1.3 }}>
                         <span>{it.name}</span>
                         {it.govtFixed && !it.isAutoConsumable && (
                           <span
                             style={{
                               display: 'inline-block',
-                              marginLeft: 5,
-                              padding: '1px 5px',
-                              fontSize: 10,
+                              marginLeft: 6,
+                              padding: '1px 6px',
+                              fontSize: 10.5,
                               fontWeight: 800,
                               color: '#334155',
                               background: '#f1f5f9',
@@ -640,21 +640,15 @@ export default function QuotationSlipModal({
                           </span>
                         )}
                       </td>
-                      <td style={{ padding: '7.5px 5px', textAlign: 'right', fontSize: 13.5, fontVariantNumeric: 'tabular-nums', color: '#334155', fontWeight: 700 }}>
+                      <td style={{ padding: '7.5px 6px', textAlign: 'right', fontSize: 14.5, fontVariantNumeric: 'tabular-nums', color: '#0f172a', fontWeight: 800 }}>
                         {formatMoneyDecimal(it.rate)}
-                      </td>
-                      <td style={{ padding: '7.5px 4px', textAlign: 'center', fontSize: 13, fontWeight: 800, color: it.govtFixed ? '#64748b' : '#b45309' }}>
-                        {it.govtFixed ? '0%' : `${it.rowPct}%`}
-                      </td>
-                      <td style={{ padding: '7.5px 5px', textAlign: 'right', fontSize: 14, fontVariantNumeric: 'tabular-nums', fontWeight: 800, color: '#0f172a' }}>
-                        {formatMoneyDecimal(it.rowNet)}
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
 
-              {/* Clean Essential Summary (No Discount Policy / No Clutter) */}
+              {/* Clean Essential Summary (No % Shown Anywhere) */}
               <div
                 style={{
                   display: 'grid',
@@ -682,29 +676,33 @@ export default function QuotationSlipModal({
                   </div>
                 )}
 
-                <div style={{ width: prepNote ? '100%' : 280, marginLeft: 'auto' }}>
+                <div style={{ width: prepNote ? '100%' : 290, marginLeft: 'auto' }}>
                   <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14.5 }}>
                     <tbody>
-                      <tr>
-                        <td style={{ padding: '6px 5px', borderBottom: '1px solid #cbd5e1', fontWeight: 700, color: '#334155' }}>
-                          Sub Total Tk.
-                        </td>
-                        <td style={{ padding: '6px 5px', borderBottom: '1px solid #cbd5e1', textAlign: 'right', fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>
-                          {formatMoneyDecimal(totals.subtotal)}
-                        </td>
-                      </tr>
-                      <tr>
-                        <td style={{ padding: '6px 5px', borderBottom: '1px solid #cbd5e1', fontWeight: 700, color: '#334155' }}>
-                          (-) Discount Tk.
-                        </td>
-                        <td style={{ padding: '6px 5px', borderBottom: '1px solid #cbd5e1', textAlign: 'right', fontWeight: 800, color: '#b45309', fontVariantNumeric: 'tabular-nums' }}>
-                          {formatMoneyDecimal(totals.totalDiscount)}
-                        </td>
-                      </tr>
+                      {Number(totals.totalDiscount) > 0 && (
+                        <>
+                          <tr>
+                            <td style={{ padding: '6px 6px', borderBottom: '1px solid #cbd5e1', fontWeight: 700, color: '#334155' }}>
+                              Sub Total Tk.
+                            </td>
+                            <td style={{ padding: '6px 6px', borderBottom: '1px solid #cbd5e1', textAlign: 'right', fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>
+                              {formatMoneyDecimal(totals.subtotal)}
+                            </td>
+                          </tr>
+                          <tr>
+                            <td style={{ padding: '6px 6px', borderBottom: '1px solid #cbd5e1', fontWeight: 700, color: '#334155' }}>
+                              (-) Discount Tk.
+                            </td>
+                            <td style={{ padding: '6px 6px', borderBottom: '1px solid #cbd5e1', textAlign: 'right', fontWeight: 800, color: '#b45309', fontVariantNumeric: 'tabular-nums' }}>
+                              {formatMoneyDecimal(totals.totalDiscount)}
+                            </td>
+                          </tr>
+                        </>
+                      )}
                       <tr style={{ background: '#edf5fa' }}>
                         <td
                           style={{
-                            padding: '9px 6px',
+                            padding: '9px 7px',
                             fontSize: 16.5,
                             fontWeight: 800,
                             color: '#22356b',
@@ -712,13 +710,13 @@ export default function QuotationSlipModal({
                             borderBottom: '2px solid #22356b',
                           }}
                         >
-                          Net Payable Tk.
+                          সর্বমোট মূল্য (৳)
                         </td>
                         <td
                           style={{
-                            padding: '9px 6px',
+                            padding: '9px 7px',
                             textAlign: 'right',
-                            fontSize: 18.5,
+                            fontSize: 19,
                             fontWeight: 800,
                             color: '#0d7c73',
                             fontVariantNumeric: 'tabular-nums',
@@ -734,15 +732,123 @@ export default function QuotationSlipModal({
                 </div>
               </div>
 
-              {/* Minimal Prepared By Row */}
+              {/* 2-Column Highlight Cards: Home Sample Collection + Online Doctor Booking */}
               <div
                 style={{
                   marginTop: 'auto',
-                  paddingTop: 18,
+                  paddingTop: 16,
+                  display: 'grid',
+                  gridTemplateColumns: '1fr 1fr',
+                  gap: 10,
+                }}
+              >
+                {/* Home Sample Collection Card */}
+                <div
+                  style={{
+                    background: 'linear-gradient(135deg, #f0fdfa 0%, #e6f7f5 100%)',
+                    border: '1.5px solid #99f6e4',
+                    borderLeft: '4px solid #0d7c73',
+                    borderRadius: 9,
+                    padding: '9px 11px',
+                  }}
+                >
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 6,
+                      fontSize: 13,
+                      fontWeight: 800,
+                      color: '#0f766e',
+                      marginBottom: 3,
+                    }}
+                  >
+                    <span
+                      style={{
+                        width: 20,
+                        height: 20,
+                        borderRadius: 6,
+                        background: '#0d7c73',
+                        color: '#fff',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0,
+                      }}
+                    >
+                      <Home size={12} color="#fff" />
+                    </span>
+                    <span>ঘরে বসেই হোম স্যাম্পল কালেকশন</span>
+                  </div>
+                  <div style={{ fontSize: 11.5, color: '#1e293b', lineHeight: 1.4, fontWeight: 600 }}>
+                    বাসা থেকেই রক্ত ও ল্যাব পরীক্ষার স্যাম্পল কালেকশন সেবা।
+                  </div>
+                  <div style={{ marginTop: 4, fontSize: 12, fontWeight: 800, color: '#0f2942' }}>
+                    📞 ০১৮৯৮-৭৯২৩০৫
+                  </div>
+                  <div style={{ fontSize: 10.5, fontWeight: 700, color: '#0d7c73', marginTop: 1 }}>
+                    doctors.alafiyahhospital.com/home-sample
+                  </div>
+                </div>
+
+                {/* Online Doctor Booking Card */}
+                <div
+                  style={{
+                    background: 'linear-gradient(135deg, #eff6ff 0%, #e8f1fb 100%)',
+                    border: '1.5px solid #bfdbfe',
+                    borderLeft: '4px solid #22356b',
+                    borderRadius: 9,
+                    padding: '9px 11px',
+                  }}
+                >
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 6,
+                      fontSize: 13,
+                      fontWeight: 800,
+                      color: '#22356b',
+                      marginBottom: 3,
+                    }}
+                  >
+                    <span
+                      style={{
+                        width: 20,
+                        height: 20,
+                        borderRadius: 6,
+                        background: '#22356b',
+                        color: '#fff',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0,
+                      }}
+                    >
+                      <Stethoscope size={12} color="#fff" />
+                    </span>
+                    <span>অনলাইনে ডাক্তার সিরিয়াল বুকিং</span>
+                  </div>
+                  <div style={{ fontSize: 11.5, color: '#1e293b', lineHeight: 1.4, fontWeight: 600 }}>
+                    ঘরে বসেই পছন্দের বিশেষজ্ঞ ডাক্তারের চেম্বার সিরিয়াল নিন।
+                  </div>
+                  <div style={{ marginTop: 4, fontSize: 12, fontWeight: 800, color: '#0f2942' }}>
+                    📞 ০১৮৮৬-৭৭৬৫১২
+                  </div>
+                  <div style={{ fontSize: 10.5, fontWeight: 700, color: '#0284c7', marginTop: 1 }}>
+                    doctors.alafiyahhospital.com
+                  </div>
+                </div>
+              </div>
+
+              {/* Minimal Prepared By Row */}
+              <div
+                style={{
+                  paddingTop: 10,
                   display: 'flex',
                   justifyContent: 'space-between',
                   alignItems: 'center',
-                  fontSize: 12,
+                  fontSize: 11.5,
                   color: '#334155',
                   fontWeight: 600,
                 }}
@@ -760,15 +866,15 @@ export default function QuotationSlipModal({
             style={{
               background: '#f8fafc',
               borderTop: '1px solid #cbd5e1',
-              padding: '8px 18px 9px',
+              padding: '7px 18px 8px',
               fontSize: 11.5,
-              lineHeight: 1.5,
+              lineHeight: 1.45,
               color: '#1e293b',
-              fontWeight: 600,
+              fontWeight: 700,
               textAlign: 'center',
             }}
           >
-            দুপুর ১টার মধ্যে স্যাম্পল দিলে একই দিন রাত ৮টায় রিপোর্ট পাওয়া যাবে • হোম স্যাম্পল: ০১৮৯৮-৭৯২৩০৫ • doctors.alafiyahhospital.com
+            দুপুর ১টার মধ্যে স্যাম্পল দিলে একই দিন রাত ৮টায় রিপোর্ট পাওয়া যাবে • doctors.alafiyahhospital.com
           </div>
 
           {/* Bottom Official Dual-Tone Angled Ribbon */}

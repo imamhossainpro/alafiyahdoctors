@@ -603,28 +603,23 @@ export default function PrescriptionQuoteManager({
           return `${i + 1}. ${it.name} — ${formatTaka(it.rate)}`;
         }
         if (it.govtFixed) {
-          return `${i + 1}. ${it.name} _(Govt. Fixed)_ — ${formatTaka(it.rate)}`;
-        }
-        if (totals.hasMixedDiscounts && it.rowPct > 0) {
-          return `${i + 1}. ${it.name} — ${formatTaka(it.rate)} (-${it.rowPct}% = *${formatTaka(it.rowNet)}*)`;
+          return `${i + 1}. ${it.name} _(Fixed)_ — ${formatTaka(it.rate)}`;
         }
         return `${i + 1}. ${it.name} — ${formatTaka(it.rate)}`;
       }),
       '',
       `মোট নিয়মিত মূল্য: ${formatTaka(totals.subtotal)}`,
       totals.totalDiscount > 0
-        ? `বিশেষ ডিসকাউন্ট (${totals.effectiveDiscountLabel}${
-            totals.flatAmt > 0 ? ` + ${formatTaka(totals.flatAmt)}` : ''
-          }): -${formatTaka(totals.totalDiscount)}`
+        ? `বিশেষ ডিসকাউন্ট: -${formatTaka(totals.totalDiscount)}`
         : '',
       `✅ *সর্বমোট মূল্য: ${formatTaka(totals.netPayable)}*`,
       '',
       autoPrepText ? `📋 *প্রস্তুতি:* ${autoPrepText}` : '',
       '',
-      '🏠 বাসা থেকে হোম স্যাম্পল কালেকশন ও তথ্যের জন্য:',
-      '📞 ল্যাব ও ডায়াগনস্টিক: 01898-792305',
-      '📞 চেম্বার সিরিয়াল: 01886-776512',
-      '🌐 doctors.alafiyahhospital.com',
+      '🏠 *ঘরে বসেই হোম স্যাম্পল কালেকশন:*',
+      '📞 01898-792305 | doctors.alafiyahhospital.com/home-sample',
+      '🩺 *অনলাইনে ডাক্তার সিরিয়াল বুকিং:*',
+      '📞 01886-776512 | doctors.alafiyahhospital.com',
     ];
     return lines.filter((l, idx, arr) => l !== '' || (idx > 0 && arr[idx - 1] !== '')).join('\n');
   }, [computedRows, patientName, doctorName, totals, autoPrepText]);
