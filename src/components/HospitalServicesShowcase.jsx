@@ -589,10 +589,10 @@ export function EmergencyQuickStrip({ searchSlot = null, doctorCount = 0 }) {
             grid-template-columns: repeat(3, minmax(0, 1fr));
           }
         }
-        @media (max-width: 940px) {
+        @media (max-width: 1120px) {
           .obs-hero {
             margin-top: 0;
-            padding: 26px 18px 28px;
+            padding: 32px 24px 34px;
           }
         }
         @media (max-width: 820px) {

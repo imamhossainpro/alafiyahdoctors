@@ -16,6 +16,7 @@ export const DPB_CSS = `
 .dpb .topbar-inner{max-width:1408px;margin:0 auto;padding:8px 14px;display:flex;align-items:center;justify-content:space-between;flex-wrap:nowrap;gap:10px;width:100%;border-radius:20px;background:linear-gradient(rgba(255,255,255,0.11),rgba(255,255,255,0.02) 60%),rgba(4,26,41,0.90);backdrop-filter:blur(20px) saturate(1.5);-webkit-backdrop-filter:blur(20px) saturate(1.5);box-shadow:inset 0 1px 0 rgba(255,255,255,0.24),inset 0 0 0 1px rgba(255,255,255,0.10),0 14px 34px rgba(2,16,31,0.28);}
 
 .dpb .hospital-brand{display:flex;align-items:center;gap:9px;flex-shrink:0;min-width:0;cursor:pointer;text-decoration:none;background:none;border:none;padding:0;text-align:left;}
+.dpb .hospital-brand-wordmark{height:40px;width:auto;max-width:190px;object-fit:contain;display:block;flex-shrink:0;}
 .dpb .hospital-brand-logo{width:40px;height:40px;border-radius:50%;background:#ffffff;border:2px solid rgba(211,244,152,0.82);box-shadow:0 3px 12px rgba(2,16,31,0.35);display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0;padding:2px;}
 .dpb .hospital-brand-logo img{width:100%;height:100%;object-fit:contain;display:block;}
 .dpb .hospital-brand-text{display:flex;flex-direction:column;min-width:0;}
@@ -403,19 +404,21 @@ export const DPB_CSS = `
   .dpb .desktop-phone-pill{display:none;}
 }
 
-@media (max-width: 1180px) {
-  .dpb .topbar-inner{padding:10px 16px;gap:8px;}
+@media (max-width: 1260px) {
+  .dpb .topbar-inner{padding:8px 12px;gap:8px;}
+  .dpb .hospital-brand-wordmark{height:35px;max-width:146px;}
   .dpb .hospital-brand-name{font-size:15.5px;}
   .dpb .hospital-brand-sub{display:none;}
   .dpb .hospital-brand-logo{width:38px;height:38px;}
-  .dpb .pill-nav-link{padding:6px 9px;font-size:12.5px;}
-  .dpb .header-btn{padding:7px 11px;font-size:12.5px;gap:5px;}
+  .dpb .pill-nav-link{padding:0 7px;font-size:13px;}
+  .dpb .header-btn{padding:0 10px;font-size:13px;gap:4px;}
 }
 
 /* ==================================================
-   ✅ RESPONSIVE — Mobile (< 940px) Native App Shell
+   ✅ RESPONSIVE — Tablet & Mobile (<= 1120px) Native App Shell
+   Prevents right-edge overflow on 1024px iPads & compact laptops
    ================================================== */
-@media (max-width: 940px) {
+@media (max-width: 1120px) {
   /* Bottom clearance so content never hides behind fixed 5-tab bar */
   .dpb{padding-bottom:calc(82px + env(safe-area-inset-bottom, 0px));}
   /* Show mobile call pill & 5-tab bottom bar */
@@ -427,6 +430,7 @@ export const DPB_CSS = `
   .dpb .topbar{top:0;padding:0;}
   .dpb .topbar-inner{padding:10px 14px;gap:10px;border-radius:0;}
   .dpb .hospital-brand{flex-shrink:1;}
+  .dpb .hospital-brand-wordmark{height:34px;max-width:155px;}
   .dpb .hospital-brand-name{font-size:15.5px;}
   .dpb .hospital-brand-sub{display:block;font-size:10.5px;}
   .dpb .hospital-brand-logo{width:38px;height:38px;}
@@ -478,6 +482,7 @@ export const DPB_CSS = `
 @media (max-width: 420px) {
   .dpb .topbar-inner{padding:9px 10px;gap:6px;}
   .dpb .hospital-brand{gap:7px;}
+  .dpb .hospital-brand-wordmark{height:30px;max-width:142px;}
   .dpb .hospital-brand-name{font-size:14px;}
   .dpb .hospital-brand-sub{font-size:10px;}
   .dpb .hospital-brand-logo{width:34px;height:34px;}

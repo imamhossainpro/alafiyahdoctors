@@ -569,16 +569,16 @@ export function SiteFooter({ services = DIAGNOSTIC_SERVICES }) {
         <div className="af-wrap">
         <div className="af-footer-grid">
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14 }}>
+            <div style={{ marginBottom: 14 }}>
               <img
-                src="/pwa-192x192.png"
-                alt="আল-আফিয়াহ হসপিটাল"
-                style={{ width: 42, height: 42, borderRadius: 11, background: '#ffffff', padding: 3 }}
+                src="/logo-horizontal-light.webp"
+                alt="আল-আফিয়াহ হসপিটাল অ্যান্ড ডায়াগনস্টিক সেন্টার"
+                width="178"
+                height="46"
+                loading="lazy"
+                decoding="async"
+                style={{ height: 44, width: 'auto', maxWidth: '100%', objectFit: 'contain', display: 'block' }}
               />
-              <div>
-                <div style={{ color: '#ffffff', fontWeight: 700, fontSize: 16.5 }}>আল-আফিয়াহ হসপিটাল</div>
-                <div style={{ color: '#38bdf8', fontSize: 12.5, fontWeight: 600 }}>অ্যান্ড ডায়াগনস্টিক সেন্টার</div>
-              </div>
             </div>
             <p style={{ fontSize: 14, lineHeight: 1.75, color: '#94a3b8', margin: 0 }}>
               চট্টগ্রাম বাকলিয়ায় অভিজ্ঞ বিশেষজ্ঞ চিকিৎসকদের নিয়মিত চেম্বার এবং আধুনিক মান-নিয়ন্ত্রিত ডায়াগনস্টিক সেবা।
@@ -811,12 +811,15 @@ export default function DiagnosticLayout({ children, hideMobileBottomNav = false
       {/* Modern Sticky Pill Header */}
       <header className="af-header no-print" data-html2canvas-ignore="true">
         <div className="af-header-inner">
-          <Link to="/" className="af-brand">
-            <img src="/logo-88.webp" alt="আল-আফিয়াহ হসপিটাল" width="42" height="42" decoding="async" />
-            <div style={{ minWidth: 0 }}>
-              <div className="af-brand-name">আল-আফিয়াহ হসপিটাল</div>
-              <div className="af-brand-sub">অ্যান্ড ডায়াগনস্টিক সেন্টার</div>
-            </div>
+          <Link to="/" className="af-brand" aria-label="আল-আফিয়াহ হসপিটাল অ্যান্ড ডায়াগনস্টিক সেন্টার">
+            <img
+              src="/logo-horizontal-light.webp"
+              alt="আল-আফিয়াহ হসপিটাল অ্যান্ড ডায়াগনস্টিক সেন্টার"
+              className="af-brand-wordmark"
+              width="155"
+              height="40"
+              decoding="async"
+            />
           </Link>
 
           <nav className="af-nav-pill" aria-label="প্রধান নেভিগেশন">

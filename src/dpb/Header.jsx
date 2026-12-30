@@ -108,26 +108,16 @@ export default function Header({
             onGoHome();
           }}
           title="হোমপেজে যান"
+          aria-label={branding?.name || 'আল-আফিয়াহ হসপিটাল অ্যান্ড ডায়াগনস্টিক সেন্টার'}
         >
-          <div className="hospital-brand-logo">
-            {branding?.logo ? (
-              <img
-                src={branding.logo === '/logo.png' ? '/logo-88.webp' : branding.logo}
-                alt={branding?.name ? `${branding.name} লোগো` : 'আল-আফিয়াহ হসপিটাল লোগো'}
-                width="40"
-                height="40"
-                decoding="async"
-              />
-            ) : (
-              <Stethoscope size={22} color="#1c5fa8" aria-hidden="true" />
-            )}
-          </div>
-          <div className="hospital-brand-text">
-            <div className="hospital-brand-name">
-              {branding?.name || 'আল-আফিয়াহ হসপিটাল'}
-            </div>
-            <div className="hospital-brand-sub">অ্যান্ড ডায়াগনস্টিক সেন্টার</div>
-          </div>
+          <img
+            src="/logo-horizontal-light.webp"
+            alt={branding?.name ? `${branding.name} লোগো` : 'আল-আফিয়াহ হসপিটাল অ্যান্ড ডায়াগনস্টিক সেন্টার'}
+            className="hospital-brand-wordmark"
+            width="155"
+            height="40"
+            decoding="async"
+          />
         </button>
 
         {/* Zone 2 (Center — Desktop Only): Unified Soft Pill Navigation Bar */}

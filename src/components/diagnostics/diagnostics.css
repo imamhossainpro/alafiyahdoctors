@@ -167,6 +167,19 @@
   padding: 2px;
 }
 
+.af-brand img.af-brand-wordmark {
+  height: 40px;
+  width: auto;
+  max-width: 190px;
+  border-radius: 0;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  padding: 0;
+  object-fit: contain;
+  display: block;
+}
+
 .af-brand-name {
   font-size: 17.5px;
   font-weight: 700;
@@ -1688,10 +1701,14 @@
   }
 }
 
-@media (max-width: 1180px) {
+@media (max-width: 1260px) {
   .af-header-inner {
-    padding: 10px 16px;
-    gap: 10px;
+    padding: 8px 12px;
+    gap: 8px;
+  }
+  .af-brand img.af-brand-wordmark {
+    height: 35px;
+    max-width: 146px;
   }
   .af-brand-name {
     font-size: 15.5px;
@@ -1700,11 +1717,11 @@
     display: none;
   }
   .af-nav-link {
-    padding: 6px 10px;
+    padding: 0 7px;
     font-size: 13px;
   }
   .af-btn-primary {
-    padding: 8px 13px;
+    padding: 0 11px;
     font-size: 13px;
   }
 }
@@ -1852,9 +1869,16 @@
   text-decoration: none;
 }
 
-@media (max-width: 940px) {
+@media (max-width: 1120px) {
   .af-shell {
     padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+  }
+  .af-header {
+    top: 0;
+    padding: 0;
+  }
+  .af-header-inner {
+    border-radius: 0;
   }
   .af-nav-pill,
   .af-header-right .af-btn-primary,
@@ -1871,6 +1895,9 @@
   .af-cart-dock {
     bottom: calc(82px + env(safe-area-inset-bottom, 0px));
   }
+}
+
+@media (max-width: 940px) {
   .af-guide-box {
     grid-template-columns: 1fr;
   }
@@ -1936,6 +1963,12 @@
     height: 36px;
     border-radius: 10px;
     flex-shrink: 0;
+  }
+  .af-brand img.af-brand-wordmark {
+    height: 33px;
+    width: auto;
+    max-width: 152px;
+    border-radius: 0;
   }
   .af-brand-name {
     font-size: 15px;
