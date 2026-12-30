@@ -1483,6 +1483,11 @@ Return ONLY valid JSON:
         writtenText,
         matchedId: matched?.item?.id || '',
         suggestedName: matched?.item?.name || suggestedName,
+        code: matched?.item?.code || '',
+        shortName: matched?.item?.shortName || '',
+        category: matched?.item?.category || '',
+        rate: matched?.item ? Number(matched.item.rate) || 0 : 0,
+        govtFixed: Boolean(matched?.item?.govtFixed),
         confidence: matched?.confidence || 'low',
         fasting: Boolean(t?.fasting || matched?.item?.fasting),
       };

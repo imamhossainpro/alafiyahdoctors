@@ -317,22 +317,33 @@ export default function PrescriptionQuoteManager({
       setOcrMeta({ model: json.model, count: (json.tests || []).length });
 
       const rateById = new Map(rateChart.map((r) => [r.id, r]));
+      const rateByName = new Map(
+        rateChart.map((r) => [String(r.name || '').trim().toLowerCase(), r])
+      );
       const activeGlobalPct = clampPct(discountPercent);
       const extracted = (json.tests || []).map((t, idx) => {
-        const matched = t.matchedId ? rateById.get(t.matchedId) : null;
-        const isFixed = Boolean(matched?.govtFixed);
-        const matchedRate = matched ? Number(matched.rate) || 0 : 0;
+        const matched =
+          (t.matchedId ? rateById.get(t.matchedId) : null) ||
+          (t.suggestedName
+            ? rateByName.get(String(t.suggestedName).trim().toLowerCase())
+            : null);
+        const isFixed = Boolean(matched ? matched.govtFixed : t.govtFixed);
+        const matchedRate = matched
+          ? Number(matched.rate) || 0
+          : Number(t.rate) || 0;
+        const resolvedId = matched?.id || t.matchedId || '';
         return {
           uid: `ocr_${Date.now()}_${idx}`,
-          rateId: matched?.id || '',
+          rateId: resolvedId,
+          code: matched?.code || t.code || '',
           name: matched?.name || t.suggestedName || t.writtenText || 'Unknown Test',
           writtenText: t.writtenText || '',
           rate: matchedRate,
           discountPercent: isFixed ? 0 : activeGlobalPct,
           govtFixed: isFixed,
           fasting: Boolean(matched?.fasting || t.fasting),
-          confidence: t.confidence || (matched ? 'high' : 'low'),
-          unmatched: !matched || matchedRate <= 0,
+          confidence: t.confidence || (resolvedId ? 'high' : 'low'),
+          unmatched: matchedRate <= 0,
         };
       });
 
