@@ -127,11 +127,11 @@ export default function HomeLatestBlogSection() {
           outline-offset: 2px;
         }
 
-        /* Magazine Split Grid */
+        /* Magazine Split Grid (Mathematically balanced so every 16:9 cover shows 100% uncropped) */
         .af-home-blog-grid {
           display: grid;
-          grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
-          gap: 20px;
+          grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.12fr);
+          gap: 18px;
           align-items: stretch;
         }
 
@@ -184,12 +184,12 @@ export default function HomeLatestBlogSection() {
           width: fit-content;
         }
         .af-hb-featured-body {
-          padding: 18px 20px 20px;
+          padding: 14px 18px 16px;
           display: flex;
           flex-direction: column;
           justify-content: space-between;
           flex: 1;
-          gap: 12px;
+          gap: 8px;
         }
         .af-hb-featured-title {
           margin: 8px 0 6px;
@@ -227,7 +227,7 @@ export default function HomeLatestBlogSection() {
           color: #07547b;
         }
 
-        /* Side 3 Compact Cards */
+        /* Side 3 Full-Bleed Edge-to-Edge 16:9 Cards */
         .af-hb-side-list {
           display: flex;
           flex-direction: column;
@@ -237,11 +237,12 @@ export default function HomeLatestBlogSection() {
         .af-hb-side-card {
           display: flex;
           align-items: stretch;
-          gap: 14px;
-          padding: 12px;
+          gap: 0;
+          padding: 0;
           background: #f8fbfb;
           border: 1px solid rgba(6, 32, 47, 0.10);
           border-radius: 16px;
+          overflow: hidden;
           text-decoration: none;
           color: #06202f;
           flex: 1;
@@ -257,35 +258,39 @@ export default function HomeLatestBlogSection() {
           outline-offset: 2px;
         }
         .af-hb-side-thumb {
-          width: 158px;
-          min-width: 158px;
-          aspect-ratio: 16 / 10;
-          border-radius: 12px;
+          height: 100%;
+          width: auto;
+          aspect-ratio: 16 / 9;
+          max-width: 50%;
+          border-radius: 0;
           overflow: hidden;
-          background: #e2f1f0;
+          background: #f8fbfb;
           flex-shrink: 0;
-          align-self: center;
+          align-self: stretch;
+          display: flex;
         }
         .af-hb-side-thumb img {
           width: 100%;
           height: 100%;
           object-fit: cover;
+          object-position: left center;
           display: block;
           transition: transform 0.25s ease;
         }
         .af-hb-side-card:hover .af-hb-side-thumb img {
-          transform: scale(1.04);
+          transform: scale(1.03);
         }
         .af-hb-side-body {
           min-width: 0;
           flex: 1;
+          padding: 14px 16px;
           display: flex;
           flex-direction: column;
           justify-content: space-between;
-          gap: 6px;
+          gap: 8px;
         }
         .af-hb-side-title {
-          margin: 4px 0 0;
+          margin: 6px 0 0;
           font-size: 16px;
           font-weight: 700;
           color: #06202f;
@@ -304,9 +309,14 @@ export default function HomeLatestBlogSection() {
           color: #475569;
         }
 
-        @media (max-width: 980px) {
+        @media (max-width: 1120px) {
           .af-home-blog-grid {
             grid-template-columns: 1fr;
+          }
+          .af-hb-side-thumb {
+            width: 260px;
+            min-width: 260px;
+            height: auto;
           }
         }
         @media (max-width: 640px) {
@@ -318,15 +328,19 @@ export default function HomeLatestBlogSection() {
             border-radius: 18px;
           }
           .af-hb-side-card {
-            gap: 11px;
-            padding: 10px;
+            flex-direction: column;
+            padding: 0;
           }
           .af-hb-side-thumb {
-            width: 108px;
-            min-width: 108px;
+            width: 100%;
+            min-width: 100%;
+            aspect-ratio: 16 / 9;
+          }
+          .af-hb-side-body {
+            padding: 12px 14px 14px;
           }
           .af-hb-side-title {
-            font-size: 14.5px;
+            font-size: 15.5px;
           }
         }
       `}</style>
