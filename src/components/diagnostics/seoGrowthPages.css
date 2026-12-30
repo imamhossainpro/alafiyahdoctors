@@ -16,8 +16,8 @@
 .sg-page h2,
 .sg-page h3,
 .sg-page h4 {
-  font-family: 'Hind Siliguri', 'Noto Sans Bengali', -apple-system, sans-serif;
-  line-height: 1.3;
+  font-family: var(--heading, 'Tiro Bangla', 'Hind Siliguri', 'Noto Sans Bengali', Georgia, serif);
+  line-height: 1.34;
   letter-spacing: 0;
 }
 

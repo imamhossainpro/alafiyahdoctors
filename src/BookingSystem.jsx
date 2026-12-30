@@ -261,7 +261,7 @@ function CustomCalendar({ selectedDate, onDateChange, allowedDays }) {
 const BookingCSS = `
   .booking-wrapper { max-width: 650px; margin: 40px auto; padding: 20px; font-family: 'Hind Siliguri', 'Noto Sans Bengali', Arial, sans-serif; background: #f4f7f6; border-radius: 20px; }
   .booking-card { background: #fff; border-radius: 16px; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06); padding: 30px; border: 1px solid #e2e8f0; min-height: 500px; position: relative; }
-  .booking-title { text-align: center; color: #0f766e; font-size: 24px; font-weight: 700; margin-bottom: 25px!important; font-family:'Hind Siliguri','Noto Sans Bengali',Arial,sans-serif;}
+  .booking-title { text-align: center; color: #0f766e; font-size: 25px; font-weight: 700; margin-bottom: 25px!important; font-family: var(--heading, 'Tiro Bangla', 'Hind Siliguri', 'Noto Sans Bengali', Georgia, serif);}
 
   /* 4-State Trustworthy Soft-Prompt Location Card */
   .loc-soft-card {

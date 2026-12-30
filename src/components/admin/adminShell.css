@@ -49,6 +49,14 @@
   box-sizing: border-box;
 }
 
+.ad-shell h1,
+.ad-shell h2,
+.ad-shell h3,
+.ad-shell h4,
+.ad-topbar-title {
+  font-family: var(--heading, 'Tiro Bangla', 'Hind Siliguri', 'Noto Sans Bengali', Georgia, serif);
+}
+
 .ad-shell.ad-dark {
   --ad-bg: #0b1220;
   --ad-surface: #111c2f;

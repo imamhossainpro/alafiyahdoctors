@@ -6,8 +6,8 @@ export const DPB_CSS = `
 .dpb{font-family:'Noto Sans Bengali','Inter','Hind Siliguri',Arial,sans-serif;background:#F3F7F9;color:#1f2937;min-height:100vh;width:100%;display:flex;flex-direction:column;}
 .dpb *{box-sizing:border-box;}
 .dpb h1,.dpb h2,.dpb h3,.dpb p{margin:0;padding:0;}
-.dpb h1,.dpb h2,.dpb h3,.dpb button{font-family:'Hind Siliguri','Noto Sans Bengali','Inter',Arial,sans-serif;}
-.dpb button{cursor:pointer;}
+.dpb h1,.dpb h2,.dpb h3,.dpb h4{font-family:var(--heading, 'Tiro Bangla', 'Hind Siliguri', 'Noto Sans Bengali', Georgia, serif);}
+.dpb button{font-family:'Hind Siliguri','Noto Sans Bengali','Inter',Arial,sans-serif;cursor:pointer;}
 
 /* ==================================================
    ✅ HEADER — APPLE GLASSMORPHISM (HIGH-CONTRAST MEDICAL GLASS)
@@ -19,7 +19,7 @@ export const DPB_CSS = `
 .dpb .hospital-brand-logo{width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,0.94);border:1px solid rgba(226,232,240,0.9);box-shadow:0 3px 10px rgba(15,23,42,0.08);display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0;padding:3px;}
 .dpb .hospital-brand-logo img{width:100%;height:100%;object-fit:contain;display:block;}
 .dpb .hospital-brand-text{display:flex;flex-direction:column;min-width:0;}
-.dpb .hospital-brand-name{font-size:17px;font-weight:700;color:#12366a;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2;font-family:'Hind Siliguri','Noto Sans Bengali',Arial,sans-serif;}
+.dpb .hospital-brand-name{font-size:17.5px;font-weight:700;color:#12366a;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.22;font-family:var(--heading, 'Tiro Bangla', 'Hind Siliguri', 'Noto Sans Bengali', Georgia, serif);}
 .dpb .hospital-brand-sub{font-size:12px;font-weight:700;color:#0d7c73;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2;margin-top:1px;}
 
 /* Center Frosted Glass Pill Nav Container (Exact Match with DiagnosticLayout .af-nav-pill) */
@@ -259,7 +259,7 @@ export const DPB_CSS = `
 .dpb .poster-page{background:#F4F9F9;border-radius:22px;overflow:hidden;box-shadow:0 18px 44px rgba(9,32,50,0.10);border:1px solid #CBE7E4;}
 .dpb .poster-header{background:linear-gradient(135deg,#081C2D 0%,#0D6B63 58%,#0E2B44 100%);padding:18px 24px;color:#fff;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;text-align:left;}
 .dpb .poster-header-copy{display:flex;flex-direction:column;gap:2px;}
-.dpb .poster-header h1{color:#fff;font-size:24px;font-weight:800;letter-spacing:0.15px;font-family:'Hind Siliguri','Noto Sans Bengali',Arial,sans-serif;line-height:1.25;}
+.dpb .poster-header h1{color:#fff;font-size:25px;font-weight:700;letter-spacing:0;font-family:var(--heading, 'Tiro Bangla', 'Hind Siliguri', 'Noto Sans Bengali', Georgia, serif);line-height:1.28;}
 .dpb .poster-header-sub{font-size:12.5px;color:#99F6E4;font-weight:500;}
 .dpb .poster-header-badge{display:inline-flex;align-items:center;gap:7px;background:rgba(255,255,255,0.14);border:1px solid rgba(153,246,228,0.42);color:#ffffff;padding:5px 13px;border-radius:9999px;font-size:12.5px;font-weight:700;white-space:nowrap;}
 .dpb .poster-live-dot{width:7px;height:7px;border-radius:50%;background:#34D399;box-shadow:0 0 0 4px rgba(52,211,153,0.25);flex-shrink:0;}
@@ -283,7 +283,7 @@ export const DPB_CSS = `
 .dpb .dept-header-wrap{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;background:var(--dept-bg,linear-gradient(95deg,#0F2942,#0D7C73));color:#ffffff;margin-bottom:0;}
 .dpb .dept-header-left{display:flex;align-items:center;gap:9px;min-width:0;flex:1;}
 .dpb .dept-icon-box{width:32px;height:32px;background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.32);border-radius:9px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;color:#ffffff;box-shadow:none;}
-.dpb .dept-ribbon{flex:1;margin:0;padding:0;background:transparent;color:#ffffff;font-family:inherit;font-weight:700;font-size:15.5px;line-height:1.3;letter-spacing:normal;clip-path:none;min-height:auto;display:flex;align-items:center;}
+.dpb .dept-ribbon{flex:1;margin:0;padding:0;background:transparent;color:#ffffff;font-family:var(--heading, 'Tiro Bangla', 'Hind Siliguri', 'Noto Sans Bengali', Georgia, serif);font-weight:700;font-size:16px;line-height:1.3;letter-spacing:normal;clip-path:none;min-height:auto;display:flex;align-items:center;}
 .dpb .dept-count-badge{font-size:11.5px;font-weight:700;color:#ffffff;background:rgba(255,255,255,0.16);border:1px solid rgba(255,255,255,0.24);padding:2px 9px;border-radius:9999px;white-space:nowrap;flex-shrink:0;}
 
 /* ==================================================

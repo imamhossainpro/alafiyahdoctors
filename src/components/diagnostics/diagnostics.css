@@ -43,10 +43,6 @@
 }
 
 /* Protect Bengali typography from global index.css overrides */
-.af-shell h1,
-.af-shell h2,
-.af-shell h3,
-.af-shell h4,
 .af-shell p,
 .af-shell button,
 .af-shell input,
@@ -60,10 +56,12 @@
 .af-shell h2,
 .af-shell h3,
 .af-shell h4 {
+  font-family: var(--heading, 'Tiro Bangla', 'Hind Siliguri', 'Noto Sans Bengali', Georgia, serif);
+  letter-spacing: 0;
   margin: 0;
   color: var(--af-ink);
   font-weight: 700;
-  line-height: 1.32;
+  line-height: 1.34;
 }
 
 .af-shell p {
@@ -1568,7 +1566,7 @@
   font-weight: 700 !important;
   color: #0F172A !important;
   line-height: 1.35 !important;
-  font-family: 'Hind Siliguri', 'Noto Sans Bengali', sans-serif !important;
+  font-family: var(--heading, 'Tiro Bangla', 'Hind Siliguri', 'Noto Sans Bengali', Georgia, serif) !important;
 }
 
 .af-map-card-addr {

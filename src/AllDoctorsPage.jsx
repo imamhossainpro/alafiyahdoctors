@@ -50,10 +50,17 @@ const ALL_DOCTORS_CSS = `
 .ad-modal *,
 .ad-btn,
 .ad-state,
-.ad-section-title,
-.ad-hero-title,
 .ad-hero-sub {
   font-family: 'Hind Siliguri', 'Noto Sans Bengali', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+}
+
+.ad-page h1,
+.ad-page h2,
+.ad-page h3,
+.ad-page h4,
+.ad-section-title,
+.ad-hero-title {
+  font-family: var(--heading, 'Tiro Bangla', 'Hind Siliguri', 'Noto Sans Bengali', Georgia, serif);
 }
 
 /* ===== Page shell ===== */
