@@ -546,7 +546,7 @@ export default function PrescriptionQuoteManager({
             totals.flatAmt > 0 ? ` + ${formatTaka(totals.flatAmt)}` : ''
           }): -${formatTaka(totals.totalDiscount)}`
         : '',
-      `✅ *সর্বমোট প্রদেয়: ${formatTaka(totals.netPayable)}*`,
+      `✅ *সর্বমোট মূল্য: ${formatTaka(totals.netPayable)}*`,
       '',
       autoPrepText ? `📋 *প্রস্তুতি:* ${autoPrepText}` : '',
       '',
@@ -1392,7 +1392,7 @@ export default function PrescriptionQuoteManager({
                 <strong>-{formatTaka(totals.totalDiscount)}</strong>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 19, fontWeight: 800, color: '#0D7C73', borderTop: '1px dashed #5eead4', paddingTop: 7 }}>
-                <span>সর্বমোট প্রদেয়:</span>
+                <span>সর্বমোট মূল্য:</span>
                 <span>{formatTaka(totals.netPayable)}</span>
               </div>
             </div>
