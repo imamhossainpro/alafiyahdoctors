@@ -223,7 +223,6 @@ export const ROLE_TEMPLATES = {
       'booking.print': true,
       'booking.qr_view': true,
       'diagnostics.view': true,
-      'prescription_quote.view': true,
     },
   },
   viewer: {
@@ -241,6 +240,7 @@ export const ROLE_TEMPLATES = {
       'statistics.view': true,
       'booking.view': true,
       'booking.status_change': true,
+      'prescription_quote.view': true,
       'activity_log.view': true,
     },
   },

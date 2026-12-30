@@ -28,10 +28,9 @@ import {
   CheckCircle2,
   ClipboardPaste,
   History,
+  Lock,
 } from 'lucide-react';
-import { db, doc, getDoc, setDoc } from '../../firebase';
 import { getAuthHeaders } from '../../utils/authHeader';
-import { DIAGNOSTIC_TESTS } from '../../data/diagnosticsData';
 import QuotationSlipModal from './QuotationSlipModal';
 import QuotationHistoryPanel from './QuotationHistoryPanel';
 import {
@@ -42,171 +41,41 @@ import {
 const DEFAULT_DISCOUNT_PERCENT = 15;
 const QUICK_DISCOUNTS = [0, 5, 10, 15, 20, 25, 30];
 
-const SLUG_TO_CATEGORY = {
-  hematology: 'Hematology',
-  biochemistry: 'Biochemistry',
-  pathology: 'Pathology',
-  microbiology: 'Microbiology',
-  'immunology-serology': 'Immunology',
-  'hormone-thyroid': 'Hormone',
-  histopathology: 'Histopathology',
-  'digital-xray': 'X-Ray',
-  ultrasonography: 'USG',
-  'color-doppler': 'Color Doppler',
-  'ecg-echo': 'Cardiac',
-  endoscopy: 'Endoscopy',
-  'home-sample': 'Home Care',
-};
-
-const ALL_CATEGORIES = [
-  'Hematology',
-  'Biochemistry',
-  'Pathology',
-  'Microbiology',
-  'Immunology',
-  'Hormone',
-  'Histopathology',
-  'X-Ray',
-  'USG',
-  'Color Doppler',
-  'Cardiac',
-  'Endoscopy',
-  'Other',
-];
-
-// ==================================================
-// 🔒 Official Al-Afiyah Hospital Rate Chart (72 Pre-Filled Staff Rates)
-// ==================================================
-const DEFAULT_RATE_CHART = [
-  { id: 'RC-01', name: 'CBC (Govt. Fixed Rate)', rate: 400, category: 'Hematology', fasting: false, govtFixed: true },
-  { id: 'RC-02', name: 'Hb% (Haemoglobin)', rate: 150, category: 'Hematology', fasting: false, govtFixed: false },
-  { id: 'RC-03', name: 'Calcium (Serum)', rate: 500, category: 'Biochemistry', fasting: false, govtFixed: false },
-  { id: 'RC-04', name: 'Uric Acid (Serum)', rate: 500, category: 'Biochemistry', fasting: false, govtFixed: false },
-  { id: 'RC-05', name: 'RBS (Random Blood Glucose)', rate: 150, category: 'Biochemistry', fasting: false, govtFixed: false },
-  { id: 'RC-06', name: 'FBS (Fasting Blood Sugar)', rate: 260, category: 'Biochemistry', fasting: true, govtFixed: false },
-  { id: 'RC-07', name: '2HABF (2 Hours After Breakfast)', rate: 250, category: 'Biochemistry', fasting: false, govtFixed: false },
-  { id: 'RC-08', name: 'FBS & 2HABF', rate: 360, category: 'Biochemistry', fasting: true, govtFixed: false },
-  { id: 'RC-09', name: 'HbA1c', rate: 1200, category: 'Biochemistry', fasting: false, govtFixed: false },
-  { id: 'RC-10', name: 'Electrolytes (Serum)', rate: 1000, category: 'Biochemistry', fasting: false, govtFixed: false },
-  { id: 'RC-11', name: 'Amylase (Serum)', rate: 1200, category: 'Biochemistry', fasting: false, govtFixed: false },
-  { id: 'RC-12', name: 'LIPASE (Serum)', rate: 1200, category: 'Biochemistry', fasting: false, govtFixed: false },
-  { id: 'RC-13', name: 'Lipid Profile Serum (Fasting)', rate: 1200, category: 'Biochemistry', fasting: true, govtFixed: false },
-  { id: 'RC-14', name: 'OGTT (Oral Glucose Tolerance Test)', rate: 600, category: 'Biochemistry', fasting: true, govtFixed: false },
-  { id: 'RC-15', name: 'Bilirubin Total/Direct/Indirect', rate: 400, category: 'Biochemistry', fasting: false, govtFixed: false },
-  { id: 'RC-16', name: 'Bilirubin (Serum)', rate: 400, category: 'Biochemistry', fasting: false, govtFixed: false },
-  { id: 'RC-17', name: 'Albumin Serum', rate: 500, category: 'Biochemistry', fasting: false, govtFixed: false },
-  { id: 'RC-18', name: 'Alkaline Phosphatase Serum (ALP)', rate: 1000, category: 'Biochemistry', fasting: false, govtFixed: false },
-  { id: 'RC-19', name: 'SGOT (AST)', rate: 450, category: 'Biochemistry', fasting: false, govtFixed: false },
-  { id: 'RC-20', name: 'SGPT (ALT)', rate: 500, category: 'Biochemistry', fasting: false, govtFixed: false },
-  { id: 'RC-21', name: 'Serum Creatinine', rate: 400, category: 'Biochemistry', fasting: false, govtFixed: false },
-  { id: 'RC-22', name: 'URINE R/E', rate: 400, category: 'Pathology', fasting: false, govtFixed: false },
-  { id: 'RC-23', name: 'Urine For Pregnancy Test', rate: 250, category: 'Pathology', fasting: false, govtFixed: false },
-  { id: 'RC-24', name: 'S.LDH', rate: 1000, category: 'Biochemistry', fasting: false, govtFixed: false },
-  { id: 'RC-25', name: 'TSH (Thyroid-stimulating hormone)', rate: 700, category: 'Hormone', fasting: false, govtFixed: false },
-  { id: 'RC-26', name: 'FT3', rate: 1200, category: 'Hormone', fasting: false, govtFixed: false },
-  { id: 'RC-27', name: 'FT4', rate: 1200, category: 'Hormone', fasting: false, govtFixed: false },
-  { id: 'RC-28', name: 'FSH (Follicle-Stimulating Hormone)', rate: 1200, category: 'Hormone', fasting: false, govtFixed: false },
-  { id: 'RC-29', name: 'T3, T4, TSH (Thyroid Profile)', rate: 2100, category: 'Hormone', fasting: false, govtFixed: false },
-  { id: 'RC-30', name: 'RA Test', rate: 700, category: 'Immunology', fasting: false, govtFixed: false },
-  { id: 'RC-31', name: 'Blood for C/S', rate: 1800, category: 'Microbiology', fasting: false, govtFixed: false },
-  { id: 'RC-32', name: 'Sputum for C/S', rate: 600, category: 'Microbiology', fasting: false, govtFixed: false },
-  { id: 'RC-33', name: 'Urine For C/S', rate: 1500, category: 'Microbiology', fasting: false, govtFixed: false },
-  { id: 'RC-34', name: 'VDRL', rate: 1200, category: 'Immunology', fasting: false, govtFixed: false },
-  { id: 'RC-35', name: 'TPHA', rate: 800, category: 'Immunology', fasting: false, govtFixed: false },
-  { id: 'RC-36', name: 'ASO Titre', rate: 800, category: 'Immunology', fasting: false, govtFixed: false },
-  { id: 'RC-37', name: 'Serum Urea', rate: 400, category: 'Biochemistry', fasting: false, govtFixed: false },
-  { id: 'RC-38', name: 'C-Reactive Protein (CRP)', rate: 700, category: 'Immunology', fasting: false, govtFixed: false },
-  { id: 'RC-39', name: 'HBsAg (Screening)', rate: 450, category: 'Immunology', fasting: false, govtFixed: false },
-  { id: 'RC-40', name: 'HCV (Screening)', rate: 800, category: 'Immunology', fasting: false, govtFixed: false },
-  { id: 'RC-41', name: 'ICT FOR MALARIA', rate: 1200, category: 'Immunology', fasting: false, govtFixed: false },
-  { id: 'RC-42', name: 'ICT FOR CHIKUNGUNYA', rate: 1200, category: 'Immunology', fasting: false, govtFixed: false },
-  { id: 'RC-43', name: 'ICT FOR SALMONELLA', rate: 1000, category: 'Immunology', fasting: false, govtFixed: false },
-  { id: 'RC-44', name: 'ICT FOR DENGUE NS1', rate: 300, category: 'Immunology', fasting: false, govtFixed: true },
-  { id: 'RC-45', name: 'ICT For Dengue IgG IgM', rate: 300, category: 'Immunology', fasting: false, govtFixed: true },
-  { id: 'RC-46', name: 'Widal Test', rate: 400, category: 'Immunology', fasting: false, govtFixed: false },
-  { id: 'RC-47', name: 'Prothrombin Time (PT) with INR', rate: 850, category: 'Hematology', fasting: false, govtFixed: false },
-  { id: 'RC-48', name: 'ECHO 2D', rate: 1700, category: 'Cardiac', fasting: false, govtFixed: false },
-  { id: 'RC-49', name: 'ECG', rate: 400, category: 'Cardiac', fasting: false, govtFixed: false },
-  { id: 'RC-50', name: 'X-RAY CHEST P/A VIEW', rate: 450, category: 'X-Ray', fasting: false, govtFixed: false },
-  { id: 'RC-51', name: 'X-RAY CHEST RT/LT LATERAL VIEW', rate: 500, category: 'X-Ray', fasting: false, govtFixed: false },
-  { id: 'RC-52', name: 'X-Ray PNS OM B/V', rate: 1000, category: 'X-Ray', fasting: false, govtFixed: false },
-  { id: 'RC-53', name: 'X-Ray Pelvis AP View', rate: 600, category: 'X-Ray', fasting: false, govtFixed: false },
-  { id: 'RC-54', name: 'X-Ray Pelvis B/V', rate: 1000, category: 'X-Ray', fasting: false, govtFixed: false },
-  { id: 'RC-55', name: 'X-Ray RT/LT Knee Joint B/V', rate: 500, category: 'X-Ray', fasting: false, govtFixed: false },
-  { id: 'RC-56', name: 'X-Ray RT/LT Elbow Joints B/V', rate: 500, category: 'X-Ray', fasting: false, govtFixed: false },
-  { id: 'RC-57', name: 'X-Ray KUB REGION', rate: 1000, category: 'X-Ray', fasting: false, govtFixed: false },
-  { id: 'RC-58', name: 'X-Ray D/L A/P Lat View', rate: 1500, category: 'X-Ray', fasting: false, govtFixed: false },
-  { id: 'RC-59', name: 'X-RAY RT/LT LEG B/V', rate: 600, category: 'X-Ray', fasting: false, govtFixed: false },
-  { id: 'RC-60', name: 'X-RAY RT/LT HAND B/V', rate: 500, category: 'X-Ray', fasting: false, govtFixed: false },
-  { id: 'RC-61', name: 'X-RAY CERVICAL SPINE LEFT LAT VIEW', rate: 500, category: 'X-Ray', fasting: false, govtFixed: false },
-  { id: 'RC-62', name: 'X-RAY CERVICAL SPINE A/P VIEW', rate: 500, category: 'X-Ray', fasting: false, govtFixed: false },
-  { id: 'RC-63', name: 'X-RAY ABDOMEN A/P VIEW', rate: 500, category: 'X-Ray', fasting: false, govtFixed: false },
-  { id: 'RC-64', name: 'USG OF WHOLE ABDOMEN', rate: 2000, category: 'USG', fasting: true, govtFixed: false },
-  { id: 'RC-65', name: 'USG LOWER ABDOMEN', rate: 1600, category: 'USG', fasting: false, govtFixed: false },
-  { id: 'RC-66', name: 'USG OF KUB PROSTATE', rate: 1750, category: 'USG', fasting: false, govtFixed: false },
-  { id: 'RC-67', name: 'USG OF LOWER ABDOMEN (Special)', rate: 1650, category: 'USG', fasting: false, govtFixed: false },
-  { id: 'RC-68', name: 'USG OF UPPER ABDOMEN', rate: 1600, category: 'USG', fasting: true, govtFixed: false },
-  { id: 'RC-69', name: 'USG OF BOTH BREAST', rate: 1800, category: 'USG', fasting: false, govtFixed: false },
-  { id: 'RC-70', name: 'USG OF THYROID', rate: 1700, category: 'USG', fasting: false, govtFixed: false },
-  { id: 'RC-71', name: 'USG OF HBS', rate: 1650, category: 'USG', fasting: true, govtFixed: false },
-  { id: 'RC-72', name: 'USG OF PREGNANCY PROFILE', rate: 1400, category: 'USG', fasting: false, govtFixed: false },
-];
-
-// Codes in DIAGNOSTIC_TESTS that are already represented by the 72 official DEFAULT_RATE_CHART items
-const RATE_CHART_COVERED_CODES = new Set([
-  'HEM-001', 'HEM-002', 'HEM-005',
-  'BIO-001', 'BIO-002', 'BIO-003', 'BIO-004', 'BIO-005', 'BIO-006', 'BIO-007', 'BIO-008',
-  'BIO-010', 'BIO-011', 'BIO-012', 'BIO-013', 'BIO-014', 'BIO-015', 'BIO-016', 'BIO-017',
-  'BIO-018', 'BIO-019', 'BIO-020', 'BIO-021', 'BIO-022', 'BIO-023', 'BIO-024', 'BIO-025',
-  'BIO-026', 'BIO-027',
-  'MIC-001', 'MIC-002', 'MIC-004', 'MIC-006',
-  'PAT-002',
-  'IMM-001', 'IMM-002', 'IMM-003', 'IMM-004', 'IMM-005', 'IMM-006', 'IMM-010', 'IMM-011',
-  'IMM-012', 'IMM-013', 'IMM-014', 'IMM-015', 'IMM-016',
-  'HOR-001', 'HOR-002', 'HOR-009', 'HOR-010', 'HOR-011',
-  'XRY-001', 'XRY-002', 'XRY-005', 'XRY-006', 'XRY-007', 'XRY-008', 'XRY-009', 'XRY-010',
-  'XRY-011', 'XRY-012', 'XRY-013', 'XRY-014', 'XRY-015', 'XRY-016',
-  'USG-001', 'USG-002', 'USG-003', 'USG-004', 'USG-006', 'USG-007', 'USG-008', 'USG-009',
-  'CRD-001', 'CRD-002',
+// 🔒 Strictly allowed roles for private 2,029-test rate chart
+const ALLOWED_PRICE_ROLES = new Set([
+  'super-admin',
+  'super_admin',
+  'admin',
+  'sub-admin',
+  'moderator',
+  'editor',
 ]);
 
-function normalizeNameKey(str = '') {
-  return String(str || '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '');
-}
-
-// Merge saved/base rate chart with every remaining test in DIAGNOSTIC_TESTS
-function mergeWithMasterCatalog(baseItems = DEFAULT_RATE_CHART) {
-  const result = [...baseItems];
-  const existingIds = new Set(result.map((r) => r.id));
-  const existingCodes = new Set(result.map((r) => r.catalogCode).filter(Boolean));
-  const existingNames = new Set(result.map((r) => normalizeNameKey(r.name)));
-
-  DIAGNOSTIC_TESTS.forEach((t) => {
-    if (RATE_CHART_COVERED_CODES.has(t.code)) return;
-    const catId = `CAT-${t.code}`;
-    const norm = normalizeNameKey(t.name);
-    if (existingIds.has(catId) || existingCodes.has(t.code) || existingNames.has(norm)) return;
-    result.push({
-      id: catId,
-      catalogCode: t.code,
-      name: t.name,
-      nameBn: t.nameBn || '',
-      rate: 0,
-      category: SLUG_TO_CATEGORY[t.serviceSlug] || 'Other',
-      fasting: Boolean(t.fasting),
-      govtFixed: false,
-    });
-    existingIds.add(catId);
-    existingCodes.add(t.code);
-    existingNames.add(norm);
-  });
-
-  return result;
-}
-
-const INITIAL_MERGED_CHART = mergeWithMasterCatalog(DEFAULT_RATE_CHART);
+const FALLBACK_CATEGORIES = [
+  'Biochemistry',
+  'Digital X-Ray',
+  'Ultrasonography 4D/3D',
+  'Immunology & Hormone',
+  'Clinical Pathology',
+  'Histopathology',
+  'MRI',
+  'CT Scan',
+  'Serology',
+  'Microbiology',
+  'Cyto-Pathology',
+  'Haematology',
+  'Dental',
+  'Nuclear Medicine',
+  'PCR Lab',
+  'Endoscopy',
+  'Cardiac',
+  'ECG & Cardiac',
+  'Ophthalmology',
+  'Bone Densitometry',
+  'Vaccination Center',
+  'General & Consultation',
+  'Others & Procedures',
+];
 
 function compressImageToBase64(file, maxDim = 1024, quality = 0.78) {
   return new Promise((resolve, reject) => {
@@ -265,10 +134,14 @@ export default function PrescriptionQuoteManager({
   initialView = 'quote',
   canEditPrices = true,
 }) {
+  const hasRoleAccess = ALLOWED_PRICE_ROLES.has(String(user?.role || '').toLowerCase());
   const [subTab, setSubTab] = useState(
     initialView === 'rates' && canEditPrices ? 'rates' : 'quote'
   );
-  const [rateChart, setRateChart] = useState(INITIAL_MERGED_CHART);
+  const [rateChart, setRateChart] = useState([]);
+  const [loadingRates, setLoadingRates] = useState(true);
+  const [rateLoadError, setRateLoadError] = useState('');
+  const [rateVisibleCount, setRateVisibleCount] = useState(100);
   const [defaultDiscount, setDefaultDiscount] = useState(DEFAULT_DISCOUNT_PERCENT);
   const [savingRates, setSavingRates] = useState(false);
 
@@ -316,28 +189,47 @@ export default function PrescriptionQuoteManager({
   const fileInputRef = useRef(null);
   const cameraInputRef = useRef(null);
 
-  // Load saved custom rate chart from Firestore & merge any new catalog tests
+  // 🔒 Load official 2,029-test rate chart securely from server API (0 bytes in public JS!)
   useEffect(() => {
-    if (!hospitalId) return;
+    if (!hospitalId || !hasRoleAccess) {
+      setLoadingRates(false);
+      return;
+    }
     let mounted = true;
-    getDoc(doc(db, 'hospitals', hospitalId, 'settings', 'labRateChart'))
-      .then((snap) => {
-        if (!mounted || !snap.exists()) return;
-        const data = snap.data() || {};
-        if (Array.isArray(data.items) && data.items.length > 0) {
-          setRateChart(mergeWithMasterCatalog(data.items));
+    setLoadingRates(true);
+    setRateLoadError('');
+    (async () => {
+      try {
+        const headers = await getAuthHeaders({ 'Content-Type': 'application/json' });
+        const resp = await fetch('/api/chatbot', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ action: 'get_lab_rate_chart', hospitalId }),
+        });
+        const json = await resp.json().catch(() => ({}));
+        if (!mounted) return;
+        if (!resp.ok || !json?.success) {
+          setRateLoadError(json?.error || 'টেস্ট প্রাইস তালিকা লোড করা যায়নি।');
+          return;
         }
-        if (typeof data.defaultDiscount === 'number') {
-          const clamped = clampPct(data.defaultDiscount);
+        if (Array.isArray(json.items)) {
+          setRateChart(json.items);
+        }
+        if (typeof json.defaultDiscount === 'number') {
+          const clamped = clampPct(json.defaultDiscount);
           setDefaultDiscount(clamped);
           setDiscountPercent(clamped);
         }
-      })
-      .catch(() => {});
+      } catch (err) {
+        if (mounted) setRateLoadError(err?.message || 'সার্ভার থেকে টেস্ট প্রাইস লোড করা যায়নি।');
+      } finally {
+        if (mounted) setLoadingRates(false);
+      }
+    })();
     return () => {
       mounted = false;
     };
-  }, [hospitalId]);
+  }, [hospitalId, hasRoleAccess]);
 
   const handleImageFile = async (file) => {
     if (!file) return;
@@ -398,7 +290,6 @@ export default function PrescriptionQuoteManager({
         hospitalId,
         imageBase64: imagePayload.base64,
         mimeType: imagePayload.mimeType,
-        rateChart: rateChart.map((r) => ({ id: r.id, name: r.name, category: r.category })),
       });
 
       let resp = await fetch('/api/chatbot', { method: 'POST', headers, body: requestBody });
@@ -749,19 +640,38 @@ export default function PrescriptionQuoteManager({
     setSlipModalOpen(true);
   };
 
-  // Manual search matches from full rate chart (supports English & Bengali search)
+  // Dynamic department list from loaded 2,029-test official catalog
+  const allCategories = useMemo(() => {
+    const set = new Set(FALLBACK_CATEGORIES);
+    rateChart.forEach((r) => {
+      if (r.category) set.add(r.category);
+    });
+    return Array.from(set).sort();
+  }, [rateChart]);
+
+  // Manual search matches from full 2,029-test rate chart (smart ranking by shortName, code, exact prefix)
   const searchMatches = useMemo(() => {
     const q = testSearch.trim().toLowerCase();
     if (!q) return [];
-    return rateChart
-      .filter(
-        (r) =>
-          (r.name || '').toLowerCase().includes(q) ||
-          (r.nameBn || '').toLowerCase().includes(q) ||
-          (r.category || '').toLowerCase().includes(q) ||
-          (r.catalogCode || '').toLowerCase().includes(q)
-      )
-      .slice(0, 12);
+    const scored = [];
+    for (const r of rateChart) {
+      const nameL = String(r.name || '').toLowerCase();
+      const shortL = String(r.shortName || '').toLowerCase();
+      const codeL = String(r.code || '').toLowerCase();
+      const catL = String(r.category || '').toLowerCase();
+      let score = 0;
+      if (shortL === q || codeL === q) score = 100;
+      else if (nameL === q) score = 95;
+      else if (nameL.startsWith(q) || shortL.startsWith(q) || codeL.startsWith(q)) score = 70;
+      else if (nameL.includes(q)) score = 45;
+      else if (shortL.includes(q) || codeL.includes(q) || catL.includes(q)) score = 30;
+      if (score > 0) {
+        if (Number(r.rate) > 0) score += 5;
+        scored.push({ r, score });
+      }
+    }
+    scored.sort((a, b) => b.score - a.score || (a.r.sl || 0) - (b.r.sl || 0));
+    return scored.slice(0, 20).map((x) => x.r);
   }, [testSearch, rateChart]);
 
   // Rate chart / Test Price Manager stats & filtering
@@ -776,26 +686,34 @@ export default function PrescriptionQuoteManager({
     return rateChart.filter((r) => {
       if (rateFilter === 'priced' && !(Number(r.rate) > 0)) return false;
       if (rateFilter === 'unpriced' && Number(r.rate) > 0) return false;
-      if (rateCategoryFilter !== 'all' && (r.category || 'Other') !== rateCategoryFilter) return false;
+      if (rateCategoryFilter !== 'all' && (r.category || 'Others & Procedures') !== rateCategoryFilter) return false;
       if (!q) return true;
       return (
         (r.name || '').toLowerCase().includes(q) ||
-        (r.nameBn || '').toLowerCase().includes(q) ||
+        (r.shortName || '').toLowerCase().includes(q) ||
+        (r.code || '').toLowerCase().includes(q) ||
         (r.category || '').toLowerCase().includes(q) ||
-        (r.id || '').toLowerCase().includes(q) ||
-        (r.catalogCode || '').toLowerCase().includes(q)
+        (r.id || '').toLowerCase().includes(q)
       );
     });
   }, [rateChart, rateSearch, rateFilter, rateCategoryFilter]);
+
+  useEffect(() => {
+    setRateVisibleCount(100);
+  }, [rateSearch, rateFilter, rateCategoryFilter]);
 
   const handleAddRateItem = (e) => {
     e.preventDefault();
     if (!newRateName.trim()) return;
     const nextItem = {
-      id: `RC-${Date.now().toString().slice(-5)}`,
+      sl: rateChart.length + 1,
+      id: `EX-CUST-${Date.now().toString().slice(-5)}`,
+      code: `C${Date.now().toString().slice(-4)}`,
       name: newRateName.trim(),
+      shortName: '',
       rate: Math.max(0, Number(newRateAmount) || 0),
       category: newRateCat,
+      department: newRateCat,
       fasting: newRateFasting,
       govtFixed: newRateFixed,
     };
@@ -806,26 +724,43 @@ export default function PrescriptionQuoteManager({
     setNewRateFixed(false);
   };
 
-  const handleSaveRateChart = async () => {
+  const handleSaveRateChart = async (resetToOfficial = false) => {
+    if (
+      resetToOfficial &&
+      !window.confirm('সব কাস্টম এডিট বাদ দিয়ে অফিশিয়াল ২,০২৯টি টেস্টের ফাইনাল প্রাইস তালিকা রিসেট করতে চান?')
+    ) {
+      return;
+    }
     setSavingRates(true);
     setStatusBanner(null);
     try {
       const clampedDefault = clampPct(defaultDiscount);
-      await setDoc(
-        doc(db, 'hospitals', hospitalId, 'settings', 'labRateChart'),
-        {
-          items: rateChart,
+      const headers = await getAuthHeaders({ 'Content-Type': 'application/json' });
+      const resp = await fetch('/api/chatbot', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          action: 'save_lab_rate_chart',
+          hospitalId,
+          resetToOfficial,
+          items: resetToOfficial ? undefined : rateChart,
           defaultDiscount: clampedDefault,
-          updatedAt: new Date().toISOString(),
-          updatedBy: user?.uid || user?.id || null,
-        },
-        { merge: true }
-      );
+        }),
+      });
+      const json = await resp.json().catch(() => ({}));
+      if (!resp.ok || !json?.success) {
+        throw new Error(json?.error || 'টেস্ট প্রাইস সেভ করা যায়নি।');
+      }
+      if (resetToOfficial && Array.isArray(json.items)) {
+        setRateChart(json.items);
+      }
       setDefaultDiscount(clampedDefault);
       setDiscountPercent(clampedDefault);
       setStatusBanner({
         type: 'success',
-        text: `✅ টেস্ট প্রাইস তালিকা (${priceStats.priced}/${rateChart.length}টি টেস্টে প্রাইস সেট, ডিফল্ট ডিসকাউন্ট ${clampedDefault}%) সফলভাবে সেভ হয়েছে!`,
+        text: resetToOfficial
+          ? `✅ অফিশিয়াল ${json.totalCount}টি টেস্টের ফাইনাল প্রাইস তালিকা রিসেট ও সেভ হয়েছে!`
+          : `✅ ${json.totalCount || rateChart.length}টি টেস্টের প্রাইস তালিকা (ডিফল্ট ডিসকাউন্ট ${clampedDefault}%) সফলভাবে সেভ হয়েছে!`,
       });
     } catch (err) {
       setStatusBanner({ type: 'error', text: err.message || 'টেস্ট প্রাইস সেভ করা যায়নি।' });
@@ -833,6 +768,29 @@ export default function PrescriptionQuoteManager({
       setSavingRates(false);
     }
   };
+
+  if (!hasRoleAccess) {
+    return (
+      <div
+        style={{
+          ...cardStyle,
+          textAlign: 'center',
+          padding: '44px 24px',
+          maxWidth: 560,
+          margin: '24px auto',
+        }}
+      >
+        <Lock size={38} color="#dc2626" style={{ marginBottom: 10 }} />
+        <h3 style={{ margin: '0 0 8px', fontSize: 18, color: '#0F2942' }}>
+          প্রাইভেট টেস্ট প্রাইস তালিকা সংরক্ষিত
+        </h3>
+        <p style={{ margin: 0, fontSize: 13.5, color: '#475569', lineHeight: 1.7 }}>
+          এই টেস্ট প্রাইস ও কোটেশন মডিউলটি শুধুমাত্র <strong>সুপার এডমিন, এডমিন, মডারেটর ও এডিটর</strong>-দের জন্য সংরক্ষিত।
+          অন্য কোনো ইউজার বা রোগীর জন্য এটি উন্মুক্ত নয়।
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -902,6 +860,28 @@ export default function PrescriptionQuoteManager({
           )}
         </div>
       </div>
+
+      {loadingRates && (
+        <div style={{ ...cardStyle, textAlign: 'center', color: '#0D7C73', fontWeight: 700, fontSize: 13.5 }}>
+          🔒 সার্ভার থেকে অফিশিয়াল ২,০২৯টি প্রাইভেট টেস্ট প্রাইস তালিকা লোড হচ্ছে...
+        </div>
+      )}
+
+      {rateLoadError && (
+        <div
+          style={{
+            padding: '11px 14px',
+            borderRadius: 10,
+            background: '#fef2f2',
+            border: '1px solid #fecaca',
+            color: '#991b1b',
+            fontSize: 13,
+            fontWeight: 700,
+          }}
+        >
+          ⚠️ {rateLoadError}
+        </div>
+      )}
 
       {statusBanner && (
         <div
@@ -1087,10 +1067,17 @@ export default function PrescriptionQuoteManager({
                       }}
                     >
                       <div>
-                        <div style={{ fontSize: 13, fontWeight: 700, color: '#0F2942' }}>{item.name}</div>
+                        <div style={{ fontSize: 13, fontWeight: 700, color: '#0F2942' }}>
+                          {item.name}
+                          {item.shortName ? (
+                            <span style={{ marginLeft: 6, fontSize: 11, fontWeight: 800, color: '#0369a1', background: '#e0f2fe', padding: '1px 6px', borderRadius: 6 }}>
+                              {item.shortName}
+                            </span>
+                          ) : null}
+                        </div>
                         <div style={{ fontSize: 11, color: '#64748b' }}>
+                          {item.code ? `${item.code} • ` : ''}
                           {item.category}
-                          {item.nameBn ? ` • ${item.nameBn}` : ''}
                           {item.govtFixed ? ' • Govt. Fixed' : ''}
                           {item.fasting ? ' • খালি পেটে' : ''}
                         </div>
@@ -1515,7 +1502,7 @@ export default function PrescriptionQuoteManager({
               <button
                 type="button"
                 disabled={savingRates}
-                onClick={handleSaveRateChart}
+                onClick={() => handleSaveRateChart(false)}
                 style={{
                   padding: '9px 16px',
                   borderRadius: 9,
@@ -1532,6 +1519,19 @@ export default function PrescriptionQuoteManager({
                 }}
               >
                 <Save size={15} /> {savingRates ? 'সেভ হচ্ছে...' : 'সব প্রাইস সেভ করুন'}
+              </button>
+              <button
+                type="button"
+                disabled={savingRates}
+                onClick={() => handleSaveRateChart(true)}
+                style={{
+                  ...secBtnStyle,
+                  padding: '8px 12px',
+                  fontSize: 12,
+                }}
+                title="অফিশিয়াল ২,০২৯টি টেস্টের ফাইনাল তালিকা রিলোড ও সেভ করুন"
+              >
+                <RotateCcw size={14} /> অফিশিয়াল তালিকা রিসেট
               </button>
             </div>
           </div>
@@ -1555,8 +1555,8 @@ export default function PrescriptionQuoteManager({
               style={{ ...inputStyle, width: 105, fontSize: 12.5 }}
               required
             />
-            <select value={newRateCat} onChange={(e) => setNewRateCat(e.target.value)} style={{ ...inputStyle, width: 140, fontSize: 12.5 }}>
-              {ALL_CATEGORIES.map((c) => (
+            <select value={newRateCat} onChange={(e) => setNewRateCat(e.target.value)} style={{ ...inputStyle, width: 170, fontSize: 12.5 }}>
+              {allCategories.map((c) => (
                 <option key={c} value={c}>{c}</option>
               ))}
             </select>
@@ -1604,21 +1604,21 @@ export default function PrescriptionQuoteManager({
               <select
                 value={rateCategoryFilter}
                 onChange={(e) => setRateCategoryFilter(e.target.value)}
-                style={{ ...inputStyle, width: 150, padding: '6px 9px', fontSize: 12.5 }}
+                style={{ ...inputStyle, width: 180, padding: '6px 9px', fontSize: 12.5 }}
               >
-                <option value="all">সব বিভাগ</option>
-                {ALL_CATEGORIES.map((c) => (
+                <option value="all">সব বিভাগ ({allCategories.length})</option>
+                {allCategories.map((c) => (
                   <option key={c} value={c}>{c}</option>
                 ))}
               </select>
 
-              <div style={{ position: 'relative', width: 250 }}>
+              <div style={{ position: 'relative', width: 260 }}>
                 <Search size={14} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
                 <input
                   type="text"
                   value={rateSearch}
                   onChange={(e) => setRateSearch(e.target.value)}
-                  placeholder="টেস্ট খুঁজুন (বাংলা / ইংরেজি)..."
+                  placeholder="নাম, শর্ট নেম বা কোড (CBC, HEM28, USG)..."
                   style={{ ...inputStyle, paddingLeft: 30, paddingTop: 6, paddingBottom: 6, fontSize: 12.5 }}
                 />
               </div>
@@ -1638,7 +1638,7 @@ export default function PrescriptionQuoteManager({
                 </tr>
               </thead>
               <tbody>
-                {filteredRates.map((r) => {
+                {filteredRates.slice(0, rateVisibleCount).map((r) => {
                   const hasRate = Number(r.rate) > 0;
                   return (
                     <tr
@@ -1649,9 +1649,19 @@ export default function PrescriptionQuoteManager({
                       }}
                     >
                       <td style={{ padding: '7px 10px' }}>
-                        <div style={{ fontWeight: 700, color: '#0F2942' }}>{r.name}</div>
-                        {r.nameBn && (
-                          <div style={{ fontSize: 11, color: '#64748b', marginTop: 1 }}>{r.nameBn}</div>
+                        <div style={{ fontWeight: 700, color: '#0F2942' }}>
+                          {r.name}
+                          {r.shortName && (
+                            <span style={{ marginLeft: 6, fontSize: 10.5, fontWeight: 800, color: '#0369a1', background: '#e0f2fe', padding: '1px 6px', borderRadius: 6 }}>
+                              {r.shortName}
+                            </span>
+                          )}
+                        </div>
+                        {(r.code || r.sl) && (
+                          <div style={{ fontSize: 11, color: '#64748b', marginTop: 1 }}>
+                            {r.sl ? `#${r.sl}` : ''}
+                            {r.code ? ` • Code: ${r.code}` : ''}
+                          </div>
                         )}
                       </td>
                       <td style={{ padding: '7px 10px', color: '#64748b', fontSize: 12 }}>{r.category}</td>
@@ -1717,6 +1727,23 @@ export default function PrescriptionQuoteManager({
               </tbody>
             </table>
           </div>
+          {filteredRates.length > rateVisibleCount && (
+            <div style={{ textAlign: 'center', marginTop: 12 }}>
+              <button
+                type="button"
+                onClick={() => setRateVisibleCount((prev) => prev + 150)}
+                style={{
+                  ...secBtnStyle,
+                  padding: '8px 18px',
+                  background: '#f0fdfa',
+                  borderColor: '#0D7C73',
+                  color: '#0D7C73',
+                }}
+              >
+                আরও দেখুন ({rateVisibleCount}/{filteredRates.length}টি দেখানো হচ্ছে)
+              </button>
+            </div>
+          )}
         </div>
       )}
       {/* Official Al-Afiyah Quotation Slip Modal (Copy Image / PNG / PDF / Print) */}

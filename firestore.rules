@@ -185,9 +185,15 @@ service cloud.firestore {
       // ==================================================
       // ⚙️ settings
       // ==================================================
+      match /settings/labRateChart {
+        allow read: if isUserApproved(hospitalId)
+          && userDoc(hospitalId, request.auth.uid).role in ['admin', 'sub-admin', 'editor', 'moderator', 'super-admin', 'super_admin'];
+        allow write: if isAdminOrSub(hospitalId);
+      }
+
       match /settings/{docId} {
         allow read: if docId == 'mouContent';
-        allow read: if isStaff(hospitalId);
+        allow read: if docId != 'labRateChart' && isStaff(hospitalId);
         allow write: if isAdminOrSub(hospitalId);
       }
 

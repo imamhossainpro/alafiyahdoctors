@@ -8,8 +8,172 @@
 // ✅ Works even if FIREBASE_SERVICE_ACCOUNT is not yet configured (uses client snapshot seamlessly)
 // ✅ Friendly, positive Bangladeshi persona + multi-turn conversational serial booking
 // ==================================================
+import { readFileSync } from 'fs';
 import { DIAGNOSTIC_SERVICES, HEALTH_PACKAGES } from '../src/data/diagnosticsData.js';
-import { verifyStaffRequest, STAFF_ROLES } from './_lib/adminHelper.js';
+import { verifyStaffRequest, ensureFirebaseAdmin, STAFF_ROLES } from './_lib/adminHelper.js';
+
+// 🔒 Strictly Restricted Roles for Private 2,029-Test Rate Chart
+// ONLY Super Admin, Admin, Sub-Admin, Moderator & Editor can view/quote prices — NEVER patients, doctors, viewers or public!
+const RATE_CHART_VIEW_ROLES = ['super-admin', 'super_admin', 'admin', 'sub-admin', 'moderator', 'editor'];
+const RATE_CHART_EDIT_ROLES = ['super-admin', 'super_admin', 'admin', 'sub-admin'];
+const OFFICIAL_CATALOG_VERSION = 'agmmsoft_2026_12_30_v1';
+
+let cachedOfficialChart = null;
+function loadOfficialRateChart() {
+  if (cachedOfficialChart) return cachedOfficialChart;
+  try {
+    const fileUrl = new URL('./_lib/officialRateChart.json', import.meta.url);
+    const parsed = JSON.parse(readFileSync(fileUrl, 'utf-8'));
+    cachedOfficialChart = parsed;
+    return cachedOfficialChart;
+  } catch (err) {
+    console.error('❌ Failed to load officialRateChart.json:', err?.message);
+    return {
+      catalogVersion: OFFICIAL_CATALOG_VERSION,
+      defaultDiscount: 15,
+      totalCount: 0,
+      items: [],
+    };
+  }
+}
+
+async function getActiveRateChartForServer(hospitalId = DEFAULT_HOSPITAL_ID) {
+  const official = loadOfficialRateChart();
+  if (process.env.FIREBASE_SERVICE_ACCOUNT) {
+    try {
+      const { db } = ensureFirebaseAdmin();
+      const snap = await db
+        .collection('hospitals')
+        .doc(hospitalId)
+        .collection('settings')
+        .doc('labRateChart')
+        .get();
+      if (snap.exists) {
+        const data = snap.data() || {};
+        // Only use saved Firestore chart if it is already migrated to the official 2,029-test catalog!
+        // Legacy 72-test charts are automatically replaced with the new official final price list.
+        if (
+          data.catalogVersion === OFFICIAL_CATALOG_VERSION &&
+          Array.isArray(data.items) &&
+          data.items.length > 0
+        ) {
+          return {
+            catalogVersion: data.catalogVersion,
+            defaultDiscount:
+              typeof data.defaultDiscount === 'number' ? data.defaultDiscount : official.defaultDiscount ?? 15,
+            items: data.items,
+            updatedAt: data.updatedAt || null,
+            source: 'firestore',
+          };
+        }
+      }
+    } catch (err) {
+      console.warn('⚠️ Firestore labRateChart read fallback to official JSON:', err?.message);
+    }
+  }
+  return {
+    catalogVersion: official.catalogVersion || OFFICIAL_CATALOG_VERSION,
+    defaultDiscount: official.defaultDiscount ?? 15,
+    items: official.items || [],
+    updatedAt: null,
+    source: 'official_seed',
+  };
+}
+
+async function handleGetLabRateChart({ req, res, parsedBody }) {
+  const hospitalId = String(parsedBody.hospitalId || DEFAULT_HOSPITAL_ID).trim() || DEFAULT_HOSPITAL_ID;
+  const authCheck = await verifyStaffRequest(req, { roles: RATE_CHART_VIEW_ROLES, hospitalId });
+  if (!authCheck.ok) {
+    return res.status(authCheck.status || 403).json({
+      success: false,
+      error: 'এই প্রাইস তালিকা শুধুমাত্র সুপার এডমিন, এডমিন, মডারেটর ও এডিটরদের জন্য সংরক্ষিত।',
+    });
+  }
+  const active = await getActiveRateChartForServer(hospitalId);
+  return res.status(200).json({
+    success: true,
+    catalogVersion: active.catalogVersion,
+    defaultDiscount: active.defaultDiscount,
+    totalCount: active.items.length,
+    source: active.source,
+    updatedAt: active.updatedAt,
+    items: active.items,
+  });
+}
+
+async function handleSaveLabRateChart({ req, res, parsedBody }) {
+  const hospitalId = String(parsedBody.hospitalId || DEFAULT_HOSPITAL_ID).trim() || DEFAULT_HOSPITAL_ID;
+  const authCheck = await verifyStaffRequest(req, { roles: RATE_CHART_EDIT_ROLES, hospitalId });
+  if (!authCheck.ok) {
+    return res.status(authCheck.status || 403).json({
+      success: false,
+      error: 'টেস্ট প্রাইস পরিবর্তন করার অনুমতি শুধুমাত্র এডমিন ও সুপার এডমিনের।',
+    });
+  }
+
+  const resetToOfficial = Boolean(parsedBody.resetToOfficial);
+  const official = loadOfficialRateChart();
+  const rawItems = resetToOfficial
+    ? official.items || []
+    : Array.isArray(parsedBody.items)
+    ? parsedBody.items
+    : [];
+
+  if (rawItems.length === 0) {
+    return res.status(400).json({ success: false, error: 'অন্তত একটি টেস্ট তালিকা থাকতে হবে।' });
+  }
+
+  const sanitizedItems = rawItems.slice(0, 3500).map((it, idx) => ({
+    sl: Number(it.sl) || idx + 1,
+    id: String(it.id || `EX-${String(idx + 1).padStart(4, '0')}`).trim().slice(0, 40),
+    code: String(it.code || '').trim().slice(0, 40),
+    name: String(it.name || '').trim().slice(0, 180),
+    shortName: String(it.shortName || '').trim().slice(0, 60),
+    category: String(it.category || 'Others & Procedures').trim().slice(0, 60),
+    department: String(it.department || it.category || '').trim().slice(0, 60),
+    rate: Math.max(0, Number(it.rate) || 0),
+    fasting: Boolean(it.fasting),
+    govtFixed: Boolean(it.govtFixed),
+  }));
+
+  const defaultDiscount = Math.max(0, Math.min(100, Number(parsedBody.defaultDiscount ?? 15) || 0));
+  const nowIso = new Date().toISOString();
+
+  try {
+    const { db } = ensureFirebaseAdmin();
+    await db
+      .collection('hospitals')
+      .doc(hospitalId)
+      .collection('settings')
+      .doc('labRateChart')
+      .set(
+        {
+          catalogVersion: OFFICIAL_CATALOG_VERSION,
+          items: sanitizedItems,
+          totalCount: sanitizedItems.length,
+          defaultDiscount,
+          updatedAt: nowIso,
+          updatedBy: authCheck.uid || null,
+        },
+        { merge: true }
+      );
+
+    return res.status(200).json({
+      success: true,
+      catalogVersion: OFFICIAL_CATALOG_VERSION,
+      totalCount: sanitizedItems.length,
+      defaultDiscount,
+      updatedAt: nowIso,
+      items: resetToOfficial ? sanitizedItems : undefined,
+    });
+  } catch (err) {
+    console.error('❌ handleSaveLabRateChart error:', err?.message);
+    return res.status(500).json({
+      success: false,
+      error: err?.message || 'টেস্ট প্রাইস সেভ করা যায়নি।',
+    });
+  }
+}
 
 const DEFAULT_HOSPITAL_ID = process.env.HOSPITAL_ID || 'alafiyah_main';
 const BD_OFFSET_MS = 6 * 60 * 60 * 1000;
@@ -970,37 +1134,37 @@ const CLINICAL_ALIASES = [
   { re: /\b(hba1c|hb\s*a1c|glycated\s*h)\b/i, target: 'hba1c' },
   { re: /\b(ogtt|oral\s*glucose\s*tolerance)\b/i, target: 'ogtt' },
   { re: /\b(s\.?\s*creat(inine)?|serum\s*creat(inine)?|s\.?\s*cr\b)\b/i, target: 'serum creatinine' },
-  { re: /\b(s\.?\s*urea|serum\s*urea|blood\s*urea)\b/i, target: 'serum urea' },
+  { re: /\b(s\.?\s*urea|serum\s*urea|blood\s*urea)\b/i, target: 'serum for urea' },
   { re: /\b(s\.?\s*electrolytes?|serum\s*electrolytes?|na\s*k\s*cl)\b/i, target: 'electrolytes serum' },
   { re: /\b(s\.?\s*ca(lcium)?|serum\s*calcium)\b/i, target: 'calcium serum' },
   { re: /\b(s\.?\s*uric\s*acid|serum\s*uric\s*acid)\b/i, target: 'uric acid serum' },
-  { re: /\b(s\.?\s*amylase|serum\s*amylase)\b/i, target: 'amylase serum' },
-  { re: /\b(s\.?\s*lipase|serum\s*lipase)\b/i, target: 'lipase' },
-  { re: /\b(s\.?\s*ldh|serum\s*ldh)\b/i, target: 's ldh' },
-  { re: /\b(s\.?\s*albumin|serum\s*albumin)\b/i, target: 'albumin serum' },
-  { re: /\b(alp|alkaline\s*phosphatase)\b/i, target: 'alkaline phosphatase alp' },
+  { re: /\b(s\.?\s*amylase|serum\s*amylase)\b/i, target: 'serum amylase' },
+  { re: /\b(s\.?\s*lipase|serum\s*lipase)\b/i, target: 'serum lipase' },
+  { re: /\b(s\.?\s*ldh|serum\s*ldh)\b/i, target: 'serum ldh' },
+  { re: /\b(s\.?\s*albumin|serum\s*albumin)\b/i, target: 'serum albumin' },
+  { re: /\b(alp|alkaline\s*phosphatase)\b/i, target: 'alkaline phosphatase serum alp' },
   { re: /\b(sgpt|alt)\b/i, target: 'sgpt alt' },
   { re: /\b(sgot|ast)\b/i, target: 'sgot ast' },
-  { re: /\b(lipid\s*profile|fasting\s*lipid)\b/i, target: 'lipid profile' },
-  { re: /\b(bilirubin\s*(total|direct|indirect|t\/d)|t\.?\s*bilirubin|s\.?\s*bilirubin)\b/i, target: 'bilirubin' },
-  { re: /\b(urine\s*r\s*\/?\s*m\s*\/?\s*e|urine\s*r\s*\/?\s*e|urine\s*routine)\b/i, target: 'urine r e' },
+  { re: /\b(lipid\s*profile|fasting\s*lipid)\b/i, target: 'serum lipid profile fasting' },
+  { re: /\b(bilirubin\s*(total|direct|indirect|t\/d)|t\.?\s*bilirubin|s\.?\s*bilirubin)\b/i, target: 'bilirubin serum' },
+  { re: /\b(urine\s*r\s*\/?\s*m\s*\/?\s*e|urine\s*r\s*\/?\s*e|urine\s*routine)\b/i, target: 'urine r m e' },
   { re: /\b(urine\s*(for\s*)?c\s*\/?\s*s|urine\s*culture)\b/i, target: 'urine for c s' },
   { re: /\b(blood\s*(for\s*)?c\s*\/?\s*s|blood\s*culture)\b/i, target: 'blood for c s' },
   { re: /\b(sputum\s*(for\s*)?c\s*\/?\s*s|sputum\s*culture)\b/i, target: 'sputum for c s' },
-  { re: /\b(upt|urine\s*(for\s*)?pregnancy|urine\s*for\s*pt)\b/i, target: 'urine for pregnancy test' },
-  { re: /\b(t3[\s,]*t4[\s,]*tsh|thyroid\s*profile)\b/i, target: 't3 t4 tsh thyroid profile' },
-  { re: /\b(s\.?\s*tsh|tsh)\b/i, target: 'tsh' },
+  { re: /\b(upt|urine\s*(for\s*)?pregnancy|urine\s*for\s*pt)\b/i, target: 'urine for pregnancy test pt' },
+  { re: /\b(t3[\s,]*t4[\s,]*tsh|thyroid\s*profile)\b/i, target: 't3 t4 tsh thyrod profile' },
+  { re: /\b(s\.?\s*tsh|tsh)\b/i, target: 'tsh thyroid stimulating hormone' },
   { re: /\b(ft3|free\s*t3)\b/i, target: 'ft3' },
   { re: /\b(ft4|free\s*t4)\b/i, target: 'ft4' },
-  { re: /\b(fsh)\b/i, target: 'fsh' },
-  { re: /\b(hbsag|hbs\s*ag|hepatitis\s*b)\b/i, target: 'hbsag' },
-  { re: /\b(anti[\s-]*hcv|hcv|hepatitis\s*c)\b/i, target: 'hcv' },
+  { re: /\b(fsh)\b/i, target: 'fsh follicle stimulating hormone' },
+  { re: /\b(hbsag|hbs\s*ag|hepatitis\s*b)\b/i, target: 'hbsag screening r' },
+  { re: /\b(anti[\s-]*hcv|hcv|hepatitis\s*c)\b/i, target: 'hcv screening' },
   { re: /\b(vdrl)\b/i, target: 'vdrl' },
   { re: /\b(tpha)\b/i, target: 'tpha' },
   { re: /\b(aso\s*titre|aso)\b/i, target: 'aso titre' },
-  { re: /\b(ra\s*(test|factor)|rheumatoid\s*factor)\b/i, target: 'ra test' },
+  { re: /\b(ra\s*(test|factor)|rheumatoid\s*factor)\b/i, target: 'ra test factor' },
   { re: /\b(crp|c[\s-]*reactive\s*protein)\b/i, target: 'c reactive protein crp' },
-  { re: /\b(dengue\s*ns1|ns1\s*ag|ict\s*(for\s*)?dengue\s*ns1)\b/i, target: 'ict for dengue ns1' },
+  { re: /\b(dengue\s*ns1|ns1\s*ag|ict\s*(for\s*)?dengue\s*ns1)\b/i, target: 'dengue ns1 antigen' },
   { re: /\b(dengue\s*(igg|igm|ab|antibody)|ict\s*(for\s*)?dengue\s*igg)\b/i, target: 'ict for dengue igg igm' },
   { re: /\b(ict\s*(for\s*)?malaria|malaria\s*(ict|mp))\b/i, target: 'ict for malaria' },
   { re: /\b(chikungunya)\b/i, target: 'ict for chikungunya' },
@@ -1009,7 +1173,7 @@ const CLINICAL_ALIASES = [
   { re: /\b(pt\s*(with|&|\/)?\s*inr|prothrombin\s*time)\b/i, target: 'prothrombin time pt inr' },
   { re: /\b(2d\s*echo|echo\s*2d|echocardiogra(m|phy)|echo)\b/i, target: 'echo 2d' },
   { re: /\b(ecg|ekg)\b/i, target: 'ecg' },
-  { re: /\b(cxr\s*p\s*\/?\s*a|x[\s-]*ray\s*chest\s*p\s*\/?\s*a|chest\s*x[\s-]*ray)\b/i, target: 'x ray chest p a view' },
+  { re: /\b(cxr\s*p\s*\/?\s*a|x[\s-]*ray\s*chest\s*p\s*\/?\s*a|chest\s*x[\s-]*ray)\b/i, target: 'cxr p a view' },
   { re: /\b(usg\s*(of\s*)?(w\s*\/?\s*a|whole\s*abd(omen)?))\b/i, target: 'usg of whole abdomen' },
   { re: /\b(usg\s*(of\s*)?(l\s*\/?\s*a|lower\s*abd(omen)?|pelvis))\b/i, target: 'usg lower abdomen' },
   { re: /\b(usg\s*(of\s*)?(u\s*\/?\s*a|upper\s*abd(omen)?))\b/i, target: 'usg of upper abdomen' },
@@ -1032,6 +1196,7 @@ function tokenizeClinical(str = '') {
 function matchTestLocally(rawWritten = '', rawSuggested = '', rateChart = []) {
   if (!Array.isArray(rateChart) || rateChart.length === 0) return null;
   const combined = `${rawWritten || ''} ${rawSuggested || ''}`.trim();
+  const writtenClean = String(rawWritten || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
   const combinedClean = combined.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
   if (!combinedClean) return null;
 
@@ -1053,14 +1218,22 @@ function matchTestLocally(rawWritten = '', rawSuggested = '', rateChart = []) {
 
   for (const item of rateChart) {
     const itemNameClean = String(item.name || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    const shortClean = String(item.shortName || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    const codeClean = String(item.code || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
     if (!itemNameClean) continue;
 
-    // Exact substring match bonus
-    if (itemNameClean === queryStr || itemNameClean === combinedClean) {
-      return { item, confidence: 'high' };
+    // Exact name / shortName / code match bonus
+    if (
+      itemNameClean === queryStr ||
+      itemNameClean === combinedClean ||
+      (writtenClean && (shortClean === writtenClean || codeClean === writtenClean))
+    ) {
+      if (Number(item.rate) > 0) {
+        return { item, confidence: 'high' };
+      }
     }
 
-    const itemTokens = tokenizeClinical(itemNameClean);
+    const itemTokens = tokenizeClinical(`${itemNameClean} ${shortClean}`);
     if (itemTokens.length === 0) continue;
 
     let overlap = 0;
@@ -1077,9 +1250,9 @@ function matchTestLocally(rawWritten = '', rawSuggested = '', rateChart = []) {
     const precision = overlap / itemTokens.length;
     let score = recall * 0.65 + precision * 0.35;
 
-    // Boost official priced RC-xx entries slightly on ties
-    if (String(item.id || '').startsWith('RC-')) score += 0.04;
-    if (canonicalTarget && itemNameClean.includes(canonicalTarget)) score += 0.25;
+    if (Number(item.rate) > 0) score += 0.05;
+    if (canonicalTarget && itemNameClean.includes(canonicalTarget)) score += 0.28;
+    if (shortClean && queryTokens.includes(shortClean)) score += 0.14;
 
     if (score > bestScore) {
       bestScore = score;
@@ -1114,17 +1287,19 @@ function buildPrepNoteBn(tests = []) {
 
 async function handlePrescriptionOcr({ req, res, parsedBody, apiKey, groqApiKey }) {
   const hospitalId = String(parsedBody.hospitalId || DEFAULT_HOSPITAL_ID).trim() || DEFAULT_HOSPITAL_ID;
-  const authCheck = await verifyStaffRequest(req, { roles: STAFF_ROLES, hospitalId });
+  const authCheck = await verifyStaffRequest(req, { roles: RATE_CHART_VIEW_ROLES, hospitalId });
   if (!authCheck.ok) {
     return res.status(authCheck.status).json({
       success: false,
-      error: authCheck.error || 'শুধুমাত্র অনুমোদিত হসপিটাল স্টাফ এটি ব্যবহার করতে পারবেন।',
+      error: authCheck.error || 'শুধুমাত্র সুপার এডমিন, এডমিন, মডারেটর ও এডিটর এটি ব্যবহার করতে পারবেন।',
     });
   }
 
   const rawBase64 = String(parsedBody.imageBase64 || '').trim();
   const mimeType = String(parsedBody.mimeType || 'image/jpeg').trim();
-  const rateChart = Array.isArray(parsedBody.rateChart) ? parsedBody.rateChart.slice(0, 220) : [];
+  // Always match against the complete server-side 2,029-test official rate chart!
+  const activeChart = await getActiveRateChartForServer(hospitalId);
+  const rateChart = activeChart.items || [];
 
   if (!rawBase64 || rawBase64.length < 100) {
     return res.status(400).json({ success: false, error: 'প্রেসক্রিপশনের একটি পরিষ্কার ছবি আপলোড করুন।' });
@@ -1398,6 +1573,14 @@ export default async function handler(req, res) {
         hasBookingDraft: false,
       });
       return res.status(200).json({ success: true, loggedOnServer });
+    }
+
+    // 🔒 Role-Locked Private Lab Rate Chart Actions (NEVER public; runs without needing AI keys)
+    if (parsedBody?.action === 'get_lab_rate_chart') {
+      return await handleGetLabRateChart({ req, res, parsedBody });
+    }
+    if (parsedBody?.action === 'save_lab_rate_chart') {
+      return await handleSaveLabRateChart({ req, res, parsedBody });
     }
 
     const apiKey = (
