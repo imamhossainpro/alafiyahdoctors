@@ -706,7 +706,7 @@ export function SiteFooter({ services = DIAGNOSTIC_SERVICES }) {
             const shortName = area.nameBn.split(' ও ')[0];
             return (
               <span key={area.slug} style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                {idx > 0 && <span style={{ color: '#475569' }} aria-hidden="true">·</span>}
+                {idx > 0 && <span style={{ color: '#94a3b8' }} aria-hidden="true">·</span>}
                 <Link
                   to={`/chattogram/${area.slug}`}
                   style={{ color: '#cbd5e1', textDecoration: 'none' }}
@@ -716,7 +716,7 @@ export function SiteFooter({ services = DIAGNOSTIC_SERVICES }) {
               </span>
             );
           })}
-          <span style={{ color: '#475569' }} aria-hidden="true">·</span>
+          <span style={{ color: '#94a3b8' }} aria-hidden="true">·</span>
           <Link
             to="/booking"
             style={{ color: '#5eead4', fontWeight: 700, textDecoration: 'none' }}
@@ -735,16 +735,16 @@ export function SiteFooter({ services = DIAGNOSTIC_SERVICES }) {
             alignItems: 'center',
             flexWrap: 'wrap',
             gap: 12,
-            fontSize: 13,
-            color: '#64748b',
+            fontSize: 13.5,
+            color: '#94a3b8',
           }}
         >
           <span>© AlafiyahHospital. All rights reserved.</span>
           <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
-            <Link to="/privacy-policy" style={{ color: '#94a3b8', textDecoration: 'none' }}>
+            <Link to="/privacy-policy" style={{ color: '#cbd5e1', textDecoration: 'none' }}>
               Privacy Policy
             </Link>
-            <Link to="/data-deletion" style={{ color: '#94a3b8', textDecoration: 'none' }}>
+            <Link to="/data-deletion" style={{ color: '#cbd5e1', textDecoration: 'none' }}>
               Data Deletion
             </Link>
             <span>রুটিন পরীক্ষার রিপোর্ট একই দিনে রাত ৮টায় প্রদান করা হয়</span>

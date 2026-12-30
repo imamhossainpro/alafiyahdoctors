@@ -228,7 +228,7 @@ export default function Header({
                       onClick={() => setDiagMenuOpen(false)}
                       style={{ width: '100%', padding: '9px 12px', fontSize: 13.5 }}
                     >
-                      সকল ১৪টি সেবা <ArrowRight size={14} />
+                      <span>সকল ১৪টি সেবা</span> <ArrowRight size={14} aria-hidden="true" />
                     </Link>
                     <Link
                       to="/tests"
@@ -238,32 +238,32 @@ export default function Header({
                     >
                       ৬৫+ পরীক্ষার তালিকা
                     </Link>
-                    <Link to="/packages" onClick={() => setDiagMenuOpen(false)} style={{ textAlign: 'center', fontSize: 13, fontWeight: 700, color: '#0d9488', textDecoration: 'none', paddingTop: 4 }}>
-                      হেলথ চেকআপ প্যাকেজ →
+                    <Link to="/packages" onClick={() => setDiagMenuOpen(false)} style={{ textAlign: 'center', fontSize: 13, fontWeight: 700, color: '#0f766e', textDecoration: 'none', paddingTop: 4 }}>
+                      হেলথ চেকআপ প্যাকেজ
                     </Link>
                     <Link to="/home-sample-collection" onClick={() => setDiagMenuOpen(false)} style={{ textAlign: 'center', fontSize: 13, fontWeight: 700, color: '#0D7C73', textDecoration: 'none' }}>
-                      বাসা থেকে হোম স্যাম্পল →
+                      বাসা থেকে হোম স্যাম্পল
                     </Link>
                     <Link to="/surgery" onClick={() => setDiagMenuOpen(false)} style={{ textAlign: 'center', fontSize: 13, fontWeight: 700, color: '#12366A', textDecoration: 'none' }}>
-                      অপারেশন ও সার্জারি (OT) →
+                      অপারেশন ও সার্জারি (OT)
                     </Link>
                     <Link to="/physiotherapy-hijama" onClick={() => setDiagMenuOpen(false)} style={{ textAlign: 'center', fontSize: 13, fontWeight: 700, color: '#0D7C73', textDecoration: 'none' }}>
-                      ফিজিওথেরাপি ও হিজামা →
+                      ফিজিওথেরাপি ও হিজামা
                     </Link>
-                    <Link to="/pharmacy" onClick={() => setDiagMenuOpen(false)} style={{ textAlign: 'center', fontSize: 13, fontWeight: 700, color: '#DC2626', textDecoration: 'none' }}>
-                      ২৪/৭ ফার্মেসি →
+                    <Link to="/pharmacy" onClick={() => setDiagMenuOpen(false)} style={{ textAlign: 'center', fontSize: 13, fontWeight: 700, color: '#b91c1c', textDecoration: 'none' }}>
+                      ২৪/৭ ফার্মেসি
                     </Link>
-                    <Link to="/reviews" onClick={() => setDiagMenuOpen(false)} style={{ textAlign: 'center', fontSize: 13, fontWeight: 700, color: '#B45309', textDecoration: 'none' }}>
-                      রোগীদের রিভিউ গ্যালারি →
+                    <Link to="/reviews" onClick={() => setDiagMenuOpen(false)} style={{ textAlign: 'center', fontSize: 13, fontWeight: 700, color: '#92400e', textDecoration: 'none' }}>
+                      রোগীদের রিভিউ গ্যালারি
                     </Link>
-                    <Link to="/pregnancy-care" onClick={() => setDiagMenuOpen(false)} style={{ textAlign: 'center', fontSize: 13, fontWeight: 700, color: '#B8256E', textDecoration: 'none' }}>
-                      প্রেগন্যান্সি কেয়ার অ্যাপ →
+                    <Link to="/pregnancy-care" onClick={() => setDiagMenuOpen(false)} style={{ textAlign: 'center', fontSize: 13, fontWeight: 700, color: '#9d174d', textDecoration: 'none' }}>
+                      প্রেগন্যান্সি কেয়ার অ্যাপ
                     </Link>
                     <Link to="/symptoms" onClick={() => setDiagMenuOpen(false)} style={{ textAlign: 'center', fontSize: 13, fontWeight: 700, color: '#12366A', textDecoration: 'none' }}>
-                      রোগ ও লক্ষণ গাইড →
+                      রোগ ও লক্ষণ গাইড
                     </Link>
-                    <Link to="/health-tools" onClick={() => setDiagMenuOpen(false)} style={{ textAlign: 'center', fontSize: 13, fontWeight: 700, color: '#b8256e', textDecoration: 'none' }}>
-                      হেলথ ক্যালকুলেটর ও রিপোর্ট চেকার →
+                    <Link to="/health-tools" onClick={() => setDiagMenuOpen(false)} style={{ textAlign: 'center', fontSize: 13, fontWeight: 700, color: '#9d174d', textDecoration: 'none' }}>
+                      হেলথ ক্যালকুলেটর ও রিপোর্ট চেকার
                     </Link>
                   </div>
                 </div>

@@ -324,11 +324,11 @@ export function getDepartmentPsychologyTheme(dept = {}) {
   // ❤️ হৃদরোগ — Vital Crimson Red (হৃদস্পন্দন ও প্রাণশক্তি)
   if (/হৃদ|কার্ডি|হার্ট|cardio|heart/.test(name)) {
     return {
-      primary: '#dc2626',
-      gradient: 'linear-gradient(135deg, #b91c1c 0%, #ef4444 100%)',
+      primary: '#b91c1c',
+      gradient: 'linear-gradient(135deg, #991b1b 0%, #dc2626 100%)',
       softBg: '#fef2f2',
       softBorder: '#fecaca',
-      shadow: 'rgba(220, 38, 38, 0.34)',
+      shadow: 'rgba(185, 28, 28, 0.30)',
     };
   }
   // ✂️ সার্জারী — Deep Surgical Indigo (সূক্ষ্ম দক্ষতা ও জীবাণুমুক্ত আস্থা)
@@ -344,11 +344,11 @@ export function getDepartmentPsychologyTheme(dept = {}) {
   // 🦷 ডেন্টাল — Sparkling Sky-Cyan (পরিচ্ছন্নতা ও উজ্জ্বল হাসি)
   if (/ডেন্টাল|দন্ত|দাঁত|dental|tooth|oral/.test(name)) {
     return {
-      primary: '#0891b2',
-      gradient: 'linear-gradient(135deg, #0e7490 0%, #06b6d4 100%)',
+      primary: '#0e7490',
+      gradient: 'linear-gradient(135deg, #155e75 0%, #0891b2 100%)',
       softBg: '#ecfeff',
       softBorder: '#a5f3fc',
-      shadow: 'rgba(8, 145, 178, 0.34)',
+      shadow: 'rgba(14, 116, 144, 0.30)',
     };
   }
   // 🦴 অর্থোপেডিক্স — Structural Ocean-Steel (দৃঢ়তা ও হাড়ের শক্তি)
@@ -414,11 +414,11 @@ export function getDepartmentPsychologyTheme(dept = {}) {
   // 🫁 বক্ষব্যাধি / চক্ষু / ফিজিও — Airy Sky-Teal
   if (/বক্ষ|শ্বাস|ফুসফুস|অ্যাজমা|চক্ষু|ফিজিও|হিজামা|chest|pulmo|ophtha|physio/.test(name)) {
     return {
-      primary: '#0284c7',
-      gradient: 'linear-gradient(135deg, #0369a1 0%, #0ea5e9 100%)',
+      primary: '#0369a1',
+      gradient: 'linear-gradient(135deg, #075985 0%, #0284c7 100%)',
       softBg: '#f0f9ff',
       softBorder: '#bae6fd',
-      shadow: 'rgba(2, 132, 199, 0.34)',
+      shadow: 'rgba(3, 105, 161, 0.30)',
     };
   }
 

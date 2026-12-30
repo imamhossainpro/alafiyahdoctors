@@ -1652,7 +1652,7 @@
 .af-footer-grid > div:nth-child(2) ul {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px 18px;
+  gap: 2px 18px;
 }
 
 .af-footer h4,
@@ -1660,7 +1660,7 @@
   color: #ffffff;
   font-size: 15.5px;
   font-weight: 700;
-  margin: 0 0 16px;
+  margin: 0 0 14px;
 }
 
 .af-footer ul {
@@ -1669,18 +1669,29 @@
   margin: 0;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 2px;
 }
 
 .af-footer a {
-  color: #94a3b8;
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 2px 0;
+  color: #cbd5e1;
   text-decoration: none;
   font-size: 14px;
+  line-height: 1.45;
   transition: color 0.15s;
 }
 
 .af-footer a:hover {
   color: #ffffff;
+}
+
+.af-footer a:focus-visible {
+  outline: 2px solid #d3f498;
+  outline-offset: 2px;
+  border-radius: 4px;
 }
 
 @keyframes afSpin {

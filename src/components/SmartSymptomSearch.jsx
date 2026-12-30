@@ -8,7 +8,7 @@
 // - Strictly hidden from print / PDF / PNG exports (.no-print + data-html2canvas-ignore)
 // ==================================================
 
-import { useState, useMemo, useRef, useEffect } from 'react';
+import { useState, useMemo, useRef } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import {
   Search,
@@ -86,61 +86,7 @@ export default function SmartSymptomSearch({
   const navigate = useNavigate();
   const inputRef = useRef(null);
   const [query, setQuery] = useState('');
-  const [typedPlaceholder, setTypedPlaceholder] = useState(
-    'লক্ষণ বা ডাক্তারের নাম লিখুন (যেমন: জ্বর, গাইনী, মেডিসিন)...'
-  );
-
-  // ✅ Dynamic typing placeholder hint (pauses when user types or prefers-reduced-motion)
-  useEffect(() => {
-    if (query) return undefined;
-    if (
-      typeof window !== 'undefined' &&
-      window.matchMedia &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    ) {
-      return undefined;
-    }
-
-    const phrases = [
-      'লক্ষণ বা ডাক্তারের নাম লিখুন (যেমন: জ্বর, গাইনী)...',
-      'গাইনী ও প্রসূতি বিশেষজ্ঞ খুঁজুন...',
-      'জ্বর, সর্দি, কাশি বা গ্যাস্ট্রিক...',
-      'ডাঃ সুলতানা রওশন বা মেডিসিন ডাক্তার...',
-      'আল্ট্রাসনোগ্রাফি, ECG বা ডায়াগনস্টিক...',
-    ];
-
-    let pIdx = 0;
-    let cIdx = phrases[0].length;
-    let deleting = true;
-    let timer = null;
-
-    const step = () => {
-      const current = phrases[pIdx];
-      if (!deleting) {
-        cIdx += 1;
-        setTypedPlaceholder(current.slice(0, cIdx));
-        if (cIdx >= current.length) {
-          deleting = true;
-          timer = window.setTimeout(step, 1800);
-          return;
-        }
-        timer = window.setTimeout(step, 55);
-      } else {
-        cIdx -= 1;
-        setTypedPlaceholder(current.slice(0, Math.max(0, cIdx)) || 'খুঁজুন...');
-        if (cIdx <= 0) {
-          deleting = false;
-          pIdx = (pIdx + 1) % phrases.length;
-          timer = window.setTimeout(step, 260);
-          return;
-        }
-        timer = window.setTimeout(step, 24);
-      }
-    };
-
-    timer = window.setTimeout(step, 2200);
-    return () => window.clearTimeout(timer);
-  }, [query]);
+  const placeholderText = 'লক্ষণ বা ডাক্তারের নাম লিখুন...';
 
   const todayWeekday = useMemo(() => getTodayBanglaDay(), []);
 
@@ -234,8 +180,8 @@ export default function SmartSymptomSearch({
             box-shadow: 0 0 0 4px rgba(13, 148, 136, 0.14), 0 22px 48px -16px rgba(0, 0, 0, 0.62) !important;
           }
           .af-symptom-search-wrap--embedded .af-symptom-input-box:focus-within {
-            border-color: #5EEAD4 !important;
-            box-shadow: 0 0 0 5px rgba(94, 234, 212, 0.24), 0 26px 54px -16px rgba(0, 0, 0, 0.72) !important;
+            border-color: #d3f498 !important;
+            box-shadow: 0 0 0 3px rgba(211, 244, 152, 0.55), 0 18px 40px -14px rgba(0, 0, 0, 0.52) !important;
           }
           .af-symptom-search-wrap--embedded .af-symptom-results {
             margin-top: 16px !important;
@@ -307,7 +253,7 @@ export default function SmartSymptomSearch({
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={typedPlaceholder}
+            placeholder={placeholderText}
             aria-label="রোগের লক্ষণ বা ডাক্তারের নাম লিখুন"
             className="af-symptom-input"
           />
@@ -510,12 +456,19 @@ export default function SmartSymptomSearch({
           width: 100%;
           border: none;
           background: transparent;
-          outline: none;
           padding: 9px 6px;
-          font-size: 15px;
+          font-size: 16px;
           font-weight: 600;
           color: #0F172A;
           font-family: inherit;
+        }
+        .af-symptom-input:focus {
+          outline: none;
+        }
+        .af-symptom-input:focus-visible {
+          outline: 2px solid #07547b;
+          outline-offset: 1px;
+          border-radius: 6px;
         }
         .af-symptom-input::-webkit-search-cancel-button {
           -webkit-appearance: none;

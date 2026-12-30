@@ -34,7 +34,7 @@ function parseFsRestDoc(docObj) {
 }
 import { AppShellSkeleton } from './components/ui/SkeletonScreens';
 import {
-  Plus, Ear, Trash2, Pencil, Printer, X, ChevronUp, ChevronDown, ChevronLeft,
+  Plus, Ear, Trash2, Pencil, Printer, X, ChevronUp, ChevronDown, ChevronLeft, ChevronRight,
   MapPin, Globe, Phone, Loader2, Stethoscope, Scissors, Heart, Baby, Bone,
   Syringe, Pill, Activity, Brain, Eye, Utensils, Smile, Sparkles, User,
   Droplet, Thermometer, LogOut, CheckCircle, XCircle, RefreshCw, Link as LinkIcon,
@@ -1457,11 +1457,11 @@ function toBengaliCount(n) {
 function getProDeptGradient(baseColor = '#0D7C73') {
   const c = String(baseColor || '#0D7C73').toLowerCase();
   const map = {
-    '#9c3a9c': 'linear-gradient(95deg, #6B1D5C 0%, #9D174D 100%)',
-    '#7a2d5c': 'linear-gradient(95deg, #6B1D4A 0%, #9D174D 100%)',
+    '#9c3a9c': 'linear-gradient(95deg, #581C3E 0%, #831843 100%)',
+    '#7a2d5c': 'linear-gradient(95deg, #4C1D3D 0%, #701A45 100%)',
     '#1c5fa8': 'linear-gradient(95deg, #102F5C 0%, #1C5FA8 100%)',
     '#2b3f8f': 'linear-gradient(95deg, #172554 0%, #2B3F8F 100%)',
-    '#4438ab': 'linear-gradient(95deg, #27206B 0%, #4438AB 100%)',
+    '#4438ab': 'linear-gradient(95deg, #1E3A5F 0%, #2563EB 100%)',
     '#2f9e52': 'linear-gradient(95deg, #064E3B 0%, #0D7C73 100%)',
     '#159a72': 'linear-gradient(95deg, #064E3B 0%, #0F766E 100%)',
     '#0e8ca3': 'linear-gradient(95deg, #0C3B4E 0%, #0E7C90 100%)',
@@ -1977,7 +1977,6 @@ function PreviewPanel({ panel, panels = [], departments, checkedIds, footer, onB
           </div>
           {totalVisibleDoctors > 0 && (
             <div className="poster-header-badge no-print" data-html2canvas-ignore="true">
-              <span className="poster-live-dot" aria-hidden="true" />
               <span>{toBengaliCount(totalVisibleDoctors)} জন উপস্থিত</span>
             </div>
           )}
@@ -2116,7 +2115,6 @@ function PreviewPanel({ panel, panels = [], departments, checkedIds, footer, onB
                         aria-label="২৪/৭ হেল্প ও হোম স্যাম্পল সহায়তা"
                       >
                         <div className="panel-help-pill">
-                          <span className="poster-live-dot" aria-hidden="true" />
                           <span>২৪/৭ তাৎক্ষণিক সহায়তা</span>
                         </div>
                         <h3 className="panel-help-title">সঠিক ডাক্তার বুঝতে পারছেন না?</h3>
@@ -2129,18 +2127,19 @@ function PreviewPanel({ panel, panels = [], departments, checkedIds, footer, onB
                               <Phone size={15} aria-hidden="true" />
                               <span>সিরিয়াল হটলাইন</span>
                             </span>
-                            <span className="panel-help-num">01886-776512 →</span>
+                            <span className="panel-help-num">০১৮৮৬-৭৭৬৫১২</span>
                           </a>
                           <a href="tel:01898792305" className="panel-help-btn-sub">
                             <span className="panel-help-btn-left">
                               <MedicalKitIcon size={15} color="#99F6E4" />
                               <span>হোম স্যাম্পল ও ল্যাব</span>
                             </span>
-                            <span className="panel-help-num">01898-792305 →</span>
+                            <span className="panel-help-num">০১৮৯৮-৭৯২৩০৫</span>
                           </a>
                         </div>
                         <Link to="/home-sample-collection" className="panel-help-link">
-                          অনলাইনে হোম স্যাম্পল বুক করুন →
+                          <span>অনলাইনে হোম স্যাম্পল বুক করুন</span>
+                          <ChevronRight size={14} aria-hidden="true" />
                         </Link>
                       </aside>
                     )}
@@ -2159,7 +2158,6 @@ function PreviewPanel({ panel, panels = [], departments, checkedIds, footer, onB
               aria-label="২৪/৭ হেল্প ও হোম স্যাম্পল সহায়তা"
             >
               <div className="panel-help-pill">
-                <span className="poster-live-dot" aria-hidden="true" />
                 <span>২৪/৭ তাৎক্ষণিক সহায়তা</span>
               </div>
               <h3 className="panel-help-title">সঠিক ডাক্তার বুঝতে পারছেন না?</h3>
@@ -2172,18 +2170,19 @@ function PreviewPanel({ panel, panels = [], departments, checkedIds, footer, onB
                     <Phone size={15} aria-hidden="true" />
                     <span>সিরিয়াল হটলাইন</span>
                   </span>
-                  <span className="panel-help-num">01886-776512 →</span>
+                  <span className="panel-help-num">০১৮৮৬-৭৭৬৫১২</span>
                 </a>
                 <a href="tel:01898792305" className="panel-help-btn-sub">
                   <span className="panel-help-btn-left">
                     <MedicalKitIcon size={15} color="#99F6E4" />
                     <span>হোম স্যাম্পল ও ল্যাব</span>
                   </span>
-                  <span className="panel-help-num">01898-792305 →</span>
+                  <span className="panel-help-num">০১৮৯৮-৭৯২৩০৫</span>
                 </a>
               </div>
               <Link to="/home-sample-collection" className="panel-help-link">
-                অনলাইনে হোম স্যাম্পল বুক করুন →
+                <span>অনলাইনে হোম স্যাম্পল বুক করুন</span>
+                <ChevronRight size={14} aria-hidden="true" />
               </Link>
             </aside>
           </div>

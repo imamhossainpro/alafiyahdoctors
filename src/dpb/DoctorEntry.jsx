@@ -8,7 +8,7 @@
 // ==================================================
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { CalendarPlus, ChevronRight, Ban, CalendarDays, Loader2, FileText } from 'lucide-react';
+import { CalendarPlus, ChevronRight, Ban, CalendarDays, Loader2, FileText, Clock } from 'lucide-react';
 import { buildBookingUrl } from './utils';
 import { trackEvent } from '../firebase';
 import { trackMetaEvent } from '../utils/metaPixel';
@@ -109,8 +109,9 @@ export default function DoctorEntry({ doc, accentColor, isOffToday = false, over
                     : undefined
                 }
               >
-                <span className="doctor-time-label">
-                  {hasOverrideTime ? '⏰ আজকের পরিবর্তিত সময়ঃ' : '⏱ সাক্ষাতের সময়ঃ'}
+                <span className="doctor-time-label" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                  <Clock size={13} aria-hidden="true" />
+                  <span>{hasOverrideTime ? 'আজকের পরিবর্তিত সময়ঃ' : 'সাক্ষাতের সময়ঃ'}</span>
                 </span>{' '}
                 {effectiveTimeBn}
               </span>
@@ -199,7 +200,8 @@ export default function DoctorEntry({ doc, accentColor, isOffToday = false, over
                   textDecoration: 'none',
                 }}
               >
-                🔄 বিকল্প ডাক্তার: {override.substituteDoctorName} →
+                <span>বিকল্প ডাক্তার: {override.substituteDoctorName}</span>
+                <ChevronRight size={13} aria-hidden="true" />
               </Link>
             )}
           </div>
