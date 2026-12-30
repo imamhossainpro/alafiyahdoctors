@@ -433,7 +433,14 @@ export default function UserAccessManager({ user: currentUser }) {
                     <td style={{ padding: '12px', fontFamily: 'monospace', fontSize: '12px', color: '#475569' }}>
                       {u.id}
                     </td>
-                    <td style={{ padding: '12px', fontSize: '13px', color: '#64748b' }}>{u.designation || '-'}</td>
+                    <td style={{ padding: '12px', fontSize: '13px', color: '#64748b' }}>
+                      <div>{u.designation || '-'}</div>
+                      {u.doctorName && (
+                        <div style={{ fontSize: '11.5px', fontWeight: '700', color: '#0f766e', marginTop: '2px' }}>
+                          🩺 {u.doctorName}
+                        </div>
+                      )}
+                    </td>
                     <td style={{ padding: '12px' }}>
                       <span
                         style={{

@@ -24,13 +24,14 @@ import {
 const CSS = `
   .ddr-container {
     background: #fff;
-    border-radius: 14px;
-    border: 1px solid #e2e8f0;
+    border-radius: 18px;
+    border: 1px solid rgba(6, 32, 47, 0.10);
     overflow: hidden;
+    box-shadow: 0 10px 28px rgba(3, 21, 38, 0.05);
   }
   .ddr-header {
-    padding: 18px 20px;
-    background: linear-gradient(135deg, #1c5fa8, #0d9488);
+    padding: 20px 22px;
+    background: linear-gradient(135deg, #031526 0%, #052e47 52%, #07547b 100%);
     color: #fff;
   }
   .ddr-title {
@@ -73,9 +74,9 @@ const CSS = `
     transition: all 0.2s;
   }
   .ddr-tab.active {
-    background: #1c5fa8;
-    color: #fff;
-    box-shadow: 0 2px 8px rgba(28, 95, 168, 0.3);
+    background: linear-gradient(180deg, #e4fbbd 0%, #d3f498 100%);
+    color: #06202f;
+    box-shadow: 0 4px 12px rgba(195, 234, 128, 0.45);
   }
   .ddr-date-input {
     padding: 8px 12px;
@@ -237,7 +238,7 @@ export default function DoctorDailyReport({ appointments = [] }) {
     );
   }, [appointments, mode, customDate]);
 
-  // ✅ Stats
+  // ✅ Stats + New vs Returning Follow-up Breakdown + Completion Rate
   const stats = useMemo(() => {
     const s = {
       total: filtered.length,
@@ -247,13 +248,38 @@ export default function DoctorDailyReport({ appointments = [] }) {
       completed: 0,
       cancelled: 0,
       'no-show': 0,
+      newPatients: 0,
+      returningPatients: 0,
+      completionRate: 0,
     };
+
+    // Count historical visit frequency per patient (by mobile or normalized name) across all appointments
+    const visitCounts = new Map();
+    appointments
+      .filter((a) => a.isArchived !== true)
+      .forEach((a) => {
+        const key = String(a.mobile || a.patientId || a.name || '').trim().toLowerCase();
+        if (!key) return;
+        visitCounts.set(key, (visitCounts.get(key) || 0) + 1);
+      });
+
     filtered.forEach((a) => {
       const st = (a.status || 'pending').toLowerCase();
       if (s[st] !== undefined) s[st]++;
+      const key = String(a.mobile || a.patientId || a.name || '').trim().toLowerCase();
+      if (key && (visitCounts.get(key) || 0) > 1) {
+        s.returningPatients++;
+      } else {
+        s.newPatients++;
+      }
     });
+
+    const effectiveTotal = Math.max(0, s.total - s.cancelled);
+    s.completionRate =
+      effectiveTotal > 0 ? Math.round(((s.completed + s['checked-in']) / effectiveTotal) * 100) : 0;
+
     return s;
-  }, [filtered]);
+  }, [filtered, appointments]);
 
   // ✅ Sorted list
   const sorted = useMemo(() => {
@@ -275,14 +301,14 @@ export default function DoctorDailyReport({ appointments = [] }) {
       <div className="ddr-container">
         {/* Header */}
         <div className="ddr-header">
-          <h3 className="ddr-title">📊 Report</h3>
+          <h3 className="ddr-title">📊 পারফরম্যান্স ও চেম্বার রিপোর্ট</h3>
           <p className="ddr-subtitle">
-            {mode === 'daily' && 'Today'}
-            {mode === 'weekly' && 'Last 7 days'}
-            {mode === 'monthly' && 'Last 30 days'}
-            {mode === 'custom' && `Date: ${customDate}`}
+            {mode === 'daily' && 'আজকের রিপোর্ট'}
+            {mode === 'weekly' && 'গত ৭ দিনের পারফরম্যান্স'}
+            {mode === 'monthly' && 'গত ৩০ দিনের মাসিক পারফরম্যান্স'}
+            {mode === 'custom' && `তারিখ: ${customDate}`}
             {' · '}
-            Total {filtered.length} records
+            মোট {filtered.length} জন রোগী · সম্পন্ন হার {stats.completionRate}%
           </p>
         </div>
 
@@ -293,25 +319,25 @@ export default function DoctorDailyReport({ appointments = [] }) {
               className={`ddr-tab ${mode === 'daily' ? 'active' : ''}`}
               onClick={() => setMode('daily')}
             >
-              Daily
+              আজকের
             </button>
             <button
               className={`ddr-tab ${mode === 'weekly' ? 'active' : ''}`}
               onClick={() => setMode('weekly')}
             >
-              Weekly
+              সাপ্তাহিক
             </button>
             <button
               className={`ddr-tab ${mode === 'monthly' ? 'active' : ''}`}
               onClick={() => setMode('monthly')}
             >
-              Monthly
+              মাসিক
             </button>
             <button
               className={`ddr-tab ${mode === 'custom' ? 'active' : ''}`}
               onClick={() => setMode('custom')}
             >
-              Custom
+              নির্দিষ্ট তারিখ
             </button>
           </div>
 
@@ -325,19 +351,19 @@ export default function DoctorDailyReport({ appointments = [] }) {
               />
             )}
             <button className="ddr-print-btn" onClick={handlePrint}>
-              <Printer size={14} /> Print
+              <Printer size={14} /> প্রিন্ট
             </button>
           </div>
         </div>
 
         {/* Stats */}
         <div className="ddr-stats">
-          <StatCard label="Total" value={stats.total} color="#1c5fa8" icon={Users} />
-          <StatCard label="Pending" value={stats.pending} color="#f59e0b" icon={Clock} />
-          <StatCard label="Approved" value={stats.confirmed} color="#3b82f6" icon={CheckCircle} />
-          <StatCard label="Attended" value={stats['checked-in']} color="#8b5cf6" icon={UserCheck} />
-          <StatCard label="Seen" value={stats.completed} color="#22c55e" icon={Stethoscope} />
-          <StatCard label="Cancelled" value={stats.cancelled} color="#ef4444" icon={XCircle} />
+          <StatCard label="মোট রোগী" value={stats.total} color="#07547b" icon={Users} />
+          <StatCard label="নতুন রোগী" value={stats.newPatients} color="#1d4ed8" icon={UserCheck} />
+          <StatCard label="ফলো-আপ / পুরনো" value={stats.returningPatients} color="#0f766e" icon={TrendingUp} />
+          <StatCard label="দেখা সম্পন্ন" value={stats.completed} color="#16a34a" icon={Stethoscope} />
+          <StatCard label="সম্পন্ন হার" value={`${stats.completionRate}%`} color="#b45309" icon={CheckCircle} />
+          <StatCard label="বাতিল" value={stats.cancelled} color="#dc2626" icon={XCircle} />
         </div>
 
         {/* Table */}

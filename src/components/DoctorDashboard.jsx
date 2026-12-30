@@ -54,19 +54,20 @@ const DASH_CSS = `
   .dd-root {
     display: flex;
     min-height: 100vh;
-    background: #F8FAFC;
+    background: #eef8f7;
     font-family: "Tiro Bangla", 'Hind Siliguri', 'Noto Sans Bengali', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    color: #0F172A;
+    color: #06202f;
     overflow-x: hidden;
     box-sizing: border-box;
+    font-synthesis: weight style;
   }
   .dd-root * { box-sizing: border-box; }
 
-  /* ---------- Sidebar ---------- */
+  /* ---------- Ocean-Depth Sidebar ---------- */
   .dd-sidebar {
-    width: 240px;
-    background: #FFFFFF;
-    border-right: 1px solid #E2E8F0;
+    width: 262px;
+    background: linear-gradient(180deg, #031526 0%, #052e47 68%, #041d31 100%);
+    border-right: 1px solid rgba(142, 218, 232, 0.14);
     display: flex;
     flex-direction: column;
     position: sticky;
@@ -75,82 +76,59 @@ const DASH_CSS = `
     flex-shrink: 0;
     z-index: 30;
     transition: transform 0.25s ease;
+    color: #eef8f7;
   }
 
   .dd-sidebar-brand {
-    padding: 16px 20px;
-    border-bottom: 1px solid #E2E8F0;
+    padding: 18px 18px 16px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.10);
     display: flex;
     align-items: center;
+    justify-content: space-between;
     gap: 10px;
   }
-  .dd-brand-icon {
-    width: 42px;
-    height: 42px;
-    border-radius: 10px;
-    background: #FFFFFF;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;
-    flex-shrink: 0;
-    border: 1px solid #E2E8F0;
-  }
-  .dd-brand-icon img {
-    width: 100%;
-    height: 100%;
+  .dd-brand-wordmark {
+    height: 36px;
+    width: auto;
+    max-width: 172px;
     object-fit: contain;
     display: block;
   }
-  .dd-brand-text { line-height: 1.2; min-width: 0; flex: 1; }
-  .dd-brand-title {
-    font-size: 15px;
-    font-weight: 800;
-    color: #1D4ED8;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .dd-brand-sub {
-    font-size: 11px;
-    color: #64748B;
-    font-weight: 500;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
 
   .dd-sidebar-user {
-    padding: 14px 20px;
-    border-bottom: 1px solid #E2E8F0;
+    padding: 14px 18px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.10);
+    background: rgba(255, 255, 255, 0.04);
   }
   .dd-user-name {
-    font-size: 13.5px;
+    font-size: 15.5px;
     font-weight: 700;
-    color: #0F172A;
+    color: #ffffff;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
     margin-bottom: 2px;
   }
   .dd-user-role {
-    font-size: 11.5px;
-    color: #64748B;
+    font-size: 12.5px;
+    color: #8edae8;
+    font-weight: 600;
   }
   .dd-admin-tag {
     margin-top: 6px;
     font-size: 10.5px;
-    background: #DBEAFE;
-    color: #1E40AF;
-    padding: 2px 8px;
-    border-radius: 10px;
+    background: rgba(211, 244, 152, 0.18);
+    color: #d3f498;
+    border: 1px solid rgba(211, 244, 152, 0.42);
+    padding: 2px 9px;
+    border-radius: 999px;
     display: inline-block;
     font-weight: 700;
   }
 
   .dd-nav {
     flex: 1;
-    padding: 12px;
+    padding: 14px 12px;
     overflow-y: auto;
   }
   .dd-nav-item {
@@ -158,47 +136,50 @@ const DASH_CSS = `
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 10px 14px;
+    padding: 11px 14px;
     background: transparent;
-    color: #475569;
-    border: none;
-    border-radius: 8px;
+    color: #cfe6ea;
+    border: 1px solid transparent;
+    border-radius: 12px;
     cursor: pointer;
-    font-size: 14px;
+    font-size: 14.5px;
     font-weight: 600;
-    margin-bottom: 4px;
+    margin-bottom: 5px;
     text-align: left;
     font-family: inherit;
-    transition: background 0.15s, color 0.15s;
+    transition: all 0.16s ease;
   }
   .dd-nav-item:hover {
-    background: #F1F5F9;
-    color: #1D4ED8;
+    background: rgba(255, 255, 255, 0.10);
+    color: #ffffff;
   }
   .dd-nav-item.is-active {
-    background: #1D4ED8;
-    color: #FFFFFF;
+    background: linear-gradient(180deg, #e4fbbd 0%, #d3f498 55%, #c3ea80 100%);
+    color: #06202f;
+    font-weight: 700;
+    box-shadow: 0 6px 18px rgba(195, 234, 128, 0.30);
   }
 
-  /* ---------- Home button (visually distinct) ---------- */
   .dd-nav-home {
-    margin-top: 8px;
-    padding-top: 8px;
-    border-top: 1px dashed #E2E8F0;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed rgba(255, 255, 255, 0.16);
   }
   .dd-nav-item.dd-home-btn {
-    background: #EFF6FF;
-    color: #1D4ED8;
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.14);
+    color: #eef8f7;
     font-weight: 700;
   }
   .dd-nav-item.dd-home-btn:hover {
-    background: #DBEAFE;
-    color: #1E40AF;
+    background: rgba(255, 255, 255, 0.16);
+    border-color: #d3f498;
+    color: #d3f498;
   }
 
   .dd-sidebar-footer {
     padding: 14px;
-    border-top: 1px solid #E2E8F0;
+    border-top: 1px solid rgba(255, 255, 255, 0.10);
   }
   .dd-logout-btn {
     width: 100%;
@@ -207,47 +188,48 @@ const DASH_CSS = `
     justify-content: center;
     gap: 8px;
     padding: 10px;
-    background: #FEE2E2;
-    color: #DC2626;
-    border: 1px solid #FCA5A5;
-    border-radius: 8px;
+    background: rgba(239, 68, 68, 0.18);
+    color: #fecaca;
+    border: 1px solid rgba(248, 113, 113, 0.38);
+    border-radius: 11px;
     cursor: pointer;
-    font-size: 13.5px;
+    font-size: 14px;
     font-weight: 700;
     font-family: inherit;
-    transition: background 0.15s;
+    transition: all 0.16s ease;
   }
-  .dd-logout-btn:hover { background: #FECACA; }
+  .dd-logout-btn:hover { background: #dc2626; color: #ffffff; }
 
-  /* ---------- Mobile top header ---------- */
+  /* ---------- Mobile Ocean-Glass Top Header ---------- */
   .dd-mobile-header {
     display: none;
     align-items: center;
-    gap: 12px;
-    padding: 12px 14px;
-    background: #FFFFFF;
-    border-bottom: 1px solid #E2E8F0;
+    gap: 10px;
+    padding: 10px 14px;
+    background: linear-gradient(135deg, #031526 0%, #052e47 100%);
+    border-bottom: 1px solid rgba(142, 218, 232, 0.16);
     position: sticky;
     top: 0;
     z-index: 25;
+    color: #ffffff;
   }
   .dd-hamburger {
-    width: 40px;
-    height: 40px;
+    width: 38px;
+    height: 38px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    background: #F1F5F9;
-    border: 1px solid #E2E8F0;
-    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.10);
+    border: 1px solid rgba(255, 255, 255, 0.20);
+    border-radius: 10px;
     cursor: pointer;
-    color: #0F172A;
+    color: #eef8f7;
     flex-shrink: 0;
     transition: background 0.15s;
   }
-  .dd-hamburger:hover { background: #E2E8F0; }
+  .dd-hamburger:hover { background: rgba(255, 255, 255, 0.18); }
   .dd-hamburger:focus-visible {
-    outline: 2px solid #1D4ED8;
+    outline: 2px solid #d3f498;
     outline-offset: 2px;
   }
   .dd-mobile-title {
@@ -257,34 +239,49 @@ const DASH_CSS = `
     min-width: 0;
     flex: 1;
   }
-  .dd-mobile-title .dd-brand-icon {
-    width: 36px;
-    height: 36px;
-    border-radius: 8px;
+
+  /* ---------- Mobile Native 4-Tab Bottom Bar ---------- */
+  .dd-mobile-bottom-nav {
+    display: none;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 35;
+    background: rgba(3, 21, 38, 0.94);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border-top: 1px solid rgba(142, 218, 232, 0.18);
+    padding: 6px 8px calc(8px + env(safe-area-inset-bottom, 0px));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
   }
-  .dd-mobile-title-text { line-height: 1.1; min-width: 0; flex: 1; }
-  .dd-mobile-title-text .dd-brand-title {
-    font-size: 14px;
-    font-weight: 800;
-    color: #1D4ED8;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+  .dd-mnav-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 6px 4px;
+    border-radius: 11px;
+    border: none;
+    background: transparent;
+    color: #9ec6d1;
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
   }
-  .dd-mobile-title-text .dd-brand-sub {
-    font-size: 10.5px;
-    color: #64748B;
-    font-weight: 500;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+  .dd-mnav-btn.is-active {
+    background: rgba(211, 244, 152, 0.16);
+    color: #d3f498;
   }
 
   /* ---------- Main ---------- */
   .dd-main {
     flex: 1;
     min-width: 0;
-    padding: 24px;
+    padding: 26px 28px;
     overflow-x: hidden;
   }
 
@@ -293,7 +290,8 @@ const DASH_CSS = `
     display: none;
     position: fixed;
     inset: 0;
-    background: rgba(15, 23, 42, 0.5);
+    background: rgba(3, 21, 38, 0.56);
+    backdrop-filter: blur(4px);
     z-index: 40;
     animation: dd-fade-in 0.18s ease;
   }
@@ -301,23 +299,27 @@ const DASH_CSS = `
 
   /* ---------- Responsive ---------- */
   @media (max-width: 1023px) {
-    .dd-sidebar { width: 220px; }
+    .dd-sidebar { width: 230px; }
     .dd-main { padding: 20px; }
   }
 
   @media (max-width: 767px) {
-    .dd-root { display: block; }
+    .dd-root {
+      display: block;
+      padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+    }
     .dd-mobile-header { display: flex; }
+    .dd-mobile-bottom-nav { display: grid; }
     .dd-sidebar {
       position: fixed;
       top: 0;
       left: 0;
       height: 100vh;
-      width: 260px;
-      max-width: 80vw;
+      width: 270px;
+      max-width: 82vw;
       transform: translateX(-100%);
       z-index: 50;
-      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.2);
+      box-shadow: 0 14px 36px rgba(3, 21, 38, 0.40);
     }
     .dd-sidebar.is-open { transform: translateX(0); }
     .dd-overlay.is-open { display: block; }
@@ -750,17 +752,12 @@ export default function DoctorDashboard() {
           </button>
 
           <div className="dd-mobile-title">
-            <div className="dd-brand-icon">
-              {branding.logo ? (
-                <img src={branding.logo} alt="Logo" />
-              ) : (
-                <Stethoscope size={18} />
-              )}
-            </div>
-            <div className="dd-mobile-title-text">
-              <div className="dd-brand-title">{branding.name}</div>
-              <div className="dd-brand-sub">{branding.subtitle}</div>
-            </div>
+            <img
+              src="/logo-horizontal-light.webp"
+              alt="আল-আফিয়াহ হসপিটাল"
+              className="dd-brand-wordmark"
+              style={{ height: 30 }}
+            />
           </div>
 
           <div style={{ marginLeft: 'auto' }}>
@@ -778,17 +775,11 @@ export default function DoctorDashboard() {
         {/* Sidebar */}
         <aside className={`dd-sidebar ${drawerOpen ? 'is-open' : ''}`}>
           <div className="dd-sidebar-brand">
-            <div className="dd-brand-icon">
-              {branding.logo ? (
-                <img src={branding.logo} alt="Logo" />
-              ) : (
-                <Stethoscope size={20} />
-              )}
-            </div>
-            <div className="dd-brand-text">
-              <div className="dd-brand-title">{branding.name}</div>
-              <div className="dd-brand-sub">{branding.subtitle}</div>
-            </div>
+            <img
+              src="/logo-horizontal-light.webp"
+              alt="আল-আফিয়াহ হসপিটাল"
+              className="dd-brand-wordmark"
+            />
 
             <button
               type="button"
@@ -884,6 +875,33 @@ export default function DoctorDashboard() {
             {renderTabContent()}
           </DoctorErrorBoundary>
         </main>
+
+        {/* Native Mobile 4-Tab Bottom App Bar (1-Handed Doctor Navigation) */}
+        <nav className="dd-mobile-bottom-nav" aria-label="ডাক্তার মোবাইল নেভিগেশন">
+          {sidebarItems.map((item) => {
+            const Icon = item.icon;
+            const isActive = activeTab === item.id;
+            const shortLabel =
+              item.id === 'overview'
+                ? 'আজকের'
+                : item.id === 'patients'
+                  ? 'রোগী'
+                  : item.id === 'reports'
+                    ? 'রিপোর্ট'
+                    : 'কার্ড ও প্রোফাইল';
+            return (
+              <button
+                key={item.id}
+                type="button"
+                className={`dd-mnav-btn ${isActive ? 'is-active' : ''}`}
+                onClick={() => handleNavClick(item.path)}
+              >
+                <Icon size={19} />
+                <span>{shortLabel}</span>
+              </button>
+            );
+          })}
+        </nav>
       </div>
     </>
   );

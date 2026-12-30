@@ -41,13 +41,14 @@ import {
   subscribeToMyRequests,
 } from '../../services/doctorProfileRequestService';
 import DoctorProfileEditModal from './DoctorProfileEditModal';
+import DoctorToolsPanel from './DoctorToolsPanel';
 
 // ==================================================
 // ✅ Design Tokens + Responsive Layout
 // ==================================================
 const CSS = `
   .dp-page {
-    background: #F8FAFC;
+    background: transparent;
     min-height: 100%;
     width: 100%;
     max-width: 100%;
@@ -156,13 +157,13 @@ const CSS = `
 
   .dp-edit-btn {
     padding: 10px 18px;
-    background: #1D4ED8;
-    color: #FFFFFF;
+    background: #06202f;
+    color: #d3f498;
     border: none;
-    border-radius: 8px;
+    border-radius: 11px;
     cursor: pointer;
     font-size: 13.5px;
-    font-weight: 600;
+    font-weight: 700;
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -171,8 +172,8 @@ const CSS = `
     flex-shrink: 0;
     white-space: nowrap;
   }
-  .dp-edit-btn:hover { background: #1E40AF; }
-  .dp-edit-btn:active { background: #1E3A8A; }
+  .dp-edit-btn:hover { background: #07547b; color: #ffffff; }
+  .dp-edit-btn:active { background: #052e47; }
 
   .dp-section {
     background: #FFFFFF;
@@ -804,6 +805,14 @@ export default function DoctorProfile({ user }) {
             </div>
           </div>
         )}
+
+        {/* ============ Pro Tools: Chamber Leave/Delay + Digital QR Card + Verified Reviews ============ */}
+        <DoctorToolsPanel
+          hospitalId={hospitalId}
+          doctor={doctor}
+          user={user}
+          onRequestSent={loadProfile}
+        />
 
         {/* ============ My Edit Requests ============ */}
         {hasRequests && (

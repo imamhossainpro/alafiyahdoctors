@@ -113,8 +113,57 @@ class SafeArea extends React.Component {
 // ==================================================
 // ✅ AdminPanel — User Management (Email visible)
 // ==================================================
-function AdminPanel({ users = [], onApprove, onSetRole, onDeleteUser, viewerIsSuperAdmin = false }) {
+function AdminPanel({
+  users = [],
+  departments = [],
+  onApprove,
+  onSetRole,
+  onAssignDoctor,
+  onDeleteUser,
+  viewerIsSuperAdmin = false,
+}) {
   const [searchTerm, setSearchTerm] = useState('');
+  const [assigningUid, setAssigningUid] = useState('');
+
+  const allDoctors = useMemo(() => {
+    const out = [];
+    (departments || []).forEach((dept) => {
+      (dept.doctors || []).forEach((docItem) => {
+        if (docItem?.id) {
+          out.push({
+            id: docItem.id,
+            name: docItem.name || docItem.nameEn || 'ডাক্তার',
+            deptName: dept.name || '',
+            specialty: docItem.specialty || '',
+          });
+        }
+      });
+    });
+    return out;
+  }, [departments]);
+
+  const doctorById = useMemo(() => {
+    const map = {};
+    allDoctors.forEach((d) => { map[d.id] = d; });
+    return map;
+  }, [allDoctors]);
+
+  const openDoctorWhatsAppInvite = (u, assignedDoc) => {
+    const docName = assignedDoc?.name || u.doctorName || u.name || 'ডাক্তার';
+    const rawPhone = String(u.mobile || '').replace(/\D/g, '');
+    const waPhone = rawPhone.length >= 10
+      ? (rawPhone.startsWith('880') ? rawPhone : rawPhone.startsWith('0') ? `88${rawPhone}` : `880${rawPhone}`)
+      : '';
+    const msg = encodeURIComponent(
+      `আসসালামু আলাইকুম ${docName} স্যার/ম্যাডাম,\n\n` +
+      `আল-আফিয়াহ হসপিটাল অ্যান্ড ডায়াগনস্টিক সেন্টারের অনলাইন ডক্টর পোর্টালে আপনার অ্যাকাউন্টটি সক্রিয় করা হয়েছে।\n` +
+      `লগইন লিংক: https://doctors.alafiyahhospital.com/doctor\n` +
+      `লগইন ইমেইল/মোবাইল: ${u.email || u.mobile || 'আপনার রেজিস্টার্ড অ্যাকাউন্ট'}\n\n` +
+      `এখান থেকে প্রতিদিন লাইভ রোগীর সিরিয়াল, ফলো-আপ নোট, চেম্বার শিডিউল ও আপনার ডিজিটাল ভিজিটিং কার্ড (QR সহ) দেখতে পারবেন।\n— আল-আফিয়াহ হসপিটাল, বাকলিয়া এক্সেস রোড, চট্টগ্রাম`
+    );
+    const url = waPhone ? `https://wa.me/${waPhone}?text=${msg}` : `https://wa.me/?text=${msg}`;
+    window.open(url, '_blank', 'noopener,noreferrer');
+  };
 
   const visibleUsers = useMemo(
     () => (viewerIsSuperAdmin ? users : users.filter((u) => !isSuperAdminRole(u.role))),
@@ -129,6 +178,7 @@ function AdminPanel({ users = [], onApprove, onSetRole, onDeleteUser, viewerIsSu
         (u.name || '').toLowerCase().includes(term) ||
         (u.email || '').toLowerCase().includes(term) ||
         (u.designation || '').toLowerCase().includes(term) ||
+        (u.doctorName || '').toLowerCase().includes(term) ||
         (u.role || '').toLowerCase().includes(term) ||
         (u.id || '').toLowerCase().includes(term)
     );
@@ -170,17 +220,25 @@ function AdminPanel({ users = [], onApprove, onSetRole, onDeleteUser, viewerIsSu
               <tr style={{ borderBottom: '2px solid #e2e6ee', textAlign: 'left', background: '#f8fafc', color: '#475569', fontSize: '12.5px' }}>
                 <th style={{ padding: '12px 10px' }}>নাম</th>
                 <th style={{ padding: '12px 10px' }}>ইমেইল</th>
-                <th style={{ padding: '12px 10px' }}>ডেসিগনেশন</th>
+                <th style={{ padding: '12px 10px' }}>ডেসিগনেশন / ডাক্তার অ্যাসাইন</th>
                 <th style={{ padding: '12px 10px' }}>রোল</th>
                 <th style={{ padding: '12px 10px' }}>স্ট্যাটাস</th>
                 <th style={{ padding: '12px 10px' }}>অ্যাকশন</th>
               </tr>
             </thead>
             <tbody>
-              {filteredUsers.map((u) => (
+              {filteredUsers.map((u) => {
+                const isDocRole = u.role === 'doctor' || u.designation === 'Doctor' || Boolean(u.doctorId);
+                const assignedDoc = u.doctorId ? doctorById[u.doctorId] : null;
+                return (
                 <tr key={u.id} style={{ borderBottom: '1px solid #eef1f7', fontSize: '13.5px' }}>
                   <td style={{ padding: '12px 10px', fontWeight: '600', color: '#1e293b' }}>
                     {u.name || u.displayName || 'নাম নেই'}
+                    {u.mobile && (
+                      <div style={{ fontSize: '11.5px', color: '#64748b', fontWeight: '500', marginTop: '2px' }}>
+                        {u.mobile}
+                      </div>
+                    )}
                   </td>
                   <td style={{ padding: '12px 10px', color: '#475569', fontSize: '12.5px' }}>
                     {u.email ? (
@@ -191,8 +249,76 @@ function AdminPanel({ users = [], onApprove, onSetRole, onDeleteUser, viewerIsSu
                       <span style={{ color: '#94a3b8' }}>—</span>
                     )}
                   </td>
-                  <td style={{ padding: '12px 10px', color: '#64748b', fontSize: '12.5px' }}>
-                    {u.designation || <span style={{ color: '#cbd5e1' }}>—</span>}
+                  <td style={{ padding: '12px 10px', color: '#64748b', fontSize: '12.5px', minWidth: '220px' }}>
+                    {isDocRole ? (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                        <select
+                          value={u.doctorId || ''}
+                          disabled={assigningUid === u.id}
+                          onChange={async (e) => {
+                            const selectedId = e.target.value;
+                            const docObj = selectedId ? doctorById[selectedId] || null : null;
+                            if (!onAssignDoctor) return;
+                            setAssigningUid(u.id);
+                            try {
+                              await onAssignDoctor(u.id, docObj);
+                            } finally {
+                              setAssigningUid('');
+                            }
+                          }}
+                          style={{
+                            padding: '6px 9px',
+                            borderRadius: '8px',
+                            border: u.doctorId ? '1.5px solid #0d9488' : '1.5px solid #f59e0b',
+                            fontSize: '12.5px',
+                            background: u.doctorId ? '#f0fdfa' : '#fffbeb',
+                            color: '#06202f',
+                            fontWeight: '600',
+                            fontFamily: 'inherit',
+                            cursor: 'pointer',
+                            maxWidth: '260px',
+                          }}
+                        >
+                          <option value="">-- ডাক্তার প্রোফাইল সিলেক্ট করুন --</option>
+                          {allDoctors.map((d) => (
+                            <option key={d.id} value={d.id}>
+                              {d.name} ({d.deptName})
+                            </option>
+                          ))}
+                        </select>
+                        {u.doctorId ? (
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                            <span style={{ fontSize: '11.5px', fontWeight: '700', color: '#0f766e' }}>
+                              ✓ লিংকড: {assignedDoc?.name || u.doctorName || u.doctorId}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => openDoctorWhatsAppInvite(u, assignedDoc)}
+                              style={{
+                                padding: '3px 9px',
+                                borderRadius: '999px',
+                                border: '1px solid #bbf7d0',
+                                background: '#dcfce7',
+                                color: '#166534',
+                                fontSize: '11.5px',
+                                fontWeight: '700',
+                                cursor: 'pointer',
+                                fontFamily: 'inherit',
+                              }}
+                              title="ডাক্তারকে WhatsApp-এ লগইন ইনভাইট পাঠান"
+                            >
+                              📲 WhatsApp ইনভাইট
+                            </button>
+                          </div>
+                        ) : (
+                          <span style={{ fontSize: '11.5px', color: '#b45309', fontWeight: '600' }}>
+                            ⚠️ এখনো কোনো ডাক্তার প্রোফাইল লিংক করা হয়নি
+                          </span>
+                        )}
+                      </div>
+                    ) : (
+                      u.designation || <span style={{ color: '#cbd5e1' }}>—</span>
+                    )}
                   </td>
                   <td style={{ padding: '12px 10px' }}>
                     <select
@@ -240,7 +366,8 @@ function AdminPanel({ users = [], onApprove, onSetRole, onDeleteUser, viewerIsSu
                     </button>
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -706,19 +833,54 @@ export default function AdminDashboard({ user: propUser }) {
   const handleSetRole = async (userId, role) => {
     if (!hospitalId) return;
     try {
-      await updateDoc(doc(db, 'hospitals', hospitalId, 'users', userId), {
+      const updates = {
         role,
         permissionOverrides: {},
         roleUpdatedAt: new Date().toISOString(),
-      });
+      };
+      if (role === 'doctor') {
+        updates.designation = 'Doctor';
+      }
+      await updateDoc(doc(db, 'hospitals', hospitalId, 'users', userId), updates);
       setAllUsers((users) =>
         users.map((u) =>
-          u.id === userId ? { ...u, role, permissionOverrides: {} } : u
+          u.id === userId ? { ...u, ...updates } : u
         )
       );
     } catch (e) {
       console.error(e);
       alert('রোল পরিবর্তন করা যায়নি।');
+    }
+  };
+
+  const handleAssignDoctor = async (userId, doctorObj) => {
+    if (!hospitalId || !userId) return;
+    try {
+      const updates = doctorObj
+        ? {
+            role: 'doctor',
+            designation: 'Doctor',
+            doctorId: doctorObj.id,
+            doctorName: doctorObj.name || '',
+            doctorDepartment: doctorObj.deptName || '',
+            approved: true,
+            isActive: true,
+            roleUpdatedAt: new Date().toISOString(),
+          }
+        : {
+            doctorId: null,
+            doctorName: '',
+            doctorDepartment: '',
+            designation: '',
+            roleUpdatedAt: new Date().toISOString(),
+          };
+      await updateDoc(doc(db, 'hospitals', hospitalId, 'users', userId), updates);
+      setAllUsers((users) =>
+        users.map((u) => (u.id === userId ? { ...u, ...updates } : u))
+      );
+    } catch (e) {
+      console.error(e);
+      alert('ডাক্তার প্রোফাইল অ্যাসাইন করা যায়নি।');
     }
   };
 
@@ -1520,8 +1682,10 @@ export default function AdminDashboard({ user: propUser }) {
         <SafeArea>
           <AdminPanel
             users={allUsers}
+            departments={departments}
             onApprove={handleApprove}
             onSetRole={handleSetRole}
+            onAssignDoctor={handleAssignDoctor}
             onDeleteUser={handleDeleteUser}
             viewerIsSuperAdmin={isSuperAdminRole(user?.role)}
           />

@@ -11,7 +11,9 @@
 // ==================================================
 import React, { useState, useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Search, X } from 'lucide-react';
+import { Search, X, StickyNote, CalendarPlus, CheckCircle2, Save, Loader2 } from 'lucide-react';
+import { db, doc, updateDoc } from '../../firebase';
+import { useHospital } from '../../context/HospitalContext';
 
 // ==================================================
 // ✅ Date helpers (Bangladesh timezone)
@@ -107,6 +109,8 @@ export default function DoctorPatientList({
   showDateFilter = true,
   title = 'My Patients',
 }) {
+  const { currentHospital } = useHospital();
+  const hospitalId = currentHospital?.id || 'alafiyah_main';
   const [searchParams, setSearchParams] = useSearchParams();
 
   // ✅ URL থেকে initial filter নাও
@@ -118,6 +122,67 @@ export default function DoctorPatientList({
     urlDate !== 'all' ? urlDate : initialDate ? 'today' : 'all'
   );
   const [searchTerm, setSearchTerm] = useState('');
+
+  // ✅ Follow-up & Visit Note Inline Editor state
+  const [editingId, setEditingId] = useState(null);
+  const [noteDraft, setNoteDraft] = useState('');
+  const [followUpDays, setFollowUpDays] = useState('');
+  const [markCompleted, setMarkCompleted] = useState(false);
+  const [savingNote, setSavingNote] = useState(false);
+  const [noteMsg, setNoteMsg] = useState('');
+
+  const formatOffsetDateBn = (days) => {
+    const d = getBDDate();
+    d.setDate(d.getDate() + days);
+    const dd = String(d.getDate()).padStart(2, '0');
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const yyyy = d.getFullYear();
+    return `${dd}/${mm}/${yyyy}`;
+  };
+
+  const openNoteEditor = (appt) => {
+    if (editingId === appt.id) {
+      setEditingId(null);
+      return;
+    }
+    setEditingId(appt.id);
+    setNoteDraft(appt.statusNote || '');
+    setFollowUpDays('');
+    setMarkCompleted(appt.status === 'completed');
+    setNoteMsg('');
+  };
+
+  const applyFollowUpPreset = (days, labelText) => {
+    setFollowUpDays(String(days));
+    const dateStr = formatOffsetDateBn(days);
+    setNoteDraft(`ফলো-আপ: ${labelText} (${dateStr}) — রিপোর্টসহ আসতে হবে`);
+  };
+
+  const handleSaveVisitNote = async (appt) => {
+    if (!appt?.id || savingNote) return;
+    setSavingNote(true);
+    setNoteMsg('');
+    try {
+      const updates = {
+        statusNote: String(noteDraft || '').trim().slice(0, 220),
+        updatedAt: new Date().toISOString(),
+      };
+      if (markCompleted && appt.status !== 'completed') {
+        updates.status = 'completed';
+      }
+      await updateDoc(doc(db, 'hospitals', hospitalId, 'appointments', appt.id), updates);
+      setNoteMsg('✓ ভিজিট নোট ও ফলো-আপ সেভ হয়েছে (রিসিপশনে অটো দেখাবে)');
+      setTimeout(() => {
+        setEditingId(null);
+        setNoteMsg('');
+      }, 900);
+    } catch (err) {
+      console.error('Visit note save error:', err);
+      setNoteMsg('⚠️ সেভ করা যায়নি: ' + (err?.message || 'Permission error'));
+    } finally {
+      setSavingNote(false);
+    }
+  };
 
   // ✅ URL param change হলে sync
   useEffect(() => {
@@ -551,78 +616,220 @@ export default function DoctorPatientList({
                   >
                     স্ট্যাটাস
                   </th>
+                  <th
+                    style={{
+                      padding: '12px 16px',
+                      fontWeight: 700,
+                      whiteSpace: 'nowrap',
+                      textAlign: 'right',
+                    }}
+                  >
+                    ভিজিট নোট / ফলো-আপ
+                  </th>
                 </tr>
               </thead>
               <tbody>
-                {filteredAppointments.map((appt) => (
-                  <tr
-                    key={appt.id}
-                    style={{
-                      borderTop: '1px solid #F1F5F9',
-                      transition: 'background 0.1s',
-                    }}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.background = '#F8FAFC';
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.background = 'transparent';
-                    }}
-                  >
-                    <td
-                      style={{
-                        padding: '12px 16px',
-                        fontWeight: 700,
-                        color: '#1D4ED8',
-                        whiteSpace: 'nowrap',
-                      }}
-                    >
-                      #{appt.serialNo || '-'}
-                    </td>
-                    <td
-                      style={{
-                        padding: '12px 16px',
-                        color: '#0F172A',
-                        fontWeight: 600,
-                        overflowWrap: 'anywhere',
-                      }}
-                    >
-                      {appt.name || '—'}
-                    </td>
-                    <td
-                      style={{
-                        padding: '12px 16px',
-                        color: '#475569',
-                        whiteSpace: 'nowrap',
-                      }}
-                    >
-                      {appt.bookingDate || '—'}
-                      {appt.bookingDay && (
-                        <div
+                {filteredAppointments.map((appt) => {
+                  const isEditing = editingId === appt.id;
+                  return (
+                    <React.Fragment key={appt.id}>
+                      <tr
+                        style={{
+                          borderTop: '1px solid #F1F5F9',
+                          background: isEditing ? '#F0FDFA' : 'transparent',
+                          transition: 'background 0.1s',
+                        }}
+                      >
+                        <td
                           style={{
-                            fontSize: 11.5,
-                            color: '#94A3B8',
-                            marginTop: 2,
+                            padding: '12px 16px',
+                            fontWeight: 700,
+                            color: '#07547B',
+                            whiteSpace: 'nowrap',
                           }}
                         >
-                          {appt.bookingDay}
-                        </div>
+                          #{appt.serialNo || '-'}
+                        </td>
+                        <td
+                          style={{
+                            padding: '12px 16px',
+                            color: '#06202F',
+                            fontWeight: 700,
+                            overflowWrap: 'anywhere',
+                          }}
+                        >
+                          <div>{appt.name || '—'}</div>
+                          {appt.statusNote && (
+                            <div
+                              style={{
+                                marginTop: 4,
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 5,
+                                fontSize: 12,
+                                fontWeight: 600,
+                                color: '#0F766E',
+                                background: '#F0FDFA',
+                                border: '1px solid #99F6E4',
+                                padding: '2px 9px',
+                                borderRadius: 8,
+                              }}
+                            >
+                              <StickyNote size={12} /> {appt.statusNote}
+                            </div>
+                          )}
+                        </td>
+                        <td
+                          style={{
+                            padding: '12px 16px',
+                            color: '#475569',
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          {appt.bookingDate || '—'}
+                          {appt.bookingDay && (
+                            <div
+                              style={{
+                                fontSize: 11.5,
+                                color: '#94A3B8',
+                                marginTop: 2,
+                              }}
+                            >
+                              {appt.bookingDay}
+                            </div>
+                          )}
+                        </td>
+                        <td
+                          style={{
+                            padding: '12px 16px',
+                            color: '#475569',
+                            whiteSpace: 'nowrap',
+                            fontSize: 12.5,
+                          }}
+                        >
+                          {appt.doctorTime || '—'}
+                        </td>
+                        <td style={{ padding: '12px 16px' }}>
+                          <StatusBadge status={appt.status} />
+                        </td>
+                        <td style={{ padding: '12px 16px', textAlign: 'right', whiteSpace: 'nowrap' }}>
+                          <button
+                            type="button"
+                            onClick={() => openNoteEditor(appt)}
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: 5,
+                              padding: '6px 11px',
+                              borderRadius: 9,
+                              border: isEditing ? '1px solid #07547B' : '1px solid #CBD5E1',
+                              background: isEditing ? '#07547B' : '#FFFFFF',
+                              color: isEditing ? '#FFFFFF' : '#06202F',
+                              fontSize: 12.5,
+                              fontWeight: 700,
+                              cursor: 'pointer',
+                              fontFamily: 'inherit',
+                            }}
+                          >
+                            <CalendarPlus size={13} />
+                            {appt.statusNote ? 'নোট এডিট' : 'ফলো-আপ নোট'}
+                          </button>
+                        </td>
+                      </tr>
+
+                      {isEditing && (
+                        <tr>
+                          <td colSpan={6} style={{ padding: '12px 16px 16px', background: '#F8FCFB', borderTop: '1px dashed #BAE6FD' }}>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                                <span style={{ fontSize: 12.5, fontWeight: 700, color: '#06202F' }}>দ্রুত ফলো-আপ সেট:</span>
+                                {[
+                                  { days: 7, label: '৭ দিন পর' },
+                                  { days: 15, label: '১৫ দিন পর' },
+                                  { days: 30, label: '১ মাস পর' },
+                                ].map((p) => (
+                                  <button
+                                    key={p.days}
+                                    type="button"
+                                    onClick={() => applyFollowUpPreset(p.days, p.label)}
+                                    style={{
+                                      padding: '4px 11px',
+                                      borderRadius: 999,
+                                      border: followUpDays === String(p.days) ? '1px solid #07547B' : '1px solid #CBD5E1',
+                                      background: followUpDays === String(p.days) ? '#D3F498' : '#FFFFFF',
+                                      color: '#06202F',
+                                      fontSize: 12,
+                                      fontWeight: 700,
+                                      cursor: 'pointer',
+                                      fontFamily: 'inherit',
+                                    }}
+                                  >
+                                    {p.label}
+                                  </button>
+                                ))}
+                              </div>
+
+                              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+                                <input
+                                  type="text"
+                                  value={noteDraft}
+                                  onChange={(e) => setNoteDraft(e.target.value)}
+                                  placeholder="যেমন: ১৫ দিন পর CBC ও TSH রিপোর্টসহ ফলো-আপ..."
+                                  style={{
+                                    flex: '1 1 260px',
+                                    padding: '9px 12px',
+                                    borderRadius: 9,
+                                    border: '1px solid #CBD5E1',
+                                    fontSize: 13.5,
+                                    fontFamily: 'inherit',
+                                    color: '#06202F',
+                                    background: '#FFFFFF',
+                                  }}
+                                />
+                                <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12.5, fontWeight: 700, color: '#0F766E', cursor: 'pointer' }}>
+                                  <input
+                                    type="checkbox"
+                                    checked={markCompleted}
+                                    onChange={(e) => setMarkCompleted(e.target.checked)}
+                                  />
+                                  <CheckCircle2 size={14} /> দেখা সম্পন্ন
+                                </label>
+                                <button
+                                  type="button"
+                                  disabled={savingNote}
+                                  onClick={() => handleSaveVisitNote(appt)}
+                                  style={{
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: 6,
+                                    padding: '9px 16px',
+                                    borderRadius: 9,
+                                    border: 'none',
+                                    background: '#06202F',
+                                    color: '#D3F498',
+                                    fontSize: 13,
+                                    fontWeight: 700,
+                                    cursor: savingNote ? 'not-allowed' : 'pointer',
+                                    fontFamily: 'inherit',
+                                  }}
+                                >
+                                  {savingNote ? <Loader2 size={14} className="spin" /> : <Save size={14} />}
+                                  সেভ করুন
+                                </button>
+                              </div>
+
+                              {noteMsg && (
+                                <div style={{ fontSize: 12.5, fontWeight: 700, color: noteMsg.startsWith('✓') ? '#0F766E' : '#DC2626' }}>
+                                  {noteMsg}
+                                </div>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
                       )}
-                    </td>
-                    <td
-                      style={{
-                        padding: '12px 16px',
-                        color: '#475569',
-                        whiteSpace: 'nowrap',
-                        fontSize: 12.5,
-                      }}
-                    >
-                      {appt.doctorTime || '—'}
-                    </td>
-                    <td style={{ padding: '12px 16px' }}>
-                      <StatusBadge status={appt.status} />
-                    </td>
-                  </tr>
-                ))}
+                    </React.Fragment>
+                  );
+                })}
               </tbody>
             </table>
           </div>

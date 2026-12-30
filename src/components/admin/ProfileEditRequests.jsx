@@ -40,7 +40,10 @@ export default function ProfileEditRequests() {
   const pendingCount = requests.filter((r) => r.status === 'pending').length;
 
   const handleApprove = async (req) => {
-    if (!window.confirm(`"${req.submittedByName}" এর প্রোফাইল পরিবর্তন এপ্রুভ করবেন?`)) return;
+    const label = req.requestType === 'chamber_override'
+      ? `"${req.submittedByName}" এর চেম্বার ছুটি/সময় পরিবর্তন রিকোয়েস্ট এপ্রুভ করে লাইভ ওয়েবসাইটে আপডেট করবেন?`
+      : `"${req.submittedByName}" এর প্রোফাইল পরিবর্তন এপ্রুভ করবেন?`;
+    if (!window.confirm(label)) return;
     setProcessing(req.id); setError('');
     try {
       await approveRequest(hospitalId, req.id, user);
@@ -85,9 +88,9 @@ export default function ProfileEditRequests() {
     <div style={{ background: '#fff', padding: 20, borderRadius: 12, border: '1px solid #e2e8f0' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, flexWrap: 'wrap', gap: 10 }}>
         <div>
-          <h3 style={{ margin: 0 }}>📝 ডাক্তারের প্রোফাইল এডিট রিকোয়েস্ট</h3>
+          <h3 style={{ margin: 0 }}>📝 ডাক্তারের প্রোফাইল ও চেম্বার রিকোয়েস্ট</h3>
           <p style={{ margin: '4px 0 0 0', fontSize: 13, color: '#64748b' }}>
-            {pendingCount} টি pending
+            {pendingCount} টি pending (প্রোফাইল এডিট ও ছুটি/দেরি রিকোয়েস্ট)
           </p>
         </div>
       </div>
@@ -136,7 +139,14 @@ export default function ProfileEditRequests() {
             <div key={req.id} style={{ border: '1px solid #e2e8f0', borderRadius: 12, padding: 16, background: req.status === 'pending' ? '#fef9c3' : '#f8fafc' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 12, flexWrap: 'wrap', gap: 8 }}>
                 <div>
-                  <div style={{ fontSize: 16, fontWeight: 700 }}>{req.submittedByName}</div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                    <div style={{ fontSize: 16, fontWeight: 700 }}>{req.submittedByName}</div>
+                    {req.requestType === 'chamber_override' && (
+                      <span style={{ fontSize: 11.5, fontWeight: 700, padding: '2px 10px', borderRadius: 999, background: '#fee2e2', color: '#991b1b' }}>
+                        {req.overrideMode === 'off' ? '🚫 চেম্বার ছুটি রিকোয়েস্ট' : req.overrideMode === 'delay' ? '⏳ চেম্বার দেরি নোটিশ' : '🕒 সময় পরিবর্তন রিকোয়েস্ট'}
+                      </span>
+                    )}
+                  </div>
                   <div style={{ fontSize: 12, color: '#64748b', marginTop: 2 }}>
                     Doctor ID: <code>{req.doctorId}</code> · {formatTime(req.submittedAt)}
                   </div>
@@ -172,8 +182,46 @@ export default function ProfileEditRequests() {
               </div>
 
               <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 8, padding: 12 }}>
-                <div style={{ fontSize: 12, fontWeight: 700, color: '#475569', marginBottom: 8 }}>পরিবর্তন:</div>
-                {renderDiff(req.currentValues || {}, req.changes || {})}
+                {req.requestType === 'chamber_override' ? (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 13.5, color: '#0f172a' }}>
+                    <div>
+                      <strong style={{ color: '#475569' }}>ধরন:</strong>{' '}
+                      <span style={{ fontWeight: 700, color: req.overrideMode === 'off' ? '#dc2626' : '#07547b' }}>
+                        {req.overrideMode === 'off'
+                          ? 'চেম্বার বন্ধ (ছুটি)'
+                          : req.overrideMode === 'delay'
+                            ? 'চেম্বার দেরি নোটিশ'
+                            : 'নির্দিষ্ট দিনের পরিবর্তিত সময়'}
+                      </span>
+                    </div>
+                    <div>
+                      <strong style={{ color: '#475569' }}>তারিখ:</strong>{' '}
+                      <strong>
+                        {req.overrideStartDate}
+                        {req.overrideEndDate && req.overrideEndDate !== req.overrideStartDate
+                          ? ` থেকে ${req.overrideEndDate}`
+                          : ''}
+                      </strong>
+                    </div>
+                    {req.overrideCustomTime && (
+                      <div>
+                        <strong style={{ color: '#475569' }}>নতুন সময়:</strong>{' '}
+                        <span style={{ color: '#0f766e', fontWeight: 700 }}>{req.overrideCustomTime}</span>
+                      </div>
+                    )}
+                    {req.overrideNote && (
+                      <div>
+                        <strong style={{ color: '#475569' }}>ডাক্তারের বার্তা:</strong>{' '}
+                        <span>{req.overrideNote}</span>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <>
+                    <div style={{ fontSize: 12, fontWeight: 700, color: '#475569', marginBottom: 8 }}>পরিবর্তন:</div>
+                    {renderDiff(req.currentValues || {}, req.changes || {})}
+                  </>
+                )}
               </div>
 
               {req.status !== 'pending' && req.reviewedAt && (

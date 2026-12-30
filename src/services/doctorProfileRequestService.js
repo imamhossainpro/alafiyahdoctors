@@ -16,6 +16,11 @@ import {
   runTransaction,
 } from '../firebase';
 
+import {
+  setChamberOffRange,
+  setCustomScheduleOverride,
+} from './doctorOverrideService';
+
 const DEFAULT_HOSPITAL_ID = 'alafiyah_main';
 
 export const EDITABLE_FIELDS = [
@@ -82,6 +87,57 @@ export const submitProfileEditRequest = async (
 };
 
 // ==================================================
+// ✅ Submit Chamber Leave / Delay / Time Change Request (Doctor -> Admin)
+// Works cleanly with existing profileEditRequests Firestore rules
+// ==================================================
+export const submitChamberOverrideRequest = async (
+  hospitalId = DEFAULT_HOSPITAL_ID,
+  doctorId,
+  {
+    mode = 'off', // 'off' | 'delay' | 'custom_time'
+    startDate = '',
+    endDate = '',
+    customTimeLabel = '',
+    note = '',
+    currentTimeSlots = [],
+    doctorName = '',
+  } = {},
+  user
+) => {
+  if (!doctorId) throw new Error('doctorId required');
+  if (!startDate) throw new Error('তারিখ নির্বাচন করুন');
+
+  const payload = {
+    doctorId,
+    doctorName: doctorName || user?.doctorName || user?.name || 'Doctor',
+    requestType: 'chamber_override',
+    overrideMode: mode,
+    overrideStartDate: startDate,
+    overrideEndDate: endDate && endDate >= startDate ? endDate : startDate,
+    overrideCustomTime: String(customTimeLabel || '').trim(),
+    overrideNote: String(note || '').trim().slice(0, 200),
+    // Keep changes strictly within Firestore rules hasOnly(['name','nameEn','quals','specialty','workplace','imageUrl','timeSlots'])
+    changes: {
+      timeSlots: Array.isArray(currentTimeSlots) ? currentTimeSlots : [],
+    },
+    status: 'pending',
+    submittedBy: user?.uid || null,
+    submittedByName: doctorName || user?.name || user?.displayName || 'Doctor',
+    submittedAt: serverTimestamp(),
+    reviewedBy: null,
+    reviewedAt: null,
+    reviewNote: '',
+  };
+
+  const ref = await addDoc(
+    collection(db, 'hospitals', hospitalId, 'profileEditRequests'),
+    payload
+  );
+
+  return { id: ref.id, ...payload };
+};
+
+// ==================================================
 // ✅ Subscribe — Doctor (own) / Admin (all)
 // ==================================================
 export const subscribeToMyRequests = (hospitalId = DEFAULT_HOSPITAL_ID, doctorId, callback, errorCallback) => {
@@ -129,7 +185,40 @@ export const approveRequest = async (
     throw new Error('Request already ' + reqData.status);
   }
 
-  const { doctorId, changes, submittedBy } = reqData;
+  const { doctorId, changes, submittedBy, requestType } = reqData;
+
+  // ✅ Special Path: Chamber Leave / Delay / Time Override Request
+  if (requestType === 'chamber_override') {
+    const startDate = reqData.overrideStartDate;
+    const endDate = reqData.overrideEndDate || startDate;
+    const mode = reqData.overrideMode || 'off';
+    const noteText = reqData.overrideNote || '';
+    const customTime = reqData.overrideCustomTime || '';
+    const docName = reqData.doctorName || reqData.submittedByName || '';
+
+    if (mode === 'off') {
+      await setChamberOffRange(hospitalId, doctorId, startDate, endDate, adminUser, {
+        doctorName: docName,
+        note: noteText || 'ডাক্তারের অনুরোধে চেম্বার বন্ধ',
+      });
+    } else {
+      await setCustomScheduleOverride(hospitalId, doctorId, startDate, adminUser, {
+        doctorName: docName,
+        timeSlots: customTime ? [{ label: customTime, time: customTime }] : [],
+        note: noteText || (mode === 'delay' ? 'আজ চেম্বার কিছুটা দেরিতে শুরু হবে' : 'আজকের পরিবর্তিত সময়সূচি'),
+      });
+    }
+
+    await updateDoc(reqRef, {
+      status: 'approved',
+      reviewedBy: adminUser?.uid || null,
+      reviewedByName: adminUser?.name || 'Admin',
+      reviewedAt: serverTimestamp(),
+      reviewNote: 'চেম্বার ওভাররাইড লাইভ আপডেট হয়েছে',
+    });
+
+    return { success: true, overrideApplied: true };
+  }
 
   // ✅ Find dept
   const deptsSnap = await getDocs(collection(db, 'hospitals', hospitalId, 'departments'));
