@@ -171,26 +171,17 @@ export default function QuotationSlipModal({
     try {
       const canvas = await captureSheetCanvas();
       const { jsPDF } = await import('jspdf');
-      const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a5' });
-      const pageW = pdf.internal.pageSize.getWidth();
-      const pageH = pdf.internal.pageSize.getHeight();
-      const margin = 5;
-      const availW = pageW - margin * 2;
-      const availH = pageH - margin * 2;
-
-      let drawW = availW;
-      let drawH = (canvas.height * drawW) / canvas.width;
-      if (drawH > availH) {
-        drawH = availH;
-        drawW = (canvas.width * drawH) / canvas.height;
-      }
-      const x = (pageW - drawW) / 2;
-      const y = margin;
+      const targetW = 148; // A5 width (mm)
+      const margin = 4;
+      const drawW = targetW - margin * 2;
+      const drawH = (canvas.height * drawW) / canvas.width;
+      const pageH = Math.max(95, drawH + margin * 2);
+      const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: [targetW, pageH] });
 
       const imgData = canvas.toDataURL('image/png', 1.0);
-      pdf.addImage(imgData, 'PNG', x, y, drawW, drawH, undefined, 'FAST');
-      pdf.save(`Al-Afiyah-Quotation-A5-${meta.quoteNo}.pdf`);
-      showToast('ok', '✅ A5 PDF ফাইল সেভ হয়েছে!');
+      pdf.addImage(imgData, 'PNG', margin, margin, drawW, drawH, undefined, 'FAST');
+      pdf.save(`Al-Afiyah-Quotation-${meta.quoteNo}.pdf`);
+      showToast('ok', '✅ PDF ফাইল সেভ হয়েছে!');
     } catch (err) {
       showToast('err', err?.message || 'PDF তৈরি করা যায়নি।');
     } finally {
@@ -217,7 +208,7 @@ export default function QuotationSlipModal({
     @page { size: A5 portrait; margin: 5mm; }
     * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
     body { margin: 0; padding: 0; background: #ffffff; font-family: 'Segoe UI', 'Noto Sans Bengali', 'Hind Siliguri', Arial, sans-serif; }
-    #afiyah-quote-sheet { width: 100% !important; max-width: 100% !important; min-width: 0 !important; box-shadow: none !important; border: none !important; min-height: 198mm !important; }
+    #afiyah-quote-sheet { width: 100% !important; max-width: 100% !important; min-width: 0 !important; box-shadow: none !important; border: none !important; }
   </style>
 </head>
 <body>
@@ -386,15 +377,14 @@ export default function QuotationSlipModal({
           justifyContent: 'center',
         }}
       >
-        {/* OFFICIAL AL-AFIYAH A5 QUOTATION SHEET (148mm × 210mm proportional — 580×820px) */}
+        {/* OFFICIAL AL-AFIYAH COMPACT AUTO-HEIGHT QUOTATION SHEET (A5 width 560px, dynamic height by test count) */}
         <div
           id="afiyah-quote-sheet"
           ref={sheetRef}
           style={{
             position: 'relative',
-            width: 580,
-            minWidth: 580,
-            minHeight: 820,
+            width: 560,
+            minWidth: 560,
             background: '#ffffff',
             border: '1px solid #cbd5e1',
             boxShadow: '0 14px 36px rgba(15, 23, 42, 0.22)',
@@ -409,38 +399,38 @@ export default function QuotationSlipModal({
           <svg
             viewBox="0 0 800 16"
             preserveAspectRatio="none"
-            style={{ width: '100%', height: 12, display: 'block', flexShrink: 0 }}
+            style={{ width: '100%', height: 9, display: 'block', flexShrink: 0 }}
           >
             <rect x="0" y="0" width="800" height="16" fill="#0099d8" />
             <polygon points="0,0 512,0 492,16 0,16" fill="#22356b" />
           </svg>
 
-          {/* Compact High-Contrast A5 Official Letterhead */}
+          {/* Compact High-Contrast Official Letterhead */}
           <div
             style={{
               background: 'linear-gradient(180deg, #edf5fa 0%, #f5f9fc 100%)',
               borderBottom: '1.5px solid #cbd5e1',
-              padding: '12px 18px 10px',
+              padding: '9px 16px 8px',
               display: 'flex',
               justifyContent: 'space-between',
               alignItems: 'center',
               gap: 10,
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 9, minWidth: 0 }}>
               <img
                 src="/logo.png"
                 alt="Al-Afiyah Hospital Logo"
                 crossOrigin="anonymous"
-                style={{ width: 54, height: 54, objectFit: 'contain', flexShrink: 0 }}
+                style={{ width: 46, height: 46, objectFit: 'contain', flexShrink: 0 }}
               />
               <div>
                 <div
                   style={{
                     fontFamily: "Georgia, 'Times New Roman', serif",
-                    fontSize: 26,
+                    fontSize: 22,
                     fontWeight: 800,
-                    letterSpacing: '0.8px',
+                    letterSpacing: '0.7px',
                     lineHeight: 1.05,
                     color: '#22356b',
                   }}
@@ -449,11 +439,11 @@ export default function QuotationSlipModal({
                 </div>
                 <div
                   style={{
-                    fontSize: 10.2,
+                    fontSize: 9.2,
                     fontWeight: 800,
-                    letterSpacing: '0.4px',
+                    letterSpacing: '0.35px',
                     color: '#0284c7',
-                    marginTop: 2,
+                    marginTop: 1.5,
                     textTransform: 'uppercase',
                   }}
                 >
@@ -466,23 +456,23 @@ export default function QuotationSlipModal({
               style={{
                 display: 'flex',
                 flexDirection: 'column',
-                gap: 4,
-                fontSize: 11.5,
+                gap: 3,
+                fontSize: 10.8,
                 color: '#0f172a',
                 fontWeight: 700,
                 flexShrink: 0,
                 textAlign: 'right',
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 5 }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 4 }}>
                 <span style={iconBoxStyle}>
-                  <Phone size={10} color="#fff" />
+                  <Phone size={9} color="#fff" />
                 </span>
                 <span>01898-792305, 01886-776512</span>
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 5 }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 4 }}>
                 <span style={iconBoxStyle}>
-                  <MapPin size={10} color="#fff" />
+                  <MapPin size={9} color="#fff" />
                 </span>
                 <span>Bakalia Access Road, Chattogram</span>
               </div>
@@ -493,8 +483,7 @@ export default function QuotationSlipModal({
           <div
             style={{
               position: 'relative',
-              flex: 1,
-              padding: '12px 18px 14px',
+              padding: '9px 16px 10px',
               display: 'flex',
               flexDirection: 'column',
             }}
@@ -508,28 +497,28 @@ export default function QuotationSlipModal({
                 top: '50%',
                 left: '50%',
                 transform: 'translate(-50%, -50%)',
-                width: 260,
-                height: 260,
+                width: 210,
+                height: 210,
                 objectFit: 'contain',
-                opacity: 0.05,
+                opacity: 0.045,
                 pointerEvents: 'none',
                 zIndex: 0,
               }}
             />
 
-            <div style={{ position: 'relative', zIndex: 1, display: 'flex', flexDirection: 'column', flex: 1 }}>
+            <div style={{ position: 'relative', zIndex: 1, display: 'flex', flexDirection: 'column' }}>
               {/* Clean Centered Title */}
-              <div style={{ textAlign: 'center', marginBottom: 10 }}>
+              <div style={{ textAlign: 'center', marginBottom: 7 }}>
                 <span
                   style={{
                     display: 'inline-block',
-                    fontSize: 16,
+                    fontSize: 14,
                     fontWeight: 800,
-                    letterSpacing: '1px',
+                    letterSpacing: '0.9px',
                     color: '#0f172a',
                     textTransform: 'uppercase',
                     borderBottom: '2px solid #22356b',
-                    paddingBottom: 2,
+                    paddingBottom: 1.5,
                   }}
                 >
                   LAB QUOTATION
@@ -542,14 +531,14 @@ export default function QuotationSlipModal({
                   display: 'flex',
                   justifyContent: 'space-between',
                   alignItems: 'flex-start',
-                  gap: 12,
-                  paddingBottom: 9,
+                  gap: 10,
+                  paddingBottom: 6,
                   borderBottom: '1.5px solid #94a3b8',
-                  marginBottom: 10,
+                  marginBottom: 7,
                 }}
               >
-                <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13.5 }}>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14 }}>
+                <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 2.5, fontSize: 12 }}>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
                     <span>
                       <strong style={{ color: '#334155' }}>Quote No:</strong>{' '}
                       <strong style={{ color: '#22356b' }}>{meta.quoteNo}</strong>
@@ -560,7 +549,7 @@ export default function QuotationSlipModal({
                     </span>
                   </div>
                   {(patientName.trim() || patientPhone.trim()) && (
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14 }}>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
                       {patientName.trim() && (
                         <span>
                           <strong style={{ color: '#334155' }}>Name:</strong>{' '}
@@ -586,8 +575,8 @@ export default function QuotationSlipModal({
                 <div style={{ textAlign: 'right', flexShrink: 0 }}>
                   <svg
                     viewBox={`0 0 ${meta.barcode.totalWidth} 28`}
-                    width="136"
-                    height="26"
+                    width="120"
+                    height="22"
                     preserveAspectRatio="none"
                     style={{ display: 'block', marginLeft: 'auto' }}
                   >
@@ -595,40 +584,40 @@ export default function QuotationSlipModal({
                       <rect key={idx} x={b.x} y={0} width={b.w} height={28} fill="#0f172a" />
                     ))}
                   </svg>
-                  <div style={{ fontSize: 10.5, fontWeight: 700, color: '#334155', marginTop: 2 }}>
+                  <div style={{ fontSize: 9.5, fontWeight: 700, color: '#334155', marginTop: 1.5 }}>
                     {meta.stampDateTime}
                   </div>
                 </div>
               </div>
 
-              {/* Large-Font Official A5 Tests Table (No Discount % Column) */}
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14, marginBottom: 14 }}>
+              {/* Compact Crisp Single-Page Tests Table (No Discount % Column) */}
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12.5, marginBottom: 9 }}>
                 <thead>
-                  <tr style={{ background: '#edf5fa', borderBottom: '2px solid #22356b' }}>
-                    <th style={{ textAlign: 'center', padding: '8px 5px', width: 38, fontSize: 13, fontWeight: 800, color: '#0f172a' }}>S.N</th>
-                    <th style={{ textAlign: 'left', padding: '8px 6px', width: 78, fontSize: 13, fontWeight: 800, color: '#0f172a' }}>Code</th>
-                    <th style={{ textAlign: 'left', padding: '8px 6px', fontSize: 13, fontWeight: 800, color: '#0f172a' }}>Test Name</th>
-                    <th style={{ textAlign: 'right', padding: '8px 6px', width: 96, fontSize: 13, fontWeight: 800, color: '#0f172a' }}>Price (৳)</th>
+                  <tr style={{ background: '#edf5fa', borderBottom: '1.5px solid #22356b' }}>
+                    <th style={{ textAlign: 'center', padding: '5.5px 4px', width: 34, fontSize: 11.5, fontWeight: 800, color: '#0f172a' }}>S.N</th>
+                    <th style={{ textAlign: 'left', padding: '5.5px 5px', width: 70, fontSize: 11.5, fontWeight: 800, color: '#0f172a' }}>Code</th>
+                    <th style={{ textAlign: 'left', padding: '5.5px 5px', fontSize: 11.5, fontWeight: 800, color: '#0f172a' }}>Test Name</th>
+                    <th style={{ textAlign: 'right', padding: '5.5px 5px', width: 84, fontSize: 11.5, fontWeight: 800, color: '#0f172a' }}>Price (৳)</th>
                   </tr>
                 </thead>
                 <tbody>
                   {computedRows.map((it, i) => (
-                    <tr key={it.uid || i} style={{ borderBottom: '1px solid #cbd5e1' }}>
-                      <td style={{ padding: '7.5px 5px', textAlign: 'center', fontSize: 13.5, color: '#334155', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
+                    <tr key={it.uid || i} style={{ borderBottom: '1px solid #e2e8f0' }}>
+                      <td style={{ padding: '4.8px 4px', textAlign: 'center', fontSize: 12, color: '#334155', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
                         {String(i + 1).padStart(2, '0')}
                       </td>
-                      <td style={{ padding: '7.5px 6px', fontFamily: "Consolas, 'Courier New', monospace", fontSize: 13, color: '#0f172a', fontWeight: 700, whiteSpace: 'nowrap' }}>
+                      <td style={{ padding: '4.8px 5px', fontFamily: "Consolas, 'Courier New', monospace", fontSize: 11.5, color: '#0f172a', fontWeight: 700, whiteSpace: 'nowrap' }}>
                         {it.code || '—'}
                       </td>
-                      <td style={{ padding: '7.5px 6px', fontSize: 14.5, fontWeight: 700, color: '#0f172a', lineHeight: 1.3 }}>
+                      <td style={{ padding: '4.8px 5px', fontSize: 12.5, fontWeight: 700, color: '#0f172a', lineHeight: 1.25 }}>
                         <span>{it.name}</span>
                         {it.govtFixed && !it.isAutoConsumable && (
                           <span
                             style={{
                               display: 'inline-block',
-                              marginLeft: 6,
-                              padding: '1px 6px',
-                              fontSize: 10.5,
+                              marginLeft: 5,
+                              padding: '0.5px 5px',
+                              fontSize: 9.5,
                               fontWeight: 800,
                               color: '#334155',
                               background: '#f1f5f9',
@@ -640,7 +629,7 @@ export default function QuotationSlipModal({
                           </span>
                         )}
                       </td>
-                      <td style={{ padding: '7.5px 6px', textAlign: 'right', fontSize: 14.5, fontVariantNumeric: 'tabular-nums', color: '#0f172a', fontWeight: 800 }}>
+                      <td style={{ padding: '4.8px 5px', textAlign: 'right', fontSize: 12.5, fontVariantNumeric: 'tabular-nums', color: '#0f172a', fontWeight: 800 }}>
                         {formatMoneyDecimal(it.rate)}
                       </td>
                     </tr>
@@ -652,23 +641,23 @@ export default function QuotationSlipModal({
               <div
                 style={{
                   display: 'grid',
-                  gridTemplateColumns: prepNote ? '1fr 1.05fr' : '1fr',
-                  gap: 14,
+                  gridTemplateColumns: prepNote ? '1fr 0.95fr' : '1fr',
+                  gap: 10,
                   alignItems: 'start',
                   borderTop: '1.5px solid #94a3b8',
-                  paddingTop: 12,
+                  paddingTop: 8,
                 }}
               >
                 {prepNote && (
                   <div
                     style={{
-                      padding: '10px 12px',
+                      padding: '7px 10px',
                       background: '#f8fafc',
                       border: '1px solid #cbd5e1',
-                      borderLeft: '3.5px solid #0284c7',
+                      borderLeft: '3px solid #0284c7',
                       borderRadius: 6,
-                      fontSize: 12.5,
-                      lineHeight: 1.55,
+                      fontSize: 11,
+                      lineHeight: 1.45,
                       color: '#0f172a',
                     }}
                   >
@@ -676,24 +665,24 @@ export default function QuotationSlipModal({
                   </div>
                 )}
 
-                <div style={{ width: prepNote ? '100%' : 290, marginLeft: 'auto' }}>
-                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14.5 }}>
+                <div style={{ width: prepNote ? '100%' : 245, marginLeft: 'auto' }}>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12.5 }}>
                     <tbody>
                       {Number(totals.totalDiscount) > 0 && (
                         <>
                           <tr>
-                            <td style={{ padding: '6px 6px', borderBottom: '1px solid #cbd5e1', fontWeight: 700, color: '#334155' }}>
+                            <td style={{ padding: '4.5px 5px', borderBottom: '1px solid #cbd5e1', fontWeight: 700, color: '#334155' }}>
                               Sub Total Tk.
                             </td>
-                            <td style={{ padding: '6px 6px', borderBottom: '1px solid #cbd5e1', textAlign: 'right', fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>
+                            <td style={{ padding: '4.5px 5px', borderBottom: '1px solid #cbd5e1', textAlign: 'right', fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>
                               {formatMoneyDecimal(totals.subtotal)}
                             </td>
                           </tr>
                           <tr>
-                            <td style={{ padding: '6px 6px', borderBottom: '1px solid #cbd5e1', fontWeight: 700, color: '#334155' }}>
+                            <td style={{ padding: '4.5px 5px', borderBottom: '1px solid #cbd5e1', fontWeight: 700, color: '#334155' }}>
                               (-) Discount Tk.
                             </td>
-                            <td style={{ padding: '6px 6px', borderBottom: '1px solid #cbd5e1', textAlign: 'right', fontWeight: 800, color: '#b45309', fontVariantNumeric: 'tabular-nums' }}>
+                            <td style={{ padding: '4.5px 5px', borderBottom: '1px solid #cbd5e1', textAlign: 'right', fontWeight: 800, color: '#b45309', fontVariantNumeric: 'tabular-nums' }}>
                               {formatMoneyDecimal(totals.totalDiscount)}
                             </td>
                           </tr>
@@ -702,8 +691,8 @@ export default function QuotationSlipModal({
                       <tr style={{ background: '#edf5fa' }}>
                         <td
                           style={{
-                            padding: '9px 7px',
-                            fontSize: 16.5,
+                            padding: '6.5px 6px',
+                            fontSize: 14.5,
                             fontWeight: 800,
                             color: '#22356b',
                             borderTop: '2px solid #22356b',
@@ -714,9 +703,9 @@ export default function QuotationSlipModal({
                         </td>
                         <td
                           style={{
-                            padding: '9px 7px',
+                            padding: '6.5px 6px',
                             textAlign: 'right',
-                            fontSize: 19,
+                            fontSize: 16,
                             fontWeight: 800,
                             color: '#0d7c73',
                             fontVariantNumeric: 'tabular-nums',
@@ -735,39 +724,38 @@ export default function QuotationSlipModal({
               {/* 2-Column Highlight Cards: Home Sample Collection + Online Doctor Booking */}
               <div
                 style={{
-                  marginTop: 'auto',
-                  paddingTop: 16,
+                  marginTop: 11,
                   display: 'grid',
                   gridTemplateColumns: '1fr 1fr',
-                  gap: 10,
+                  gap: 8,
                 }}
               >
                 {/* Home Sample Collection Card */}
                 <div
                   style={{
                     background: 'linear-gradient(135deg, #f0fdfa 0%, #e6f7f5 100%)',
-                    border: '1.5px solid #99f6e4',
-                    borderLeft: '4px solid #0d7c73',
-                    borderRadius: 9,
-                    padding: '9px 11px',
+                    border: '1px solid #99f6e4',
+                    borderLeft: '3.5px solid #0d7c73',
+                    borderRadius: 8,
+                    padding: '7px 9px',
                   }}
                 >
                   <div
                     style={{
                       display: 'flex',
                       alignItems: 'center',
-                      gap: 6,
-                      fontSize: 13,
+                      gap: 5,
+                      fontSize: 11.8,
                       fontWeight: 800,
                       color: '#0f766e',
-                      marginBottom: 3,
+                      marginBottom: 2,
                     }}
                   >
                     <span
                       style={{
-                        width: 20,
-                        height: 20,
-                        borderRadius: 6,
+                        width: 18,
+                        height: 18,
+                        borderRadius: 5,
                         background: '#0d7c73',
                         color: '#fff',
                         display: 'inline-flex',
@@ -776,17 +764,17 @@ export default function QuotationSlipModal({
                         flexShrink: 0,
                       }}
                     >
-                      <Home size={12} color="#fff" />
+                      <Home size={10.5} color="#fff" />
                     </span>
                     <span>ঘরে বসেই হোম স্যাম্পল কালেকশন</span>
                   </div>
-                  <div style={{ fontSize: 11.5, color: '#1e293b', lineHeight: 1.4, fontWeight: 600 }}>
+                  <div style={{ fontSize: 10.5, color: '#1e293b', lineHeight: 1.35, fontWeight: 600 }}>
                     বাসা থেকেই রক্ত ও ল্যাব পরীক্ষার স্যাম্পল কালেকশন সেবা।
                   </div>
-                  <div style={{ marginTop: 4, fontSize: 12, fontWeight: 800, color: '#0f2942' }}>
+                  <div style={{ marginTop: 3, fontSize: 11.2, fontWeight: 800, color: '#0f2942' }}>
                     📞 ০১৮৯৮-৭৯২৩০৫
                   </div>
-                  <div style={{ fontSize: 10.5, fontWeight: 700, color: '#0d7c73', marginTop: 1 }}>
+                  <div style={{ fontSize: 9.8, fontWeight: 700, color: '#0d7c73', marginTop: 0.5 }}>
                     doctors.alafiyahhospital.com/home-sample
                   </div>
                 </div>
@@ -795,28 +783,28 @@ export default function QuotationSlipModal({
                 <div
                   style={{
                     background: 'linear-gradient(135deg, #eff6ff 0%, #e8f1fb 100%)',
-                    border: '1.5px solid #bfdbfe',
-                    borderLeft: '4px solid #22356b',
-                    borderRadius: 9,
-                    padding: '9px 11px',
+                    border: '1px solid #bfdbfe',
+                    borderLeft: '3.5px solid #22356b',
+                    borderRadius: 8,
+                    padding: '7px 9px',
                   }}
                 >
                   <div
                     style={{
                       display: 'flex',
                       alignItems: 'center',
-                      gap: 6,
-                      fontSize: 13,
+                      gap: 5,
+                      fontSize: 11.8,
                       fontWeight: 800,
                       color: '#22356b',
-                      marginBottom: 3,
+                      marginBottom: 2,
                     }}
                   >
                     <span
                       style={{
-                        width: 20,
-                        height: 20,
-                        borderRadius: 6,
+                        width: 18,
+                        height: 18,
+                        borderRadius: 5,
                         background: '#22356b',
                         color: '#fff',
                         display: 'inline-flex',
@@ -825,17 +813,17 @@ export default function QuotationSlipModal({
                         flexShrink: 0,
                       }}
                     >
-                      <Stethoscope size={12} color="#fff" />
+                      <Stethoscope size={10.5} color="#fff" />
                     </span>
                     <span>অনলাইনে ডাক্তার সিরিয়াল বুকিং</span>
                   </div>
-                  <div style={{ fontSize: 11.5, color: '#1e293b', lineHeight: 1.4, fontWeight: 600 }}>
+                  <div style={{ fontSize: 10.5, color: '#1e293b', lineHeight: 1.35, fontWeight: 600 }}>
                     ঘরে বসেই পছন্দের বিশেষজ্ঞ ডাক্তারের চেম্বার সিরিয়াল নিন।
                   </div>
-                  <div style={{ marginTop: 4, fontSize: 12, fontWeight: 800, color: '#0f2942' }}>
+                  <div style={{ marginTop: 3, fontSize: 11.2, fontWeight: 800, color: '#0f2942' }}>
                     📞 ০১৮৮৬-৭৭৬৫১২
                   </div>
-                  <div style={{ fontSize: 10.5, fontWeight: 700, color: '#0284c7', marginTop: 1 }}>
+                  <div style={{ fontSize: 9.8, fontWeight: 700, color: '#0284c7', marginTop: 0.5 }}>
                     doctors.alafiyahhospital.com
                   </div>
                 </div>
@@ -844,11 +832,11 @@ export default function QuotationSlipModal({
               {/* Minimal Prepared By Row */}
               <div
                 style={{
-                  paddingTop: 10,
+                  paddingTop: 7,
                   display: 'flex',
                   justifyContent: 'space-between',
                   alignItems: 'center',
-                  fontSize: 11.5,
+                  fontSize: 10.5,
                   color: '#334155',
                   fontWeight: 600,
                 }}
@@ -866,9 +854,9 @@ export default function QuotationSlipModal({
             style={{
               background: '#f8fafc',
               borderTop: '1px solid #cbd5e1',
-              padding: '7px 18px 8px',
-              fontSize: 11.5,
-              lineHeight: 1.45,
+              padding: '6px 14px',
+              fontSize: 10.5,
+              lineHeight: 1.4,
               color: '#1e293b',
               fontWeight: 700,
               textAlign: 'center',
@@ -881,7 +869,7 @@ export default function QuotationSlipModal({
           <svg
             viewBox="0 0 800 12"
             preserveAspectRatio="none"
-            style={{ width: '100%', height: 10, display: 'block', flexShrink: 0 }}
+            style={{ width: '100%', height: 8, display: 'block', flexShrink: 0 }}
           >
             <rect x="0" y="0" width="800" height="12" fill="#22356b" />
             <polygon points="0,0 280,0 264,12 0,12" fill="#0099d8" />
