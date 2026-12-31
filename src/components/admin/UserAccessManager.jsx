@@ -4,7 +4,9 @@ import { auth, db, collection, onSnapshot } from '../../firebase';
 import { useHospital } from '../../context/HospitalContext';
 import { usePermission } from '../../context/PermissionContext';
 import { getRoleLabel, isSuperAdminRole, isAdminRole } from '../../utils/permissions';
+import { getUserPresence, toBnNumber } from '../../utils/userPresence';
 import PermissionMatrix from './PermissionMatrix';
+import UserPresenceBadge from './UserPresenceBadge';
 import { Search, Users, Shield, Lock, Unlock, RefreshCw, AlertCircle, KeyRound } from 'lucide-react';
 
 function formatLogTimeBn(iso) {
@@ -46,6 +48,8 @@ export default function UserAccessManager({ user: currentUser }) {
   const [searchTerm, setSearchTerm] = useState('');
   const [loading, setLoading] = useState(true);
   const [selectedUser, setSelectedUser] = useState(null);
+  const [onlyOnline, setOnlyOnline] = useState(false);
+  const [presenceNowMs, setPresenceNowMs] = useState(() => Date.now());
 
   // Password Reset Security Logs
   const [resetLogs, setResetLogs] = useState([]);
@@ -161,23 +165,51 @@ export default function UserAccessManager({ user: currentUser }) {
   const viewerIsSuperAdmin = isSuperAdminRole(currentUser?.role);
   const viewerIsAdmin = isAdminRole(currentUser?.role);
 
+  useEffect(() => {
+    if (!viewerIsSuperAdmin) return undefined;
+    const id = window.setInterval(() => setPresenceNowMs(Date.now()), 30000);
+    return () => window.clearInterval(id);
+  }, [viewerIsSuperAdmin]);
+
   const visibleUsers = useMemo(
     () => (viewerIsSuperAdmin ? users : users.filter((u) => !isSuperAdminRole(u.role))),
     [users, viewerIsSuperAdmin]
   );
 
+  const onlineUsersCount = useMemo(() => {
+    if (!viewerIsSuperAdmin) return 0;
+    return visibleUsers.filter(
+      (u) => !isSuperAdminRole(u.role) && getUserPresence(u, presenceNowMs).isOnline
+    ).length;
+  }, [visibleUsers, viewerIsSuperAdmin, presenceNowMs]);
+
   const filteredUsers = useMemo(() => {
     const term = searchTerm.toLowerCase().trim();
-    if (!term) return visibleUsers;
-    return visibleUsers.filter(
-      (u) =>
+    const list = visibleUsers.filter((u) => {
+      if (viewerIsSuperAdmin && onlyOnline) {
+        if (isSuperAdminRole(u.role) || !getUserPresence(u, presenceNowMs).isOnline) {
+          return false;
+        }
+      }
+      if (!term) return true;
+      return (
         (u.name || '').toLowerCase().includes(term) ||
         (u.email || '').toLowerCase().includes(term) ||
         (u.mobile || '').toLowerCase().includes(term) ||
         (u.id || '').toLowerCase().includes(term) ||
         (u.designation || '').toLowerCase().includes(term)
-    );
-  }, [visibleUsers, searchTerm]);
+      );
+    });
+    if (viewerIsSuperAdmin) {
+      return [...list].sort((a, b) => {
+        const pa = getUserPresence(a, presenceNowMs);
+        const pb = getUserPresence(b, presenceNowMs);
+        if (pa.isOnline !== pb.isOnline) return pa.isOnline ? -1 : 1;
+        return pb.sortTs - pa.sortTs;
+      });
+    }
+    return list;
+  }, [visibleUsers, searchTerm, viewerIsSuperAdmin, onlyOnline, presenceNowMs]);
 
   const filteredResetLogs = useMemo(() => {
     const term = searchTerm.toLowerCase().trim();
@@ -268,6 +300,41 @@ export default function UserAccessManager({ user: currentUser }) {
           >
             <KeyRound size={15} /> পাসওয়ার্ড রিসেট ও সিকিউরিটি লগ
           </button>
+          {viewerIsSuperAdmin && activeTab === 'users' && (
+            <button
+              type="button"
+              onClick={() => setOnlyOnline((prev) => !prev)}
+              title="শুধু এখন অনলাইন থাকা ইউজার ফিল্টার করুন (শুধুমাত্র সুপার অ্যাডমিনের জন্য)"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '9px 14px',
+                borderRadius: '9px',
+                border: '1.5px solid #86efac',
+                background: onlyOnline ? '#166534' : '#dcfce7',
+                color: onlyOnline ? '#ffffff' : '#166534',
+                fontWeight: '700',
+                fontSize: '13px',
+                cursor: 'pointer',
+                fontFamily: 'inherit',
+              }}
+            >
+              <span
+                style={{
+                  width: '8px',
+                  height: '8px',
+                  borderRadius: '50%',
+                  background: onlyOnline ? '#86efac' : '#16a34a',
+                }}
+              />
+              <span>
+                {onlyOnline
+                  ? `শুধু অনলাইন (${toBnNumber(onlineUsersCount)})`
+                  : `এখন অনলাইন: ${toBnNumber(onlineUsersCount)} জন`}
+              </span>
+            </button>
+          )}
         </div>
 
         {activeTab === 'reset_logs' && (
@@ -415,6 +482,9 @@ export default function UserAccessManager({ user: currentUser }) {
                 <th style={{ padding: '12px' }}>User ID</th>
                 <th style={{ padding: '12px' }}>Designation</th>
                 <th style={{ padding: '12px' }}>Role</th>
+                {viewerIsSuperAdmin && (
+                  <th style={{ padding: '12px' }}>এক্টিভ স্ট্যাটাস</th>
+                )}
                 <th style={{ padding: '12px' }}>Status</th>
                 <th style={{ padding: '12px', textAlign: 'center' }}>Action</th>
               </tr>
@@ -422,7 +492,7 @@ export default function UserAccessManager({ user: currentUser }) {
             <tbody>
               {filteredUsers.length === 0 ? (
                 <tr>
-                  <td colSpan="6" style={{ padding: '30px', textAlign: 'center', color: '#64748b' }}>
+                  <td colSpan={viewerIsSuperAdmin ? '7' : '6'} style={{ padding: '30px', textAlign: 'center', color: '#64748b' }}>
                     কোনো ইউজার পাওয়া যায়নি
                   </td>
                 </tr>
@@ -467,6 +537,11 @@ export default function UserAccessManager({ user: currentUser }) {
                         {isSuperAdminRole(u.role) ? '👑 Super Admin (Hidden)' : getRoleLabel(u.role)}
                       </span>
                     </td>
+                    {viewerIsSuperAdmin && (
+                      <td style={{ padding: '12px' }}>
+                        <UserPresenceBadge user={u} nowMs={presenceNowMs} />
+                      </td>
+                    )}
                     <td style={{ padding: '12px' }}>
                       <span
                         style={{

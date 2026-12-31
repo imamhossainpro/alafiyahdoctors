@@ -6,6 +6,8 @@ import { useHospital } from '../context/HospitalContext';
 import { useAuth } from '../context/AuthContext';
 import { usePermission } from '../context/PermissionContext';
 import { isSuperAdminRole } from '../utils/permissions';
+import { getUserPresence, toBnNumber } from '../utils/userPresence';
+import UserPresenceBadge from './admin/UserPresenceBadge';
 import { db, updateDoc, doc, collection, getDocs, getDoc, onSnapshot, query, where } from '../firebase';
 import {
   Shield,
@@ -124,6 +126,14 @@ function AdminPanel({
 }) {
   const [searchTerm, setSearchTerm] = useState('');
   const [assigningUid, setAssigningUid] = useState('');
+  const [onlyOnline, setOnlyOnline] = useState(false);
+  const [presenceNowMs, setPresenceNowMs] = useState(() => Date.now());
+
+  useEffect(() => {
+    if (!viewerIsSuperAdmin) return undefined;
+    const id = window.setInterval(() => setPresenceNowMs(Date.now()), 30000);
+    return () => window.clearInterval(id);
+  }, [viewerIsSuperAdmin]);
 
   const allDoctors = useMemo(() => {
     const out = [];
@@ -170,19 +180,41 @@ function AdminPanel({
     [users, viewerIsSuperAdmin]
   );
 
-  const filteredUsers = useMemo(() => {
-    if (!searchTerm.trim()) return visibleUsers;
-    const term = searchTerm.toLowerCase().trim();
+  const onlineUsersCount = useMemo(() => {
+    if (!viewerIsSuperAdmin) return 0;
     return visibleUsers.filter(
-      (u) =>
+      (u) => !isSuperAdminRole(u.role) && getUserPresence(u, presenceNowMs).isOnline
+    ).length;
+  }, [visibleUsers, viewerIsSuperAdmin, presenceNowMs]);
+
+  const filteredUsers = useMemo(() => {
+    const term = searchTerm.toLowerCase().trim();
+    const list = visibleUsers.filter((u) => {
+      if (viewerIsSuperAdmin && onlyOnline) {
+        if (isSuperAdminRole(u.role) || !getUserPresence(u, presenceNowMs).isOnline) {
+          return false;
+        }
+      }
+      if (!term) return true;
+      return (
         (u.name || '').toLowerCase().includes(term) ||
         (u.email || '').toLowerCase().includes(term) ||
         (u.designation || '').toLowerCase().includes(term) ||
         (u.doctorName || '').toLowerCase().includes(term) ||
         (u.role || '').toLowerCase().includes(term) ||
         (u.id || '').toLowerCase().includes(term)
-    );
-  }, [visibleUsers, searchTerm]);
+      );
+    });
+    if (viewerIsSuperAdmin) {
+      return [...list].sort((a, b) => {
+        const pa = getUserPresence(a, presenceNowMs);
+        const pb = getUserPresence(b, presenceNowMs);
+        if (pa.isOnline !== pb.isOnline) return pa.isOnline ? -1 : 1;
+        return pb.sortTs - pa.sortTs;
+      });
+    }
+    return list;
+  }, [visibleUsers, searchTerm, viewerIsSuperAdmin, onlyOnline, presenceNowMs]);
 
   return (
     <div style={{ background: '#fff', padding: '20px', borderRadius: '10px', border: '1px solid #e2e8f0', marginBottom: '20px' }}>
@@ -193,9 +225,46 @@ function AdminPanel({
             রেজিস্ট্রেশন করা ইউজারদের এপ্রুভ, রোল সেট ও ডিলিট করুন।
           </p>
         </div>
-        <span style={{ background: '#eff6ff', color: '#1c5fa8', padding: '4px 12px', borderRadius: '20px', fontSize: '12px', fontWeight: '700' }}>
-          মোট: {visibleUsers.length} জন
-        </span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+          {viewerIsSuperAdmin && (
+            <button
+              type="button"
+              onClick={() => setOnlyOnline((prev) => !prev)}
+              title="শুধু এখন অনলাইন থাকা ইউজার দেখুন (শুধুমাত্র সুপার অ্যাডমিনের জন্য)"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                background: onlyOnline ? '#166534' : '#dcfce7',
+                color: onlyOnline ? '#ffffff' : '#166534',
+                border: '1px solid #86efac',
+                padding: '5px 12px',
+                borderRadius: '20px',
+                fontSize: '12px',
+                fontWeight: '700',
+                cursor: 'pointer',
+                fontFamily: 'inherit',
+              }}
+            >
+              <span
+                style={{
+                  width: '7px',
+                  height: '7px',
+                  borderRadius: '50%',
+                  background: onlyOnline ? '#86efac' : '#16a34a',
+                }}
+              />
+              <span>
+                {onlyOnline
+                  ? `শুধু অনলাইন (${toBnNumber(onlineUsersCount)})`
+                  : `এখন অনলাইন: ${toBnNumber(onlineUsersCount)} জন`}
+              </span>
+            </button>
+          )}
+          <span style={{ background: '#eff6ff', color: '#1c5fa8', padding: '5px 12px', borderRadius: '20px', fontSize: '12px', fontWeight: '700' }}>
+            মোট: {visibleUsers.length} জন
+          </span>
+        </div>
       </div>
 
       <div style={{ display: 'flex', alignItems: 'center', background: '#f1f5f9', borderRadius: '8px', padding: '4px 12px', marginBottom: '16px', maxWidth: '420px' }}>
@@ -222,6 +291,9 @@ function AdminPanel({
                 <th style={{ padding: '12px 10px' }}>ইমেইল</th>
                 <th style={{ padding: '12px 10px' }}>ডেসিগনেশন / ডাক্তার অ্যাসাইন</th>
                 <th style={{ padding: '12px 10px' }}>রোল</th>
+                {viewerIsSuperAdmin && (
+                  <th style={{ padding: '12px 10px' }}>এক্টিভ স্ট্যাটাস</th>
+                )}
                 <th style={{ padding: '12px 10px' }}>স্ট্যাটাস</th>
                 <th style={{ padding: '12px 10px' }}>অ্যাকশন</th>
               </tr>
@@ -340,6 +412,11 @@ function AdminPanel({
                       <option value="patient">রোগী</option>
                     </select>
                   </td>
+                  {viewerIsSuperAdmin && (
+                    <td style={{ padding: '12px 10px' }}>
+                      <UserPresenceBadge user={u} nowMs={presenceNowMs} />
+                    </td>
+                  )}
                   <td style={{ padding: '12px 10px' }}>
                     {u.approved ? (
                       <span style={{ color: '#166534', fontWeight: '700', background: '#dcfce7', padding: '3px 10px', borderRadius: '20px', fontSize: '11.5px' }}>এপ্রুভড</span>
@@ -607,31 +684,49 @@ export default function AdminDashboard({ user: propUser }) {
   }, [hospitalId]);
 
   const canViewUsers = can('user.view');
+  const isViewerSuperAdmin = isSuperAdminRole(user?.role);
   useEffect(() => {
     if (!hospitalId || !canViewUsers) {
       setAllUsers([]);
-      return;
+      return undefined;
     }
+
+    const mapUsersSnapshot = (snapshot) => {
+      const list = snapshot.docs.map((d) => {
+        const data = d.data();
+        return {
+          id: d.id,
+          ...data,
+          name: data.name || data.displayName || 'নাম নেই',
+          designation: data.designation || '',
+          email: data.email || '',
+        };
+      });
+      list.sort((a, b) => {
+        const ta = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+        const tb = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+        return tb - ta;
+      });
+      setAllUsers(list);
+    };
+
+    // Real-time presence updates ONLY for Super Admin while viewing the Users tab
+    if (isViewerSuperAdmin && activeTab === 'users') {
+      const unsub = onSnapshot(
+        collection(db, 'hospitals', hospitalId, 'users'),
+        mapUsersSnapshot,
+        (err) => {
+          console.error('❌ Users live listener error:', err);
+        }
+      );
+      return () => unsub();
+    }
+
     let mounted = true;
     getDocs(collection(db, 'hospitals', hospitalId, 'users'))
       .then((snapshot) => {
         if (!mounted) return;
-        const list = snapshot.docs.map((d) => {
-          const data = d.data();
-          return {
-            id: d.id,
-            ...data,
-            name: data.name || data.displayName || 'নাম নেই',
-            designation: data.designation || '',
-            email: data.email || '',
-          };
-        });
-        list.sort((a, b) => {
-          const ta = a.createdAt ? new Date(a.createdAt).getTime() : 0;
-          const tb = b.createdAt ? new Date(b.createdAt).getTime() : 0;
-          return tb - ta;
-        });
-        setAllUsers(list);
+        mapUsersSnapshot(snapshot);
       })
       .catch((err) => {
         console.error('❌ Users load error:', err);
@@ -640,7 +735,7 @@ export default function AdminDashboard({ user: propUser }) {
     return () => {
       mounted = false;
     };
-  }, [hospitalId, canViewUsers]);
+  }, [hospitalId, canViewUsers, isViewerSuperAdmin, activeTab]);
 
   // ✅ Only listen to PENDING profile edit requests (not all historical docs)
   useEffect(() => {
