@@ -711,7 +711,7 @@ export default function AdminDashboard({ user: propUser }) {
     };
 
     // Real-time presence updates ONLY for Super Admin while viewing the Users tab
-    if (isViewerSuperAdmin && activeTab === 'users') {
+    if (isViewerSuperAdmin && tab === 'users') {
       const unsub = onSnapshot(
         collection(db, 'hospitals', hospitalId, 'users'),
         mapUsersSnapshot,
@@ -735,7 +735,7 @@ export default function AdminDashboard({ user: propUser }) {
     return () => {
       mounted = false;
     };
-  }, [hospitalId, canViewUsers, isViewerSuperAdmin, activeTab]);
+  }, [hospitalId, canViewUsers, isViewerSuperAdmin, tab]);
 
   // ✅ Only listen to PENDING profile edit requests (not all historical docs)
   useEffect(() => {
