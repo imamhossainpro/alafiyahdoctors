@@ -23,6 +23,7 @@ import {
   detectShortDevice,
   PRESENCE_HEARTBEAT_MS,
   PRESENCE_MIN_GAP_MS,
+  IDLE_THRESHOLD_MS,
 } from '../utils/userPresence';
 
 const AuthContext = createContext();
@@ -139,6 +140,7 @@ export function AuthProvider({ children }) {
     if (!uid || !hasUserDoc || isSuperAdminRole(role)) return undefined;
 
     const userRef = doc(db, 'hospitals', hospitalId, 'users', uid);
+    let lastInteractionMs = Date.now();
 
     const pushPresence = (online = true, force = false) => {
       const now = Date.now();
@@ -160,37 +162,52 @@ export function AuthProvider({ children }) {
       });
     };
 
-    // Initial ping on login / session mount
+    const markUserInteraction = () => {
+      lastInteractionMs = Date.now();
+      if (document.visibilityState === 'visible') {
+        pushPresence(true, false);
+      }
+    };
+
+    // Initial ping when user opens/uses the app
     pushPresence(true, true);
 
+    // Only keep pinging while user is actually interacting (stops when idle!)
     const intervalId = window.setInterval(() => {
-      if (document.visibilityState === 'visible') {
+      const now = Date.now();
+      if (
+        document.visibilityState === 'visible' &&
+        now - lastInteractionMs <= IDLE_THRESHOLD_MS
+      ) {
         pushPresence(true, true);
       }
     }, PRESENCE_HEARTBEAT_MS);
 
     const handleVisibility = () => {
       if (document.visibilityState === 'visible') {
+        lastInteractionMs = Date.now();
         pushPresence(true, false);
       }
-    };
-
-    const handleFocus = () => {
-      pushPresence(true, false);
     };
 
     const handlePageHide = () => {
       pushPresence(false, true);
     };
 
+    window.addEventListener('pointerdown', markUserInteraction, { passive: true });
+    window.addEventListener('keydown', markUserInteraction, { passive: true });
+    window.addEventListener('scroll', markUserInteraction, { passive: true });
+    window.addEventListener('touchstart', markUserInteraction, { passive: true });
     document.addEventListener('visibilitychange', handleVisibility);
-    window.addEventListener('focus', handleFocus);
     window.addEventListener('pagehide', handlePageHide);
 
     return () => {
       window.clearInterval(intervalId);
+      window.removeEventListener('pointerdown', markUserInteraction);
+      window.removeEventListener('keydown', markUserInteraction);
+      window.removeEventListener('scroll', markUserInteraction);
+      window.removeEventListener('touchstart', markUserInteraction);
       document.removeEventListener('visibilitychange', handleVisibility);
-      window.removeEventListener('focus', handleFocus);
       window.removeEventListener('pagehide', handlePageHide);
     };
   }, [user?.uid, user?.role, user?.hospitalId, hasUserDoc]);

@@ -1,6 +1,6 @@
 // src/components/admin/UserPresenceBadge.jsx
 // ==================================================
-// 🟢 Live Online / Last Active Badge (Rendered strictly for Super Admin)
+// 🟢 Live Active / Last Active Badge (Rendered strictly for Super Admin)
 // ==================================================
 import React from 'react';
 import { isSuperAdminRole } from '../../utils/permissions';
@@ -41,8 +41,8 @@ export default function UserPresenceBadge({ user, nowMs }) {
 
   return (
     <div
-      title={tooltipParts.join(' · ') || 'কোনো একটিভিটি ডেটা পাওয়া যায়নি'}
-      style={{ display: 'flex', flexDirection: 'column', gap: '3px', minWidth: '126px' }}
+      title={tooltipParts.join(' · ') || 'এখনো কোনো একটিভিটি রেকর্ড হয়নি'}
+      style={{ display: 'flex', flexDirection: 'column', gap: '3px', minWidth: '132px' }}
     >
       <span
         style={{
@@ -73,7 +73,7 @@ export default function UserPresenceBadge({ user, nowMs }) {
         <span>{p.label}</span>
       </span>
 
-      {(p.device || p.exactTime) && (
+      {p.hasData && (
         <span
           style={{
             fontSize: '11px',
@@ -82,8 +82,9 @@ export default function UserPresenceBadge({ user, nowMs }) {
             whiteSpace: 'nowrap',
           }}
         >
-          {p.device === 'Mobile' ? '📱 Mobile' : p.device === 'Desktop' ? '💻 Desktop' : ''}
-          {p.device && p.isOnline && p.lastPath ? ` · ${p.lastPath}` : ''}
+          {p.isOnline
+            ? `${p.device === 'Mobile' ? '📱 Mobile' : '💻 Desktop'}${p.lastPath ? ` · ${p.lastPath}` : ''}`
+            : `শেষ একটিভ: ${p.exactTime}${p.device ? ` · ${p.device === 'Mobile' ? '📱' : '💻'}` : ''}`}
         </span>
       )}
     </div>

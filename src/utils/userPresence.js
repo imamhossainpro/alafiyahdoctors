@@ -1,12 +1,16 @@
 // src/utils/userPresence.js
 // ==================================================
-// 🟢 User Online & Last Active Presence Utilities (Super-Admin Only View)
+// 🟢 True User Activity & Last Active Presence Utilities (Super-Admin Only)
+// ==================================================
+// ✅ Strictly reads `lastActiveAt` (NEVER falls back to lastLoginAt / updatedAt)
+// ✅ Reflects real interaction activity — pauses when user is idle
 // ==================================================
 const BN_DIGITS = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
 
-export const ONLINE_WINDOW_MS = 3 * 60 * 1000; // 3 minutes (2-min heartbeat + 1-min grace)
-export const PRESENCE_HEARTBEAT_MS = 2 * 60 * 1000; // 2 minutes
-export const PRESENCE_MIN_GAP_MS = 45 * 1000; // 45s throttle on tab focus
+export const ONLINE_WINDOW_MS = 3 * 60 * 1000; // 3 minutes active window
+export const PRESENCE_HEARTBEAT_MS = 60 * 1000; // check every 1 min
+export const PRESENCE_MIN_GAP_MS = 45 * 1000; // write at most once per 45s
+export const IDLE_THRESHOLD_MS = 2 * 60 * 1000; // stop heartbeats if no interaction for 2 min
 
 export function toBnNumber(value) {
   return String(value).replace(/\d/g, (d) => BN_DIGITS[Number(d)] ?? d);
@@ -53,20 +57,31 @@ export function formatExactBnTime(ms) {
   }
 }
 
+export function formatShortClockBn(ms) {
+  if (!ms) return '';
+  try {
+    return new Date(ms).toLocaleTimeString('bn-BD', {
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  } catch {
+    return '';
+  }
+}
+
 export function getUserPresence(userDoc = {}, nowMs = Date.now()) {
-  const activeMs =
-    toPresenceMillis(userDoc.lastActiveAt) ||
-    toPresenceMillis(userDoc.lastLoginAt) ||
-    toPresenceMillis(userDoc.updatedAt);
+  // Strictly use lastActiveAt ONLY — never lastLoginAt or updatedAt
+  const activeMs = toPresenceMillis(userDoc.lastActiveAt);
 
   if (!activeMs) {
     return {
       isOnline: false,
       hasData: false,
-      label: 'এখনো লগইন করেনি',
+      label: 'একটিভ তথ্য নেই',
       exactTime: '',
-      device: userDoc.lastDevice || '',
-      lastPath: userDoc.lastActivePath || '',
+      shortClock: '',
+      device: '',
+      lastPath: '',
       sortTs: 0,
     };
   }
@@ -77,7 +92,7 @@ export function getUserPresence(userDoc = {}, nowMs = Date.now()) {
 
   let label = '';
   if (isOnline) {
-    label = 'এখন অনলাইন';
+    label = 'এখন একটিভ';
   } else if (diffMs < 60 * 1000) {
     label = 'এইমাত্র অফলাইন';
   } else if (diffMs < 60 * 60 * 1000) {
@@ -98,6 +113,7 @@ export function getUserPresence(userDoc = {}, nowMs = Date.now()) {
     hasData: true,
     label,
     exactTime: formatExactBnTime(activeMs),
+    shortClock: formatShortClockBn(activeMs),
     device: userDoc.lastDevice || '',
     lastPath: userDoc.lastActivePath || '',
     sortTs: activeMs,
