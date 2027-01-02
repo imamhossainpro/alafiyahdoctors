@@ -300,6 +300,7 @@ export default function AddMobilePage() {
               margin: '0 0 6px',
               fontSize: '23px',
               fontWeight: '800',
+              color: '#ffffff',
             }}
           >
             মোবাইল নাম্বার যোগ করুন

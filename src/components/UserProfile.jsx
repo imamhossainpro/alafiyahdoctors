@@ -358,6 +358,7 @@ export default function UserProfile() {
               fontSize: '19px',
               fontWeight: '800',
               flex: 1,
+              color: '#ffffff',
             }}
           >
             প্রোফাইল

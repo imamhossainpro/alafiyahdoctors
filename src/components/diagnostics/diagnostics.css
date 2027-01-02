@@ -60,7 +60,7 @@
   font-family: var(--heading, 'Tiro Bangla', 'Hind Siliguri', 'Noto Sans Bengali', Georgia, serif);
   letter-spacing: 0;
   margin: 0;
-  color: var(--af-ink);
+  color: inherit;
   font-weight: 700;
   line-height: 1.34;
 }

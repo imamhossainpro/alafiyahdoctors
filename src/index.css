@@ -81,7 +81,7 @@ h5,
 h6 {
   font-family: var(--heading);
   font-weight: 700;
-  color: var(--text-h);
+  color: inherit;
   letter-spacing: 0;
   line-height: 1.34;
   font-synthesis: weight style;

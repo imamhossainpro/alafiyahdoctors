@@ -253,7 +253,7 @@ export default function FeedbackBoosterPage() {
             >
               <MessageSquareHeart size={14} /> রোগীর অভিজ্ঞতা ও মতামত
             </div>
-            <h1 style={{ margin: 0, fontSize: 22, fontWeight: 800, lineHeight: 1.35 }}>
+            <h1 style={{ margin: 0, fontSize: 22, fontWeight: 800, lineHeight: 1.35, color: '#ffffff' }}>
               আমাদের সেবা আপনার কেমন লেগেছে?
             </h1>
             <p style={{ margin: '6px 0 0', fontSize: 13.5, color: '#ccfbf1' }}>

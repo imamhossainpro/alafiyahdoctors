@@ -509,7 +509,7 @@ const BookingCSS = `
   .location-modal-overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.7); z-index: 99998; display: flex; align-items: center; justify-content: center; padding: 20px; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); animation: locationFadeIn 0.2s ease; }
   .location-modal-box { background: #fff; border-radius: 16px; max-width: 440px; width: 100%; max-height: 88vh; overflow-y: auto; box-shadow: 0 25px 60px rgba(0, 0, 0, 0.35); position: relative; animation: locationSlideUp 0.3s ease; }
   .location-modal-header { padding: 18px 22px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; background: linear-gradient(135deg, #0891b2, #0e7490); border-radius: 16px 16px 0 0; color: #fff; }
-  .location-modal-header h3 { margin: 0; font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .location-modal-header h3 { margin: 0; font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px; color: #ffffff; }
   .location-modal-close { background: rgba(255,255,255,0.2); border: none; border-radius: 50%; width: 32px; height: 32px; cursor: pointer; color: #fff; display: flex; align-items: center; justify-content: center; }
   .location-modal-close:hover { background: rgba(255,255,255,0.3); }
   .location-modal-body { padding: 20px 22px; }

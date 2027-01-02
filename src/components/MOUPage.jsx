@@ -65,6 +65,7 @@ const MouCSS = `
     margin: 0 0 6px 0;
     letter-spacing: 0.3px;
     line-height: 1.3;
+    color: #ffffff;
   }
 
   .mou-header-subtitle {

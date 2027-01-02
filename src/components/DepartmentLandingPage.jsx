@@ -268,7 +268,7 @@ export default function DepartmentLandingPage() {
         .dlp-breadcrumb a { color: #dbeafe; text-decoration: none; font-weight: 600; }
         .dlp-breadcrumb a:hover { text-decoration: underline; }
         .dlp-hero-badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px; background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.28); font-size: 12.5px; font-weight: 700; margin-bottom: 10px; }
-        .dlp-hero h1 { margin: 0 0 10px; font-size: clamp(22px, 3.8vw, 32px); font-weight: 800; line-height: 1.28; }
+        .dlp-hero h1 { margin: 0 0 10px; font-size: clamp(22px, 3.8vw, 32px); font-weight: 800; line-height: 1.28; color: #ffffff !important; }
         .dlp-hero p { margin: 0; font-size: 15px; line-height: 1.65; color: #e2f1ff; max-width: 780px; }
         .dlp-hero-cta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
         .dlp-cta-btn { display: inline-flex; align-items: center; gap: 7px; padding: 10px 16px; border-radius: 10px; font-size: 14px; font-weight: 700; text-decoration: none; cursor: pointer; border: none; font-family: inherit; }
