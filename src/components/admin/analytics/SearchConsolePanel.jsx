@@ -40,6 +40,22 @@ import { auth } from '../../../firebase';
 
 const BN = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
 const toBn = (n) => String(n ?? '').replace(/\d/g, (d) => BN[Number(d)]);
+const DEFAULT_VISIBLE_ROWS = 5;
+
+const TARGET_SEO_KEYWORDS = [
+  { keyword: 'চট্টগ্রামে পর্দায় নরমাল ডেলিভারি হাসপাতাল', match: ['নরমাল ডেলিভারি', 'normal delivery', 'porda delivery'], category: 'মাতৃস্বাস্থ্য ও ডেলিভারি', url: 'https://doctors.alafiyahhospital.com/department/gynecology' },
+  { keyword: 'মহিলা গাইনি ডাক্তার চট্টগ্রাম', match: ['মহিলা গাইনি', 'গাইনি', 'gynecologist', 'gynae'], category: 'গাইনী বিভাগ', url: 'https://doctors.alafiyahhospital.com/department/gynecology' },
+  { keyword: 'আল-আফিয়াহ হসপিটাল বাকলিয়া এক্সেস রোড চট্টগ্রাম', match: ['afiyah', 'afiya', 'আফিয়া', 'আফিয়াহ'], category: 'ব্র্যান্ড ও লোকেশন', url: 'https://doctors.alafiyahhospital.com/' },
+  { keyword: 'বাকলিয়া হাসপাতাল ও ডায়াগনস্টিক সেন্টার', match: ['bakalia', 'বাকলিয়া', 'বাকলিয়া'], category: 'লোকাল SEO', url: 'https://doctors.alafiyahhospital.com/area/bakalia' },
+  { keyword: 'নবজাতকের এনআইসিইউ চট্টগ্রাম (NICU)', match: ['nicu', 'এনআইসিইউ', 'নবজাতক'], category: 'শিশু ও NICU', url: 'https://doctors.alafiyahhospital.com/department/pediatrics' },
+  { keyword: '24/7 emergency hospital Bakalia Chattogram', match: ['emergency', 'ইমার্জেন্সি', 'জরুরি'], category: 'জরুরি বিভাগ', url: 'https://doctors.alafiyahhospital.com/' },
+  { keyword: '4D pregnancy USG female sonologist Chattogram', match: ['usg', '4d', 'আল্ট্রাসনো', 'sonologist'], category: 'ডায়াগনস্টিক', url: 'https://doctors.alafiyahhospital.com/diagnostics' },
+  { keyword: 'home blood sample collection Chattogram', match: ['home sample', 'হোম স্যাম্পল', 'বাসা থেকে'], category: 'হোম স্যাম্পল', url: 'https://doctors.alafiyahhospital.com/home-sample' },
+  { keyword: 'female sunnah hijama center Chattogram', match: ['hijama', 'হিজামা', 'cupping'], category: 'হিজামা ও ফিজিও', url: 'https://doctors.alafiyahhospital.com/physiotherapy-hijama' },
+  { keyword: 'pregnancy due date calculator bangla', match: ['pregnancy', 'edd', 'ডেলিভারি ডেট', 'প্রেগন্যান্সি'], category: 'টুল ও ক্যালকুলেটর', url: 'https://doctors.alafiyahhospital.com/pregnancy-calculator' },
+  { keyword: 'laparoscopic gallstone surgery Chattogram', match: ['surgery', 'laparoscopic', 'সার্জার', 'পিত্তথলি'], category: 'সার্জারী বিভাগ', url: 'https://doctors.alafiyahhospital.com/department/surgery' },
+  { keyword: 'chawkbazar / bahaddarhat / chandgaon hospital', match: ['chawkbazar', 'bahaddarhat', 'chandgaon', 'চকবাজার', 'বহদ্দারহাট', 'চান্দগাঁও'], category: 'এলাকাভিত্তিক SEO', url: 'https://doctors.alafiyahhospital.com/area/chawkbazar' },
+];
 
 const COUNTRY_NAMES = {
   BGD: '🇧🇩 বাংলাদেশ',
@@ -140,6 +156,12 @@ export default function SearchConsolePanel({ hospitalId = 'alafiyah_main' }) {
   const [kwFilter, setKwFilter] = useState('all'); // all | top3 | page1 | page2 | brand | nonbrand
   const [kwSort, setKwSort] = useState({ key: 'clicks', dir: 'desc' });
   const [pageSearch, setPageSearch] = useState('');
+
+  // Expand / Collapse states (max 5 rows shown by default per section)
+  const [expandedSections, setExpandedSections] = useState({});
+  const isExpanded = (key) => Boolean(expandedSections[key]);
+  const toggleSection = (key) =>
+    setExpandedSections((prev) => ({ ...prev, [key]: !prev[key] }));
 
   // Live URL Index Inspector
   const [inspectUrl, setInspectUrl] = useState('https://doctors.alafiyahhospital.com/');
@@ -307,6 +329,30 @@ export default function SearchConsolePanel({ hospitalId = 'alafiyah_main' }) {
         String(p.section || '').toLowerCase().includes(term)
     );
   }, [data?.pages, pageSearch]);
+
+  const targetKeywordStatus = useMemo(() => {
+    const liveQueries = data?.queries || [];
+    return TARGET_SEO_KEYWORDS.map((target) => {
+      const matched = liveQueries.filter((q) => {
+        const lower = String(q.query || '').toLowerCase();
+        return target.match.some((m) => lower.includes(m.toLowerCase()));
+      });
+      const totalClicks = matched.reduce((s, r) => s + r.clicks, 0);
+      const totalImpressions = matched.reduce((s, r) => s + r.impressions, 0);
+      const bestPos =
+        matched.length > 0 ? Math.min(...matched.map((r) => r.position || 999)) : null;
+      return {
+        ...target,
+        matchedCount: matched.length,
+        topMatchedQuery: matched[0]?.query || '',
+        totalClicks,
+        totalImpressions,
+        bestPos: bestPos && bestPos < 999 ? bestPos : null,
+      };
+    });
+  }, [data?.queries]);
+
+  const rankedTargetCount = targetKeywordStatus.filter((t) => t.matchedCount > 0).length;
 
   const daily = data?.daily || [];
   const maxImp = Math.max(1, ...daily.map((d) => d.impressions || 0));
@@ -734,6 +780,7 @@ export default function SearchConsolePanel({ hospitalId = 'alafiyah_main' }) {
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', borderBottom: '1px solid #E2E8F0', paddingBottom: 12 }}>
             {[
               { id: 'queries', Icon: Search, label: `কীওয়ার্ড (${toBn(data.queries?.length || 0)})` },
+              { id: 'targets', Icon: TrendingUp, label: `টার্গেট SEO (${toBn(rankedTargetCount)}/${toBn(TARGET_SEO_KEYWORDS.length)})` },
               { id: 'opportunities', Icon: Sparkles, label: `Quick Wins ও সুযোগ (${toBn(totalOppCount)})` },
               { id: 'pages', Icon: FileText, label: `পেইজ ও সেকশন (${toBn(data.pages?.length || 0)})` },
               { id: 'audience', Icon: Globe, label: `দেশ ও ডিভাইস (${toBn(data.countries?.length || 0)})` },
@@ -815,9 +862,9 @@ export default function SearchConsolePanel({ hospitalId = 'alafiyah_main' }) {
                 </div>
               </div>
 
-              <div style={{ overflowX: 'auto', border: '1px solid #E2E8F0', borderRadius: 12, maxHeight: 480, overflowY: 'auto' }}>
+              <div style={{ overflowX: 'auto', border: '1px solid #E2E8F0', borderRadius: 12 }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
-                  <thead style={{ position: 'sticky', top: 0, zIndex: 2 }}>
+                  <thead>
                     <tr style={{ background: '#F8FAFC', borderBottom: '1px solid #E2E8F0', color: '#475569', textAlign: 'left' }}>
                       <th style={{ padding: '10px 12px', fontWeight: 700 }}>কীওয়ার্ড ও র‍্যাংক করা পেইজ</th>
                       {[
@@ -848,7 +895,10 @@ export default function SearchConsolePanel({ hospitalId = 'alafiyah_main' }) {
                         </td>
                       </tr>
                     ) : (
-                      filteredQueries.map((row, i) => {
+                      (isExpanded('queries')
+                        ? filteredQueries
+                        : filteredQueries.slice(0, DEFAULT_VISIBLE_ROWS)
+                      ).map((row, i) => {
                         const badge = getRankBadge(row.position);
                         return (
                           <tr key={`${row.query}-${i}`} style={{ borderBottom: '1px solid #F1F5F9' }}>
@@ -920,6 +970,136 @@ export default function SearchConsolePanel({ hospitalId = 'alafiyah_main' }) {
                   </tbody>
                 </table>
               </div>
+
+              {filteredQueries.length > DEFAULT_VISIBLE_ROWS && (
+                <div style={{ textAlign: 'center' }}>
+                  <button
+                    type="button"
+                    onClick={() => toggleSection('queries')}
+                    style={{
+                      padding: '8px 18px',
+                      borderRadius: 999,
+                      border: '1px solid #0D7C73',
+                      background: isExpanded('queries') ? '#F8FAFC' : '#ECFDF8',
+                      color: '#0D7C73',
+                      fontSize: 13,
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      fontFamily: 'inherit',
+                    }}
+                  >
+                    {isExpanded('queries')
+                      ? 'কম দেখান (সর্বোচ্চ ৫ টি)'
+                      : `বিস্তারিত দেখান (আরও ${toBn(filteredQueries.length - DEFAULT_VISIBLE_ROWS)} টি কীওয়ার্ড)`}
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ===================================================== */}
+          {/* TAB 1B: CONFIGURED TARGET SEO KEYWORDS VS LIVE GOOGLE */}
+          {/* ===================================================== */}
+          {activeTab === 'targets' && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <div style={{ padding: '11px 14px', borderRadius: 12, background: '#F0FDFA', border: '1px solid #99F6E4', fontSize: 12.5, color: '#0F2942', lineHeight: 1.6 }}>
+                <strong>কেন সব টার্গেট কীওয়ার্ড সাথে সাথে গুগল সার্চ কনসোলে দেখায় না?</strong> সাইটে কীওয়ার্ড যোগ করার পর গুগল প্রথমে পেইজটি <strong>ইনডেক্স</strong> করে এবং বাস্তব ইউজার ওই শব্দে সার্চ করলে তবেই এখানে ক্লিক/ইম্প্রেশন দেখায়। নিচে আপনার সেট করা মূল কীওয়ার্ডগুলোর বর্তমান অবস্থা দেখুন:
+              </div>
+
+              <div style={{ overflowX: 'auto', border: '1px solid #E2E8F0', borderRadius: 12 }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+                  <thead>
+                    <tr style={{ background: '#F8FAFC', borderBottom: '1px solid #E2E8F0', color: '#475569', textAlign: 'left' }}>
+                      <th style={{ padding: '10px 12px' }}>টার্গেট SEO কীওয়ার্ড</th>
+                      <th style={{ padding: '10px 12px' }}>ক্যাটাগরি</th>
+                      <th style={{ padding: '10px 12px' }}>গুগল স্ট্যাটাস</th>
+                      <th style={{ padding: '10px 12px', textAlign: 'right' }}>ক্লিক / ইম্প্রেশন</th>
+                      <th style={{ padding: '10px 12px', textAlign: 'center' }}>ইনডেক্স চেক</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(isExpanded('targets')
+                      ? targetKeywordStatus
+                      : targetKeywordStatus.slice(0, DEFAULT_VISIBLE_ROWS)
+                    ).map((item) => {
+                      const ranked = item.matchedCount > 0;
+                      const badge = item.bestPos ? getRankBadge(item.bestPos) : null;
+                      return (
+                        <tr key={item.keyword} style={{ borderBottom: '1px solid #F1F5F9' }}>
+                          <td style={{ padding: '9px 12px', fontWeight: 700, color: '#0F2942' }}>
+                            <div>{item.keyword}</div>
+                            {item.topMatchedQuery && (
+                              <div style={{ fontSize: 11, color: '#0D7C73', marginTop: 2 }}>
+                                ম্যাচড সার্চ: “{item.topMatchedQuery}”
+                              </div>
+                            )}
+                          </td>
+                          <td style={{ padding: '9px 12px', fontSize: 12, color: '#475569', whiteSpace: 'nowrap' }}>
+                            {item.category}
+                          </td>
+                          <td style={{ padding: '9px 12px', whiteSpace: 'nowrap' }}>
+                            {ranked ? (
+                              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '3px 9px', borderRadius: 99, fontSize: 11.5, fontWeight: 800, background: badge?.bg || '#DCFCE7', color: badge?.color || '#166534' }}>
+                                ✓ র‍্যাংকড {badge ? badge.label : ''}
+                              </span>
+                            ) : (
+                              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '3px 9px', borderRadius: 99, fontSize: 11.5, fontWeight: 700, background: '#FEF3C7', color: '#92400E' }}>
+                                ⏳ ইম্প্রেশন অপেক্ষায়
+                              </span>
+                            )}
+                          </td>
+                          <td style={{ padding: '9px 12px', textAlign: 'right', fontSize: 12.5, fontWeight: 700, color: '#334155', whiteSpace: 'nowrap' }}>
+                            {ranked ? `${toBn(item.totalClicks)} / ${toBn(item.totalImpressions)}` : '—'}
+                          </td>
+                          <td style={{ padding: '9px 12px', textAlign: 'center' }}>
+                            <button
+                              type="button"
+                              onClick={() => runUrlInspection(item.url)}
+                              style={{
+                                border: '1px solid #CBD5E1',
+                                background: '#F8FAFC',
+                                color: '#0F2942',
+                                borderRadius: 7,
+                                padding: '4px 9px',
+                                fontSize: 11.5,
+                                fontWeight: 700,
+                                cursor: 'pointer',
+                                fontFamily: 'inherit',
+                              }}
+                            >
+                              চেক করুন
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+
+              {targetKeywordStatus.length > DEFAULT_VISIBLE_ROWS && (
+                <div style={{ textAlign: 'center' }}>
+                  <button
+                    type="button"
+                    onClick={() => toggleSection('targets')}
+                    style={{
+                      padding: '8px 18px',
+                      borderRadius: 999,
+                      border: '1px solid #0D7C73',
+                      background: isExpanded('targets') ? '#F8FAFC' : '#ECFDF8',
+                      color: '#0D7C73',
+                      fontSize: 13,
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      fontFamily: 'inherit',
+                    }}
+                  >
+                    {isExpanded('targets')
+                      ? 'কম দেখান (সর্বোচ্চ ৫ টি)'
+                      : `বিস্তারিত দেখান (আরও ${toBn(targetKeywordStatus.length - DEFAULT_VISIBLE_ROWS)} টি টার্গেট কীওয়ার্ড)`}
+                  </button>
+                </div>
+              )}
             </div>
           )}
 
@@ -940,7 +1120,10 @@ export default function SearchConsolePanel({ hospitalId = 'alafiyah_main' }) {
                   <div style={{ fontSize: 12.5, color: '#78350F' }}>এখনো কোনো Page 2 Quick Win ডেটা নেই।</div>
                 ) : (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
-                    {opp.page2QuickWins.slice(0, 10).map((q, idx) => (
+                    {(isExpanded('page2')
+                      ? opp.page2QuickWins
+                      : opp.page2QuickWins.slice(0, DEFAULT_VISIBLE_ROWS)
+                    ).map((q, idx) => (
                       <div key={idx} style={{ background: '#FFFFFF', border: '1px solid #FDE68A', borderRadius: 10, padding: '8px 10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
                         <div style={{ minWidth: 0 }}>
                           <div style={{ fontSize: 13, fontWeight: 700, color: '#0F2942', wordBreak: 'break-word' }}>{q.query}</div>
@@ -952,6 +1135,15 @@ export default function SearchConsolePanel({ hospitalId = 'alafiyah_main' }) {
                         </div>
                       </div>
                     ))}
+                    {opp.page2QuickWins.length > DEFAULT_VISIBLE_ROWS && (
+                      <button
+                        type="button"
+                        onClick={() => toggleSection('page2')}
+                        style={{ marginTop: 4, border: '1px solid #F59E0B', background: '#FFFFFF', color: '#92400E', borderRadius: 8, padding: '6px 10px', fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}
+                      >
+                        {isExpanded('page2') ? 'কম দেখান (৫ টি)' : `বিস্তারিত দেখান (আরও ${toBn(opp.page2QuickWins.length - DEFAULT_VISIBLE_ROWS)} টি)`}
+                      </button>
+                    )}
                   </div>
                 )}
               </div>
@@ -968,7 +1160,10 @@ export default function SearchConsolePanel({ hospitalId = 'alafiyah_main' }) {
                   <div style={{ fontSize: 12.5, color: '#1E3A8A' }}>সব টপ কীওয়ার্ডের CTR ভালো আছে।</div>
                 ) : (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
-                    {opp.lowCtrOpportunities.slice(0, 10).map((q, idx) => (
+                    {(isExpanded('lowctr')
+                      ? opp.lowCtrOpportunities
+                      : opp.lowCtrOpportunities.slice(0, DEFAULT_VISIBLE_ROWS)
+                    ).map((q, idx) => (
                       <div key={idx} style={{ background: '#FFFFFF', border: '1px solid #BFDBFE', borderRadius: 10, padding: '8px 10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
                         <div style={{ minWidth: 0 }}>
                           <div style={{ fontSize: 13, fontWeight: 700, color: '#0F2942', wordBreak: 'break-word' }}>{q.query}</div>
@@ -980,6 +1175,15 @@ export default function SearchConsolePanel({ hospitalId = 'alafiyah_main' }) {
                         </div>
                       </div>
                     ))}
+                    {opp.lowCtrOpportunities.length > DEFAULT_VISIBLE_ROWS && (
+                      <button
+                        type="button"
+                        onClick={() => toggleSection('lowctr')}
+                        style={{ marginTop: 4, border: '1px solid #3B82F6', background: '#FFFFFF', color: '#1E40AF', borderRadius: 8, padding: '6px 10px', fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}
+                      >
+                        {isExpanded('lowctr') ? 'কম দেখান (৫ টি)' : `বিস্তারিত দেখান (আরও ${toBn(opp.lowCtrOpportunities.length - DEFAULT_VISIBLE_ROWS)} টি)`}
+                      </button>
+                    )}
                   </div>
                 )}
               </div>
@@ -993,7 +1197,10 @@ export default function SearchConsolePanel({ hospitalId = 'alafiyah_main' }) {
                   <div style={{ fontSize: 12.5, color: '#166534' }}>আগের পিরিয়ডের তুলনায় রাইজিং ডেটা এখনো তৈরি হয়নি।</div>
                 ) : (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                    {opp.risingKeywords.map((q, idx) => (
+                    {(isExpanded('rising')
+                      ? opp.risingKeywords
+                      : opp.risingKeywords.slice(0, DEFAULT_VISIBLE_ROWS)
+                    ).map((q, idx) => (
                       <div key={idx} style={{ background: '#FFFFFF', border: '1px solid #BBF7D0', borderRadius: 9, padding: '7px 10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
                         <span style={{ fontSize: 12.5, fontWeight: 700, color: '#0F2942' }}>{q.query}</span>
                         <span style={{ fontSize: 11.5, fontWeight: 800, color: '#15803D', whiteSpace: 'nowrap' }}>
@@ -1001,6 +1208,15 @@ export default function SearchConsolePanel({ hospitalId = 'alafiyah_main' }) {
                         </span>
                       </div>
                     ))}
+                    {opp.risingKeywords.length > DEFAULT_VISIBLE_ROWS && (
+                      <button
+                        type="button"
+                        onClick={() => toggleSection('rising')}
+                        style={{ marginTop: 4, border: '1px solid #22C55E', background: '#FFFFFF', color: '#166534', borderRadius: 8, padding: '6px 10px', fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}
+                      >
+                        {isExpanded('rising') ? 'কম দেখান (৫ টি)' : `বিস্তারিত দেখান (আরও ${toBn(opp.risingKeywords.length - DEFAULT_VISIBLE_ROWS)} টি)`}
+                      </button>
+                    )}
                   </div>
                 )}
               </div>
@@ -1014,7 +1230,10 @@ export default function SearchConsolePanel({ hospitalId = 'alafiyah_main' }) {
                   <div style={{ fontSize: 12.5, color: '#991B1B' }}>দারুণ! কোনো বড় ড্রপিং কীওয়ার্ড নেই।</div>
                 ) : (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                    {opp.droppingKeywords.map((q, idx) => (
+                    {(isExpanded('dropping')
+                      ? opp.droppingKeywords
+                      : opp.droppingKeywords.slice(0, DEFAULT_VISIBLE_ROWS)
+                    ).map((q, idx) => (
                       <div key={idx} style={{ background: '#FFFFFF', border: '1px solid #FECACA', borderRadius: 9, padding: '7px 10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
                         <span style={{ fontSize: 12.5, fontWeight: 700, color: '#0F2942' }}>{q.query}</span>
                         <span style={{ fontSize: 11.5, fontWeight: 800, color: '#B91C1C', whiteSpace: 'nowrap' }}>
@@ -1022,6 +1241,15 @@ export default function SearchConsolePanel({ hospitalId = 'alafiyah_main' }) {
                         </span>
                       </div>
                     ))}
+                    {opp.droppingKeywords.length > DEFAULT_VISIBLE_ROWS && (
+                      <button
+                        type="button"
+                        onClick={() => toggleSection('dropping')}
+                        style={{ marginTop: 4, border: '1px solid #EF4444', background: '#FFFFFF', color: '#991B1B', borderRadius: 8, padding: '6px 10px', fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}
+                      >
+                        {isExpanded('dropping') ? 'কম দেখান (৫ টি)' : `বিস্তারিত দেখান (আরও ${toBn(opp.droppingKeywords.length - DEFAULT_VISIBLE_ROWS)} টি)`}
+                      </button>
+                    )}
                   </div>
                 )}
               </div>
@@ -1064,9 +1292,9 @@ export default function SearchConsolePanel({ hospitalId = 'alafiyah_main' }) {
                 />
               </div>
 
-              <div style={{ overflowX: 'auto', border: '1px solid #E2E8F0', borderRadius: 12, maxHeight: 440, overflowY: 'auto' }}>
+              <div style={{ overflowX: 'auto', border: '1px solid #E2E8F0', borderRadius: 12 }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
-                  <thead style={{ position: 'sticky', top: 0, zIndex: 2 }}>
+                  <thead>
                     <tr style={{ background: '#F8FAFC', borderBottom: '1px solid #E2E8F0', color: '#475569', textAlign: 'left' }}>
                       <th style={{ padding: '10px 12px' }}>পেইজ URL</th>
                       <th style={{ padding: '10px 12px' }}>সেকশন</th>
@@ -1078,7 +1306,10 @@ export default function SearchConsolePanel({ hospitalId = 'alafiyah_main' }) {
                     </tr>
                   </thead>
                   <tbody>
-                    {filteredPages.map((row, i) => {
+                    {(isExpanded('pages')
+                      ? filteredPages
+                      : filteredPages.slice(0, DEFAULT_VISIBLE_ROWS)
+                    ).map((row, i) => {
                       const badge = getRankBadge(row.position);
                       return (
                         <tr key={i} style={{ borderBottom: '1px solid #F1F5F9' }}>
@@ -1121,6 +1352,30 @@ export default function SearchConsolePanel({ hospitalId = 'alafiyah_main' }) {
                   </tbody>
                 </table>
               </div>
+
+              {filteredPages.length > DEFAULT_VISIBLE_ROWS && (
+                <div style={{ textAlign: 'center' }}>
+                  <button
+                    type="button"
+                    onClick={() => toggleSection('pages')}
+                    style={{
+                      padding: '8px 18px',
+                      borderRadius: 999,
+                      border: '1px solid #0D7C73',
+                      background: isExpanded('pages') ? '#F8FAFC' : '#ECFDF8',
+                      color: '#0D7C73',
+                      fontSize: 13,
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      fontFamily: 'inherit',
+                    }}
+                  >
+                    {isExpanded('pages')
+                      ? 'কম দেখান (সর্বোচ্চ ৫ টি)'
+                      : `বিস্তারিত দেখান (আরও ${toBn(filteredPages.length - DEFAULT_VISIBLE_ROWS)} টি পেইজ)`}
+                  </button>
+                </div>
+              )}
             </div>
           )}
 
@@ -1149,7 +1404,10 @@ export default function SearchConsolePanel({ hospitalId = 'alafiyah_main' }) {
                         <td colSpan={4} style={{ padding: 18, textAlign: 'center', color: '#64748B' }}>কোনো দেশের ডেটা নেই।</td>
                       </tr>
                     ) : (
-                      data.countries.map((c) => (
+                      (isExpanded('countries')
+                        ? data.countries
+                        : data.countries.slice(0, DEFAULT_VISIBLE_ROWS)
+                      ).map((c) => (
                         <tr key={c.country} style={{ borderBottom: '1px solid #F1F5F9' }}>
                           <td style={{ padding: '8px 12px', fontWeight: 700, color: '#0F2942' }}>
                             {COUNTRY_NAMES[c.country] || c.country}
@@ -1162,6 +1420,29 @@ export default function SearchConsolePanel({ hospitalId = 'alafiyah_main' }) {
                     )}
                   </tbody>
                 </table>
+                {(data.countries || []).length > DEFAULT_VISIBLE_ROWS && (
+                  <div style={{ padding: '10px 12px', textAlign: 'center', borderTop: '1px solid #F1F5F9' }}>
+                    <button
+                      type="button"
+                      onClick={() => toggleSection('countries')}
+                      style={{
+                        border: '1px solid #0D7C73',
+                        background: '#ECFDF8',
+                        color: '#0D7C73',
+                        borderRadius: 999,
+                        padding: '5px 14px',
+                        fontSize: 12,
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        fontFamily: 'inherit',
+                      }}
+                    >
+                      {isExpanded('countries')
+                        ? 'কম দেখান (সর্বোচ্চ ৫ টি)'
+                        : `বিস্তারিত দেখান (আরও ${toBn(data.countries.length - DEFAULT_VISIBLE_ROWS)} টি দেশ)`}
+                    </button>
+                  </div>
+                )}
               </div>
 
               {/* Devices + Rich Results */}
