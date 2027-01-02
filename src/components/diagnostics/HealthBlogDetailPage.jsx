@@ -20,6 +20,7 @@ import {
   MessageCircle,
 } from 'lucide-react';
 import DiagnosticLayout from './DiagnosticLayout';
+import LinkedPhoneText from '../ui/LinkedPhoneText';
 import { DEFAULT_HEALTH_POSTS, getHealthPostCover } from '../../data/healthBlogData';
 import { getServiceBySlug } from '../../data/diagnosticsData';
 import { getPublishedHealthPosts } from '../../services/blogService';
@@ -273,7 +274,7 @@ export default function HealthBlogDetailPage() {
                       {lines.map((line, i) => (
                         <li key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: 10, fontSize: 15, lineHeight: 1.7 }}>
                           <CheckCircle2 size={17} color="#0d9488" style={{ flexShrink: 0, marginTop: 4 }} />
-                          <span>{line.slice(2)}</span>
+                          <span><LinkedPhoneText text={line.slice(2)} /></span>
                         </li>
                       ))}
                     </ul>
@@ -314,14 +315,14 @@ export default function HealthBlogDetailPage() {
                   return (
                     <div key={idx}>
                       <h2 style={{ fontSize: 19, color: '#1c5fa8', marginBottom: 6 }}>{lines[0]}</h2>
-                      <p style={{ margin: 0 }}>{lines.slice(1).join(' ')}</p>
+                      <p style={{ margin: 0 }}><LinkedPhoneText text={lines.slice(1).join(' ')} /></p>
                     </div>
                   );
                 }
 
                 return (
                   <p key={idx} style={{ margin: 0, whiteSpace: 'pre-line' }}>
-                    {block}
+                    <LinkedPhoneText text={block} />
                   </p>
                 );
               })}
@@ -384,7 +385,7 @@ export default function HealthBlogDetailPage() {
                       }}
                     >
                       <h3 style={{ margin: '0 0 6px', fontSize: 15.5, color: '#0D7C73' }}>{f.q}</h3>
-                      <p style={{ margin: 0, fontSize: 14.5, color: '#334155', lineHeight: 1.7 }}>{f.a}</p>
+                      <p style={{ margin: 0, fontSize: 14.5, color: '#334155', lineHeight: 1.7 }}><LinkedPhoneText text={f.a} /></p>
                     </div>
                   ))}
                 </div>

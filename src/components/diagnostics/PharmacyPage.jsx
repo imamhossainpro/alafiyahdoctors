@@ -18,6 +18,7 @@ import {
   Stethoscope,
 } from 'lucide-react';
 import DiagnosticLayout from './DiagnosticLayout';
+import LinkedPhoneText from '../ui/LinkedPhoneText';
 import {
   PHARMACY_CATEGORIES,
   PHARMACY_TRUST_POINTS,
@@ -252,7 +253,7 @@ export default function PharmacyPage() {
               {PHARMACY_FAQS.map((faq, idx) => (
                 <div key={idx} className="sg-card">
                   <h3 style={{ fontSize: 16, color: '#12366A', marginBottom: 8 }}>{faq.q}</h3>
-                  <p style={{ fontSize: 14.5, color: '#475569', lineHeight: 1.65 }}>{faq.a}</p>
+                  <p style={{ fontSize: 14.5, color: '#475569', lineHeight: 1.65 }}><LinkedPhoneText text={faq.a} /></p>
                 </div>
               ))}
             </div>

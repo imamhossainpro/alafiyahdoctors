@@ -30,6 +30,7 @@ import {
   ChevronUp,
 } from 'lucide-react';
 import DiagnosticLayout from './DiagnosticLayout';
+import LinkedPhoneText from '../ui/LinkedPhoneText';
 import { db, collection, getDocs } from '../../firebase';
 import { applyPageSEO } from '../../utils/seoMeta';
 import { toBengaliDigits } from '../../utils/timeSlots';
@@ -1112,7 +1113,7 @@ export default function PregnancyCalculatorPage() {
                     </button>
                     {isOpen && (
                       <div style={{ padding: '0 15px 14px', fontSize: 14, color: '#334155', lineHeight: 1.7 }}>
-                        {item.a}
+                        <LinkedPhoneText text={item.a} />
                       </div>
                     )}
                   </div>

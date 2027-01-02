@@ -23,6 +23,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import DiagnosticLayout, { DiagnosticBookingModal } from './DiagnosticLayout';
+import LinkedPhoneText from '../ui/LinkedPhoneText';
 import {
   getDiagnosticSettings,
   resolveDiagnosticCatalog,
@@ -322,7 +323,7 @@ export default function TestDetailPage() {
                             {faq.q}
                           </h3>
                           <p style={{ fontSize: 14.5, color: '#475569', lineHeight: 1.65 }}>
-                            {faq.a}
+                            <LinkedPhoneText text={faq.a} />
                           </p>
                         </div>
                       ))}

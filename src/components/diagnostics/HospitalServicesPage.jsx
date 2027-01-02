@@ -23,6 +23,7 @@ import {
   ArrowRight,
 } from 'lucide-react';
 import DiagnosticLayout from './DiagnosticLayout';
+import LinkedPhoneText from '../ui/LinkedPhoneText';
 import {
   SIGNATURE_HOSPITAL_SERVICES,
   SURGERY_DEPARTMENTS,
@@ -550,7 +551,7 @@ export default function HospitalServicesPage() {
                       }}
                     />
                   </button>
-                  {isOpen && <div className="af-faq-a">{item.a}</div>}
+                  {isOpen && <div className="af-faq-a"><LinkedPhoneText text={item.a} /></div>}
                 </div>
               );
             })}

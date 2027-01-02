@@ -20,6 +20,7 @@ import {
   CalendarCheck,
   Gift,
 } from 'lucide-react';
+import LinkedPhoneText from '../ui/LinkedPhoneText';
 import DiagnosticLayout, {
   ServiceIcon,
   DiagnosticBookingModal,
@@ -569,7 +570,7 @@ export default function DiagnosticsPage() {
                       }}
                     />
                   </button>
-                  {isOpen && <div className="af-faq-a">{item.a}</div>}
+                  {isOpen && <div className="af-faq-a"><LinkedPhoneText text={item.a} /></div>}
                 </div>
               );
             })}

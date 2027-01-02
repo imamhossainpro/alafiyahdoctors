@@ -21,6 +21,7 @@ import {
   HelpCircle,
 } from 'lucide-react';
 import DiagnosticLayout from './DiagnosticLayout';
+import LinkedPhoneText from '../ui/LinkedPhoneText';
 import DoctorCard from '../all-doctors/DoctorCard';
 import DoctorDetailsModal from '../all-doctors/DoctorDetailsModal';
 import { useHospital } from '../../context/HospitalContext';
@@ -341,7 +342,7 @@ export default function LocalAreaPage() {
               {localFaqs.map((faq, idx) => (
                 <div key={idx} className="sg-card">
                   <h3 style={{ fontSize: 16, color: '#12366A', marginBottom: 8 }}>{faq.q}</h3>
-                  <p style={{ fontSize: 14.5, color: '#475569', lineHeight: 1.65 }}>{faq.a}</p>
+                  <p style={{ fontSize: 14.5, color: '#475569', lineHeight: 1.65 }}><LinkedPhoneText text={faq.a} /></p>
                 </div>
               ))}
             </div>

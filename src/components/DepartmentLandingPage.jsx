@@ -28,6 +28,7 @@ import {
   HelpCircle,
 } from 'lucide-react';
 import DiagnosticLayout from './diagnostics/DiagnosticLayout';
+import LinkedPhoneText from './ui/LinkedPhoneText';
 import { db, collection, getDocs } from '../firebase';
 import { useHospital } from '../context/HospitalContext';
 import {
@@ -539,7 +540,7 @@ export default function DepartmentLandingPage() {
               {seo.faqs.map((faq, idx) => (
                 <div key={idx} className="dlp-faq-item">
                   <h3 className="dlp-faq-q">{faq.q}</h3>
-                  <p className="dlp-faq-a">{faq.a}</p>
+                  <p className="dlp-faq-a"><LinkedPhoneText text={faq.a} /></p>
                 </div>
               ))}
             </div>

@@ -23,6 +23,7 @@ import {
   X,
   Droplets,
 } from 'lucide-react';
+import LinkedPhoneText from '../ui/LinkedPhoneText';
 import DiagnosticLayout, {
   ServiceIcon,
   DiagnosticBookingModal,
@@ -403,7 +404,7 @@ export default function DiagnosticDetailPage() {
 
             {allTests.length === 0 ? (
               <div style={{ padding: 36, textAlign: 'center', color: '#475569' }}>
-                এই সেবার জন্য সরাসরি ডান পাশ থেকে বুকিং করুন অথবা কল করুন: ০১৮৯৮-৭৯২৩০৫।
+                <LinkedPhoneText text="এই সেবার জন্য সরাসরি ডান পাশ থেকে বুকিং করুন অথবা কল করুন: ০১৮৯৮-৭৯২৩০৫।" />
               </div>
             ) : filteredTests.length === 0 ? (
               <div style={{ padding: 36, textAlign: 'center', color: '#64748b', fontSize: 14.5 }}>

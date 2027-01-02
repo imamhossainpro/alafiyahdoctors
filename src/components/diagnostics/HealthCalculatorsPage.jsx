@@ -31,6 +31,7 @@ import {
   Activity,
 } from 'lucide-react';
 import DiagnosticLayout from './DiagnosticLayout';
+import LinkedPhoneText from '../ui/LinkedPhoneText';
 import { applyPageSEO } from '../../utils/seoMeta';
 import { toBengaliDigits } from '../../utils/timeSlots';
 import { DIAGNOSTIC_TESTS } from '../../data/diagnosticsData';
@@ -1628,7 +1629,7 @@ export default function HealthCalculatorsPage() {
                       </span>
                       <h3 className="hc-faq-q">{item.q}</h3>
                     </div>
-                    <p className="hc-faq-a">{item.a}</p>
+                    <p className="hc-faq-a"><LinkedPhoneText text={item.a} /></p>
                   </article>
                 );
               })}
