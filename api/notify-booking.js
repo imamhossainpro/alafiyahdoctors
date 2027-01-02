@@ -1604,59 +1604,422 @@ export default async function handler(req, res) {
         });
       }
 
-      const [queriesRes, pagesRes, devicesRes] = await Promise.all([
-        queryGsc(activeSite, { dimensions: ['query'], rowLimit: 25 }),
-        queryGsc(activeSite, { dimensions: ['page'], rowLimit: 20 }),
+      const [
+        queriesRes,
+        queryPageRes,
+        pagesRes,
+        devicesRes,
+        countriesRes,
+        imageSearchRes,
+        appearanceRes,
+        prevDailyRes,
+        prevQueriesRes,
+        sitemapsRes,
+      ] = await Promise.all([
+        queryGsc(activeSite, { dimensions: ['query'], rowLimit: 200 }),
+        queryGsc(activeSite, { dimensions: ['query', 'page'], rowLimit: 250 }),
+        queryGsc(activeSite, { dimensions: ['page'], rowLimit: 100 }),
         queryGsc(activeSite, { dimensions: ['device'], rowLimit: 5 }),
+        queryGsc(activeSite, { dimensions: ['country'], rowLimit: 15 }),
+        queryGsc(activeSite, { dimensions: ['date'], type: 'image', rowLimit: 95 }),
+        queryGsc(activeSite, { dimensions: ['searchAppearance'], rowLimit: 10 }),
+        (() => {
+          const prevEnd = new Date(startDt);
+          prevEnd.setDate(prevEnd.getDate() - 1);
+          const prevStart = new Date(prevEnd);
+          prevStart.setDate(prevStart.getDate() - (days - 1));
+          return queryGsc(activeSite, {
+            startDate: fmtYmd(prevStart),
+            endDate: fmtYmd(prevEnd),
+            dimensions: ['date'],
+            rowLimit: 95,
+          });
+        })(),
+        (() => {
+          const prevEnd = new Date(startDt);
+          prevEnd.setDate(prevEnd.getDate() - 1);
+          const prevStart = new Date(prevEnd);
+          prevStart.setDate(prevStart.getDate() - (days - 1));
+          return queryGsc(activeSite, {
+            startDate: fmtYmd(prevStart),
+            endDate: fmtYmd(prevEnd),
+            dimensions: ['query'],
+            rowLimit: 200,
+          });
+        })(),
+        fetch(
+          `https://searchconsole.googleapis.com/webmasters/v3/sites/${encodeURIComponent(
+            activeSite
+          )}/sitemaps`,
+          {
+            method: 'GET',
+            headers: { Authorization: `Bearer ${tokenInfo.accessToken}` },
+          }
+        )
+          .then(async (r) => ({ ok: r.ok, data: await r.json().catch(() => ({})) }))
+          .catch(() => ({ ok: false, data: {} })),
       ]);
 
-      const daily = (dailyRes?.rows || []).map((r) => ({
-        date: r.keys?.[0] || '',
-        clicks: Number(r.clicks || 0),
-        impressions: Number(r.impressions || 0),
-        ctr: Number(((r.ctr || 0) * 100).toFixed(2)),
-        position: Number((r.position || 0).toFixed(1)),
-      }));
+      const computeSummary = (rows) => {
+        const list = (rows || []).map((r) => ({
+          date: r.keys?.[0] || '',
+          clicks: Number(r.clicks || 0),
+          impressions: Number(r.impressions || 0),
+          ctr: Number(((r.ctr || 0) * 100).toFixed(2)),
+          position: Number((r.position || 0).toFixed(1)),
+        }));
+        const totalClicks = list.reduce((s, d) => s + d.clicks, 0);
+        const totalImpressions = list.reduce((s, d) => s + d.impressions, 0);
+        const avgCtr =
+          totalImpressions > 0 ? Number(((totalClicks / totalImpressions) * 100).toFixed(2)) : 0;
+        const weightedPos = list.reduce((s, d) => s + d.position * Math.max(1, d.impressions), 0);
+        const totalWeight = list.reduce((s, d) => s + Math.max(1, d.impressions), 0);
+        const avgPosition = totalWeight > 0 ? Number((weightedPos / totalWeight).toFixed(1)) : 0;
+        return { list, summary: { totalClicks, totalImpressions, avgCtr, avgPosition } };
+      };
 
-      const totalClicks = daily.reduce((s, d) => s + d.clicks, 0);
-      const totalImpressions = daily.reduce((s, d) => s + d.impressions, 0);
-      const avgCtr = totalImpressions > 0 ? Number(((totalClicks / totalImpressions) * 100).toFixed(2)) : 0;
-      const weightedPos = daily.reduce((s, d) => s + d.position * Math.max(1, d.impressions), 0);
-      const totalWeight = daily.reduce((s, d) => s + Math.max(1, d.impressions), 0);
-      const avgPosition = totalWeight > 0 ? Number((weightedPos / totalWeight).toFixed(1)) : 0;
+      const { list: daily, summary } = computeSummary(dailyRes?.rows || []);
+      const { summary: prevSummary } = computeSummary(prevDailyRes.ok ? prevDailyRes.data?.rows || [] : []);
 
-      const queries = (queriesRes.ok ? queriesRes.data?.rows || [] : []).map((r) => ({
-        query: r.keys?.[0] || '',
-        clicks: Number(r.clicks || 0),
-        impressions: Number(r.impressions || 0),
-        ctr: Number(((r.ctr || 0) * 100).toFixed(1)),
-        position: Number((r.position || 0).toFixed(1)),
-      }));
+      const calcPctDelta = (curr, prev) => {
+        if (!prev) return curr > 0 ? 100 : 0;
+        return Number((((curr - prev) / prev) * 100).toFixed(1));
+      };
 
-      const pages = (pagesRes.ok ? pagesRes.data?.rows || [] : []).map((r) => ({
-        page: r.keys?.[0] || '',
-        clicks: Number(r.clicks || 0),
-        impressions: Number(r.impressions || 0),
-        ctr: Number(((r.ctr || 0) * 100).toFixed(1)),
-        position: Number((r.position || 0).toFixed(1)),
-      }));
+      const deltas = {
+        clicksPct: calcPctDelta(summary.totalClicks, prevSummary.totalClicks),
+        impressionsPct: calcPctDelta(summary.totalImpressions, prevSummary.totalImpressions),
+        ctrDiff: Number((summary.avgCtr - prevSummary.avgCtr).toFixed(2)),
+        // Positive posImproved means moved UP in Google rank (lower number = better)
+        posImproved:
+          prevSummary.avgPosition > 0 && summary.avgPosition > 0
+            ? Number((prevSummary.avgPosition - summary.avgPosition).toFixed(1))
+            : 0,
+      };
+
+      // Map each query -> top ranking page
+      const queryToTopPage = new Map();
+      (queryPageRes.ok ? queryPageRes.data?.rows || [] : []).forEach((r) => {
+        const q = r.keys?.[0] || '';
+        const p = r.keys?.[1] || '';
+        if (!q || !p) return;
+        const existing = queryToTopPage.get(q);
+        const score = Number(r.clicks || 0) * 1000 + Number(r.impressions || 0);
+        if (!existing || score > existing.score) {
+          queryToTopPage.set(q, { page: p, score });
+        }
+      });
+
+      // Previous period queries map for Winners / Losers delta
+      const prevQueryMap = new Map();
+      (prevQueriesRes.ok ? prevQueriesRes.data?.rows || [] : []).forEach((r) => {
+        const q = r.keys?.[0] || '';
+        if (!q) return;
+        prevQueryMap.set(q, {
+          clicks: Number(r.clicks || 0),
+          impressions: Number(r.impressions || 0),
+          position: Number((r.position || 0).toFixed(1)),
+        });
+      });
+
+      const isBrandQuery = (q = '') =>
+        /afiyah|afiya|alafiyah|al-afiyah|আফিয়াহ|আফিয়া|আফিয়াহ|আফিয়া/i.test(q);
+
+      const queries = (queriesRes.ok ? queriesRes.data?.rows || [] : []).map((r) => {
+        const q = r.keys?.[0] || '';
+        const clicks = Number(r.clicks || 0);
+        const impressions = Number(r.impressions || 0);
+        const ctr = Number(((r.ctr || 0) * 100).toFixed(1));
+        const position = Number((r.position || 0).toFixed(1));
+        const prev = prevQueryMap.get(q) || null;
+        return {
+          query: q,
+          page: queryToTopPage.get(q)?.page || '',
+          clicks,
+          impressions,
+          ctr,
+          position,
+          isBrand: isBrandQuery(q),
+          clicksDiff: prev ? clicks - prev.clicks : clicks,
+          impressionsDiff: prev ? impressions - prev.impressions : impressions,
+          // positive = rank improved (moved closer to #1)
+          posDiff: prev && prev.position > 0 ? Number((prev.position - position).toFixed(1)) : null,
+          isNew: !prev,
+        };
+      });
+
+      // Position Buckets + Brand vs Non-Brand Split
+      const positionBuckets = { top3: 0, page1: 0, page2: 0, beyond: 0 };
+      const brandSplit = {
+        brandClicks: 0,
+        brandImpressions: 0,
+        brandCount: 0,
+        nonBrandClicks: 0,
+        nonBrandImpressions: 0,
+        nonBrandCount: 0,
+      };
+      queries.forEach((q) => {
+        if (q.position <= 3) positionBuckets.top3 += 1;
+        else if (q.position <= 10) positionBuckets.page1 += 1;
+        else if (q.position <= 20) positionBuckets.page2 += 1;
+        else positionBuckets.beyond += 1;
+
+        if (q.isBrand) {
+          brandSplit.brandClicks += q.clicks;
+          brandSplit.brandImpressions += q.impressions;
+          brandSplit.brandCount += 1;
+        } else {
+          brandSplit.nonBrandClicks += q.clicks;
+          brandSplit.nonBrandImpressions += q.impressions;
+          brandSplit.nonBrandCount += 1;
+        }
+      });
+
+      // Actionable SEO Opportunities
+      const page2QuickWins = queries
+        .filter((q) => q.position >= 7.5 && q.position <= 22 && q.impressions >= 3)
+        .sort((a, b) => b.impressions - a.impressions)
+        .slice(0, 15);
+
+      const lowCtrOpportunities = queries
+        .filter((q) => q.position <= 15 && q.impressions >= 10 && q.ctr < 3.5)
+        .sort((a, b) => b.impressions - a.impressions)
+        .slice(0, 15);
+
+      const risingKeywords = queries
+        .filter((q) => q.clicksDiff > 0 || (q.posDiff !== null && q.posDiff >= 1.5))
+        .sort((a, b) => b.clicksDiff - a.clicksDiff || (b.posDiff || 0) - (a.posDiff || 0))
+        .slice(0, 12);
+
+      const droppingKeywords = queries
+        .filter((q) => q.clicksDiff < 0 || (q.posDiff !== null && q.posDiff <= -2))
+        .sort((a, b) => a.clicksDiff - b.clicksDiff || (a.posDiff || 0) - (b.posDiff || 0))
+        .slice(0, 12);
+
+      const classifySection = (pageUrl = '') => {
+        let p = '';
+        try {
+          p = new URL(pageUrl).pathname.toLowerCase();
+        } catch {
+          p = String(pageUrl).toLowerCase();
+        }
+        if (p === '/' || p === '') return { key: 'home', label: 'হোমপেইজ' };
+        if (p.startsWith('/dr/') || p.startsWith('/doctors') || p.startsWith('/department')) {
+          return { key: 'doctors', label: 'ডাক্তার ও বিভাগ' };
+        }
+        if (p.startsWith('/health-tips') || p.startsWith('/blog')) {
+          return { key: 'blog', label: 'স্বাস্থ্য ব্লগ ও গাইড' };
+        }
+        if (p.startsWith('/tests') || p.startsWith('/test/') || p.startsWith('/diagnostics') || p.startsWith('/home-sample')) {
+          return { key: 'diagnostics', label: 'ডায়াগনস্টিক ও টেস্ট' };
+        }
+        if (p.startsWith('/pregnancy') || p.startsWith('/calculator') || p.startsWith('/maternity')) {
+          return { key: 'maternity', label: 'মাতৃস্বাস্থ্য ও ক্যালকুলেটর' };
+        }
+        return { key: 'other', label: 'অন্যান্য পেইজ' };
+      };
+
+      const sectionMap = new Map();
+      const pages = (pagesRes.ok ? pagesRes.data?.rows || [] : []).map((r) => {
+        const pageUrl = r.keys?.[0] || '';
+        const sec = classifySection(pageUrl);
+        const clicks = Number(r.clicks || 0);
+        const impressions = Number(r.impressions || 0);
+        const position = Number((r.position || 0).toFixed(1));
+        const cur = sectionMap.get(sec.key) || {
+          key: sec.key,
+          label: sec.label,
+          pagesCount: 0,
+          clicks: 0,
+          impressions: 0,
+          posSum: 0,
+        };
+        cur.pagesCount += 1;
+        cur.clicks += clicks;
+        cur.impressions += impressions;
+        cur.posSum += position;
+        sectionMap.set(sec.key, cur);
+
+        return {
+          page: pageUrl,
+          section: sec.label,
+          clicks,
+          impressions,
+          ctr: Number(((r.ctr || 0) * 100).toFixed(1)),
+          position,
+        };
+      });
+
+      const sections = Array.from(sectionMap.values())
+        .map((s) => ({
+          key: s.key,
+          label: s.label,
+          pagesCount: s.pagesCount,
+          clicks: s.clicks,
+          impressions: s.impressions,
+          ctr: s.impressions > 0 ? Number(((s.clicks / s.impressions) * 100).toFixed(1)) : 0,
+          avgPosition: s.pagesCount > 0 ? Number((s.posSum / s.pagesCount).toFixed(1)) : 0,
+        }))
+        .sort((a, b) => b.impressions - a.impressions);
 
       const devices = (devicesRes.ok ? devicesRes.data?.rows || [] : []).map((r) => ({
         device: r.keys?.[0] || '',
         clicks: Number(r.clicks || 0),
         impressions: Number(r.impressions || 0),
         ctr: Number(((r.ctr || 0) * 100).toFixed(1)),
+        position: Number((r.position || 0).toFixed(1)),
+      }));
+
+      const countries = (countriesRes.ok ? countriesRes.data?.rows || [] : []).map((r) => ({
+        country: String(r.keys?.[0] || '').toUpperCase(),
+        clicks: Number(r.clicks || 0),
+        impressions: Number(r.impressions || 0),
+        ctr: Number(((r.ctr || 0) * 100).toFixed(1)),
+        position: Number((r.position || 0).toFixed(1)),
+      }));
+
+      const { summary: imageSummary } = computeSummary(
+        imageSearchRes.ok ? imageSearchRes.data?.rows || [] : []
+      );
+
+      const searchAppearances = (appearanceRes.ok ? appearanceRes.data?.rows || [] : []).map((r) => ({
+        type: r.keys?.[0] || '',
+        clicks: Number(r.clicks || 0),
+        impressions: Number(r.impressions || 0),
+        ctr: Number(((r.ctr || 0) * 100).toFixed(1)),
+      }));
+
+      const sitemaps = (sitemapsRes.ok ? sitemapsRes.data?.sitemap || [] : []).map((sm) => ({
+        path: sm.path || '',
+        lastSubmitted: sm.lastSubmitted || '',
+        lastDownloaded: sm.lastDownloaded || '',
+        isPending: Boolean(sm.isPending),
+        warnings: Number(sm.warnings || 0),
+        errors: Number(sm.errors || 0),
+        submitted: (sm.contents || []).reduce((s, c) => s + Number(c.submitted || 0), 0),
+        indexed: (sm.contents || []).reduce((s, c) => s + Number(c.indexed || 0), 0),
       }));
 
       return res.status(200).json({
         success: true,
         siteUrl: activeSite,
         range: { startDate, endDate, days },
-        summary: { totalClicks, totalImpressions, avgCtr, avgPosition },
+        summary,
+        prevSummary,
+        deltas,
+        positionBuckets,
+        brandSplit,
         daily,
         queries,
         pages,
+        sections,
         devices,
+        countries,
+        imageSummary,
+        searchAppearances,
+        sitemaps,
+        opportunities: {
+          page2QuickWins,
+          lowCtrOpportunities,
+          risingKeywords,
+          droppingKeywords,
+        },
+      });
+    }
+
+    // ✅ Live Google URL Index Inspector (Staff authenticated)
+    if (action === 'gsc_inspect_url') {
+      const authCheck = await verifyStaffRequest(req, { hospitalId });
+      if (!authCheck.ok) {
+        return res.status(authCheck.status).json({ success: false, error: authCheck.error });
+      }
+
+      let rawUrl = String(req.body?.inspectionUrl || '').trim();
+      if (!rawUrl) {
+        return res.status(400).json({ success: false, error: 'চেক করার জন্য একটি URL দিন।' });
+      }
+      if (rawUrl.startsWith('/')) {
+        rawUrl = `https://doctors.alafiyahhospital.com${rawUrl}`;
+      }
+      if (!/^https:\/\/(doctors\.)?alafiyahhospital\.com(\/|$)/i.test(rawUrl)) {
+        return res.status(400).json({
+          success: false,
+          error: 'শুধুমাত্র doctors.alafiyahhospital.com বা alafiyahhospital.com এর URL চেক করা যাবে।',
+        });
+      }
+
+      let tokenInfo;
+      try {
+        tokenInfo = await getGoogleAccessToken(
+          'https://www.googleapis.com/auth/webmasters.readonly'
+        );
+      } catch (err) {
+        return res.status(503).json({
+          success: false,
+          error: `Google OAuth টোকেন পাওয়া যায়নি: ${err?.message || ''}`,
+        });
+      }
+
+      const siteCandidates = [
+        req.body?.siteUrl || process.env.GSC_SITE_URL || 'https://doctors.alafiyahhospital.com/',
+        'https://doctors.alafiyahhospital.com/',
+        'sc-domain:alafiyahhospital.com',
+      ];
+
+      let inspectData = null;
+      let lastErr = '';
+      for (const siteUrl of siteCandidates) {
+        try {
+          const resp = await fetch(
+            'https://searchconsole.googleapis.com/v1/urlInspection/index:inspect',
+            {
+              method: 'POST',
+              headers: {
+                Authorization: `Bearer ${tokenInfo.accessToken}`,
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({
+                inspectionUrl: rawUrl,
+                siteUrl,
+                languageCode: 'en-US',
+              }),
+            }
+          );
+          const json = await resp.json().catch(() => ({}));
+          if (resp.ok && json?.inspectionResult) {
+            inspectData = json.inspectionResult;
+            break;
+          }
+          lastErr = json?.error?.message || `HTTP ${resp.status}`;
+        } catch (err) {
+          lastErr = err?.message || 'Network error';
+        }
+      }
+
+      if (!inspectData) {
+        return res.status(400).json({
+          success: false,
+          error: lastErr || 'URL ইনডেক্স স্ট্যাটাস চেক করা যায়নি।',
+        });
+      }
+
+      const idx = inspectData.indexStatusResult || {};
+      return res.status(200).json({
+        success: true,
+        inspectionUrl: rawUrl,
+        result: {
+          verdict: idx.verdict || 'UNKNOWN',
+          coverageState: idx.coverageState || '',
+          indexingState: idx.indexingState || '',
+          robotsTxtState: idx.robotsTxtState || '',
+          pageFetchState: idx.pageFetchState || '',
+          lastCrawlTime: idx.lastCrawlTime || '',
+          crawledAs: idx.crawledAs || '',
+          googleCanonical: idx.googleCanonical || '',
+          userCanonical: idx.userCanonical || '',
+          referringUrls: Array.isArray(idx.referringUrls) ? idx.referringUrls.slice(0, 5) : [],
+          inspectionResultLink: inspectData.inspectionResultLink || '',
+        },
       });
     }
 
