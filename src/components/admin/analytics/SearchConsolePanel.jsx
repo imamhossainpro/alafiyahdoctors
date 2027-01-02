@@ -46,7 +46,7 @@ const TARGET_SEO_KEYWORDS = [
   { keyword: 'চট্টগ্রামে পর্দায় নরমাল ডেলিভারি হাসপাতাল', match: ['নরমাল ডেলিভারি', 'normal delivery', 'porda delivery'], category: 'মাতৃস্বাস্থ্য ও ডেলিভারি', url: 'https://doctors.alafiyahhospital.com/department/gynecology' },
   { keyword: 'মহিলা গাইনি ডাক্তার চট্টগ্রাম', match: ['মহিলা গাইনি', 'গাইনি', 'gynecologist', 'gynae'], category: 'গাইনী বিভাগ', url: 'https://doctors.alafiyahhospital.com/department/gynecology' },
   { keyword: 'আল-আফিয়াহ হসপিটাল বাকলিয়া এক্সেস রোড চট্টগ্রাম', match: ['afiyah', 'afiya', 'আফিয়া', 'আফিয়াহ'], category: 'ব্র্যান্ড ও লোকেশন', url: 'https://doctors.alafiyahhospital.com/' },
-  { keyword: 'বাকলিয়া হাসপাতাল ও ডায়াগনস্টিক সেন্টার', match: ['bakalia', 'বাকলিয়া', 'বাকলিয়া'], category: 'লোকাল SEO', url: 'https://doctors.alafiyahhospital.com/area/bakalia' },
+  { keyword: 'বাকলিয়া হাসপাতাল ও ডায়াগনস্টিক সেন্টার', match: ['bakalia', 'বাকলিয়া', 'বাকলিয়া'], category: 'লোকাল SEO', url: 'https://doctors.alafiyahhospital.com/chattogram/bakalia' },
   { keyword: 'নবজাতকের এনআইসিইউ চট্টগ্রাম (NICU)', match: ['nicu', 'এনআইসিইউ', 'নবজাতক'], category: 'শিশু ও NICU', url: 'https://doctors.alafiyahhospital.com/department/pediatrics' },
   { keyword: '24/7 emergency hospital Bakalia Chattogram', match: ['emergency', 'ইমার্জেন্সি', 'জরুরি'], category: 'জরুরি বিভাগ', url: 'https://doctors.alafiyahhospital.com/' },
   { keyword: '4D pregnancy USG female sonologist Chattogram', match: ['usg', '4d', 'আল্ট্রাসনো', 'sonologist'], category: 'ডায়াগনস্টিক', url: 'https://doctors.alafiyahhospital.com/diagnostics' },
@@ -54,7 +54,7 @@ const TARGET_SEO_KEYWORDS = [
   { keyword: 'female sunnah hijama center Chattogram', match: ['hijama', 'হিজামা', 'cupping'], category: 'হিজামা ও ফিজিও', url: 'https://doctors.alafiyahhospital.com/physiotherapy-hijama' },
   { keyword: 'pregnancy due date calculator bangla', match: ['pregnancy', 'edd', 'ডেলিভারি ডেট', 'প্রেগন্যান্সি'], category: 'টুল ও ক্যালকুলেটর', url: 'https://doctors.alafiyahhospital.com/pregnancy-calculator' },
   { keyword: 'laparoscopic gallstone surgery Chattogram', match: ['surgery', 'laparoscopic', 'সার্জার', 'পিত্তথলি'], category: 'সার্জারী বিভাগ', url: 'https://doctors.alafiyahhospital.com/department/surgery' },
-  { keyword: 'chawkbazar / bahaddarhat / chandgaon hospital', match: ['chawkbazar', 'bahaddarhat', 'chandgaon', 'চকবাজার', 'বহদ্দারহাট', 'চান্দগাঁও'], category: 'এলাকাভিত্তিক SEO', url: 'https://doctors.alafiyahhospital.com/area/chawkbazar' },
+  { keyword: 'chawkbazar / bahaddarhat / chandgaon hospital', match: ['chawkbazar', 'bahaddarhat', 'chandgaon', 'চকবাজার', 'বহদ্দারহাট', 'চান্দগাঁও'], category: 'এলাকাভিত্তিক SEO', url: 'https://doctors.alafiyahhospital.com/chattogram/chawkbazar' },
 ];
 
 const COUNTRY_NAMES = {
