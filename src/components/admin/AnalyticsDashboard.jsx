@@ -33,6 +33,7 @@ import OfficerPerformance from './analytics/OfficerPerformance';
 import UserActivity from './analytics/UserActivity';
 import SearchConsolePanel from './analytics/SearchConsolePanel';
 import BingAiSearchPanel from './analytics/BingAiSearchPanel';
+import HeatmapClarityPanel from './analytics/HeatmapClarityPanel';
 
 // ==================================================
 // ✅ Format last updated time
@@ -383,6 +384,9 @@ export default function AnalyticsDashboard({ user }) {
 
       {/* 🤖 NEW: Live ChatGPT / AI Search Traffic (GA4) + Bing Webmaster & IndexNow */}
       <BingAiSearchPanel hospitalId={hospitalId} />
+
+      {/* 🔥 NEW: Built-in Live Visual Heatmap + Microsoft Clarity Insights */}
+      <HeatmapClarityPanel hospitalId={hospitalId} />
 
       {/* Spin animation */}
       <style>{`

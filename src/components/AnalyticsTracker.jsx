@@ -10,6 +10,7 @@ import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { trackEvent } from '../firebase';
 import { trackMetaPageView, trackMetaEvent } from '../utils/metaPixel';
+import { createHeatmapSession } from '../utils/heatmapTracker';
 
 let lastTrackedPath = '';
 let lastTrackedTs = 0;
@@ -19,8 +20,22 @@ let lastLeadEventTs = 0;
 
 const INTERNAL_ROUTE_RE = /^\/(admin|dashboard|edit|doctors|doctor|checkin|mou)(\/|$)/i;
 
+function isHeatmapPreviewMode() {
+  try {
+    return typeof window !== 'undefined' && window.location.search.includes('heatmap_preview=1');
+  } catch {
+    return false;
+  }
+}
+
 export default function AnalyticsTracker() {
   const location = useLocation();
+
+  // ✅ Built-in lightweight click & scroll heatmap collector (public routes only)
+  useEffect(() => {
+    if (isHeatmapPreviewMode()) return undefined;
+    return createHeatmapSession(location.pathname);
+  }, [location.pathname]);
 
   // ✅ Mask internal admin/staff routes in Microsoft Clarity if navigated via SPA from a public page
   useEffect(() => {
@@ -34,6 +49,8 @@ export default function AnalyticsTracker() {
 
   // ✅ Global delegated click tracker for Phone Call (tel:) & WhatsApp (wa.me / whatsapp.com)
   useEffect(() => {
+    if (isHeatmapPreviewMode()) return undefined;
+
     const handleLeadClick = (e) => {
       const anchor = e.target?.closest?.('a[href]');
       if (!anchor) return;
@@ -96,6 +113,8 @@ export default function AnalyticsTracker() {
   }, []);
 
   useEffect(() => {
+    if (isHeatmapPreviewMode()) return undefined;
+
     const currentPath = location.pathname + location.search;
     const now = Date.now();
 

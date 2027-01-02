@@ -7,6 +7,7 @@
 //    - Test mode (Staff Auth required): { testMode: true, token? } → sends test push to caller's device
 // ==================================================
 import crypto from 'crypto';
+import { FieldValue } from 'firebase-admin/firestore';
 import {
   DEFAULT_HOSPITAL_ID,
   ensureFirebaseAdmin,
@@ -146,6 +147,13 @@ export default async function handler(req, res) {
   }
 
   try {
+    if (typeof req.body === 'string') {
+      try {
+        req.body = JSON.parse(req.body);
+      } catch {
+        req.body = {};
+      }
+    }
     const { action, mobile, hospitalId = DEFAULT_HOSPITAL_ID, appointmentId, testMode, token } = req.body || {};
 
     // ==================================================
@@ -2047,6 +2055,579 @@ export default async function handler(req, res) {
         lastIndexNowCount: settingsData.lastIndexNowCount || 288,
         aiReferrals,
         bing,
+      });
+    }
+
+    // ==================================================
+    // 🔥 BUILT-IN HEATMAP INGESTION (Public, Batched, Privacy-Safe)
+    // ==================================================
+    if (action === 'heatmap_ingest') {
+      const rawPath = String(req.body?.path || '/').split('?')[0].split('#')[0].trim();
+      const normalizedPath = (rawPath.startsWith('/') ? rawPath : `/${rawPath}`)
+        .replace(/\/{2,}/g, '/')
+        .replace(/(.+)\/$/, '$1')
+        .slice(0, 120);
+
+      // Ignore internal admin/staff routes and static asset paths
+      if (
+        /^\/(admin|dashboard|edit|doctors|doctor|checkin|mou|api)(\/|$)/i.test(normalizedPath) ||
+        /\.(js|css|png|jpg|jpeg|webp|svg|ico|xml|txt|json|woff2?)$/i.test(normalizedPath)
+      ) {
+        return res.status(200).json({ success: true, ignored: true });
+      }
+
+      const device = req.body?.device === 'desktop' ? 'desktop' : 'mobile';
+      const devShort = device === 'desktop' ? 'd' : 'm';
+      const isVisit = req.body?.isVisit === true;
+      const docH = Math.min(25000, Math.max(0, Math.round(Number(req.body?.docH) || 0)));
+      const rawClicks = Array.isArray(req.body?.clicks) ? req.body.clicks.slice(0, 30) : [];
+      const scrollFlags = req.body?.scroll || {};
+
+      const hasScroll = Boolean(scrollFlags.s25 || scrollFlags.s50 || scrollFlags.s75 || scrollFlags.s90);
+      if (!isVisit && rawClicks.length === 0 && !hasScroll) {
+        return res.status(200).json({ success: true, skipped: true });
+      }
+
+      const dateKey = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka' }).format(new Date());
+      const pageHash = crypto.createHash('sha1').update(normalizedPath).digest('hex').slice(0, 12);
+      const docId = `${dateKey}__${pageHash}`;
+
+      // Aggregate grid cells & clicked elements within this beacon before incrementing
+      const cellCounts = Object.create(null);
+      const elCounts = Object.create(null);
+      let validClicks = 0;
+      let deadClicks = 0;
+
+      for (const c of rawClicks) {
+        if (!c || typeof c !== 'object') continue;
+        const x = Math.min(49, Math.max(0, Math.round(Number(c.x))));
+        const y = Math.min(99, Math.max(0, Math.round(Number(c.y))));
+        if (Number.isNaN(x) || Number.isNaN(y)) continue;
+
+        validClicks += 1;
+        const isDead = c.dead === true;
+        if (isDead) deadClicks += 1;
+
+        const cellKey = `${x}_${y}`;
+        cellCounts[cellKey] = (cellCounts[cellKey] || 0) + 1;
+
+        // Sanitize element label (strip any phone/email-like strings for privacy)
+        const rawTag = String(c.tag || 'el').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 12) || 'el';
+        const rawLabel = String(c.label || '')
+          .replace(/[\r\n\t]+/g, ' ')
+          .replace(/\b01[3-9]\d{8}\b/g, '[phone]')
+          .replace(/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/gi, '[email]')
+          .trim()
+          .slice(0, 60);
+
+        if (rawLabel) {
+          const elKey = `el_${crypto.createHash('sha1').update(`${rawTag}|${rawLabel}`).digest('hex').slice(0, 10)}`;
+          if (!elCounts[elKey]) {
+            elCounts[elKey] = { label: rawLabel, tag: rawTag, count: 0, deadCount: 0 };
+          }
+          elCounts[elKey].count += 1;
+          if (isDead) elCounts[elKey].deadCount += 1;
+        }
+      }
+
+      const patch = {
+        date: dateKey,
+        path: normalizedPath,
+        updatedAt: new Date().toISOString(),
+      };
+
+      if (isVisit) {
+        patch.visits = {
+          total: FieldValue.increment(1),
+          [device]: FieldValue.increment(1),
+        };
+        if (docH >= 200) {
+          patch.docHeight = {
+            [`${devShort}Sum`]: FieldValue.increment(docH),
+            [`${devShort}Count`]: FieldValue.increment(1),
+          };
+        }
+      }
+
+      if (validClicks > 0) {
+        patch.clicks = {
+          total: FieldValue.increment(validClicks),
+          [device]: FieldValue.increment(validClicks),
+          ...(deadClicks > 0 ? { dead: FieldValue.increment(deadClicks) } : {}),
+        };
+        const gridUpdate = {};
+        for (const [cellKey, cnt] of Object.entries(cellCounts)) {
+          gridUpdate[cellKey] = FieldValue.increment(cnt);
+        }
+        patch.grid = { [devShort]: gridUpdate };
+      }
+
+      if (Object.keys(elCounts).length > 0) {
+        patch.elements = {};
+        for (const [elKey, info] of Object.entries(elCounts)) {
+          patch.elements[elKey] = {
+            label: info.label,
+            tag: info.tag,
+            count: FieldValue.increment(info.count),
+            ...(info.deadCount > 0 ? { deadCount: FieldValue.increment(info.deadCount) } : {}),
+          };
+        }
+      }
+
+      if (hasScroll) {
+        patch.scroll = {};
+        if (scrollFlags.s25) patch.scroll.s25 = FieldValue.increment(1);
+        if (scrollFlags.s50) patch.scroll.s50 = FieldValue.increment(1);
+        if (scrollFlags.s75) patch.scroll.s75 = FieldValue.increment(1);
+        if (scrollFlags.s90) patch.scroll.s90 = FieldValue.increment(1);
+      }
+
+      const { db } = ensureFirebaseAdmin();
+      await db
+        .collection('hospitals')
+        .doc(hospitalId)
+        .collection('heatmapDaily')
+        .doc(docId)
+        .set(patch, { merge: true });
+
+      return res.status(200).json({ success: true });
+    }
+
+    // Helper: Parse Microsoft Clarity Data Export API v1 payload
+    const parseClarityLiveInsights = (rawArray) => {
+      const list = Array.isArray(rawArray) ? rawArray : [];
+      const byName = Object.create(null);
+      for (const item of list) {
+        if (item?.metricName) byName[item.metricName] = Array.isArray(item.information) ? item.information : [];
+      }
+
+      const sumField = (rows, key) => rows.reduce((s, r) => s + (Number(r?.[key]) || 0), 0);
+      const trafficRows = byName.Traffic || [];
+      const totalSessions = sumField(trafficRows, 'totalSessionCount');
+      const totalBotSessions = sumField(trafficRows, 'totalBotSessionCount');
+      const distinctUsers = sumField(trafficRows, 'distantUserCount') || sumField(trafficRows, 'distinctUserCount');
+
+      const devices = trafficRows.map((r) => ({
+        device: String(r.Device || r.device || 'Unknown'),
+        sessions: Number(r.totalSessionCount || 0),
+        users: Number(r.distantUserCount || r.distinctUserCount || 0),
+        pagesPerSession: Number(r.PagesPerSessionPercentage || 0),
+      }));
+
+      const scrollRows = byName.ScrollDepth || [];
+      const avgScrollDepth = scrollRows.length
+        ? Math.round(
+            (scrollRows.reduce((s, r) => s + (Number(r.averageScrollDepth) || 0), 0) / scrollRows.length) * 10
+          ) / 10
+        : 0;
+
+      const deadClickRows = byName.DeadClickCount || [];
+      const rageClickRows = byName.RageClickCount || [];
+      const quickbackRows = byName.QuickbackClick || [];
+      const excessiveScrollRows = byName.ExcessiveScroll || [];
+      const engagementRows = byName.EngagementTime || [];
+
+      const activeTimeAvg = engagementRows.length
+        ? Math.round(engagementRows.reduce((s, r) => s + (Number(r.activeTime) || 0), 0) / engagementRows.length)
+        : 0;
+      const totalTimeAvg = engagementRows.length
+        ? Math.round(engagementRows.reduce((s, r) => s + (Number(r.totalTime) || 0), 0) / engagementRows.length)
+        : 0;
+
+      const popularPages = (byName.PopularPages || [])
+        .map((r) => ({
+          url: String(r.url || ''),
+          visits: Number(r.visitsCount || 0),
+        }))
+        .filter((p) => p.url)
+        .sort((a, b) => b.visits - a.visits)
+        .slice(0, 15);
+
+      const referrers = (byName.ReferrerUrl || [])
+        .map((r) => ({
+          name: String(r.name || ''),
+          sessions: Number(r.sessionsCount || 0),
+        }))
+        .filter((r) => r.name)
+        .sort((a, b) => b.sessions - a.sessions)
+        .slice(0, 10);
+
+      return {
+        summary: {
+          totalSessions,
+          totalBotSessions,
+          distinctUsers,
+          avgScrollDepth,
+          deadClicks: sumField(deadClickRows, 'subTotal') || sumField(deadClickRows, 'sessionsCount'),
+          deadClickSessions: sumField(deadClickRows, 'sessionsCount'),
+          rageClicks: sumField(rageClickRows, 'subTotal') || sumField(rageClickRows, 'sessionsCount'),
+          rageClickSessions: sumField(rageClickRows, 'sessionsCount'),
+          quickbacks: sumField(quickbackRows, 'subTotal') || sumField(quickbackRows, 'sessionsCount'),
+          excessiveScrolls: sumField(excessiveScrollRows, 'subTotal') || sumField(excessiveScrollRows, 'sessionsCount'),
+          activeTimeAvg,
+          totalTimeAvg,
+        },
+        devices,
+        popularPages,
+        referrers,
+      };
+    };
+
+    const fetchClarityFromApi = async (clarityToken, numOfDays = 3) => {
+      const clampedDays = Math.min(3, Math.max(1, Number(numOfDays) || 3));
+      const resp = await fetch(
+        `https://www.clarity.ms/export-data/api/v1/project-live-insights?numOfDays=${clampedDays}&dimension1=Device`,
+        {
+          method: 'GET',
+          headers: {
+            Authorization: `Bearer ${clarityToken}`,
+            'Content-Type': 'application/json',
+          },
+        }
+      );
+      if (!resp.ok) {
+        const errTxt = await resp.text().catch(() => '');
+        return { ok: false, status: resp.status, error: `HTTP ${resp.status} ${errTxt.slice(0, 140)}` };
+      }
+      const raw = await resp.json();
+      return { ok: true, data: parseClarityLiveInsights(raw) };
+    };
+
+    // ==================================================
+    // 🔥 BUILT-IN HEATMAP ANALYTICS + CLARITY CACHE (Staff Auth Required)
+    // ==================================================
+    if (action === 'heatmap_analytics') {
+      const authCheck = await verifyStaffRequest(req, { hospitalId });
+      if (!authCheck.ok) {
+        return res.status(authCheck.status).json({ success: false, error: authCheck.error });
+      }
+
+      const days = Math.min(30, Math.max(1, Number(req.body?.days) || 14));
+      const startDt = new Date(Date.now() - (days - 1) * 24 * 60 * 60 * 1000);
+      const startDateKey = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka' }).format(startDt);
+
+      const { db } = ensureFirebaseAdmin();
+      const [snap, settingsSnap, clarityCacheSnap] = await Promise.all([
+        db
+          .collection('hospitals')
+          .doc(hospitalId)
+          .collection('heatmapDaily')
+          .where('date', '>=', startDateKey)
+          .limit(500)
+          .get(),
+        db
+          .collection('hospitals')
+          .doc(hospitalId)
+          .collection('settings')
+          .doc('integrations')
+          .get()
+          .catch(() => null),
+        db
+          .collection('hospitals')
+          .doc(hospitalId)
+          .collection('settings')
+          .doc('clarityCache')
+          .get()
+          .catch(() => null),
+      ]);
+
+      const pageMap = Object.create(null);
+      const dailyMap = Object.create(null);
+
+      let totalVisits = 0;
+      let mobileVisits = 0;
+      let desktopVisits = 0;
+      let totalClicks = 0;
+      let mobileClicks = 0;
+      let desktopClicks = 0;
+      let totalDeadClicks = 0;
+      let totalScroll50 = 0;
+
+      for (const docSnap of snap.docs) {
+        const d = docSnap.data() || {};
+        const p = String(d.path || '/');
+        const dt = String(d.date || '');
+
+        const vTotal = Number(d.visits?.total || 0);
+        const vMob = Number(d.visits?.mobile || 0);
+        const vDesk = Number(d.visits?.desktop || 0);
+        const cTotal = Number(d.clicks?.total || 0);
+        const cMob = Number(d.clicks?.mobile || 0);
+        const cDesk = Number(d.clicks?.desktop || 0);
+        const cDead = Number(d.clicks?.dead || 0);
+
+        const s25 = Number(d.scroll?.s25 || 0);
+        const s50 = Number(d.scroll?.s50 || 0);
+        const s75 = Number(d.scroll?.s75 || 0);
+        const s90 = Number(d.scroll?.s90 || 0);
+
+        totalVisits += vTotal;
+        mobileVisits += vMob;
+        desktopVisits += vDesk;
+        totalClicks += cTotal;
+        mobileClicks += cMob;
+        desktopClicks += cDesk;
+        totalDeadClicks += cDead;
+        totalScroll50 += s50;
+
+        if (dt) {
+          if (!dailyMap[dt]) dailyMap[dt] = { date: dt, visits: 0, clicks: 0 };
+          dailyMap[dt].visits += vTotal;
+          dailyMap[dt].clicks += cTotal;
+        }
+
+        if (!pageMap[p]) {
+          pageMap[p] = {
+            path: p,
+            visits: { total: 0, mobile: 0, desktop: 0 },
+            clicks: { total: 0, mobile: 0, desktop: 0, dead: 0 },
+            scroll: { s25: 0, s50: 0, s75: 0, s90: 0 },
+            docHeight: { mSum: 0, mCount: 0, dSum: 0, dCount: 0 },
+            grid: { m: Object.create(null), d: Object.create(null) },
+            elementsMap: Object.create(null),
+            lastUpdatedAt: d.updatedAt || '',
+          };
+        }
+
+        const entry = pageMap[p];
+        entry.visits.total += vTotal;
+        entry.visits.mobile += vMob;
+        entry.visits.desktop += vDesk;
+        entry.clicks.total += cTotal;
+        entry.clicks.mobile += cMob;
+        entry.clicks.desktop += cDesk;
+        entry.clicks.dead += cDead;
+        entry.scroll.s25 += s25;
+        entry.scroll.s50 += s50;
+        entry.scroll.s75 += s75;
+        entry.scroll.s90 += s90;
+        entry.docHeight.mSum += Number(d.docHeight?.mSum || 0);
+        entry.docHeight.mCount += Number(d.docHeight?.mCount || 0);
+        entry.docHeight.dSum += Number(d.docHeight?.dSum || 0);
+        entry.docHeight.dCount += Number(d.docHeight?.dCount || 0);
+        if (d.updatedAt && d.updatedAt > entry.lastUpdatedAt) {
+          entry.lastUpdatedAt = d.updatedAt;
+        }
+
+        if (d.grid?.m && typeof d.grid.m === 'object') {
+          for (const [k, val] of Object.entries(d.grid.m)) {
+            entry.grid.m[k] = (entry.grid.m[k] || 0) + (Number(val) || 0);
+          }
+        }
+        if (d.grid?.d && typeof d.grid.d === 'object') {
+          for (const [k, val] of Object.entries(d.grid.d)) {
+            entry.grid.d[k] = (entry.grid.d[k] || 0) + (Number(val) || 0);
+          }
+        }
+        if (d.elements && typeof d.elements === 'object') {
+          for (const [elKey, elVal] of Object.entries(d.elements)) {
+            if (!elVal || !elVal.label) continue;
+            if (!entry.elementsMap[elKey]) {
+              entry.elementsMap[elKey] = {
+                label: String(elVal.label),
+                tag: String(elVal.tag || 'el'),
+                count: 0,
+                deadCount: 0,
+              };
+            }
+            entry.elementsMap[elKey].count += Number(elVal.count || 0);
+            entry.elementsMap[elKey].deadCount += Number(elVal.deadCount || 0);
+          }
+        }
+      }
+
+      const pages = Object.values(pageMap)
+        .map((p) => {
+          const avgMobH = p.docHeight.mCount > 0 ? Math.round(p.docHeight.mSum / p.docHeight.mCount) : 2400;
+          const avgDeskH = p.docHeight.dCount > 0 ? Math.round(p.docHeight.dSum / p.docHeight.dCount) : 2200;
+          const elements = Object.values(p.elementsMap)
+            .sort((a, b) => b.count - a.count)
+            .slice(0, 20);
+          return {
+            path: p.path,
+            visits: p.visits,
+            clicks: p.clicks,
+            scroll: p.scroll,
+            avgDocH: { mobile: avgMobH, desktop: avgDeskH },
+            grid: p.grid,
+            elements,
+            lastUpdatedAt: p.lastUpdatedAt,
+          };
+        })
+        .sort((a, b) => b.clicks.total + b.visits.total - (a.clicks.total + a.visits.total))
+        .slice(0, 40);
+
+      const daily = Object.values(dailyMap).sort((a, b) => a.date.localeCompare(b.date));
+
+      const settingsData = settingsSnap?.exists ? settingsSnap.data() || {} : {};
+      const hasClarityToken = Boolean(process.env.CLARITY_API_TOKEN || settingsData.clarityApiToken);
+      const cacheData = clarityCacheSnap?.exists ? clarityCacheSnap.data() || null : null;
+
+      return res.status(200).json({
+        success: true,
+        days,
+        summary: {
+          totalVisits,
+          mobileVisits,
+          desktopVisits,
+          totalClicks,
+          mobileClicks,
+          desktopClicks,
+          totalDeadClicks,
+          avgScroll50Pct: totalVisits > 0 ? Math.min(100, Math.round((totalScroll50 / totalVisits) * 100)) : 0,
+          trackedPages: pages.length,
+        },
+        daily,
+        pages,
+        clarity: {
+          projectId: '102nxvkxsom',
+          hasToken: hasClarityToken,
+          cachedData: cacheData?.data || null,
+          cachedAt: cacheData?.fetchedAt || null,
+        },
+      });
+    }
+
+    // ==================================================
+    // 🔑 SAVE MICROSOFT CLARITY DATA EXPORT API TOKEN (Admin Only)
+    // ==================================================
+    if (action === 'clarity_save_token') {
+      const authCheck = await verifyStaffRequest(req, {
+        hospitalId,
+        roles: ['super-admin', 'super_admin', 'admin', 'sub-admin'],
+      });
+      if (!authCheck.ok) {
+        return res.status(authCheck.status).json({ success: false, error: authCheck.error });
+      }
+
+      const rawToken = String(req.body?.clarityApiToken || '').trim();
+      if (!rawToken || rawToken.length < 20 || rawToken.length > 2048) {
+        return res.status(400).json({
+          success: false,
+          error: 'সঠিক Microsoft Clarity Data Export API Token দিন (Clarity → Settings → Data Export থেকে কপি করুন)।',
+        });
+      }
+
+      const probe = await fetchClarityFromApi(rawToken, 3);
+      if (!probe.ok) {
+        return res.status(400).json({
+          success: false,
+          error: `Clarity API Token যাচাই করা যায়নি (${probe.error})। সঠিক টোকেন দিয়েছেন কি না দেখে নিন।`,
+        });
+      }
+
+      const nowIso = new Date().toISOString();
+      const { db } = ensureFirebaseAdmin();
+      await Promise.all([
+        db
+          .collection('hospitals')
+          .doc(hospitalId)
+          .collection('settings')
+          .doc('integrations')
+          .set(
+            {
+              clarityApiToken: rawToken,
+              clarityUpdatedAt: nowIso,
+            },
+            { merge: true }
+          ),
+        db
+          .collection('hospitals')
+          .doc(hospitalId)
+          .collection('settings')
+          .doc('clarityCache')
+          .set({
+            data: probe.data,
+            fetchedAt: nowIso,
+          }),
+      ]);
+
+      return res.status(200).json({
+        success: true,
+        cachedAt: nowIso,
+        data: probe.data,
+        message: '✅ Microsoft Clarity API সফলভাবে যুক্ত ও ভেরিফাই হয়েছে!',
+      });
+    }
+
+    // ==================================================
+    // 📊 FETCH / REFRESH MICROSOFT CLARITY LIVE INSIGHTS (Cached 3h to respect 10 req/day quota)
+    // ==================================================
+    if (action === 'clarity_analytics') {
+      const authCheck = await verifyStaffRequest(req, { hospitalId });
+      if (!authCheck.ok) {
+        return res.status(authCheck.status).json({ success: false, error: authCheck.error });
+      }
+
+      const forceRefresh = req.body?.forceRefresh === true;
+      const { db } = ensureFirebaseAdmin();
+      const [settingsSnap, cacheSnap] = await Promise.all([
+        db.collection('hospitals').doc(hospitalId).collection('settings').doc('integrations').get().catch(() => null),
+        db.collection('hospitals').doc(hospitalId).collection('settings').doc('clarityCache').get().catch(() => null),
+      ]);
+
+      const settingsData = settingsSnap?.exists ? settingsSnap.data() || {} : {};
+      const clarityToken = String(process.env.CLARITY_API_TOKEN || settingsData.clarityApiToken || '').trim();
+      const cacheDoc = cacheSnap?.exists ? cacheSnap.data() || null : null;
+
+      if (!clarityToken) {
+        return res.status(200).json({
+          success: true,
+          hasToken: false,
+          data: null,
+          cachedAt: null,
+        });
+      }
+
+      const THREE_HOURS_MS = 3 * 60 * 60 * 1000;
+      const cacheAgeMs = cacheDoc?.fetchedAt ? Date.now() - new Date(cacheDoc.fetchedAt).getTime() : Infinity;
+      if (!forceRefresh && cacheDoc?.data && cacheAgeMs < THREE_HOURS_MS) {
+        return res.status(200).json({
+          success: true,
+          hasToken: true,
+          fromCache: true,
+          cachedAt: cacheDoc.fetchedAt,
+          data: cacheDoc.data,
+        });
+      }
+
+      const live = await fetchClarityFromApi(clarityToken, 3);
+      if (!live.ok) {
+        // Fallback to cached data if Clarity daily quota (10/day) is hit or temporarily unavailable
+        if (cacheDoc?.data) {
+          return res.status(200).json({
+            success: true,
+            hasToken: true,
+            fromCache: true,
+            cachedAt: cacheDoc.fetchedAt,
+            data: cacheDoc.data,
+            warning: `Clarity লাইভ রিফ্রেশ ব্যর্থ (${live.error}) — সর্বশেষ ক্যাশড ডেটা দেখানো হচ্ছে।`,
+          });
+        }
+        return res.status(502).json({
+          success: false,
+          error: `Clarity API থেকে ডেটা আনা যায়নি: ${live.error}`,
+        });
+      }
+
+      const nowIso = new Date().toISOString();
+      await db
+        .collection('hospitals')
+        .doc(hospitalId)
+        .collection('settings')
+        .doc('clarityCache')
+        .set({
+          data: live.data,
+          fetchedAt: nowIso,
+        })
+        .catch(() => {});
+
+      return res.status(200).json({
+        success: true,
+        hasToken: true,
+        fromCache: false,
+        cachedAt: nowIso,
+        data: live.data,
       });
     }
 

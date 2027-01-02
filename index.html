@@ -291,6 +291,9 @@
     <!-- Deferred GTM (Single source for Meta Pixel 878410400741654 + CAPI — zero duplicate fbevents.js conflict!) -->
     <script>
       (function (w, d) {
+        if (w.location && w.location.search && w.location.search.indexOf('heatmap_preview=1') !== -1) {
+          return;
+        }
         w.dataLayer = w.dataLayer || [];
 
         var loaded = false;
