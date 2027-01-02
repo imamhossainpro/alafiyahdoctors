@@ -28,7 +28,7 @@ import {
   HelpCircle,
 } from 'lucide-react';
 import DiagnosticLayout from './diagnostics/DiagnosticLayout';
-import LinkedPhoneText from './ui/LinkedPhoneText';
+import LinkedPhoneText, { DialButton, MapAddressLink, HOSPITAL_MAPS_URL } from './ui/LinkedPhoneText';
 import { db, collection, getDocs } from '../firebase';
 import { useHospital } from '../context/HospitalContext';
 import {
@@ -432,9 +432,7 @@ export default function DepartmentLandingPage() {
           ) : doctors.length === 0 ? (
             <div className="dlp-info-card" style={{ textAlign: 'center', color: '#475569' }}>
               এই বিভাগের ডাক্তার তালিকা এখন আপডেট হচ্ছে। দ্রুত তথ্যের জন্য কল করুন:{' '}
-              <a href="tel:01886776512" style={{ color: '#1c5fa8', fontWeight: 700 }}>
-                {HOSPITAL_HOTLINE}
-              </a>
+              <DialButton phone={HOSPITAL_HOTLINE} variant="light" />
             </div>
           ) : (
             <div className="dlp-doc-grid">
@@ -550,15 +548,12 @@ export default function DepartmentLandingPage() {
         {/* ✅ Location & Contact Box */}
         <section className="dlp-info-card" style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 14 }}>
           <div>
-            <h2 style={{ margin: '0 0 4px', fontSize: 17, color: '#0f2f57' }}>{HOSPITAL_NAME_BN}</h2>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13.5, color: '#475569' }}>
-              <MapPin size={15} color="#1c5fa8" />
-              <span>{HOSPITAL_LOCATION_BN}</span>
-            </div>
+            <h2 style={{ margin: '0 0 6px', fontSize: 17, color: '#0f2f57' }}>{HOSPITAL_NAME_BN}</h2>
+            <MapAddressLink variant="light">{HOSPITAL_LOCATION_BN}</MapAddressLink>
           </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
             <a
-              href="https://maps.google.com/?q=Al-Afiyah+Hospital+Bakalia+Chattogram"
+              href={HOSPITAL_MAPS_URL}
               target="_blank"
               rel="noopener noreferrer"
               className="dlp-back-btn"

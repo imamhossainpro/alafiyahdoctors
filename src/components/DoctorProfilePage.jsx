@@ -31,6 +31,7 @@ import {
   Users,
 } from 'lucide-react';
 import DiagnosticLayout from './diagnostics/DiagnosticLayout';
+import { MapAddressLink } from './ui/LinkedPhoneText';
 import {
   db,
   collection,
@@ -822,10 +823,9 @@ export default function DoctorProfilePage() {
           )}
 
           <div style={{ marginTop: 16, paddingTop: 14, borderTop: '1px solid #f1f5f9', display: 'flex', flexWrap: 'wrap', gap: 12, justifyContent: 'space-between', alignItems: 'center' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 13.5, color: '#334155' }}>
-              <MapPin size={16} color="#1c5fa8" />
-              <span>আল-আফিয়াহ হসপিটাল, বাকলিয়া এক্সেস রোড, চট্টগ্রাম।</span>
-            </div>
+            <MapAddressLink variant="light" style={{ padding: '6px 12px' }}>
+              আল-আফিয়াহ হসপিটাল, বাকলিয়া এক্সেস রোড, চট্টগ্রাম
+            </MapAddressLink>
             <a
               href="tel:01886776512"
               style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '7px 13px', borderRadius: 999, background: '#dcfce7', color: '#15803d', fontWeight: 700, fontSize: 13.5, textDecoration: 'none' }}

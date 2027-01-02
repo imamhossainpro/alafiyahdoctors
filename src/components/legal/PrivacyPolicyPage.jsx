@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ShieldCheck, Lock, Trash2, PhoneCall, MapPin, HeartPulse, ArrowLeft } from 'lucide-react';
 import DiagnosticLayout from '../diagnostics/DiagnosticLayout';
+import { DialButton, MapAddressLink } from '../ui/LinkedPhoneText';
 import { applyPageSEO } from '../../utils/seoMeta';
 
 export default function PrivacyPolicyPage() {
@@ -217,7 +218,8 @@ export default function PrivacyPolicyPage() {
             <h1>Privacy Policy — Al-Afiyah Pregnancy Care</h1>
             <p>
               <strong style={{ color: '#FFFFFF' }}>Al-Afiyah Hospital &amp; Diagnostic Centre Ltd.</strong>{' '}
-              (আল-আফিয়াহ হসপিটাল এন্ড ডায়াগনস্টিক সেন্টার লিমিটেড) · বাকলিয়া এক্সেস রোড, চট্টগ্রাম
+              (আল-আফিয়াহ হসপিটাল এন্ড ডায়াগনস্টিক সেন্টার লিমিটেড) ·{' '}
+              <MapAddressLink variant="dark" compact>বাকলিয়া এক্সেস রোড, চট্টগ্রাম</MapAddressLink>
             </p>
             <div
               style={{
@@ -412,15 +414,16 @@ export default function PrivacyPolicyPage() {
                 <div style={{ fontWeight: 800, fontSize: 16.5, marginBottom: 4 }}>
                   Al-Afiyah Hospital &amp; Diagnostic Centre Ltd.
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                  <MapPin size={16} color="#0D7C73" style={{ flexShrink: 0 }} />
-                  <span>Bakalia Access Road, Bakalia, Chattogram, Bangladesh (বাকলিয়া এক্সেস রোড, চট্টগ্রাম)</span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 4 }}>
+                  <MapAddressLink variant="light">
+                    Bakalia Access Road, Bakalia, Chattogram, Bangladesh (বাকলিয়া এক্সেস রোড, চট্টগ্রাম)
+                  </MapAddressLink>
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                  <PhoneCall size={16} color="#0D7C73" style={{ flexShrink: 0 }} />
-                  <span>
-                    Helpline: <a href="tel:01886776512" style={{ color: '#0D7C73', fontWeight: 700, textDecoration: 'none' }}>+880 1886-776512</a> · 24/7 Emergency: <a href="tel:01886776513" style={{ color: '#0D7C73', fontWeight: 700, textDecoration: 'none' }}>+880 1886-776513</a>
-                  </span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 4 }}>
+                  <span>Helpline:</span>
+                  <DialButton phone="+880 1886-776512" variant="light" />
+                  <span>· 24/7 Emergency:</span>
+                  <DialButton phone="+880 1886-776513" variant="danger" />
                 </div>
                 <div>
                   Website:{' '}

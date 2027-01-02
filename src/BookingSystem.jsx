@@ -8,6 +8,7 @@
 // ==================================================
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { MapAddressLink } from './components/ui/LinkedPhoneText';
 import { db, doc, getDoc, addDoc, collection, runTransaction, trackEvent } from './firebase';
 import {
   findPatientByMobile,
@@ -2343,8 +2344,10 @@ export default function BookingSystem({
               <div className="hospital-info-box">
                 <div className="hospital-info-title">🏥 হাসপাতাল</div>
                 <div>Al-Afiyah Hospital & Diagnostic Centre</div>
-                <div className="hospital-info-sub">
-                  Bakalia Access Road, Chattogram
+                <div className="hospital-info-sub" style={{ marginTop: 4 }}>
+                  <MapAddressLink variant="light" compact>
+                    Bakalia Access Road, Chattogram
+                  </MapAddressLink>
                 </div>
               </div>
 

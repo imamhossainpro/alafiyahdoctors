@@ -21,6 +21,7 @@ import {
   ChevronDown,
 } from 'lucide-react';
 import DiagnosticLayout, { DiagnosticBookingModal } from './DiagnosticLayout';
+import { DialButton } from '../ui/LinkedPhoneText';
 import {
   getDiagnosticSettings,
   resolveDiagnosticCatalog,
@@ -349,9 +350,7 @@ export default function TestDirectoryPage() {
           {displayedTests.length === 0 ? (
             <div style={{ padding: 48, textAlign: 'center', color: '#64748b', fontSize: 15 }}>
               এই সার্চে কোনো পরীক্ষা পাওয়া যায়নি। অন্য নাম লিখে চেষ্টা করুন অথবা সরাসরি কল করুন:{' '}
-              <a href="tel:01898792305" style={{ color: '#1c5fa8', fontWeight: 700 }}>
-                ০১৮৯৮-৭৯২৩০৫
-              </a>
+              <DialButton phone="০১৮৯৮-৭৯২৩০৫" variant="light" />
             </div>
           ) : (
             displayedTests.map((t) => {

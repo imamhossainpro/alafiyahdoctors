@@ -4,6 +4,7 @@
 // ==================================================
 import { useState, useRef, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { DialButton, MapAddressLink } from '../ui/LinkedPhoneText';
 import {
   FlaskConical,
   Droplets,
@@ -652,7 +653,9 @@ export function SiteFooter({ services = DIAGNOSTIC_SERVICES }) {
                 আল-আফিয়াহ হসপিটাল অ্যান্ড ডায়াগনস্টিক সেন্টার
               </h3>
               <p className="af-map-card-addr">
-                বাকলিয়া এক্সেস রোড, বাকলিয়া, চট্টগ্রাম
+                <MapAddressLink variant="light" compact>
+                  বাকলিয়া এক্সেস রোড, বাকলিয়া, চট্টগ্রাম
+                </MapAddressLink>
               </p>
 
               {/* Live GPS Distance Result Pill */}
@@ -688,21 +691,15 @@ export function SiteFooter({ services = DIAGNOSTIC_SERVICES }) {
                 ))}
               </div>
 
-              <div className="af-map-card-phones" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 4 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-                  <PhoneCall size={14} color="#0D7C73" style={{ flexShrink: 0 }} />
-                  <span>
-                    <span style={{ fontSize: 12.5, color: '#475569', fontWeight: 600 }}>চেম্বার: </span>
-                    <a href="tel:01886776512">০১৮৮৬-৭৭৬৫১২</a> ·{' '}
-                    <a href="tel:01886776513">০১৮৮৬-৭৭৬৫১৩</a>
-                  </span>
+              <div className="af-map-card-phones" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 6 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                  <span style={{ fontSize: 12.5, color: '#475569', fontWeight: 700 }}>চেম্বার:</span>
+                  <DialButton phone="০১৮৮৬-৭৭৬৫১২" variant="light" compact />
+                  <DialButton phone="০১৮৮৬-৭৭৬৫১৩" variant="light" compact />
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-                  <FlaskConical size={14} color="#0D7C73" style={{ flexShrink: 0 }} />
-                  <span>
-                    <span style={{ fontSize: 12.5, color: '#475569', fontWeight: 600 }}>রিসিপশন ও ল্যাব: </span>
-                    <a href="tel:01898792305">০১৮৯৮-৭৯২৩০৫</a>
-                  </span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                  <span style={{ fontSize: 12.5, color: '#475569', fontWeight: 700 }}>রিসিপশন ও ল্যাব:</span>
+                  <DialButton phone="০১৮৯৮-৭৯২৩০৫" variant="light" compact />
                 </div>
               </div>
 
@@ -804,22 +801,25 @@ export function SiteFooter({ services = DIAGNOSTIC_SERVICES }) {
             <h4>যোগাযোগ ও সময়</h4>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10, fontSize: 14, color: '#cbd5e1' }}>
               <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
-                <MapPin size={16} color="#38bdf8" style={{ flexShrink: 0, marginTop: 3 }} />
-                <span>বাকলিয়া এক্সেস রোড, বাকলিয়া, চট্টগ্রাম।</span>
+                <MapAddressLink variant="dark" compact iconColor="#38bdf8" style={{ whiteSpace: 'normal', textAlign: 'left', padding: '4px 11px' }}>
+                  বাকলিয়া এক্সেস রোড, বাকলিয়া, চট্টগ্রাম
+                </MapAddressLink>
               </div>
               <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
-                <PhoneCall size={15} color="#38bdf8" style={{ flexShrink: 0, marginTop: 3 }} />
+                <PhoneCall size={15} color="#38bdf8" style={{ flexShrink: 0, marginTop: 4 }} />
                 <div>
-                  <div style={{ fontSize: 12, color: '#94a3b8' }}>ডাক্তার চেম্বার ও সিরিয়াল</div>
-                  <a href="tel:01886776512" style={{ color: '#ffffff', fontWeight: 700 }}>০১৮৮৬-৭৭৬৫১২</a> ·{' '}
-                  <a href="tel:01886776513" style={{ color: '#ffffff', fontWeight: 700 }}>০১৮৮৬-৭৭৬৫১৩</a>
+                  <div style={{ fontSize: 12, color: '#94a3b8', marginBottom: 4 }}>ডাক্তার চেম্বার ও সিরিয়াল</div>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                    <DialButton phone="০১৮৮৬-৭৭৬৫১২" variant="dark" compact />
+                    <DialButton phone="০১৮৮৬-৭৭৬৫১৩" variant="dark" compact />
+                  </div>
                 </div>
               </div>
               <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
-                <FlaskConical size={15} color="#38bdf8" style={{ flexShrink: 0, marginTop: 3 }} />
+                <FlaskConical size={15} color="#38bdf8" style={{ flexShrink: 0, marginTop: 4 }} />
                 <div>
-                  <div style={{ fontSize: 12, color: '#94a3b8' }}>রিসিপশন, ডায়াগনস্টিক ও ল্যাব</div>
-                  <a href="tel:01898792305" style={{ color: '#ffffff', fontWeight: 700 }}>০১৮৯৮-৭৯২৩০৫</a>
+                  <div style={{ fontSize: 12, color: '#94a3b8', marginBottom: 4 }}>রিসিপশন, ডায়াগনস্টিক ও ল্যাব</div>
+                  <DialButton phone="০১৮৯৮-৭৯২৩০৫" variant="dark" compact />
                 </div>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -975,15 +975,18 @@ export default function DiagnosticLayout({ children, hideMobileBottomNav = false
         <div className="af-ribbon-inner">
           <div className="af-ribbon-group">
             <span className="af-ribbon-item">
-              <PhoneCall size={13} color="#A7F3D0" /> জরুরি হটলাইন:{' '}
-              <a href="tel:01886776512">০১৮৮৬-৭৭৬৫১২</a> · <a href="tel:01886776513">০১৮৮৬-৭৭৬৫১৩</a>
+              <span>জরুরি হটলাইন:</span>
+              <DialButton phone="০১৮৮৬-৭৭৬৫১২" variant="ribbon" compact />
+              <DialButton phone="০১৮৮৬-৭৭৬৫১৩" variant="ribbon" compact />
             </span>
             <span className="af-ribbon-item af-ribbon-lab">
               <Clock size={13} color="#A7F3D0" /> ২৪/৭ জরুরি ও NICU সেবা
             </span>
           </div>
           <span className="af-ribbon-item">
-            <MapPin size={13} color="#A7F3D0" /> বাকলিয়া এক্সেস রোড, বাকলিয়া, চট্টগ্রাম
+            <MapAddressLink variant="ribbon" compact>
+              বাকলিয়া এক্সেস রোড, বাকলিয়া, চট্টগ্রাম
+            </MapAddressLink>
           </span>
         </div>
       </div>

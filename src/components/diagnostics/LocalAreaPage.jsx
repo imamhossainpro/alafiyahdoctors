@@ -21,7 +21,7 @@ import {
   HelpCircle,
 } from 'lucide-react';
 import DiagnosticLayout from './DiagnosticLayout';
-import LinkedPhoneText from '../ui/LinkedPhoneText';
+import LinkedPhoneText, { DialButton, MapAddressLink } from '../ui/LinkedPhoneText';
 import DoctorCard from '../all-doctors/DoctorCard';
 import DoctorDetailsModal from '../all-doctors/DoctorDetailsModal';
 import { useHospital } from '../../context/HospitalContext';
@@ -259,8 +259,9 @@ export default function LocalAreaPage() {
                 <h2 style={{ fontSize: 17.5, color: '#12366A', marginBottom: 4 }}>
                   কীভাবে {area.nameBn} থেকে আল-আফিয়াহ হসপিটালে আসবেন?
                 </h2>
-                <p style={{ fontSize: 14.5, color: '#334155' }}>
-                  {area.routeHintBn} · হসপিটাল ঠিকানা: বাকলিয়া এক্সেস রোড, বাকলিয়া, চট্টগ্রাম।
+                <p style={{ fontSize: 14.5, color: '#334155', lineHeight: 1.75 }}>
+                  {area.routeHintBn} · হসপিটাল ঠিকানা:{' '}
+                  <MapAddressLink variant="light">বাকলিয়া এক্সেস রোড, বাকলিয়া, চট্টগ্রাম</MapAddressLink>
                 </p>
               </div>
               <a href={`tel:${LAB_PHONE_TEL}`} className="sg-btn sg-btn--teal">
@@ -370,8 +371,12 @@ export default function LocalAreaPage() {
                   </Link>
                 ))}
               </div>
-              <div style={{ marginTop: 16, fontSize: 13.5, color: '#64748B' }}>
-                ডাক্তার সিরিয়াল হটলাইন: <strong>{CHAMBER_PHONE_1}</strong> · <strong>{CHAMBER_PHONE_2}</strong> | রিসিপশন, ডায়াগনস্টিক ও ল্যাব: <strong>{LAB_PHONE_DISPLAY}</strong>
+              <div style={{ marginTop: 16, fontSize: 13.5, color: '#64748B', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px 8px' }}>
+                <span>ডাক্তার সিরিয়াল হটলাইন:</span>
+                <DialButton phone={CHAMBER_PHONE_1} variant="light" />
+                <DialButton phone={CHAMBER_PHONE_2} variant="light" />
+                <span>| রিসিপশন, ডায়াগনস্টিক ও ল্যাব:</span>
+                <DialButton phone={LAB_PHONE_DISPLAY} variant="light" />
               </div>
             </div>
           </div>

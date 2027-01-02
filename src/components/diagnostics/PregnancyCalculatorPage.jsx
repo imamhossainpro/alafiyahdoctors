@@ -30,7 +30,7 @@ import {
   ChevronUp,
 } from 'lucide-react';
 import DiagnosticLayout from './DiagnosticLayout';
-import LinkedPhoneText from '../ui/LinkedPhoneText';
+import LinkedPhoneText, { MapAddressLink } from '../ui/LinkedPhoneText';
 import { db, collection, getDocs } from '../../firebase';
 import { applyPageSEO } from '../../utils/seoMeta';
 import { toBengaliDigits } from '../../utils/timeSlots';
@@ -571,7 +571,9 @@ export default function PregnancyCalculatorPage() {
                 }}
               >
                 <div style={{ fontSize: 13.5, fontWeight: 800, color: '#0F2942' }}>
-                  🏥 আল-আফিয়াহ হসপিটাল, বাকলিয়া এক্সেস রোড, চট্টগ্রাম
+                  <MapAddressLink variant="light" compact>
+                    আল-আফিয়াহ হসপিটাল, বাকলিয়া এক্সেস রোড, চট্টগ্রাম
+                  </MapAddressLink>
                 </div>
                 <div style={{ fontSize: 12.5, color: '#334155', display: 'flex', alignItems: 'center', gap: 7 }}>
                   <ShieldCheck size={15} color="#0D7C73" /> সম্পূর্ণ পর্দার সাথে মহিলা গাইনি বিশেষজ্ঞ ও মহিলা সনোলজিস্ট
@@ -1030,8 +1032,11 @@ export default function PregnancyCalculatorPage() {
               <div style={{ fontSize: 19, fontWeight: 800 }}>
                 চট্টগ্রামে নিরাপদ নরমাল ও সিজারিয়ান ডেলিভারি এবং ২৪/৭ NICU সাপোর্ট
               </div>
-              <div style={{ fontSize: 14, color: '#ccfbf1', marginTop: 4 }}>
-                আল-আফিয়াহ হসপিটাল, বাকলিয়া এক্সেস রোড, চট্টগ্রাম • জরুরি প্রসূতি সেবা ও হোম স্যাম্পল কালেকশন
+              <div style={{ fontSize: 14, color: '#ccfbf1', marginTop: 6, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+                <MapAddressLink variant="dark" compact>
+                  আল-আফিয়াহ হসপিটাল, বাকলিয়া এক্সেস রোড, চট্টগ্রাম
+                </MapAddressLink>
+                <span>• জরুরি প্রসূতি সেবা ও হোম স্যাম্পল কালেকশন</span>
               </div>
             </div>
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>

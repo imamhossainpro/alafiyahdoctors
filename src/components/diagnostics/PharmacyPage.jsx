@@ -18,7 +18,7 @@ import {
   Stethoscope,
 } from 'lucide-react';
 import DiagnosticLayout from './DiagnosticLayout';
-import LinkedPhoneText from '../ui/LinkedPhoneText';
+import LinkedPhoneText, { DialButton, MapAddressLink } from '../ui/LinkedPhoneText';
 import {
   PHARMACY_CATEGORIES,
   PHARMACY_TRUST_POINTS,
@@ -229,8 +229,8 @@ export default function PharmacyPage() {
                 সময় বাঁচান: আসার আগেই WhatsApp-এ প্রেসক্রিপশন পাঠিয়ে ওষুধ প্রস্তুত রাখুন
               </h2>
               <div className="sg-grid-3">
-                <div style={{ fontSize: 14.5, color: '#1E293B' }}>
-                  <strong>১. ছবি পাঠান:</strong> আপনার ডাক্তারের প্রেসক্রিপশনের পরিষ্কার ছবি WhatsApp-এ ({CHAMBER_PHONE_1}) পাঠান।
+                <div style={{ fontSize: 14.5, color: '#1E293B', lineHeight: 1.7 }}>
+                  <strong>১. ছবি পাঠান:</strong> আপনার ডাক্তারের প্রেসক্রিপশনের পরিষ্কার ছবি WhatsApp-এ (<DialButton phone={CHAMBER_PHONE_1} variant="light" compact />) পাঠান।
                 </div>
                 <div style={{ fontSize: 14.5, color: '#1E293B' }}>
                   <strong>২. স্টক ও বিল জানুন:</strong> আমাদের ফার্মাসিস্ট দ্রুত স্টক ও মোট মূল্য জানিয়ে দেবেন।
@@ -277,8 +277,10 @@ export default function PharmacyPage() {
                 <h2 style={{ fontSize: 20, color: '#FFFFFF', marginBottom: 4 }}>
                   রাত-দিন যেকোনো সময় জরুরি ওষুধ ও চিকিৎসাসেবায় আমরা পাশে আছি
                 </h2>
-                <p style={{ fontSize: 14.5, color: 'rgba(255,255,255,0.9)' }}>
-                  বাকলিয়া এক্সেস রোড, বাকলিয়া, চট্টগ্রাম · ফার্মেসি/রিসিপশন: <strong>{LAB_PHONE_DISPLAY}</strong>
+                <p style={{ fontSize: 14.5, color: 'rgba(255,255,255,0.9)', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+                  <MapAddressLink variant="dark">বাকলিয়া এক্সেস রোড, বাকলিয়া, চট্টগ্রাম</MapAddressLink>
+                  <span>· ফার্মেসি/রিসিপশন:</span>
+                  <DialButton phone={LAB_PHONE_DISPLAY} variant="dark" />
                 </p>
               </div>
               <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>

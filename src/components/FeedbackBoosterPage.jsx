@@ -22,6 +22,7 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { db, doc, getDoc } from '../firebase';
+import { DialButton, MapAddressLink } from './ui/LinkedPhoneText';
 import { applyPageSEO } from '../utils/seoMeta';
 import {
   DEFAULT_HOSPITAL_ID,
@@ -189,13 +190,11 @@ export default function FeedbackBoosterPage() {
       <div style={{ maxWidth: 560, margin: '0 auto' }}>
         {/* Top Brand Header */}
         <div style={{ textAlign: 'center', marginBottom: 20 }}>
-          <Link
-            to="/"
+          <div
             style={{
               display: 'inline-flex',
               alignItems: 'center',
               gap: 10,
-              textDecoration: 'none',
               background: '#ffffff',
               padding: '8px 16px',
               borderRadius: 999,
@@ -203,20 +202,22 @@ export default function FeedbackBoosterPage() {
               boxShadow: '0 4px 14px rgba(15,41,66,0.06)',
             }}
           >
-            <img
-              src="/pwa-192x192.png"
-              alt="আল-আফিয়াহ হসপিটাল"
-              style={{ width: 32, height: 32, borderRadius: 8 }}
-            />
+            <Link to="/" style={{ display: 'inline-flex', alignItems: 'center', gap: 10, textDecoration: 'none' }}>
+              <img
+                src="/pwa-192x192.png"
+                alt="আল-আফিয়াহ হসপিটাল"
+                style={{ width: 32, height: 32, borderRadius: 8 }}
+              />
+            </Link>
             <div style={{ textAlign: 'left' }}>
-              <div style={{ fontWeight: 800, fontSize: 14.5, color: '#0F2942', lineHeight: 1.2 }}>
+              <Link to="/" style={{ fontWeight: 800, fontSize: 14.5, color: '#0F2942', lineHeight: 1.2, textDecoration: 'none', display: 'block' }}>
                 আল-আফিয়াহ হসপিটাল
-              </div>
-              <div style={{ fontSize: 11, color: '#0D7C73', fontWeight: 600 }}>
+              </Link>
+              <MapAddressLink variant="subtle" compact style={{ fontSize: 11.5, color: '#0D7C73', fontWeight: 600 }}>
                 বাকলিয়া এক্সেস রোড, চট্টগ্রাম
-              </div>
+              </MapAddressLink>
             </div>
-          </Link>
+          </div>
         </div>
 
         {/* Main Card */}
@@ -409,12 +410,7 @@ export default function FeedbackBoosterPage() {
                   }}
                 >
                   জরুরি প্রয়োজনে সরাসরি হেল্পলাইনে কথা বলুন:{' '}
-                  <a
-                    href="tel:01886776512"
-                    style={{ color: '#0D7C73', fontWeight: 800, textDecoration: 'none' }}
-                  >
-                    ০১৮৮৬-৭৭৬৫১২
-                  </a>
+                  <DialButton phone="০১৮৮৬-৭৭৬৫১২" variant="light" />
                 </div>
 
                 <Link

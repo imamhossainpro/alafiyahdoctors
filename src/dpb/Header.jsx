@@ -14,6 +14,7 @@ import {
   ClipboardList, ChevronDown, Ban, FlaskConical, Gift, PhoneCall, FileText, BookOpen, Siren, ShieldCheck, Baby, Clock, MapPin, ArrowRight,
 } from 'lucide-react';
 import NotificationBell from '../components/NotificationBell';
+import { DialButton, MapAddressLink } from '../components/ui/LinkedPhoneText';
 import { ServiceIcon } from '../components/diagnostics/DiagnosticLayout';
 import { DIAGNOSTIC_SERVICES } from '../data/diagnosticsData';
 import '../components/diagnostics/diagnostics.css';
@@ -88,15 +89,18 @@ export default function Header({
         <div className="af-ribbon-inner">
           <div className="af-ribbon-group">
             <span className="af-ribbon-item">
-              <PhoneCall size={13} color="#A7F3D0" /> জরুরি হটলাইন:{' '}
-              <a href="tel:01886776512">০১৮৮৬-৭৭৬৫১২</a> · <a href="tel:01886776513">০১৮৮৬-৭৭৬৫১৩</a>
+              <span>জরুরি হটলাইন:</span>
+              <DialButton phone="০১৮৮৬-৭৭৬৫১২" variant="ribbon" compact />
+              <DialButton phone="০১৮৮৬-৭৭৬৫১৩" variant="ribbon" compact />
             </span>
             <span className="af-ribbon-item af-ribbon-lab">
               <Clock size={13} color="#A7F3D0" /> ২৪/৭ জরুরি ও NICU সেবা
             </span>
           </div>
           <span className="af-ribbon-item">
-            <MapPin size={13} color="#A7F3D0" /> বাকলিয়া এক্সেস রোড, বাকলিয়া, চট্টগ্রাম
+            <MapAddressLink variant="ribbon" compact>
+              বাকলিয়া এক্সেস রোড, বাকলিয়া, চট্টগ্রাম
+            </MapAddressLink>
           </span>
         </div>
       </div>

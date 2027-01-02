@@ -27,6 +27,7 @@ import {
   HOSPITAL_MAPS_DIRECTIONS_URL,
   HOSPITAL_WHATSAPP_SERVICE,
 } from '../data/hospitalServicesData';
+import { HOSPITAL_MAPS_URL } from './ui/LinkedPhoneText';
 
 const OBSIDIAN_CARD_META = {
   'emergency-24-7': {
@@ -593,10 +594,17 @@ export function EmergencyQuickStrip({ searchSlot = null, doctorCount = 0 }) {
 
         <div className="obs-inner">
           <div className="obs-left-col">
-            <div className="obs-eyebrow">
+            <a
+              href={HOSPITAL_MAPS_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="obs-eyebrow"
+              title="গুগল ম্যাপে আল-আফিয়াহ হসপিটালের লোকেশন দেখুন"
+              style={{ textDecoration: 'none', cursor: 'pointer' }}
+            >
               <MapPin size={14} className="obs-eyebrow-icon" aria-hidden="true" />
               <span>আল-আফিয়াহ হসপিটাল, বাকলিয়া এক্সেস রোড, চট্টগ্রাম</span>
-            </div>
+            </a>
 
             <h2 className="obs-title">
               বিশেষজ্ঞ ডাক্তারের চেম্বার{' '}

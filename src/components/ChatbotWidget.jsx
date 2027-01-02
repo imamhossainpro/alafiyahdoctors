@@ -10,6 +10,7 @@
 // ==================================================
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
+import LinkedPhoneText, { HOSPITAL_MAPS_URL } from './ui/LinkedPhoneText';
 import {
   MessageCircle,
   X,
@@ -1355,7 +1356,7 @@ export default function ChatbotWidget() {
                 </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div className="chat-bubble">
-                    {msg.text}
+                    {msg.role === 'bot' ? <LinkedPhoneText text={msg.text} /> : msg.text}
 
                     {(msg.showMap ||
                       msg.showCallButton ||
@@ -1367,7 +1368,7 @@ export default function ChatbotWidget() {
                         {(msg.showMap ||
                           (msg.role === 'bot' && msg.text?.includes('বাকলিয়া'))) && (
                           <a
-                            href="https://maps.google.com/?q=Al-Afiyah+Hospital+Bakalia+Chattogram"
+                            href={HOSPITAL_MAPS_URL}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="chat-inline-link map"

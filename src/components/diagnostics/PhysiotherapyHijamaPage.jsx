@@ -22,7 +22,7 @@ import {
   Info,
 } from 'lucide-react';
 import DiagnosticLayout, { DiagnosticBookingModal } from './DiagnosticLayout';
-import LinkedPhoneText from '../ui/LinkedPhoneText';
+import LinkedPhoneText, { DialButton } from '../ui/LinkedPhoneText';
 import DoctorCard from '../all-doctors/DoctorCard';
 import DoctorDetailsModal from '../all-doctors/DoctorDetailsModal';
 import { useHospital } from '../../context/HospitalContext';
@@ -375,8 +375,11 @@ export default function PhysiotherapyHijamaPage() {
                     <p style={{ fontSize: 14.5, color: '#1E293B', lineHeight: 1.68 }}>
                       {HIJAMA_PREP_RULES.sunnahNote}
                     </p>
-                    <div style={{ fontSize: 13.5, color: '#0F5132', fontWeight: 700 }}>
-                      রিসিপশন ও বুকিং হটলাইন: {LAB_PHONE_DISPLAY} · চেম্বার: {CHAMBER_PHONE_1}
+                    <div style={{ fontSize: 13.5, color: '#0F5132', fontWeight: 700, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
+                      <span>রিসিপশন ও বুকিং হটলাইন:</span>
+                      <DialButton phone={LAB_PHONE_DISPLAY} variant="light" />
+                      <span>· চেম্বার:</span>
+                      <DialButton phone={CHAMBER_PHONE_1} variant="light" />
                     </div>
                   </div>
                 </div>

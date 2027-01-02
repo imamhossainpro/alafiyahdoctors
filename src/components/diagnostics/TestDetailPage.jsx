@@ -23,7 +23,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import DiagnosticLayout, { DiagnosticBookingModal } from './DiagnosticLayout';
-import LinkedPhoneText from '../ui/LinkedPhoneText';
+import LinkedPhoneText, { MapAddressLink } from '../ui/LinkedPhoneText';
 import {
   getDiagnosticSettings,
   resolveDiagnosticCatalog,
@@ -344,8 +344,10 @@ export default function TestDetailPage() {
                       marginBottom: 18,
                     }}
                   >
-                    <div style={{ fontSize: 13, opacity: 0.9, marginBottom: 4 }}>
-                      আল-আফিয়াহ হসপিটাল, বাকলিয়া এক্সেস রোড, চট্টগ্রাম
+                    <div style={{ fontSize: 13, opacity: 0.95, marginBottom: 6 }}>
+                      <MapAddressLink variant="dark" compact>
+                        আল-আফিয়াহ হসপিটাল, বাকলিয়া এক্সেস রোড, চট্টগ্রাম
+                      </MapAddressLink>
                     </div>
                     <div style={{ fontSize: 22, fontWeight: 800, fontFamily: "'Tiro Bangla', 'Hind Siliguri', sans-serif" }}>
                       সাশ্রয়ী ও ডিসকাউন্ট মূল্য
@@ -377,8 +379,12 @@ export default function TestDetailPage() {
                     </Link>
                   </div>
 
-                  <div className="sg-alert-teal" style={{ marginTop: 16, fontSize: 13.5, color: '#0F5132' }}>
-                    <strong>ঠিকানা:</strong> বাকলিয়া এক্সেস রোড, বাকলিয়া, চট্টগ্রাম। প্রতিদিন সকাল ৭টা থেকে রাত ১১টা পর্যন্ত স্যাম্পল কালেকশন ও ২৪/৭ জরুরি ল্যাব খোলা থাকে।
+                  <div className="sg-alert-teal" style={{ marginTop: 16, fontSize: 13.5, color: '#0F5132', lineHeight: 1.75 }}>
+                    <strong>ঠিকানা:</strong>{' '}
+                    <MapAddressLink variant="light" compact>
+                      বাকলিয়া এক্সেস রোড, বাকলিয়া, চট্টগ্রাম
+                    </MapAddressLink>
+                    । প্রতিদিন সকাল ৭টা থেকে রাত ১১টা পর্যন্ত স্যাম্পল কালেকশন ও ২৪/৭ জরুরি ল্যাব খোলা থাকে।
                   </div>
                 </div>
               </aside>

@@ -19,6 +19,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import DiagnosticLayout from './DiagnosticLayout';
+import { DialButton, MapAddressLink } from '../ui/LinkedPhoneText';
 import DoctorCard from '../all-doctors/DoctorCard';
 import DoctorDetailsModal from '../all-doctors/DoctorDetailsModal';
 import { useHospital } from '../../context/HospitalContext';
@@ -378,8 +379,11 @@ export default function SymptomGuidePage() {
                       </li>
                     ))}
                   </ul>
-                  <div style={{ marginTop: 14, fontSize: 13.5, fontWeight: 700, color: '#991B1B' }}>
-                    ২৪/৭ জরুরি বিভাগ (আল-আফিয়াহ হসপিটাল, বাকলিয়া এক্সেস রোড, চট্টগ্রাম): {CHAMBER_PHONE_1} · {CHAMBER_PHONE_2}
+                  <div style={{ marginTop: 14, fontSize: 13.5, fontWeight: 700, color: '#991B1B', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
+                    <span>২৪/৭ জরুরি বিভাগ:</span>
+                    <MapAddressLink variant="light">আল-আফিয়াহ হসপিটাল, বাকলিয়া এক্সেস রোড, চট্টগ্রাম</MapAddressLink>
+                    <DialButton phone={CHAMBER_PHONE_1} variant="danger" />
+                    <DialButton phone={CHAMBER_PHONE_2} variant="danger" />
                   </div>
                 </div>
 

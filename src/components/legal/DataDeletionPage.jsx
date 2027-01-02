@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Trash2, ShieldCheck, CheckCircle2, PhoneCall, MessageCircle, ArrowLeft, Loader2 } from 'lucide-react';
 import DiagnosticLayout from '../diagnostics/DiagnosticLayout';
+import { MapAddressLink } from '../ui/LinkedPhoneText';
 import { applyPageSEO } from '../../utils/seoMeta';
 
 export default function DataDeletionPage() {
@@ -207,7 +208,8 @@ export default function DataDeletionPage() {
             </div>
             <h1>ডেটা ও প্রোফাইল মুছে ফেলার অনুরোধ (Data Deletion Request)</h1>
             <p>
-              <strong style={{ color: '#FFFFFF' }}>Al-Afiyah Pregnancy Care</strong> — Al-Afiyah Hospital &amp; Diagnostic Centre Ltd., Bakalia Access Road, Chattogram
+              <strong style={{ color: '#FFFFFF' }}>Al-Afiyah Pregnancy Care</strong> — Al-Afiyah Hospital &amp; Diagnostic Centre Ltd.,{' '}
+              <MapAddressLink variant="dark" compact>Bakalia Access Road, Chattogram</MapAddressLink>
             </p>
           </div>
 

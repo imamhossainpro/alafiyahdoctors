@@ -20,7 +20,7 @@ import {
   MapPin,
 } from 'lucide-react';
 import DiagnosticLayout from './DiagnosticLayout';
-import LinkedPhoneText from '../ui/LinkedPhoneText';
+import LinkedPhoneText, { DialButton } from '../ui/LinkedPhoneText';
 import DoctorCard from '../all-doctors/DoctorCard';
 import DoctorDetailsModal from '../all-doctors/DoctorDetailsModal';
 import { useHospital } from '../../context/HospitalContext';
@@ -479,8 +479,12 @@ export default function SurgeryPage() {
                 <h2 style={{ fontSize: 21, color: '#FFFFFF', marginBottom: 6 }}>
                   জরুরি অপারেশন, ডেলিভারি বা ভর্তি তথ্যের জন্য সরাসরি কল করুন
                 </h2>
-                <p style={{ fontSize: 14.5, color: 'rgba(255,255,255,0.9)' }}>
-                  চেম্বার ও জরুরি: <strong>{CHAMBER_PHONE_1} · {CHAMBER_PHONE_2}</strong> | রিসিপশন, ডায়াগনস্টিক ও ল্যাব: <strong>{LAB_PHONE_DISPLAY}</strong>
+                <p style={{ fontSize: 14.5, color: 'rgba(255,255,255,0.9)', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
+                  <span>চেম্বার ও জরুরি:</span>
+                  <DialButton phone={CHAMBER_PHONE_1} variant="dark" />
+                  <DialButton phone={CHAMBER_PHONE_2} variant="dark" />
+                  <span>| রিসিপশন, ডায়াগনস্টিক ও ল্যাব:</span>
+                  <DialButton phone={LAB_PHONE_DISPLAY} variant="dark" />
                 </p>
               </div>
               <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>

@@ -23,7 +23,7 @@ import {
   ArrowRight,
 } from 'lucide-react';
 import DiagnosticLayout from './DiagnosticLayout';
-import LinkedPhoneText from '../ui/LinkedPhoneText';
+import LinkedPhoneText, { MapAddressLink } from '../ui/LinkedPhoneText';
 import {
   SIGNATURE_HOSPITAL_SERVICES,
   SURGERY_DEPARTMENTS,
@@ -522,7 +522,7 @@ export default function HospitalServicesPage() {
               ইমার্জেন্সি, NICU ও ডেলিভারি সম্পর্কিত তথ্য
             </h2>
             <p style={{ fontSize: 14.5, color: '#475569', lineHeight: 1.7, marginBottom: 18 }}>
-              যেকোনো জরুরি প্রয়োজনে সরাসরি আমাদের বাকলিয়া এক্সেস রোডের হাসপাতালে চলে আসুন অথবা ২৪ ঘণ্টা হটলাইনে যোগাযোগ করুন।
+              <LinkedPhoneText text="যেকোনো জরুরি প্রয়োজনে সরাসরি আমাদের বাকলিয়া এক্সেস রোডের হাসপাতালে চলে আসুন অথবা ২৪ ঘণ্টা হটলাইনে যোগাযোগ করুন।" />
             </p>
             <a href="tel:01886776513" className="af-btn-primary">
               <PhoneCall size={15} /> জরুরি কল: ০১৮৮৬-৭৭৬৫১৩
@@ -562,8 +562,9 @@ export default function HospitalServicesPage() {
         <section className="af-callout">
           <div>
             <h2>যেকোনো জরুরি প্রয়োজনে আমরা আছি দিন-রাত ২৪ ঘণ্টা</h2>
-            <p style={{ fontSize: 14.5, color: 'rgba(255,255,255,0.9)', maxWidth: 600 }}>
-              আল-আফিয়াহ হসপিটাল অ্যান্ড ডায়াগনস্টিক সেন্টার লিমিটেড · বাকলিয়া এক্সেস রোড, বাকলিয়া, চট্টগ্রাম।
+            <p style={{ fontSize: 14.5, color: 'rgba(255,255,255,0.9)', maxWidth: 600, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+              <span>আল-আফিয়াহ হসপিটাল অ্যান্ড ডায়াগনস্টিক সেন্টার লিমিটেড ·</span>
+              <MapAddressLink variant="dark">বাকলিয়া এক্সেস রোড, বাকলিয়া, চট্টগ্রাম</MapAddressLink>
             </p>
           </div>
           <div className="af-btn-row" style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>

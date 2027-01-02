@@ -4,6 +4,7 @@
 // ==================================================
 import { useState, useEffect, useRef } from 'react';
 import { useParams, Link } from 'react-router-dom';
+import { DialButton, MapAddressLink } from './ui/LinkedPhoneText';
 import {
   Droplets,
   HeartPulse,
@@ -223,39 +224,41 @@ export default function PublicCampaignForm({ mode = 'general' }) {
             padding: '0 4px',
           }}
         >
-          <Link
-            to="/"
+          <div
             style={{
               display: 'inline-flex',
               alignItems: 'center',
               gap: 10,
-              textDecoration: 'none',
               color: '#0F172A',
             }}
           >
-            <img
-              src="/logo.png"
-              alt="আল-আফিয়াহ হসপিটাল"
-              style={{
-                width: 42,
-                height: 42,
-                borderRadius: 10,
-                objectFit: 'contain',
-                background: '#fff',
-                padding: 3,
-                border: '1px solid #e2e8f0',
-              }}
-              onError={(e) => {
-                e.currentTarget.style.display = 'none';
-              }}
-            />
+            <Link to="/" style={{ display: 'inline-flex', textDecoration: 'none' }}>
+              <img
+                src="/logo.png"
+                alt="আল-আফিয়াহ হসপিটাল"
+                style={{
+                  width: 42,
+                  height: 42,
+                  borderRadius: 10,
+                  objectFit: 'contain',
+                  background: '#fff',
+                  padding: 3,
+                  border: '1px solid #e2e8f0',
+                }}
+                onError={(e) => {
+                  e.currentTarget.style.display = 'none';
+                }}
+              />
+            </Link>
             <div>
-              <div style={{ fontWeight: 800, fontSize: 16, color: '#12366A', lineHeight: 1.2 }}>
+              <Link to="/" style={{ fontWeight: 800, fontSize: 16, color: '#12366A', lineHeight: 1.2, textDecoration: 'none', display: 'block' }}>
                 আল-আফিয়াহ হসপিটাল
-              </div>
-              <div style={{ fontSize: 12, color: '#475569' }}>বাকলিয়া এক্সেস রোড, চট্টগ্রাম</div>
+              </Link>
+              <MapAddressLink variant="subtle" compact style={{ fontSize: 12, color: '#0369a1' }}>
+                বাকলিয়া এক্সেস রোড, চট্টগ্রাম
+              </MapAddressLink>
             </div>
-          </Link>
+          </div>
 
           <Link
             to="/"
@@ -388,11 +391,11 @@ export default function PublicCampaignForm({ mode = 'general' }) {
                     ? 'ক্যাম্পেইনটি এখনো শুরু হয়নি (পেন্ডিং)'
                     : 'ক্যাম্পেইনটি সফলভাবে সম্পন্ন হয়েছে'}
                 </h3>
-                <p style={{ margin: 0, fontSize: 14 }}>
+                <p style={{ margin: 0, fontSize: 14, lineHeight: 1.75 }}>
                   {getCampaignStatus(campaign) === 'pending'
                     ? 'অনুগ্রহ করে ক্যাম্পেইন শুরু হওয়ার পর পুনরায় চেষ্টা করুন। তথ্যের জন্য কল করুন: '
                     : 'এই ক্যাম্পেইনের অনলাইন রেজিস্ট্রেশন শেষ হয়েছে। যেকোনো তথ্যের জন্য কল করুন: '}
-                  <strong>01886-776512</strong>।
+                  <DialButton phone="01886-776512" variant="light" />
                 </p>
               </div>
             ) : submittedResult ? (
@@ -799,11 +802,15 @@ export default function PublicCampaignForm({ mode = 'general' }) {
           }}
         >
           <div style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, flexWrap: 'wrap' }}>
-            <Phone size={13} color="#0D7C73" />
-            <span>ডাক্তার চেম্বার: <strong>01886-776512 · 01886-776513</strong></span>
+            <span>ডাক্তার চেম্বার:</span>
+            <DialButton phone="01886-776512" variant="light" compact />
+            <DialButton phone="01886-776513" variant="light" compact />
           </div>
-          <div>
-            রিসিপশন, ডায়াগনস্টিক ও ল্যাব: <strong>01898-792305</strong> · হোয়াটসঅ্যাপ: <strong>01886-776512</strong>
+          <div style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, flexWrap: 'wrap' }}>
+            <span>রিসিপশন, ডায়াগনস্টিক ও ল্যাব:</span>
+            <DialButton phone="01898-792305" variant="light" compact />
+            <span>· হোয়াটসঅ্যাপ:</span>
+            <DialButton phone="01886-776512" variant="light" compact />
           </div>
         </div>
       </div>

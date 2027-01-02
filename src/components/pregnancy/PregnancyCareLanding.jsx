@@ -9,6 +9,7 @@
 // ==================================================
 import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
+import { DialButton } from '../ui/LinkedPhoneText';
 import {
   Download,
   Baby,
@@ -892,9 +893,14 @@ export default function PregnancyCareLanding() {
                 QR স্ক্যান করে বা ১ ক্লিকেই অ্যাপ ডাউনলোড করুন
               </h2>
 
-              <p style={{ fontSize: 13.5, color: 'rgba(255, 255, 255, 0.72)', margin: '0 0 22px', lineHeight: 1.65 }}>
-                সিরিয়াল: <strong style={{ color: '#FFFFFF' }}>০১৮৮৬-৭৭৬৫১২</strong> · হোম স্যাম্পল: <strong style={{ color: '#FFFFFF' }}>০১৮৯৮-৭৯২৩০৫</strong> · জরুরি: <strong style={{ color: '#FCA5A5' }}>০১৮৮৬-৭৭৬৫১৩</strong>
-              </p>
+              <div style={{ fontSize: 13.5, color: 'rgba(255, 255, 255, 0.82)', margin: '0 0 22px', lineHeight: 1.7, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px 8px' }}>
+                <span>সিরিয়াল:</span>
+                <DialButton phone="০১৮৮৬-৭৭৬৫১২" variant="dark" compact />
+                <span>· হোম স্যাম্পল:</span>
+                <DialButton phone="০১৮৯৮-৭৯২৩০৫" variant="dark" compact />
+                <span>· জরুরি:</span>
+                <DialButton phone="০১৮৮৬-৭৭৬৫১৩" variant="danger-dark" compact />
+              </div>
 
               <div className="pcl-cta-actions" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 18 }}>
                 <button
