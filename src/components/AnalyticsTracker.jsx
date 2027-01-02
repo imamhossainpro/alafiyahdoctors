@@ -17,8 +17,20 @@ let hasCompletedInitialPageView = false;
 let lastLeadEventKey = '';
 let lastLeadEventTs = 0;
 
+const INTERNAL_ROUTE_RE = /^\/(admin|dashboard|edit|doctors|doctor|checkin|mou)(\/|$)/i;
+
 export default function AnalyticsTracker() {
   const location = useLocation();
+
+  // ✅ Mask internal admin/staff routes in Microsoft Clarity if navigated via SPA from a public page
+  useEffect(() => {
+    if (typeof document === 'undefined' || !document.body) return;
+    if (INTERNAL_ROUTE_RE.test(location.pathname || '/')) {
+      document.body.setAttribute('data-clarity-mask', 'true');
+    } else {
+      document.body.removeAttribute('data-clarity-mask');
+    }
+  }, [location.pathname]);
 
   // ✅ Global delegated click tracker for Phone Call (tel:) & WhatsApp (wa.me / whatsapp.com)
   useEffect(() => {
@@ -53,6 +65,14 @@ export default function AnalyticsTracker() {
       };
 
       trackEvent(eventName, payload);
+
+      if (typeof window.clarity === 'function') {
+        try {
+          window.clarity('event', eventName);
+        } catch {
+          // non-blocking
+        }
+      }
 
       if (Array.isArray(window.dataLayer)) {
         window.dataLayer.push({
